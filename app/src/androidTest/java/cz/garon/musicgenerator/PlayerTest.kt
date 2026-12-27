@@ -433,40 +433,52 @@ class PlayerTest {
     }
 
     @Test
-    fun editingALegacyReplayKeepsItsGenerationUntilSkip() = checkLegacyReplay(1)
+    fun editingALegacyReplayKeepsItsGenerationUntilSkip() = checkEditedReplay(1)
 
     @Test
-    fun editingGenerationTwoKeepsItsComposerUntilSkip() = checkLegacyReplay(2)
+    fun editingGenerationTwoKeepsItsComposerUntilSkip() = checkEditedReplay(2)
 
-    private fun checkLegacyReplay(generation: Int) {
+    @Test
+    fun editingGenerationThreeKeepsItsComposerUntilSkip() = checkEditedReplay(3)
+
+    @Test
+    fun editingTheCurrentGenerationKeepsItsComposerUntilSkip() = checkEditedReplay(CURRENT_GENERATION)
+
+    private fun checkEditedReplay(generation: Int) {
         val current = freshPiece()
         assertEquals(CURRENT_GENERATION, current.generation)
-        val legacy = current.copy(generation = generation)
+        val saved = current.copy(generation = generation)
         val now = Now()
-        main { playback.replay(legacy) }
-        until("legacy replay reaches the speaker", 20) {
-            playback.now(now) && now.generation == generation && playback.piece.value?.sameVersion(legacy) == true
+        val before = main {
+            val number = playback.number.value
+            playback.replay(saved)
+            number
         }
-        val target = legacy.tuning.copy(mood = 3)
+        until("generation $generation replay reaches the speaker", 20) {
+            playback.number.value > before && playback.now(now) && now.generation == generation &&
+                playback.piece.value?.sameVersion(saved) == true
+        }
+        val target = saved.tuning.copy(mood = 3)
         main { playback.tune(target) }
-        until("live edit recorded on the old piece") {
+        until("live edit recorded on generation $generation") {
             playback.audible.value == target && playback.piece.value?.changes?.singleOrNull()?.tuning == target
         }
         val edited = main { playback.piece.value!! }
-        assertEquals(legacy.seed, edited.seed)
+        assertEquals(saved.seed, edited.seed)
         assertEquals(generation, edited.generation)
         assertEquals(generation, heard().generation)
         main {
             assertTrue(playback.library.history.value.first().sameVersion(edited))
             assertTrue(playback.favourite())
-            assertTrue(playback.library.isFavourite(edited))
-            assertTrue(!playback.library.isFavourite(edited.copy(generation = CURRENT_GENERATION)))
+            for (other in 1..CURRENT_GENERATION) {
+                assertEquals(other == generation, playback.library.isFavourite(edited.copy(generation = other)))
+            }
             playback.library.toggleFavourite(edited)
             playback.next()
         }
         until("next piece uses the current composer", 20) {
             val next = playback.piece.value
-            next != null && next.seed != legacy.seed && next.generation == CURRENT_GENERATION &&
+            next != null && next.seed != saved.seed && next.generation == CURRENT_GENERATION &&
                 next.tuning == target && next.changes.isEmpty() && playback.now(now) && now.generation == CURRENT_GENERATION
         }
     }

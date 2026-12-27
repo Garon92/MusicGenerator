@@ -198,7 +198,27 @@ std::vector<Style> parse() {
         else if (key == "tex") P.pairs(rest, [&](auto k, auto v) { (k == "vinyl" ? s->vinyl : s->air) = num(v); });
         else if (key == "fx") P.pairs(rest, [&](auto k, auto v) { if (k == "crash") s->crash = num(v); else if (k == "rise") s->rise = num(v); else { int i = idx(F, 12, v); if (i < 0) P.fail("fill " + v); else s->fill = (Fill)i; } });
         else if (key == "h" || key == "ha" || key == "hb" || key == "hc") { for (auto& t : split(rest, ';')) s->progs.push_back(P.progression(t, key.size() > 1 ? key[1] : 0)); }
-        else if (key == "form") { for (auto& w : words(rest)) s->form.push_back({w[0], std::atoi(w.c_str() + 1)}); }
+        else if (key == "form" || key == "altform") {
+            SongForm& plan = key == "form" ? s->form : s->alternatives.emplace_back();
+            if (!plan.empty()) P.fail("duplicate form");
+            for (auto& w : words(rest)) {
+                if (!std::strchr("iapbcskudoe", w[0]) || w.size() < 2 || w.size() > 3 ||
+                    w.find_first_not_of("0123456789", 1) != std::string::npos) {
+                    P.fail("unknown section: " + w);
+                    continue;
+                }
+                int n = std::atoi(w.c_str() + 1);
+                if (n != 4 && n != 8 && n != 12 && n != 16 && n != 32) P.fail("bad length: " + w);
+                plan.emplace_back(w[0], n);
+            }
+            if (plan.size() < 3 || !std::strchr("oe", plan.back().first)) P.fail("incomplete form");
+            for (size_t j = 0; j + 1 < plan.size(); ++j) {
+                char section = plan[j].first, next = plan[j + 1].first;
+                if (next == 'i' || section == 'o' || section == 'e' ||
+                    (section == 'p' && next != 'b' && next != 'u') || (section == 'u' && next != 'd'))
+                    P.fail("bad transition in " + rest);
+            }
+        }
         else if (key == "metre") { for (auto& w : words(rest)) s->metres.push_back({w[0] - '0', num(w.substr(2))}); }
         else if (key == "acid") s->acid = num(rest);
         else if (key == "wob") s->wob = num(rest);

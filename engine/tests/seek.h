@@ -10,7 +10,7 @@ static void seekTests() {
     constexpr uint64_t seed = 1701;
     constexpr int key = 3, sr = 48000;
     constexpr double tempo = 137.25;
-    for (int generation : {ClassicGeneration, PhraseGeneration, DrumGeneration}) {
+    for (int generation = ClassicGeneration; generation <= CurrentGeneration; ++generation) {
         Composer composer(13);
         composer.set(a);
         composer.replay(seed, key, FirstPiece, tempo, generation);
@@ -44,9 +44,10 @@ static void seekTests() {
                 Mark m;
                 CHECK(e.at(frame, &m, nullptr) && m.frame == frame && m.timeline, "chybí značka po skoku na %d", requested);
                 if (k == length) {
-                    CHECK(bar.info.seed != seed && bar.info.pieceBar == 0 && bar.info.generation == CurrentGeneration &&
+                    CHECK(bar.info.seed != seed && bar.info.pieceBar == 0 && bar.info.startMode == FullIntro &&
+                          bar.info.generation == CurrentGeneration && m.info.generation == CurrentGeneration &&
                           m.cue == 0 && m.timeline && m.timeline->size() == 1 && m.timeline->front().settings.styles == d.styles,
-                          "po skoku na konec nezačala další skladba");
+                          "verze %d, po skoku na konec nezačala další skladba", generation);
                     return;
                 }
                 CHECK(bar.info.pieceBar == k && m.info.pieceBar == k && m.startKey == key && m.info.generation == generation,

@@ -42,7 +42,8 @@ struct MixState { float v[MixCount]{}; float delayBeats = 0.75f; };
 enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
 
 // Saved pieces keep the composer they were written with. Fresh pieces always use the current one.
-inline constexpr int ClassicGeneration = 1, PhraseGeneration = 2, DrumGeneration = 3, CurrentGeneration = DrumGeneration;
+inline constexpr int ClassicGeneration = 1, PhraseGeneration = 2, DrumGeneration = 3, FormGeneration = 4;
+inline constexpr int CurrentGeneration = FormGeneration;
 
 struct Info {
     int piece = 0, bar = 0, bars = 0, pieceBar = 0, pieceBars = 0, key = 0, mode = 0, metre = 4, home = 0;   // key = of this section, home = of the piece
@@ -98,7 +99,7 @@ public:
     std::function<bool(const std::string&)> ready;             // asked before an instrument changes; empty = always
 
 private:
-    struct Section { char letter; int bars; float energy; int turn; };
+    struct Section { char letter; int bars; float energy; int turn; bool openingHook = false; };
     using BarChords = std::vector<std::pair<float, Chord>>;
     struct Mel { float pos, dur; int pitch; float vel; float slide = 0; bool strong = false; };
     struct Material {
@@ -117,6 +118,7 @@ private:
     static Spec resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, bool plain = false);
     static int choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t seed, int avoid, std::string* bank);
     void newPiece();
+    void legacyForm(const Style& style, Rng& r);
     void pickInstruments(BarOut& o, bool all);
     void setSlot(BarOut& o, int chan, int patch, const std::string& bank, float gainDb);
     Material& material(char letter);

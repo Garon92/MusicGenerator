@@ -53,6 +53,10 @@ rhythms club x.xox.xox.xox.xo ; .oxx.oxx.oxx.oxx ; xox.xox.xox.xox. ; xoxo..xxxo
 rhythms rush x.oxx.oxx.oxx.ox ; xoxoX.o.xoxoX.o.|X.o.xoxoX.o.xoxo ; x.xx..xox.xx..xo|x.xxx.xox.xxx.xo ; xo.xoxx.xx.ox.xo|x.oxoxx.xo.xoxx. ; xoxoxoxoxoxoxoxo ; x..xx.xox..xx.xo|x.xxx..ox.xox.xo
 rhythms bright X.o.X.o.X.o.X.o. ; X.x.x.xoX.x.x.xo ; X.xox.x.X.xox.x.|X.x.X.xoX.x.X.xo ; X.xx..x.X.xx..x.|X.x.x.x.X.xx..xo ; x..x..x.x..x..x.|x.x.x..ox..xx.x.
 
+# Each style keeps its original form for saved songs. Alternate forms change
+# the first arrival, the middle (solo, break or bridge) and how the theme returns.
+# i intro / a verse / p pre-chorus / b chorus or head / s solo / c bridge
+# k breakdown / u build / d drop / o outro / e ending. Numbers are bars.
 # ------------------------------------------------------------------ electronic
 
 @house|House|electronic
@@ -79,6 +83,9 @@ stab brass_stab:1 strings_spic:1 | X..x............ ; ......x..x......
 fx crash=.6 rise=.8 fill=edm
 h dorian i9 i9 IV9 IV9 ; minor i7 bVImaj7 bVII v7 ; minor bVImaj7 bVII i7 i7 ; dorian i9 IV9,v7 i9 bIIImaj7,IV9 ; major Imaj7 vi7 ii9 V9sus4 ; major IVmaj7 iii7 ii9 Imaj7
 form i8 a16 b16 k8 u4 d16 a16 k8 u8 d16 d8 o8
+altform i8 a8 k8 u4 d16 a16 b16 k8 u8 d16 d8 o8
+altform i8 a16 b8 u8 d16 k16 a8 b8 u4 d16 d16 o8
+altform i8 a8 b16 k8 a8 u8 d16 k8 u4 d16 b8 o8
 
 @deephouse|Deep house|electronic
 bpm 120 115 123
@@ -103,6 +110,9 @@ tex vinyl=.25 air=.2
 fx crash=.35 rise=.4 fill=soft
 h dorian i9 i9 iv9 iv9 ; minor i9 bVImaj7 iv9 v7 ; dorian i11 i11 bIIImaj9 IV9 ; minor bVImaj9 v7 i9 i9 ; dorian ii9 V13,V7alt Imaj9 vi9
 form i8 a16 b16 a8 k8 b16 s16 k8 b16 o8
+altform i8 a8 b16 k8 a16 b16 s8 b8 k8 b16 o8
+altform i8 a16 k8 b16 a8 s16 k8 a8 b16 o8
+altform i8 a8 s8 a16 b16 k16 b8 s8 b16 o8
 
 @techno|Techno|electronic
 bpm 132 126 140
@@ -129,6 +139,9 @@ tex air=.3
 fx crash=.6 rise=.9 fill=edm
 h minor i i i i ; phrygian i i i bII ; minor i i bVI bVI ; dorian i7 i7 i7 i7 ; phrygian i i bIII bII
 form i16 a16 b16 k8 u8 d16 d16 k8 u4 d16 o16
+altform i16 a16 k8 u8 d16 b16 k8 u4 d16 d16 o16
+altform i8 a16 b8 u4 d16 k16 a8 u8 d16 d16 b8 o16
+altform i16 a8 u8 d16 a16 b16 k16 u8 d16 d8 o16
 
 @trance|Trance|electronic
 bpm 138 132 142
@@ -152,6 +165,9 @@ l lead_super:4 lead_saw:2 saw_pluck:1 | kind=hook dens=.55 leap=.45 orn=.05 | da
 fx crash=1 rise=1 fill=edm
 h minor i bVI bIII bVII ; minor bVI bVII i i ; minor i bVII bVI bVII ; minor bVI bIII bVII i ; major vi IV I V
 form i8 a16 k16 u8 d16 d16 a8 k16 u8 d16 d8 o8
+altform i8 a8 k8 u8 d16 a16 k16 u8 d16 d16 o8
+altform i8 a16 k8 u4 d16 d8 a16 k8 a8 u8 d16 d16 o8
+altform i8 a16 k8 a8 k16 u8 d16 d16 k8 u4 d16 o8
 
 @dnb|Drum & bass|electronic
 bpm 174 168 178
@@ -178,6 +194,9 @@ tex air=.2
 fx crash=.9 rise=.9 fill=break
 h minor i7 bVImaj7 bIIImaj7 bVII ; minor bVImaj9 v7 i9 i9 ; dorian i9 IV9 i9 IV9 ; minor i9 iv9 bVImaj7 v7 ; major IVmaj9 iii7 vi9 vi9
 form i8 a16 k8 u8 d16 d16 a8 k16 u8 d16 d16 o8
+altform i8 a8 u8 d16 d16 a16 k8 u8 d16 d16 a8 o8
+altform i8 a16 k8 u4 d16 k8 a16 u8 d16 d16 k8 u4 d16 o8
+altform i8 a16 k16 u8 d16 a8 d16 k8 u8 d16 d16 o8
 
 @dubstep|Dubstep|electronic
 bpm 142 138 146
@@ -204,6 +223,9 @@ tex air=.3
 fx crash=1 rise=1 fill=edm
 h minor i i bVI bVII ; harmonic i i bVI V ; phrygian i i bII i ; minor i bVI iv v
 form i8 k8 a8 u8 d16 d16 k16 u8 d16 d16 o8
+altform i8 a8 u4 d16 a16 k8 u8 d16 d16 k8 u4 d16 o8
+altform i8 a16 k8 u8 d16 d16 a8 k8 u4 d16 d8 o8
+altform i8 k8 a16 k8 u8 d16 k8 d16 a8 u8 d16 o8
 
 @futurebass|Future bass|electronic
 bpm 150 140 160
@@ -227,6 +249,9 @@ l voice_ooh:2 lead_soft:2 fm_bell:1 lead_super:1 | kind=hook dens=.5 leap=.45 or
 fx crash=1 rise=1 fill=trap
 h major IVmaj7 V iii7 vi7 ; major IVmaj9 V6 vi7 Iadd9 ; major IVmaj7 iii7 vi9 V ; major ii9 V9sus4 Imaj9 vi7
 form i8 a16 p8 u8 d16 a8 k8 u8 d16 d8 o4
+altform i4 a8 p8 u4 d16 k8 a16 u8 d16 d8 o4
+altform i8 a16 k8 p8 u8 d16 a8 u4 d16 k8 d8 o4
+altform i8 a8 u8 d16 k8 a16 p8 u8 d16 d16 o4
 
 @synthwave|Synthwave|electronic
 bpm 104 84 118
@@ -250,6 +275,9 @@ l lead_saw:3 lead_square:2 lead_fm:1 sax_alto:1 | kind=hook dens=.45 leap=.45 or
 fx crash=.8 rise=.5 fill=tom
 h minor i bVI bIII bVII ; minor i bVII bVI bVII ; minor bVI bVII i i ; minor i iv bVI v ; major I V vi IV ; dorian i bIII IV bVI
 form i8 a16 p8 b16 a16 p8 b16 s8 b16 o8
+altform i8 a8 p8 b16 a16 b16 c8 s8 p8 b16 o8
+altform i8 a16 b16 a8 p8 b16 s16 a8 b16 o8
+altform i8 b8 a16 p8 b16 s8 a8 p8 b16 b8 o8
 
 @ambient|Ambient|electronic
 metre 4:5 3:1
@@ -268,6 +296,9 @@ tex air=.7
 fx crash=0 rise=.15 fill=none
 h lydian Imaj7 II Imaj7 II ; major Imaj9 IVmaj9 Imaj9 IVmaj9 ; dorian i9 i9 IVadd9 IVadd9 ; minor i9 bVImaj9 bIIImaj7 bVIIadd9 ; major Iadd9 vi7 IVmaj9 V9sus4 ; lydian Imaj9 vii7 II Imaj9
 form i8 a16 b16 c16 b16 a8 o8
+altform i8 a8 b16 a8 c16 b16 a8 o8
+altform i8 a16 c8 b16 a16 b8 c8 o8
+altform i8 a8 c16 a8 b16 c8 b8 a8 o8
 
 @downtempo|Trip hop / downtempo|electronic
 bpm 88 76 98
@@ -292,6 +323,9 @@ tex vinyl=.6 air=.2
 fx crash=.4 rise=.2 fill=soft
 h minor i7 i7 bVImaj7 v7 ; minor i9 iv9 i9 bII7 ; harmonic i i bVI V7 ; dorian i9 IV9 i9 IV9 ; minor i7 bIIImaj7 iv7 bVImaj7
 form i8 a16 b16 a8 c8 b16 s16 b16 o8
+altform i8 a8 b16 a16 c8 s8 b16 a8 o8
+altform i8 a16 c8 b16 s8 a16 b16 o8
+altform i8 a8 c8 a8 b16 s16 b8 c8 a8 o8
 
 @lofi|Lo-fi beaty|electronic
 bpm 78 68 88
@@ -315,6 +349,9 @@ tex vinyl=1
 fx crash=.1 rise=0 fill=soft
 h major ii9 V13 Imaj9 vi9 ; major IVmaj9 iii7 vi9 ii9 ; major Imaj9 vi9 ii9 V13 ; major IVmaj7 iv6 iii7 VI7b9 ; minor i9 iv9 bVImaj7 v7 ; major IVmaj9 V13 iii7 vi9
 form i4 a16 b16 a8 c8 b16 a8 o4
+altform i4 a8 b16 a16 c8 a8 b8 a8 o4
+altform i4 a16 c8 b8 a16 b16 o4
+altform i4 b8 a16 b8 c8 a8 b16 a8 o4
 
 @electro|Electro|electronic
 bpm 126 118 132
@@ -339,6 +376,9 @@ l lead_square:2 lead_saw:2 talkbox:2 | kind=riff dens=.5 leap=.35 orn=.1 | dance
 fx crash=.8 rise=.7 fill=edm
 h minor i i bVI bVII ; phrygian i bII i bII ; dorian i7 i7 IV7 IV7 ; minor i bIII bVII i
 form i8 a16 b16 k8 u4 d16 a8 b16 k8 u4 d16 o8
+altform i8 a8 b8 u8 d16 a16 k8 b16 u4 d16 d8 o8
+altform i8 a16 k8 u4 d16 b16 a8 b8 k8 u8 d16 o8
+altform i8 a8 u8 d16 b16 a16 k8 u4 d16 b8 d8 o8
 
 @garage|UK garage|electronic
 bpm 132 128 136
@@ -362,6 +402,9 @@ l voice_ooh:3 talkbox:1 lead_soft:1 | kind=hook dens=.45 leap=.35 orn=.35 | sync
 fx crash=.6 rise=.6 fill=edm
 h minor i9 i9 bVImaj7 v7 ; dorian i9 IV9 i9 IV9 ; major IVmaj7 iii7 vi9 vi9 ; minor iv9 v7 i9 i9
 form i8 a16 b16 k8 u4 d16 a8 b16 k8 d16 o8
+altform i8 a8 b16 k8 u4 d16 a16 b16 k8 u8 d16 o8
+altform i8 a16 k8 u8 d16 b8 a8 k8 b16 u4 d16 o8
+altform i8 a8 k8 u4 d16 a16 b16 k8 u8 d16 b8 o8
 
 @chiptune|Chiptune (8bit)|electronic
 bpm 150 130 170
@@ -383,6 +426,9 @@ l lead_chip:5 | kind=hook dens=.75 leap=.5 orn=.2 | pop dance sixteenth
 fx crash=.5 rise=0 fill=tom
 h major I V vi IV ; major I IV V I ; minor i bVI bVII i ; major I bVII IV I ; minor i bVII bVI V ; major vi IV V I
 form i4 a16 b16 a8 c8 b16 k8 b16 o4
+altform i4 a8 b16 a16 c8 b8 s8 b16 o4
+altform i4 a16 c8 b16 a8 k8 b16 c8 b8 o4
+altform i4 b8 a16 b8 c16 a8 s8 b16 o4
 
 # ------------------------------------------------------------------ groove
 
@@ -410,6 +456,9 @@ stab brass_stab:4 | ..x..x.......... ; X..x..x......... ; ............x.xx ; x..
 fx crash=.9 rise=.3 fill=tom
 h minor i7 iv7 bVII9 bIIImaj7 ; dorian i7 IV9 i7 IV9 ; minor bVImaj7 bVII i7 i7 ; major Imaj7 vi7 ii7 V9sus4 ; major IVmaj7 V iii7 vi7 ; minor i7 bVII bVImaj7 V7
 form i8 a16 p8 b16 a16 p8 b16 k8 b16 o8
+altform i8 a8 p8 b16 a16 b16 k8 s8 b16 b8 o8
+altform i8 a16 b16 a8 p8 b16 s16 k8 b16 o8
+altform i8 b8 a16 p8 b16 k8 a8 p8 b16 b8 o8
 
 @funk|Funk|groove
 bpm 104 94 114
@@ -436,6 +485,9 @@ fx crash=.7 rise=.1 fill=drum
 h dorian i7 i7 i7 IV9 ; mixolydian I9 I9 I9 IV9 ; dorian i9 i9 IV13 IV13 ; mixolydian I9 I9 bVII9 IV9 ; blues I7#9 I7#9 IV9 IV9
 hc minor bVImaj7 bVII9 bVImaj7 V7#9 ; dorian iv9 bVII13 bIIImaj7 V7alt
 form i8 a16 b8 a16 b8 c8 s16 b16 o4
+altform i8 a8 b8 a16 b16 s16 c8 b8 s8 b8 o4
+altform i8 a16 c8 b8 a8 s16 b8 c8 b16 o4
+altform i8 b8 a16 s8 b8 a16 c8 s8 b16 o4
 
 @soul|Soul / Motown|groove
 metre 4:7 6:1
@@ -462,6 +514,9 @@ stab brass_stab:4 | X.....x......... ; ............x.x. ; ..x...x.........
 fx crash=.6 rise=0 fill=drum
 h major I vi7 IV V7 ; major Imaj7 iii7 IVmaj7 V9sus4 ; major I I7 IV iv6 ; major IVmaj7 iii7 ii7 V9sus4 ; minor i7 bIIImaj7 IV9 bVImaj7,V7 ; major I iii7,vi7 ii7 V7
 form i4 a16 p8 b16 a16 p8 b16 s8 b16 o4
+altform i4 a8 p8 b16 a16 b16 s8 p8 b16 o4
+altform i4 a16 b16 a8 p8 b16 c8 s8 b16 o4
+altform i4 b8 a16 p8 b16 c8 a8 p8 b16 b8 o4
 
 @neosoul|Neo-soul / R&B|groove
 bpm 82 70 96
@@ -485,6 +540,9 @@ l voice_ooh:4 sax_tenor:1 lead_soft:1 trumpet_mute:1 talkbox:1 flute:1 | kind=ho
 fx crash=.3 rise=.1 fill=soft
 h major IVmaj9 iii7,VI7alt ii9 V13 ; minor i9 iv9 bVImaj9 V7alt ; dorian i11 IV13 i11 IV13 ; major Imaj9 iii7,vi9 ii9 bIImaj7 ; major ii9 iii7 IVmaj9 V9sus4 ; minor bVImaj9 v7 i9 bIIImaj9,IV9
 form i4 a16 b16 a16 b16 c8 s8 b16 o4
+altform i4 a8 b16 a16 c8 b8 s16 b16 o4
+altform i4 a16 c8 b8 s8 a16 b16 b8 o4
+altform i4 b8 a16 b16 s16 c8 a8 b16 o4
 
 @hiphop|Hip-hop (boom bap)|groove
 bpm 90 82 98
@@ -508,6 +566,9 @@ tex vinyl=.7
 fx crash=.3 rise=0 fill=drum
 h minor i7 i7 bVImaj7 v7 ; minor i7 iv7 i7 bVII ; harmonic i bVI iio V7 ; dorian i9 IV9 i9 IV9 ; minor bVImaj7 v7 i7 i7 ; major ii9 V13 Imaj7 vi7
 form i4 a16 b8 a16 b8 c8 a16 b16 o4
+altform i4 b8 a16 b8 a16 c8 b8 a8 b8 o4
+altform i4 a8 b8 a16 c8 b8 a16 b16 o4
+altform i4 a16 c8 b8 a16 b8 a8 c8 b8 o4
 
 @trap|Trap|groove
 bpm 140 128 152
@@ -532,6 +593,9 @@ tex air=.2
 fx crash=.6 rise=.7 fill=trap
 h minor i i bVI bVI ; harmonic i i iv V ; phrygian i bII i bII ; minor i bVI bIII bVII ; harmonic i bVI iv V ; minor i i v bVI
 form i8 a16 b16 a16 b16 k8 b16 o8
+altform i8 b8 a16 b16 k8 a16 b16 b8 o8
+altform i8 a8 b16 k8 a16 b8 a8 b16 o8
+altform i8 a16 k8 b16 a8 b8 k8 b16 b8 o8
 
 @reggae|Reggae|groove
 bpm 76 68 86
@@ -557,6 +621,9 @@ stab brass_stab:3 | X..x..x......... ; ..........x.x...
 fx crash=.4 rise=0 fill=reggae
 h major I IV I IV ; major I V vi IV ; minor i7 iv7 i7 v7 ; minor i bVII bVI bVII ; major I ii IV V ; major vi IV I V
 form i4 a16 b8 a16 b8 s16 b16 o4
+altform i4 a8 b8 a16 b8 s16 a8 b16 o4
+altform i4 b8 a16 b8 a16 s8 b8 c8 b8 o4
+altform i4 a16 s8 b8 a16 b8 s8 b16 o4
 
 @dub|Dub|groove
 bpm 74 66 82
@@ -580,6 +647,9 @@ tex air=.35 vinyl=.2
 fx crash=.3 rise=.1 fill=reggae
 h minor i i bVII bVII ; minor i7 iv7 i7 iv7 ; dorian i i IV IV ; minor i i i v
 form i8 a16 b16 k8 a16 s16 b16 o8
+altform i8 a8 b16 k8 s16 a8 b16 o8
+altform i8 a16 k8 b8 s16 k8 a8 b16 o8
+altform i8 a8 k8 a8 b16 a8 s8 b8 k8 b8 o8
 
 @afrobeat|Afrobeat|groove
 bpm 112 100 122
@@ -603,6 +673,9 @@ stab brass_stab:4 brass:1 | X..x..x...x..... ; ..x.x.x......... ; ........x..x..
 fx crash=.5 rise=0 fill=drum
 h dorian i7 i7 i7 i7 ; dorian i7 i7 IV9 IV9 ; mixolydian I9 I9 bVII bVII ; minor i7 bVII i7 bVII ; dorian i9 v7 i9 IV9
 form i8 a16 b16 a8 s16 b16 s16 b8 o8
+altform i8 a8 b16 a16 s16 b8 s8 a8 b16 o8
+altform i8 a16 s8 b8 a16 b16 s16 b16 o8
+altform i8 a8 s8 a16 b16 s8 b8 c8 s16 b8 o8
 
 # ------------------------------------------------------------------ jazz, blues
 
@@ -628,6 +701,9 @@ fx crash=.25 rise=0 fill=jazz
 h major ii7 V7 Imaj7 vi7 ii7 V7 Imaj7 VI7b9 ; major Imaj7 VI7b9 ii7 V7 iii7 VI7b9 ii7,V7 Imaj7 ; minor iih7 V7b9 i6 i6 iv7 bVII7 bIIImaj7 V7alt ; major Imaj7 Imaj7 ii7 V7 iii7,VI7 ii7,V7 Imaj7 ii7,V7 ; major IVmaj7 iv7,bVII9 iii7 VI7b9 ii7 V7 Imaj7 ii7,V7
 hc major iii7 iii7 VI7 VI7 ii7 ii7 V7 V7alt ; major iv7 bVII7 bIIImaj7 bIIImaj7 iih7 V7b9 ii7 V7
 form i4 b16 c8 b8 s32 s16 b8 c8 b8 e4
+altform i4 b16 c8 b8 s16 b8 s16 b16 c8 b8 e4
+altform i4 b8 c8 b8 s16 s16 c8 s8 b8 c8 b8 e4
+altform i4 b16 c8 b8 s16 s16 s16 b16 c8 b8 e4
 
 @jazzballad|Jazzová balada|jazz
 metre 4:9 3:1
@@ -650,6 +726,9 @@ fx crash=.1 rise=0 fill=none
 h major Imaj9 vi9 ii9 V13 iii7 VI7alt ii9 V13 ; major IVmaj9 iv9,bVII13 Imaj9 vi9 ii9 V13 Imaj9 V7alt ; minor i9 iih7,V7alt i9 iv9 bIIImaj9 bVImaj7 iih7 V7alt ; major Imaj9 iih7,V7b9 vi9 ii9 V13 iii7 VI7alt ii9,V13
 hc major iv9 bVII13 bIIImaj9 bIIImaj9 iih7 V7alt ii9 V13
 form i4 b16 c8 b8 s16 c8 b8 e4
+altform i4 b8 c8 b8 s16 b8 c8 b8 e4
+altform i4 b16 c8 b8 s8 s8 b16 c8 b8 e4
+altform i4 b8 c8 b8 s8 c8 s8 b16 e4
 
 @bossa|Bossa nova|jazz
 bpm 132 116 148
@@ -675,6 +754,9 @@ fx crash=.1 rise=0 fill=soft
 h major Imaj9 Imaj9 II9 II9 ii9 V13 Imaj9 bII7 ; major Imaj7 vi7 ii9 V7b9 iii7 VI7b9 ii9 V13 ; minor i69 i69 iih7 V7b9 i69 iv9 bII7 i69 ; major ii9 V13 Imaj9 IVmaj7 iih7 V7b9 i69 VI7
 hc major bIImaj7 bIImaj7 bV7 bV7 i7 i7 II7 V7b9 ; major iv9 bVII13 bIIImaj9 bVImaj7 ii9 V7b9 Imaj9 V7b9
 form i4 b16 c8 b8 s16 c8 b16 e4
+altform i4 b8 c8 b8 s16 b8 c8 b16 e4
+altform i4 b16 c8 b8 s8 c8 s16 b8 c8 b8 e4
+altform i4 b16 c8 b8 s8 s8 b16 c8 b8 e4
 
 @blues|Blues|jazz
 bpm 92 66 124
@@ -695,6 +777,9 @@ l gtr_lead:4 harmonica:4 gtr_clean:1 piano:1 sax_tenor:1 organ:1 | kind=solo den
 fx crash=.4 rise=0 fill=drum
 h blues I7 IV7 I7 I7 IV7 IV7 I7 VI7 ii7 V7 I7 V7 ; blues I7 I7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7 ; minpenta i7 i7 i7 i7 iv7 iv7 i7 i7 bVI7 V7 i7 V7 ; blues I7 IV7 I7 I7 IV9 #IVo7 I7 VI7 II9 V9 I7,VI7 II9,V9
 form i4 b12 b12 s12 s12 s12 b12 s12 b12 e4
+altform i4 b12 s12 s12 b12 s12 s12 b12 e4
+altform i4 b12 b12 s12 s12 b12 s12 b12 b12 e4
+altform i4 b12 s12 b12 s12 s12 s12 b12 b12 e4
 
 @fusion|Fusion / acid jazz|jazz
 metre 4:9 7:1
@@ -719,6 +804,9 @@ stab brass_stab:3 | X..x............ ; ......x..x..x...
 fx crash=.6 rise=.1 fill=drum
 h dorian i9 i9 IV13 IV13 ; dorian i11 bIIImaj9 IV13 bVImaj7 ; major IVmaj9 iii7 ii9 bIImaj7 ; major Imaj9 bIIImaj9 bVImaj9 bIImaj7 ; dorian i9 bVII13 bVImaj9 V7alt ; major ii9 V13 iii7 VI7alt
 form i8 b16 c8 b8 s32 c8 s8 b16 o4
+altform i8 b8 c8 b8 s16 s16 b8 s16 c8 b8 o4
+altform i8 b16 c8 b8 s16 c8 s16 b8 c8 b8 o4
+altform i8 b8 c8 b16 s16 b8 c8 s16 b16 o4
 
 # ------------------------------------------------------------------ rock and strings
 
@@ -745,6 +833,9 @@ fx crash=1 rise=.1 fill=rock
 h mixolydian I bVII IV I ; major I V vi IV ; minor i bVII bVI bVII ; mixolydian I IV bVII IV ; minor i bIII bVII IV ; major I IV vi V
 hb major IV V I vi ; minor bVI bVII i i ; minor bIII bVII i bVI ; major I V ii IV
 form i8 a16 p8 b16 a16 b16 c8 s16 b16 e4
+altform i8 a8 p8 b16 a16 b16 s16 c8 p8 b16 e4
+altform i8 a16 b16 a8 p8 b16 c8 s16 b16 b8 e4
+altform i8 b8 a16 p8 b16 a16 c8 s16 b16 e4
 
 @indie|Indie / alternativa|rock
 metre 4:9 3:1
@@ -771,6 +862,9 @@ l voice_ooh:2 gtr_clean:3 lead_square:1 gtr_lead:1 glock:1 | kind=hook dens=.45 
 fx crash=.9 rise=.2 fill=rock
 h major I iii vi IV ; major IV I V vi ; major vi IV I V ; major Iadd9 IVmaj7 vi7 V ; minor bVI bIII bVII i ; major IVmaj7 V vi7 iii7
 form i8 a16 p8 b16 a16 b16 c16 b16 o8
+altform i8 a8 p8 b16 a16 c8 a8 b16 s8 b8 o8
+altform i8 a16 b16 a16 p8 b16 c8 a8 b16 o8
+altform i8 b8 a16 p8 b16 a8 c16 b16 b8 o8
 
 @metal|Metal|rock
 metre 4:12 7:1
@@ -798,6 +892,9 @@ fx crash=1 rise=.1 fill=rock
 h minor i5 bVI5 bIII5 bVII5 ; phrygian i5 bII5 i5 bII5 ; minor i5 i5 bVI5 bVII5 ; harmonic i5 bVI5 iv5 V5 ; phrygian i5 bIII5 bII5 i5
 hb minor bVI bVII i i ; minor i bVII bVI V ; harmonic i bVI bIII V
 form i8 a16 p8 b16 a16 b16 c8 s16 b16 e4
+altform i8 a8 p8 b16 a16 b16 c8 s16 k8 b16 e4
+altform i8 a16 b16 a8 p8 b16 s16 c8 a8 b16 e4
+altform i8 a8 c8 a16 p8 b16 s16 a8 b16 b8 e4
 
 @punk|Punk rock|rock
 bpm 176 160 192
@@ -819,6 +916,9 @@ l gtr_lead:5 gtr_clean:2 organ:1 harmonica:1 | kind=hook dens=.55 leap=.3 orn=.1
 fx crash=1 rise=0 fill=rock
 h major I IV V V ; major I V vi IV ; major I vi IV V ; major I iii IV V ; mixolydian I bVII IV I
 form i4 a16 b16 a16 b16 c8 b16 e4
+altform i4 a8 b16 a16 b8 c8 a8 b16 b8 e4
+altform i4 b8 a16 b16 a16 c8 b16 b8 e4
+altform i4 a16 c8 b16 a16 b16 a8 b16 e4
 
 @postrock|Post-rock|rock
 metre 4:6 6:2
@@ -844,6 +944,9 @@ tex air=.3
 fx crash=1 rise=.4 fill=rock
 h major I iii vi IV ; major IVmaj7 I V vi ; minor i bVI bIII bVII ; major vi IV I V ; major Iadd9 Iadd9 vi7 IVmaj7
 form i16 a16 c16 p16 b16 k8 a8 p16 b16 b16 o8
+altform i8 a16 c8 p8 b16 a16 c8 k8 p8 b16 b16 o8
+altform i16 a16 p16 b16 c16 a8 p8 b16 k8 b16 o8
+altform i8 a16 c16 a8 p16 b16 k16 c8 p8 b16 o8
 
 @country|Country|rock
 metre 4:7 3:1
@@ -869,6 +972,9 @@ fx crash=.6 rise=0 fill=drum
 h major I IV I V ; major I I IV V ; major I V vi IV ; major vi IV I V ; major I IV V I
 hb major IV I V I ; major IV V I vi ; major I IV I V
 form i8 a16 b16 a16 b16 s16 c8 b16 e4
+altform i8 a8 b16 a16 b16 s16 a8 c8 b16 e4
+altform i8 a16 c8 b16 a8 s16 b16 c8 b16 e4
+altform i8 b8 a16 b16 a16 s8 c8 b16 b8 e4
 
 @folk|Folk / akustika|rock
 metre 4:5 6:2 3:1
@@ -894,6 +1000,9 @@ l violin:2 flute:2 voice_ooh:3 harmonica:2 cello:1 gtr_steel:1 accordion:1 | kin
 fx crash=.15 rise=0 fill=soft
 h major I V vi IV ; major I IV I V ; dorian i bVII IV i ; major vi IV I V ; major Iadd9 V6 vi7 IVadd9 ; minor i bVI bIII bVII
 form i8 a16 b16 a16 b16 c8 b16 e4
+altform i8 a8 b16 a16 c8 a8 b16 a8 e4
+altform i8 a16 c8 b16 a16 b16 c8 b8 e4
+altform i8 b8 a16 b16 a8 c16 b16 a8 e4
 
 # ------------------------------------------------------------------ world
 
@@ -919,6 +1028,9 @@ stab brass_stab:5 brass:1 | x.....x...x..... ; ..x...x-....x... ; X..x..x.......
 fx crash=.5 rise=0 fill=latin
 h minor i7 iv7 V7 i7 ; dorian i7 IV7 i7 IV7 ; major I IV V IV ; minor i7 bVII bVI V7 ; major I vi7 ii7 V7 ; harmonic i i iih7 V7b9
 form i8 a16 b16 a16 b16 s16 b16 c8 b16 e4
+altform i8 a8 b16 a16 s16 b16 c8 s16 b16 b8 e4
+altform i8 a16 c8 b16 a8 b16 s16 b8 s16 b16 e4
+altform i8 a8 s8 a16 b16 c8 b16 s16 b16 b8 e4
 
 @samba|Samba|world
 bpm 104 94 116
@@ -942,6 +1054,9 @@ stab brass_stab:3 | X..x..x......... ; ..x..x..........
 fx crash=.4 rise=0 fill=latin
 h major I69 VI7 ii7 V7 ; major Imaj7 vi7 ii7 V7 ; minor i7 iv7 V7 i7 ; major I I7 IV iv6 ; major I69 bIIIo7 ii7 V7
 form i8 a16 b16 a16 b16 s16 c8 b16 e4
+altform i8 a8 b16 a16 s16 b16 c8 b16 e4
+altform i8 a16 c8 b16 a16 b8 s16 b16 e4
+altform i8 b8 a16 b16 s16 a8 c8 b16 b8 e4
 
 @reggaeton|Reggaeton|world
 bpm 94 86 102
@@ -964,6 +1079,9 @@ l voice_ooh:2 flute:1 lead_soft:2 trumpet:1 lead_whistle:1 | kind=hook dens=.5 l
 fx crash=.7 rise=.7 fill=edm
 h minor i bVI bIII bVII ; minor bVI bVII i i ; minor i iv bVII bIII ; harmonic i iv V i ; major vi IV I V
 form i8 a16 p8 b16 a16 p8 b16 k8 b16 o4
+altform i8 a8 p8 b16 a16 b16 k8 p8 b16 o4
+altform i8 a16 b16 a8 p8 b16 k8 a8 b16 o4
+altform i8 b8 a16 p8 b16 k8 a16 b16 b8 o4
 
 @tango|Tango|world
 bpm 122 108 134
@@ -983,6 +1101,9 @@ fx crash=0 rise=0 fill=none
 h harmonic i i iv V7 ; harmonic i V7 V7 i ; harmonic iv i V7 i ; minor i bVII bVI V7 ; harmonic i iio7 V7 i
 hb major I V7 V7 I ; major I vi ii7 V7
 form i4 a16 b16 a16 c8 s16 b16 a8 e4
+altform i4 a8 b16 a16 c8 b8 s16 a8 b8 e4
+altform i4 a16 c8 b16 a8 s16 c8 b16 a8 e4
+altform i4 a8 c8 a16 b16 s8 b16 a16 e4
 
 @cumbia|Cumbia|world
 bpm 98 88 108
@@ -1005,6 +1126,9 @@ stab brass_stab:2 | ..x..x..x....... ; X..x..x.........
 fx crash=.3 rise=0 fill=latin
 h minor i i V7 i ; minor i bVII bVI V7 ; major I IV V I ; minor i bIII bVII i
 form i8 a16 b16 a16 b16 s16 b16 e4
+altform i8 a8 b16 a16 s16 b16 a8 b8 e4
+altform i8 a16 s8 b16 a16 b16 c8 b16 e4
+altform i8 b8 a16 b16 a8 s16 a8 b16 e4
 
 @celtic|Keltská hudba|world
 metre 4:3 6:2
@@ -1026,6 +1150,9 @@ l flute:4 violin:4 accordion:1 oboe:1 | kind=tune dens=.85 leap=.4 orn=.7 | reel
 fx crash=0 rise=0 fill=none
 h dorian i bVII i bVII ; mixolydian I bVII I bVII ; major I V vi IV ; dorian i IV bVII i ; major I IV I V ; minor i bVII bVI bVII
 form i8 a16 b16 a16 b16 c8 a8 b16 e4
+altform i8 a8 b16 a16 b8 c16 b8 a16 b8 e4
+altform i8 a16 c8 b16 a16 b16 c8 b16 e4
+altform i8 a8 c8 a8 b16 a8 b16 s16 b16 e4
 
 @polka|Dechovka / polka|world
 metre 4:4 3:1
@@ -1049,6 +1176,9 @@ fx crash=.6 rise=0 fill=drum
 h major I I V7 V7 V7 V7 I I ; major I IV V7 I ; major I V7 V7 I ; major IV I V7 I
 hb major I I IV IV V7 V7 I I ; major IV IV I I V7 V7 I I
 form i4 a16 b16 a16 c16 b16 a16 e4
+altform i4 a8 b16 a16 c16 a8 b16 a8 e4
+altform i4 a16 c16 b16 a8 b16 c8 a16 e4
+altform i4 a8 c16 b16 a16 c8 b16 a8 e4
 
 # ------------------------------------------------------------------ orchestra, piano
 
@@ -1075,6 +1205,9 @@ stab brass:3 brass_stab:1 | X--------------- ; X-------........ ; X--x--X-------
 fx crash=.8 rise=.6 fill=film
 h minor i bVI bIII bVII ; minor i bVII bVI bVII ; minor i i bVI bVI iv iv V V ; major I V vi IV ; harmonic i bVI iv V ; minor bVI bVII i i ; phrygian i bII bVII i
 form i8 a16 p8 b16 c8 a8 p8 b16 b16 e8
+altform i8 a8 p8 b16 c16 a16 p8 b16 e8
+altform i8 a16 c8 p8 b16 a16 c8 b16 b8 e8
+altform i8 a16 b8 a8 c16 p8 b16 b16 e8
 
 @classical|Klasická hudba|orchestral
 metre 4:3 3:2
@@ -1097,6 +1230,9 @@ fx crash=.1 rise=0 fill=none
 h major I V7 V7 I ; major I IV V7 I ; major I vi ii6 V7 ; major I V6 vi iii IV I ii V7 ; minor i iv V7 i ; harmonic i V7 i V7 ; major I ii7 V7 I ; major I,V6 vi,iii IV,I ii7,V7
 hc harmonic i iv V7 i ; major vi iii IV I ; major II7 V II7 V7
 form a16 b8 a8 c16 b8 a8 s16 a8 e4
+altform a8 b16 a8 c16 a8 s16 b8 a8 e4
+altform a16 c8 a8 b16 s8 c8 b8 a16 e4
+altform a8 c16 b8 a8 s16 c8 b8 a16 e4
 
 @baroque|Baroko|orchestral
 metre 4:3 3:1
@@ -1115,6 +1251,9 @@ harm .6
 fx crash=0 rise=0 fill=none
 h minor i iv7 bVII7 bIIImaj7 bVImaj7 iio7 V7 i ; major I V vi iii IV I IV V ; harmonic i V7 i V7 iv i iio7 V7 ; major I IV7M viio iii7 vi7 ii7 V7 I ; major I,V6 vi,iii6 IV,I6 ii7,V7
 form a16 b16 a8 c16 b16 a16 e4
+altform a8 b16 a16 c16 a8 b16 a8 e4
+altform a16 c8 b16 a8 c8 b8 a16 e4
+altform a8 c8 a8 b16 c16 b8 a16 e4
 
 @minimal|Minimalismus|orchestral
 metre 4:5 6:1 7:1
@@ -1133,6 +1272,9 @@ l cello:2 violin:2 clarinet:2 strings:2 flute:1 | kind=drift dens=.25 leap=.3 or
 fx crash=0 rise=0 fill=none
 h minor i bVI bIII bVII ; major I iii vi IV ; major Iadd9 Iadd9 vi7 vi7 IVmaj7 IVmaj7 V V ; minor i i bVI bVI bIII bIII bVII bVII ; major IVmaj7 I V6 vi ; dorian i i IV IV
 form i8 a16 b16 c16 b16 a16 c8 b16 o8
+altform i8 a8 b16 c16 a16 b16 c8 a8 b8 o8
+altform i8 a16 c8 b16 a8 c16 b16 a16 o8
+altform i8 a8 c8 a16 b16 c8 b16 a8 b8 o8
 
 @piano|Sólový klavír|orchestral
 metre 4:5 3:1 6:1
@@ -1149,6 +1291,9 @@ l piano:6 | kind=theme dens=.42 leap=.45 orn=.25 | pop long folk
 fx crash=0 rise=0 fill=none
 h major I V vi IV ; minor i bVI bIII bVII ; major Iadd9 iii7 vi7 IVmaj7 ; major vi IV I V ; minor i7 iv7 bVII bIIImaj7 bVImaj7 iio7 V7 i ; major IVmaj7 I V6 vi ; major Imaj7 vi7 IVmaj7 V9sus4
 form i4 a16 b16 a8 c8 b16 a8 e4
+altform i4 a8 b16 a16 c8 a8 b8 a8 e4
+altform i4 a16 c8 b16 a16 b8 a8 e4
+altform i4 a8 c8 a8 b16 c8 b8 a16 e4
 
 # ------------------------------------------------------------------ pop
 
@@ -1177,6 +1322,9 @@ fx crash=.9 rise=.5 fill=drum
 h major I V vi IV ; major vi IV I V ; major IV V vi I ; major I vi IV V ; minor i bVI bIII bVII ; major IVmaj7 V iii7 vi
 hb major IV V I vi ; major I V vi IV ; major vi V IV V ; minor bVI bVII i bIII
 form i4 a16 p8 b16 a16 p8 b16 c8 b16 b8 o4
+altform i4 a8 p8 b16 a16 b16 c8 p8 b16 b8 o4
+altform i4 a16 b16 a8 p8 b16 c8 a8 b16 b8 o4
+altform i4 b8 a16 p8 b16 a8 c8 p8 b16 b8 o4
 
 @synthpop|Synth-pop (80s)|pop
 bpm 120 108 132
@@ -1202,4 +1350,7 @@ fx crash=.8 rise=.3 fill=tom
 h major I V vi IV ; major vi IV V I ; minor i bVI bVII i ; minor bVI bVII i bIII ; major IV V iii vi ; dorian i IV bVII i
 hb major IV V vi I ; minor bVI bVII bIII i ; major I bVII IV I
 form i8 a16 p8 b16 a16 p8 b16 c8 s8 b16 o8
+altform i8 a8 p8 b16 a16 b16 s8 c8 p8 b16 o8
+altform i8 a16 b16 a8 p8 b16 c8 s8 b16 b8 o8
+altform i8 b8 a16 p8 b16 a16 c8 p8 b16 b8 o8
 )MG"

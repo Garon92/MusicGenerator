@@ -34,6 +34,8 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
   a pokračovat jinak. Někdy zazní kratší ozvěna motivu, jindy melodie zamíří výš nebo podrží poslední tón.
 - **Bicí se mezi skladbami obměňují.** V rocku zkus sledovat kopák, v housu si všimni, jak jinak
   se při stejném pulsu otvírá hi-hat. Refrény a dropy mají vlastní výraznější rytmy.
+- **Každý styl má čtyři základní stavby skladby.** Pop může začít krátkým refrénem, jindy mu předchází
+  sloka a stupňování. V taneční hudbě se mění délka zklidnění a načasování vrcholu.
 - **Všechno je na Auto**, dokud to nechceš jinak: tempo, nálada, energie, tanečnost, akustický nebo elektronický zvuk,
   hustota, melodie, rytmus a rychlost proměn. V pokročilých i tónina, stupnice, takt, swing, prostor a výběr nástrojů.
 - **Kostka** namíchá něco nečekaného a jde vrátit zpět.
@@ -88,6 +90,26 @@ Uložené skladby z verzí 1.3 až 1.5 si nechávají původní bicí. Platí to
 úpravu během hraní a export. Nová pravidla se použijí od příští nově složené skladby.
 V nových skladbách se rychlé údery hi-hat v trapu vejdou do taktu. Když k pomalému lo-fi
 přidáš bicí z drum & bassu, zahrají oba rychlé takty i při nízké proměnlivosti.
+
+## Kdy přijde refrén
+
+Na [mapách obou ukázek](https://garon.cz/musicgenerator/#poslech) skočíš klepnutím na začátek
+kterékoli části. Každá čárka představuje jeden takt. Obě skladby jsou pop ve 4/4 při 120 BPM.
+
+- **Hravé ticho** představí refrén už v **0:08**. Po čtyřech taktech se přidá basa.
+  V **1:12** se refrén vrátí s celou kapelou a má dvakrát tolik taktů.
+- **Modrá stanice** začne slokou. V **0:40** začne stupňování a až v **0:56** uslyšíš první refrén.
+  Druhý přijde ve **2:00**.
+
+V telefonu otevři **Naladit → Pokročilé → Proměnlivost**. Při nulové hodnotě se skladatel
+drží základního pořadí částí daného stylu. S vyšší hodnotou častěji vybírá jinou stavbu,
+může zkrátit první refrén nebo prodloužit sólo. Zkus několik skladeb a porovnej jejich mapy.
+Plán vzniká na začátku skladby. Když během přehrávání pohneš posuvníkem, změní se hra
+kapely a nové pořadí částí se uplatní až u následující skladby.
+
+Od verze 1.7 skladatel přizpůsobuje délku tempu a taktu po celých frázích. V blues ponechá
+tématu i sólům dvanáct taktů, při pomalém tempu ubere celé kolo. Po gradaci následuje vrchol.
+Starší skladby si při přehrávání, úpravách, skoku na mapě i exportu uchovají původní stavbu.
 
 ## Jak si uložit vlastní verzi skladby
 
@@ -154,6 +176,8 @@ Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 
 **[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
 
+- [Hravé ticho (pop s krátkým refrénem po úvodu, verze 1.7)](https://garon.cz/musicgenerator/ukazky/13-hrave-ticho.m4a)
+- [Modrá stanice (pop s delší první slokou, verze 1.7)](https://garon.cz/musicgenerator/ukazky/14-modra-stanice.m4a)
 - [Dva rytmy (rockové bicí a celá kapela, verze 1.6)](https://garon.cz/musicgenerator/ukazky/12-bici.m4a)
 - [Mlžná noc (Rádio, režim Objevování, verze 1.5)](https://garon.cz/musicgenerator/ukazky/11-radio.m4a)
 - [Návrat motivu (pop a funk, verze 1.3)](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/10-navrat-motivu.m4a)
@@ -238,6 +262,9 @@ for seed in 1713 1714; do
   build-engine/mgen --styles rock --bpm 120 --metre 4 --seed "$seed" --sec 26 --solo 0,1,2,3,4 --out "bici-$seed.wav"
   build-engine/mgen --styles rock --bpm 120 --metre 4 --seed "$seed" --sec 26 --events "$seed.tsv" --out "kapela-$seed.wav"
 done
+# Obě celé skladby z verze 1.7 před úpravou hlasitosti, ztišením konce a převodem do M4A
+build-engine/mgen --styles pop --bpm 120 --metre 4 --seed 1793 --sec 208 --events ticho.tsv --out ticho.wav
+build-engine/mgen --styles pop --bpm 120 --metre 4 --seed 1756 --sec 224 --events stanice.tsv --out stanice.wav
 ```
 
 Vydání vzniká samo: po nahrání změny do `main` ji GitHub otestuje, sestaví, podepíše a zveřejní.
@@ -256,7 +283,7 @@ Test `theory` hlídá i obměny motivů, délku bluesového tématu po přeskoč
 swing v taktu 7/8 a soulad drženého závěrečného tónu s posledním akordem.
 
 Testy mapy porovnávají hudbu po skoku na vybraný takt s přehráváním od začátku
-u všech tří generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
+u všech čtyř generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
 Na Androidu kontrolují pořadí rychlých skoků, pauzu při jejich přípravě, časovač a zachování původní
 oblíbené verze při úpravách. Neaktivní hlasy po doznění uvolní své odkazy na banky nástrojů.
 Aktivní nástroje a přednačítání při přechodu dál mohou překročit cílovou velikost mezipaměti.
@@ -318,6 +345,32 @@ Když porovnáme v první hlavní části jen kopák a virbl, zůstává shoda u
 Výpis měří zvlášť i perkuse podle nástroje. Test `theory` hlídá hlavní doby, sílu úderů v refrénech,
 hranice taktů a souběh otevřené a zavřené hi-hat.
 
+### Jak měříme rozmanitost stavby
+
+```bash
+c++ -O3 -std=c++20 -pthread -Iengine/src tools/listen/forms.cpp build-engine/libengine.a -o build-engine/forms
+build-engine/forms
+```
+
+Stejně jako u bicích sledujeme pro každý styl pět řad po 17 skladbách. Porovnáváme začátky
+a délky skutečně zahraných částí. Obě verze mají stejná čísla skladeb a režimy úvodu.
+V první skladbě je úvod krátký, v dalších plný. Délku počítáme bez přechodu z tempa předchozí skladby.
+
+| Co se shoduje v sousedních skladbách | Počet dvojic | 1.6 | 1.7 |
+|---|---:|---:|---:|
+| Pořadí i délky všech částí | 3 920 | 66,33 % | 9,31 % |
+| Pořadí částí bez ohledu na délku | 3 920 | 70,99 % | 25,31 % |
+| Takt prvního vrcholu nebo refrénu | 3 920 | 86,43 % | 33,78 % |
+| Výchozí mix, pořadí i délky všech částí | 80 | 57 dvojic | 6 dvojic |
+
+Má-li skladba drop, porovnáváme první drop. Jinak počítáme první refrén nebo hlavní téma.
+V jazzu a blues téma často přichází rovnou po úvodu. Při poslechu těchto stylů si všímej hlavně
+toho, jak se střídají sóla a návraty tématu. Shoda stavby sama o sobě neříká, jestli se shoduje i melodie.
+Ze 4 165 skladeb ve 49 samostatných stylech vyšlo v první verzi měření 54 porušených návazností
+a v nové žádná. Kontrolujeme, že po stupňování přijde refrén či gradace a po gradaci vždy vrchol.
+Test `theory` navíc projde 56 448 plánů včetně krajních temp a u krátkých úvodních refrénů v popu
+ověří v notách, kdy se přidává basa a kdy se vrací celá kapela.
+
 ## Licence
 
 Kód je pod licencí [MIT](LICENSE). Nahrané nástroje jsou upravené z volných sad (CC0, CC BY), písma jsou pod SIL OFL:
@@ -348,6 +401,17 @@ and raise **Variation**. With the drums locked to house, listen for changes abov
 In [this example](https://garon.cz/musicgenerator/ukazky/12-bici.m4a) compare the first beat with **0:16**.
 Both rock songs run at 120 BPM. Each starts with four bars of isolated drums followed by the full band.
 Older songs retain their original drum parts when played, edited, opened on the map or exported.
+
+### Follow the song map
+
+Since 1.7 each style has four starting arrangements. Tap a coloured section in either
+[interactive song map](https://garon.cz/musicgenerator/#poslech). Both songs are pop at 120 BPM.
+In **Hravé ticho** the chorus starts at **0:08**, the bass joins four bars later and the full band
+plays the theme again at **1:12**. In **Modrá stanice** a verse and a build lead to the first chorus at **0:56**.
+
+In **Tune → Advanced**, set **Variation** to zero for the style's basic sequence or raise it for
+alternative arrangements. Each song's structure is set when it starts. Older favourites keep
+their original sections, including when you jump, edit or export.
 
 ### Listen to offline radio
 

@@ -58,6 +58,27 @@ void Composer::replay(uint64_t seed, int inKey, int mode, double tempo, int vers
     wantSkip = true;
 }
 
+// Keep the original editing rules and RNG draws for recordings from 1.0–1.6.
+void Composer::legacyForm(const Style& fs, Rng& r) {
+    std::map<char, int> seen;
+    for (auto [c, n] : fs.form) {
+        if (metre != 4 && n == 12) n = 8;
+        form.push_back({c, n, 0.5f, seen[c]++});
+    }
+    auto minutes = [&] { float b = 0; for (auto& s : form) b += (float)s.bars; return b * beats / spec.bpm; };
+    if (spec.bpm > 0 && form.size() > 5 && r.chance(0.3f * spec.variety * 2)) {   // a small surprise in the plan
+        size_t i = 2 + (size_t)r.i((int)form.size() - 4);
+        if (std::strchr("abc", form[i].letter) && std::strchr("abc", form[i + 1].letter)) std::swap(form[i], form[i + 1]);
+    }
+    for (int guard = 0; minutes() > 5.2f && form.size() > 5 && guard < 12; guard++) {
+        size_t at = form.size() / 2 + (size_t)r.i((int)form.size() / 2 - 1);
+        if (form[at].letter == 'u' || form[at].letter == 'd' || form[at].letter == 'p') { for (auto& s : form) if (s.bars >= 16) { s.bars /= 2; break; } }
+        else form.erase(form.begin() + (long)at);
+    }
+    if (minutes() < 2.0f) { auto copy = form; size_t from2 = 1; form.insert(form.end() - 1, copy.begin() + (long)from2, copy.end() - 1); }
+    while (minutes() > 6.f) { bool any = false; for (auto& s : form) if (s.bars >= 16) { s.bars /= 2; any = true; } if (!any) break; }
+}
+
 void Composer::newPiece() {
     bool first = !started, again = forced != 0;
     generation = again ? forcedGeneration : CurrentGeneration;
@@ -107,25 +128,11 @@ void Composer::newPiece() {
     }
     prevKey = key;
 
-    // The plan of the piece.
     form.clear();
-    std::map<char, int> seen;
-    for (auto [c, n] : fs.form) {
-        if (metre != 4 && n == 12) n = 8;
-        form.push_back({c, n, 0.5f, seen[c]++});
-    }
-    auto minutes = [&] { float b = 0; for (auto& s : form) b += (float)s.bars; return b * beats / spec.bpm; };
-    if (spec.bpm > 0 && form.size() > 5 && r.chance(0.3f * spec.variety * 2)) {   // a small surprise in the plan
-        size_t i = 2 + (size_t)r.i((int)form.size() - 4);
-        if (std::strchr("abc", form[i].letter) && std::strchr("abc", form[i + 1].letter)) std::swap(form[i], form[i + 1]);
-    }
-    for (int guard = 0; minutes() > 5.2f && form.size() > 5 && guard < 12; guard++) {
-        size_t at = form.size() / 2 + (size_t)r.i((int)form.size() / 2 - 1);
-        if (form[at].letter == 'u' || form[at].letter == 'd' || form[at].letter == 'p') { for (auto& s : form) if (s.bars >= 16) { s.bars /= 2; break; } }
-        else form.erase(form.begin() + (long)at);
-    }
-    if (minutes() < 2.0f) { auto copy = form; size_t from2 = 1; form.insert(form.end() - 1, copy.begin() + (long)from2, copy.end() - 1); }
-    while (minutes() > 6.f) { bool any = false; for (auto& s : form) if (s.bars >= 16) { s.bars /= 2; any = true; } if (!any) break; }
+    if (generation >= FormGeneration) {
+        for (auto [letter, count] : fs.arrange(pieceSeed, spec.variety, spec.bpm / beats))
+            form.push_back({letter, count, 0.5f, 0});
+    } else legacyForm(fs, r);
     if (startMode != FullIntro && form[0].letter == 'i') {
         if (startMode == SkippedIntro && form.size() > 1) form.erase(form.begin());
         else form[0].bars = std::min(form[0].bars, 4.f * beats * 60.f / spec.bpm > 9.f ? 2 : 4);
@@ -133,7 +140,11 @@ void Composer::newPiece() {
     pieceBars = 0;
     std::map<char, int> total;
     for (auto& s : form) total[s.letter]++;
-    seen.clear();
+    if (generation >= FormGeneration && total['a'] && total['b'] > 1) {
+        auto& first = form[form.front().letter == 'i' ? 1 : 0];
+        first.openingHook = first.letter == 'b' && first.bars == 8;
+    }
+    std::map<char, int> seen;
     for (auto& s : form) {
         // Shortening, copying or reordering a form can change which chorus is the last one.
         if (generation >= PhraseGeneration) s.turn = seen[s.letter]++;
@@ -143,11 +154,11 @@ void Composer::newPiece() {
             case 's': e = 0.76f; break; case 'k': e = 0.28f; break; case 'u': e = 0.62f; break; case 'd': e = 0.98f; break; case 'o': e = 0.40f; break; case 'e': e = 0.5f; break;
         }
         e += 0.07f * (float)std::min(2, s.turn);
+        if (s.openingHook) e = 0.68f;
         if (s.letter == 'b' && s.turn == total['b'] - 1 && s.turn > 0) e += 0.08f;
         s.energy = clampf(e + r.range(-0.05f, 0.05f), 0.1f, 1.05f);
         pieceBars += s.bars;
     }
-    if (minutes() < 0.5f) form[0].bars += 0;
 
     // Who comes in first and who leaves last.
     for (int k = 0; k < RoleCount; k++) introAt[k] = 0.5f, outroAt[k] = 0.75f;
@@ -425,6 +436,7 @@ BarOut Composer::next() {
     if (L == 'u') e = lerp(0.42f, 0.95f, frac);
     if (L == 'k') e += frac > 0.6f ? 0.12f : 0.f;
     if (L == 'a' || L == 's') e += 0.07f * (frac >= 0.5f);
+    if (S.openingHook && bar < 4) e -= 0.12f;
     if (L == 'i') e += 0.18f * frac;
     if (L == 'o') e -= 0.12f * frac;
     float en = spec.traits[Energy];
@@ -459,6 +471,11 @@ BarOut Composer::next() {
         bool on = jr.f() < p;
         if ((kind == LeadKind::Riff || kind == LeadKind::Drift) && L == 'a' && S.bars >= 16 && bar % 16 < 8) on = false;
         if (!on) layer[RLead] = 0;
+    }
+    // Let the opening hook speak over chords and a pulse. Bring the bass
+    // in four bars later and save the full arrangement for the return.
+    if (S.openingHook && bar < 4 && layer[RLead] && (layer[RComp] || layer[RArp] || layer[RPad])) {
+        for (auto k : {RBass, RComp2, RStab, RPerc, RHats}) layer[k] = 0;
     }
     pickInstruments(o, bar == 0);
 

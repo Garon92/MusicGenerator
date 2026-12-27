@@ -20,6 +20,7 @@ struct PatchWeight { int patch; float w; };
 struct Part { std::vector<PatchWeight> patches; std::vector<Pattern> pats; bool empty() const { return patches.empty(); } };
 struct Progression { Mode mode = Ionian; char section = 0; std::vector<std::vector<Chord>> bars; };
 struct Kit { std::string id; float w; };
+using SongForm = std::vector<std::pair<char, int>>;
 
 struct Style {
     std::string id, name, family;
@@ -38,7 +39,9 @@ struct Style {
     float vinyl = 0, air = 0, crash = 0.6f, rise = 0.2f, acid = 0, wob = 0, hroll = 0, antic = 0, harm = 0, timp = 0, rubato = 0;
     Fill fill = Fill::Drum;
     std::vector<Progression> progs;
-    std::vector<std::pair<char, int>> form;
+    SongForm form;
+    std::vector<SongForm> alternatives;
+    SongForm arrange(uint64_t seed, float variety, float barsPerMinute) const;
     std::vector<std::pair<int, float>> metres;
     bool has(Role r) const;
 };

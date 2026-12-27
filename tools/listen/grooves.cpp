@@ -82,6 +82,10 @@ struct Report {
 
 Pair hear(mg::Composer& current, mg::Composer& old) {
     Pair song;
+    // Keep this a 1.5 vs 1.6 comparison even after the default composer
+    // starts arranging songs differently. Recreate natural intro lengths.
+    int number = current.pieceIndex() + 1;
+    current.replay(current.seedOf(number), -1, number ? mg::FullIntro : mg::FirstPiece, 0, mg::DrumGeneration);
     int bars = 1;
     for (int k = 0; k < bars; ++k) {
         auto bar = current.next();

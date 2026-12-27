@@ -19,8 +19,8 @@ data class Preset(val name: String, val tuning: Tuning, val at: Long = 0)
 /** Settings applied at a bar boundary, counting from the start of this piece. */
 data class TuningChange(val bar: Int, val tuning: Tuning)
 
-/** Generation 1 through 1.2, 2 for the melodies in 1.3–1.5, 3 for the drums introduced in 1.6. */
-const val CURRENT_GENERATION = 3
+/** Original rules through 1.2, new melodies in 1.3, drums in 1.6 and song forms in 1.7. */
+const val CURRENT_GENERATION = 4
 
 /** The initial settings and the changes heard during the piece. */
 data class Piece(

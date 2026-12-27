@@ -96,7 +96,7 @@ static void radioTests() {
     e.set(c, 13);
     next();
     CHECK(m.revision == 13 && e.radioLeft() == -1, "ruční změna neměla přednost");
-    for (int generation : {ClassicGeneration, PhraseGeneration, DrumGeneration}) {
+    for (int generation = ClassicGeneration; generation <= CurrentGeneration; ++generation) {
         e.planRadio(a, 14, 0);
         e.replay(seed, 0, FirstPiece, 200, score, 15, generation, 6);
         next();
@@ -108,6 +108,18 @@ static void radioTests() {
         CHECK(m.info.generation == generation && m.revision == 16 && m.cue == 1 &&
               m.timeline && m.timeline->size() == 2 && m.timeline->back().bar == 7,
               "rádio změnilo verzi %d nebo vrátilo starý průběh skladby", generation);
+
+        // The last bar still belongs to the recording. The radio change on
+        // the next downbeat starts a fresh piece with the current composer.
+        e.replay(seed, 0, FirstPiece, 200, score, 17, generation, m.info.pieceBars - 1);
+        next();
+        CHECK(m.info.generation == generation && m.info.pieceBar == m.info.pieceBars - 1,
+              "rádio nezachovalo verzi %d až do posledního taktu", generation);
+        e.planRadio(c, 18, 0);
+        next();
+        CHECK(m.info.generation == CurrentGeneration && m.info.pieceBar == 0 && m.info.startMode == FullIntro &&
+              m.revision == 18 && m.cue == 0 && m.timeline && m.timeline->size() == 1 &&
+              m.timeline->front().settings.styles == c.styles, "rádio po verzi %d nezačalo novou skladbu", generation);
     }
 
     // No loader can finish a bank. A live player still has to make progress,

@@ -187,37 +187,38 @@ class LibraryTest {
     }
 
     @Test
-    fun allThreeComposersCoexistInTheSameLibraryFormat() {
+    fun allComposerGenerationsCoexistInTheSameLibraryFormat() {
         val drums = Tuning.of("dub" to 1).withPart(BandPart.Drums, "house")
         val current = piece(42).copy(changes = listOf(TuningChange(8, drums)))
-        assertEquals(3, current.generation)
-        val classic = current.copy(generation = 1)
-        val phrase = current.copy(generation = 2)
+        assertEquals(4, current.generation)
+        val older = (1 until CURRENT_GENERATION).map { current.copy(generation = it) }
+        val history = older.mapIndexed { index, p -> p.copy(seed = current.seed + index) }
 
-        // A 1.5 library already had format 3, but its latest composer was generation 2.
-        val song = """{"seed":"42","key":4,"valence":0.3,"energy":0.8,"at":5,"tuning":${phrase.tuning.toJson()},
-            "generation":2,"changes":[{"bar":8,"tuning":${drums.toJson()}}]}"""
+        // A library from 1.6 can already contain three versions of the same favourite.
+        // History keeps just the last version per seed.
+        fun songs(pieces: List<Piece>) = pieces.joinToString { p ->
+            """{"seed":"${p.seed}","key":4,"valence":0.3,"energy":0.8,"at":5,"tuning":${p.tuning.toJson()},
+                "generation":${p.generation},"changes":[{"bar":8,"tuning":${drums.toJson()}}]}"""
+        }
         val file = folder.root.resolve("library.json")
-        file.writeText("""{"version":3,"favourites":[$song],"history":[$song]}""")
+        file.writeText("""{"version":3,"favourites":[${songs(older)}],"history":[${songs(history)}]}""")
         val a = open()
-        assertEquals(phrase, a.history.value.single())
-        assertTrue(a.isFavourite(phrase))
-        assertTrue(a.toggleFavourite(classic))
+        assertEquals(history, a.history.value)
+        assertEquals(older, a.favourites.value)
+        assertFalse(a.isFavourite(current))
         assertTrue(a.toggleFavourite(current))
-        val earlier = classic.copy(seed = 41)
-        val later = current.copy(seed = 43)
-        a.played(earlier)
-        a.played(later)
+        val another = current.copy(seed = 99)
+        a.played(another)
         a.write()
 
         assertEquals(3, JSONObject(file.readText()).getInt("version"))
         val b = open()
-        assertEquals(listOf(later, earlier, phrase), b.history.value)
-        assertEquals(listOf(current, classic, phrase), b.favourites.value)
-        assertFalse(b.toggleFavourite(phrase.copy(at = 99)))
-        assertEquals(listOf(current, classic), b.favourites.value)
+        assertEquals(listOf(another) + history, b.history.value)
+        assertEquals(listOf(current) + older, b.favourites.value)
+        assertFalse(b.toggleFavourite(older.last().copy(at = 99)))
+        assertEquals(listOf(current) + older.dropLast(1), b.favourites.value)
         b.played(current)
-        assertEquals(listOf(current, later, earlier), b.history.value)
+        assertEquals(listOf(current, another) + history.drop(1), b.history.value)
     }
 
     @Test

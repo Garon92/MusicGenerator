@@ -200,9 +200,11 @@ static void phrases() {
 }
 
 #include "groove.h"
+#include "form.h"
 
 static void theory() {
     testGroove();
+    testForm();
     phrases();
     std::atomic<long> strong{0}, good{0}, chordNotes{0}, inScale{0}, notes{0};
     spread((int)styles().size() * 3, [&](int job) {
@@ -608,36 +610,52 @@ static void replayTimeline(int generation) {
 #include "transitions.h"
 #include "radio.h"
 
-// Bar 16 of a saved rock piece, taken from v1.5.0-11. The two older
-// generators play the same drum fill but different melodic answers.
-static void legacyFill() {
+// A saved rock piece from 1.5 and 1.6. Bar 16 has two distinct melodic
+// answers and two drum fills. All three versions shared the same form.
+static void legacyPiece() {
     Settings s = mixOf({{"rock", 1}});
     s.metre = 4; s.key = 2; s.swing = 0; s.traits[Melody] = 1; s.variety = 1;
-    const std::vector<std::pair<float, int>> drums = {
+    const std::vector<std::pair<char, int>> form = {
+        {'a', 16}, {'p', 8}, {'b', 16}, {'a', 16}, {'b', 16}, {'c', 8}, {'s', 16}, {'b', 16}, {'e', 4}
+    };
+    const std::vector<std::pair<float, int>> drums15 = {
         {0, 36}, {0.5f, 36}, {2, 36}, {2.5f, 36}, {1, 38},
         {0, 51}, {0.5f, 51}, {1, 51}, {1.5f, 51}, {2, 51}, {2.5f, 51},
         {1, 54}, {3, 54}, {3, 50}, {3.25f, 38}, {3.5f, 38}, {3.75f, 38}
     };
-    for (int generation : {ClassicGeneration, PhraseGeneration}) {
+    const std::vector<std::pair<float, int>> drums16 = {
+        {0, 36}, {1.5f, 36}, {2, 36}, {1, 38}, {0, 51}, {0.5f, 51}, {1, 51},
+        {1, 54}, {3, 54}, {2, 50}, {2.5f, 45}, {3, 41}, {3.25f, 41}, {3.5f, 41}, {3.75f, 41}
+    };
+    for (int generation : {ClassicGeneration, PhraseGeneration, DrumGeneration}) {
         Composer c(33);
         c.set(s);
         c.replay(1701, 2, SkippedIntro, 132, generation);
-        for (int i = 0; i < 15; ++i) c.next();
-        const auto bar = c.next();
+        std::vector<std::pair<char, int>> sections;
+        BarOut fill;
+        for (int k = 0; k < 116; ++k) {
+            auto bar = c.next();
+            if (bar.info.bar == 0) sections.emplace_back(bar.info.section, bar.info.bars);
+            if (k == 15) fill = std::move(bar);
+        }
+        auto next = c.next().info;
+        CHECK(sections == form && next.pieceBar == 0 && next.generation == CurrentGeneration,
+              "verze %d, změněná stavba uložené skladby nebo přechod na další", generation);
         std::vector<std::pair<float, int>> hits;
         std::vector<int> melody;
-        for (const auto& n : bar.notes) {
+        for (const auto& n : fill.notes) {
             if (n.ch / 2 <= CPerc) hits.emplace_back(n.beat, (int)n.key);
             if (n.ch / 2 == CLead) melody.push_back((int)n.key);
         }
         const std::vector<int> expected = generation == ClassicGeneration ? std::vector<int>{62, 64, 62} : std::vector<int>{59, 62, 62};
-        CHECK(bar.info.generation == generation && hits == drums && melody == expected,
-              "verze %d, změněné bicí nebo melodie oproti vydání 1.5", generation);
+        const auto& drums = generation == DrumGeneration ? drums16 : drums15;
+        CHECK(fill.info.generation == generation && hits == drums && melody == expected,
+              "verze %d, změněné bicí nebo melodie uložené skladby", generation);
     }
 }
 
 static void again() {
-    legacyFill();
+    legacyPiece();
     seekTests();
     transitionTests();
     radioTests();
@@ -695,7 +713,7 @@ static void again() {
             }
         }
     });
-    for (int generation : {ClassicGeneration, PhraseGeneration, DrumGeneration}) replayTimeline(generation);
+    for (int generation = ClassicGeneration; generation <= CurrentGeneration; ++generation) replayTimeline(generation);
 }
 
 static void live() {

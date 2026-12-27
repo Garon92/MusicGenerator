@@ -18,6 +18,7 @@ import cz.garon.musicgenerator.model.CURRENT_GENERATION
 import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.READY_MADE
+import cz.garon.musicgenerator.model.SongMap
 import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.model.TuningChange
 import kotlinx.coroutines.runBlocking
@@ -112,7 +113,7 @@ class EngineTest {
             assertEquals(catalog.index("dnb"), now.assigned(Now.KICK))
             val piece = checkNotNull(recording.read(live, frame, now, 0))
             assertEquals(t, piece.tuning)
-            assertEquals(3, piece.generation)
+            assertEquals(CURRENT_GENERATION, piece.generation)
             recording.play(saved, piece, 2)
             Native.render(saved, after, frames, 0f)
             assertEquals(before, after)
@@ -219,13 +220,14 @@ class EngineTest {
         val piece = Piece(42, 4, 0.5f, 0.5f, t, startBpm = 180.0, changes = listOf(TuningChange(2, changed)))
         val frames = 48000 * 5
         val buffer = ByteBuffer.allocateDirect(frames * 8)
+        val replay = ByteBuffer.allocateDirect(frames * 8)
         for (generation in 1..CURRENT_GENERATION) {
             val saved = piece.copy(generation = generation)
             val h = Native.create(context.assets, 48000, 13, 3, 170, true)
-            try {
+            val recorded = try {
                 recording.play(h, saved, 17)
                 Native.render(h, buffer, frames, 0f)
-                for ((cue, frame) in listOf(0L, frames - 1L).withIndex()) {
+                fun read(frame: Long, cue: Int): Piece {
                     val now = Now()
                     assertTrue(Native.now(h, frame, now.v))
                     assertEquals(17, now.revision)
@@ -235,10 +237,53 @@ class EngineTest {
                     val heard = checkNotNull(recording.read(h, frame, now, 0))
                     assertEquals(generation, heard.generation)
                     assertTrue(saved.sameVersion(heard))
+                    return heard
                 }
+                read(0L, 0)
+                read(frames - 1L, 1)
             } finally {
                 Native.destroy(h)
             }
+            val other = Native.create(context.assets, 48000, 73, 3, 170, true)
+            try {
+                recording.play(other, recorded)
+                Native.render(other, replay, frames, 0f)
+                assertEquals("generation $generation changed after replay", buffer, replay)
+            } finally {
+                Native.destroy(other)
+            }
+        }
+    }
+
+    @Test
+    fun newSongFormsVaryBySeedAndRepeatExactly() {
+        val recording = Recording(catalog)
+        // Compare actual sections, including adjacent parts that have the same letter.
+        fun structure(map: SongMap) = map.sections.mapIndexed { i, first ->
+            val end = map.sections.getOrNull(i + 1) ?: map.bars.size
+            val section = map.bars[first].section
+            for (bar in first until end) {
+                assertEquals(section, map.bars[bar].section)
+                assertEquals(bar - first, map.bars[bar].inSection)
+            }
+            section to (end - first)
+        }
+        for (style in listOf("pop", "house")) {
+            val tuning = Tuning.of(style to 1).with(Dial.Variety, 1f)
+            val forms = mutableSetOf<List<Pair<Char, Int>>>()
+            var differentFromDrumGeneration = false
+            for (seed in 1L..12L) {
+                val piece = Piece(seed, 4, 0.5f, 0.5f, tuning)
+                val map = checkNotNull(recording.map(piece))
+                val form = structure(map)
+                assertEquals(0, map.sections.first())
+                assertEquals(map.bars, checkNotNull(recording.map(piece)).bars)
+                forms += form
+                val old = checkNotNull(recording.map(piece.copy(generation = 3)))
+                if (structure(old) != form) differentFromDrumGeneration = true
+            }
+            assertTrue("$style always has the same structure", forms.size > 1)
+            assertTrue("$style still uses only the old forms", differentFromDrumGeneration)
         }
     }
 
@@ -248,17 +293,20 @@ class EngineTest {
         val opening = Tuning.of("synthwave" to 1).copy(metre = 6, bpm = 140, morph = 2)
         val middle = opening.copy(key = 7, bpm = 150).withPart(BandPart.Lead, "chiptune")
         val later = opening.copy(key = 1, bpm = 125)
-        val target = 62
-        val change = 64
         for (generation in 1..CURRENT_GENERATION) {
-            val saved = Piece(
+            val base = Piece(
                 1701, 3, 0.5f, 0.5f, opening, startMode = 1, startBpm = 137.25,
-                changes = listOf(TuningChange(4, middle), TuningChange(change, later)), generation = generation,
+                changes = listOf(TuningChange(4, middle)), generation = generation,
             )
+            // Choose a real section boundary in this version, leaving room for the first key change.
+            val plan = checkNotNull(recording.map(base))
+            val change = plan.sections.filter { it >= 10 }.minBy { abs(it - plan.bars.size / 2) }
+            val target = change - 2
+            val saved = base.copy(changes = base.changes + TuningChange(change, later))
             val start = SystemClock.elapsedRealtimeNanos()
             val map = checkNotNull(recording.map(saved))
             val mapMs = (SystemClock.elapsedRealtimeNanos() - start) / 1e6
-            assertTrue(map.bars.size > change)
+            assertTrue(change in map.sections)
             assertEquals(0L, map.bars.first().startMs)
             assertTrue(map.bars.any { it.activity > 0f })
             for ((i, bar) in map.bars.withIndex()) {
@@ -311,6 +359,9 @@ class EngineTest {
     @Test
     fun savesAGenerationTwoPiece() = checkExport(2)
 
+    @Test
+    fun savesAGenerationThreePiece() = checkExport(3)
+
     private fun checkExport(generation: Int) = runBlocking {
         val file = File(context.cacheDir, "piece-$generation.m4a").apply { createNewFile() }
         val piece = Piece(
@@ -327,7 +378,9 @@ class EngineTest {
         val seconds = f.getLong(MediaFormat.KEY_DURATION) / 1e6
         Log.i("MusicTest", "export %.0f s of music in %.1f s, %d kB, progress %.2f".format(seconds, took, file.length() / 1024, last))
         assertEquals("audio/mp4a-latm", f.getString(MediaFormat.KEY_MIME))
-        assertTrue("$seconds s", seconds in 90.0..400.0)
+        // Allow for padding at the AAC frame boundaries.
+        val map = checkNotNull(Recording(catalog).map(piece))
+        assertEquals("generation $generation export duration", map.durationMs / 1000.0, seconds, 0.25)
         x.selectTrack(0)
         // It can be decoded again and is not silent.
         val c = MediaCodec.createDecoderByType("audio/mp4a-latm").apply {
