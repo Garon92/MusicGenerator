@@ -35,6 +35,7 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
 - **Všechno je na Auto**, dokud to nechceš jinak: tempo, nálada, energie, tanečnost, akustický nebo elektronický zvuk,
   hustota, melodie, rytmus a rychlost proměn. V pokročilých i tónina, stupnice, takt, swing, prostor a výběr nástrojů.
 - **Kostka** namíchá něco nečekaného a jde vrátit zpět.
+- **Mapa skladby.** Vrať se k refrénu, vyber libovolný takt nebo skoč přímo na místo, kde jsi změnil tempo či kapelu.
 - **Knihovna:** 20 hotových předvoleb, vlastní předvolby, oblíbené a naposledy hrané skladby. Oblíbenou si pustíš
   kdykoli znovu nebo ji uložíš jako zvukový soubor (M4A).
 - **Hraje i se zhasnutým displejem,** s ovládáním na zamykací obrazovce, sluchátkách i hodinkách. Při hovoru ztichne
@@ -71,7 +72,7 @@ stáhni oba posuvníky doleva. Na **Auto** se řídí zvolenými styly.
 Spusť hudbu a počkej na místo, kde chceš změnit styl, tempo nebo náladu. Třeba uprostřed
 klavírní skladby přidej house a postupně zrychli. Až změnu uslyšíš, klepni na srdce.
 V **Knihovně → Oblíbené** najdeš skladbu i s proměnami. Při dalším přehrání i při uložení
-do M4A se zopakují od stejných taktů. V seznamu uvidíš počáteční mix a takt poslední změny.
+do M4A se zopakují od stejných taktů. Bez vyhledávání uvidíš v seznamu počáteční mix a takt poslední změny.
 
 Jakmile hudbu znovu upravíš, můžeš dalším klepnutím na srdce uložit novou variantu.
 Původní oblíbená ti zůstane. Když během přehrávání uložené verze zasáhneš do hudby,
@@ -82,6 +83,27 @@ Tahle funkce je dostupná od verze 1.1. Starší oblíbené zůstávají v kniho
 Původní aplikace u nich uložila jen jedno nastavení, takže dřívější proměny už nelze obnovit.
 Skladby uložené před verzí 1.3 se v oblíbených i v historii dál přehrávají a exportují podle
 původních pravidel. Platí to i při úpravě takové skladby. Další nová skladba už používá nová pravidla.
+
+## Jak najít skladbu a pustit si ji od konkrétního taktu
+
+1. V **Knihovně → Naposledy** najdeš až 40 skladeb podle dne a času přehrání.
+   Tady i v **Oblíbených** můžeš od verze 1.4 hledat podle názvu, stylu, zvolené nálady nebo zamčeného partu.
+   Diakritiku klidně vynech. Zkus třeba `hrejiva` nebo `basa funk`.
+2. Klepnutím na řádek pustíš skladbu od začátku. Ikona mapy vedle ní otevře **Mapu skladby**.
+   Pokud se hledaná nálada objevila až během hraní, mapa rovnou vybere takt, kde poprvé nastoupila.
+   U právě hrané skladby otevřeš mapu i klepnutím na její název v přehrávači.
+3. Táhni prstem po grafu, tlačítky **−** a **+** dolaď takt a klepni na **Hrát od…**.
+   V seznamech **Části** a **Změny** stačí klepnout na řádek a přehrávání začne od vybraného místa.
+
+Každá čárka v grafu představuje jeden takt. Barvy odlišují části skladby, výška ukazuje energii
+a aktivitu nástrojů a bílé tečky označují změny nastavení. Při hraní se skok provede na hranici
+taktu po přípravě nástrojů. Tóny, které na vybraném místě ještě zněly, se rozezní znovu.
+Uložení do M4A vždy vyexportuje celou skladbu od začátku.
+
+<p>
+  <img src="docs/obrazky/historie.png" width="240" alt="Historie s vyhledáváním, časy přehrání a změnami nastavení">
+  <img src="docs/obrazky/mapa.png" width="240" alt="Mapa skladby Ranní pouto s vybraným refrénem v taktu 21">
+</p>
 
 ## Ukázky
 
@@ -176,7 +198,13 @@ zvuk po jednotlivých vzorcích. Testy Kapely kontrolují zdroje partů i skute�
 změnu v pauze, návrat na Auto a shodu zvuku po uložení a přehrání.
 Test `theory` hlídá i obměny motivů, délku bluesového tématu po přeskočení úvodu,
 swing v taktu 7/8 a soulad drženého závěrečného tónu s posledním akordem.
-Na Androidu lze celou sadu spustit příkazem `./gradlew :app:connectedDebugAndroidTest`.
+
+Testy pro verzi 1.4.0 porovnávají mapu a hudbu po skoku na vybraný takt s přehráváním od začátku
+u obou verzí skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
+Na Androidu kontrolují pořadí rychlých skoků, pauzu při jejich přípravě, časovač a zachování původní
+oblíbené verze při úpravách. Neaktivní hlasy po doznění uvolní své odkazy na banky nástrojů.
+Aktivní nástroje a přednačítání při přechodu dál mohou překročit cílovou velikost mezipaměti.
+Celou sadu testů pro Android lze spustit příkazem `./gradlew :app:connectedDebugAndroidTest`.
 
 ### Jak měříme návraty motivu
 
@@ -222,6 +250,25 @@ From 1.3, a melody can return with the same opening and a different ending.
 Listen at **0:08** and **0:24** in [this pop and funk example](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a).
 Adjust **Variation** and **Improvisation** in **Tune → Advanced** to change how freely the tune develops.
 Older favourites and recent pieces keep their original composing rules for playback, edits and export.
+
+### Find a piece and play from a specific bar
+
+1. **Library → Recent** shows up to 40 pieces grouped by day, with the time you played each one.
+   Since 1.4, you can search here and in **Favourites** by title, style, chosen mood or locked part.
+   You can leave out accents or combine words like `bass funk`.
+2. Tap a row to play from the beginning or its map icon to open the **Song map**.
+   If a mood you searched for first appeared halfway through, the map selects the bar where it began.
+   You can also tap the title in the player to open the current song’s map.
+3. Drag across the chart, step one bar at a time with **−** and **+**, then tap **Play from…**.
+   Tap a row under **Sections** or **Changes** to start at a chorus or a saved tempo change.
+
+Each line represents a bar. Colours show sections, heights reflect the energy and activity of the
+instruments, and white dots mark saved changes. During playback the jump happens at a bar boundary
+once the instruments are ready. Held notes sound again on entry. M4A export includes the whole piece.
+
+Tests for 1.4.0 compare the map and playback from a selected bar with a full playthrough under both sets
+of composing rules. They also cover searches across changes and local dates in the history. Android tests
+check that the sleep timer stays active after a jump and that edits preserve the original favourite.
 
 **[Download the APK](https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk)** (Android 8+),
 open it and allow installing from that source. The app follows the language of your phone (Czech or English).

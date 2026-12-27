@@ -60,7 +60,7 @@ section { padding-block: clamp(44px, 7vw, 84px) }
 .umi { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 30px 44px; margin: 28px 0 0 }
 .umi dt { font-weight: 700; font-size: 18px }
 .umi dd { margin: 6px 0 0; color: var(--tise) }
-.obrazky { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(10px, 3vw, 36px); margin-top: 44px }
+.obrazky { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(10px, 2vw, 24px); margin-top: 44px }
 .obrazky img { width: 100%; height: auto; border-radius: clamp(12px, 2.4vw, 26px); display: block; border: 1px solid var(--cara) }
 
 .instalace { display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(28px, 6vw, 80px) }
@@ -72,6 +72,7 @@ footer a { padding-block: 6px }
 
 @media (max-width: 760px) {
   .uvod, .instalace { grid-template-columns: 1fr }
+  .obrazky { grid-template-columns: repeat(2, 1fr) }
   .ukazky button { grid-template-columns: 48px minmax(0, 1fr) 44px; gap: 4px 14px }
   .hraj { grid-row: span 2 }
   .pomer { grid-column: 2; grid-row: 2; height: 8px }
@@ -108,12 +109,15 @@ footer a { padding-block: 6px }
       <div><dt>Vlastní kapela ze 49 stylů</dt><dd>Dej rocku funkovou basu a jazzovou melodii. Zamkni si oblíbené party a hodem kostky změň zbytek kapely.</dd></div>
       <div><dt>Mění se za jízdy</dt><dd>Přidáš styl, zrychlíš nebo změníš náladu a hudba, která hraje, se během pár taktů promění. Bez ticha a bez střihu.</dd></div>
       <div><dt>Známý motiv, nový závěr</dt><dd>Melodie se ve slokách a refrénech vracejí v obměnách. Oblíbenou si pustíš znovu nebo uložíš do souboru.</dd></div>
+      <div><dt>Rovnou na refrén</dt><dd>Klepni na název skladby a otevře se mapa. Vyber si část, konkrétní takt nebo místo, kde se změnila kapela.</dd></div>
+      <div><dt>Co hrálo včera večer?</dt><dd>V historii najdeš skladby podle času. Zkus vyhledat třeba funkovou basu. Stačí napsat „basa funk“, i když zněla jen pár taktů.</dd></div>
       <div><dt>Hraje i v kapse</dt><dd>Se zhasnutým displejem, bez internetu, s ovládáním na zamykací obrazovce a sluchátkách. Večer se umí sama vypnout.</dd></div>
     </dl>
     <div class="obrazky">
       <img loading="lazy" src="obrazky/styly.png" width="540" height="1200" alt="Výběr stylů po skupinách a posuvníky poměru">
       <img loading="lazy" src="obrazky/kapela.png" width="540" height="1200" alt="Kapela se zamčenými techno bicími, funkovou basou a jazzovou melodií">
-      <img loading="lazy" src="obrazky/knihovna.png" width="540" height="1200" alt="Knihovna s hotovými předvolbami">
+      <img loading="lazy" src="obrazky/historie.png" width="540" height="1200" alt="Hledání v historii, čas přehrání a změna basy v desátém taktu">
+      <img loading="lazy" src="obrazky/mapa.png" width="540" height="1200" alt="První refrén skladby Ranní pouto vybraný na barevné mapě">
     </div>
   </section>
 

@@ -18,11 +18,13 @@ struct Note {
     float pan = 0;
     float mute = 0;         // the palm on the strings: darker and short
     float bend = 0;         // semitones, detunes the second take of a doubled guitar
+    bool outgoing = false;  // queued before a manual jump
 };
 
 class Voice {
 public:
     bool active = false;
+    bool outgoing = false;
     int channel = 0;
     uint64_t age = 0;
     float level = 0;        // recent loudness, to choose which voice may be cut
@@ -31,9 +33,11 @@ public:
 
     void start(const Note& n, const Patch& p, std::shared_ptr<Bank> bank, uint32_t turn, int delay, float sr, uint64_t seed);
     void release(float seconds = -1);
+    void retire();
     void render(float* L, float* R, int n, float cutMacro);   // adds to the buffers
 
 private:
+    void finish();
     void sample(float* L, float* R, int n);
     void analog(float* L, float* R, int n);
     void fm(float* L, float* R, int n);

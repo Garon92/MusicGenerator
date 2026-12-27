@@ -210,6 +210,66 @@ class EngineTest {
     }
 
     @Test
+    fun mapAndSeekAgreeAtARecordedChangeInBothGenerations() {
+        val recording = Recording(catalog)
+        val opening = Tuning.of("synthwave" to 1).copy(metre = 6, bpm = 140, morph = 2)
+        val middle = opening.copy(key = 7, bpm = 150).withPart(BandPart.Lead, "chiptune")
+        val later = opening.copy(key = 1, bpm = 125)
+        val target = 62
+        val change = 64
+        for (generation in listOf(1, CURRENT_GENERATION)) {
+            val saved = Piece(
+                1701, 3, 0.5f, 0.5f, opening, startMode = 1, startBpm = 137.25,
+                changes = listOf(TuningChange(4, middle), TuningChange(change, later)), generation = generation,
+            )
+            val start = SystemClock.elapsedRealtimeNanos()
+            val map = checkNotNull(recording.map(saved))
+            val mapMs = (SystemClock.elapsedRealtimeNanos() - start) / 1e6
+            assertTrue(map.bars.size > change)
+            assertEquals(0L, map.bars.first().startMs)
+            assertTrue(map.bars.any { it.activity > 0f })
+            for ((i, bar) in map.bars.withIndex()) {
+                // In 6/8 each bar spans three quarter notes. The two endpoints round independently.
+                assertEquals(180_000.0 / bar.bpm, (map.time(i + 1) - bar.startMs).toDouble(), 1.0)
+            }
+            val changeFrame = (map.time(change) - map.time(target)) * 48
+            val frames = changeFrame.toInt() + 4800
+            val buffer = ByteBuffer.allocateDirect(frames * 8).order(ByteOrder.nativeOrder())
+            val h = Native.create(context.assets, 48000, 13, 3, 170, true)
+            try {
+                val from = SystemClock.elapsedRealtimeNanos()
+                recording.play(h, saved, 29, target)
+                val seekMs = (SystemClock.elapsedRealtimeNanos() - from) / 1e6
+                Log.i("MusicTest", "generation $generation, map ${map.bars.size} bars in %.1f ms, seek to $target in %.1f ms".format(mapMs, seekMs))
+                Native.render(h, buffer, frames, 0f)
+                val samples = buffer.asFloatBuffer()
+                assertTrue("silent target bar", (0 until 48000).any { abs(samples.get(it)) > 0.001f })
+                // Check both sides of the boundary, allowing for the map's millisecond precision.
+                for ((frame, index) in listOf(0L to target, (changeFrame - 480) to (change - 1), (changeFrame + 480) to change)) {
+                    val now = Now()
+                    assertTrue(Native.now(h, frame, now.v))
+                    val bar = map.bars[index]
+                    assertEquals(map.bars.size, now.pieceBars)
+                    assertEquals(index, now.pieceBar)
+                    assertEquals(bar.section, now.section)
+                    assertEquals(bar.inSection, now.bar)
+                    assertEquals(bar.bpm, now.bpm.toDouble(), 0.001)
+                    assertEquals(bar.energy, now.energy, 0.0001f)
+                    assertEquals(if (index < change) 1 else 2, now.cue)
+                    assertEquals(if (index < change) middle.key else later.key, now.home)
+                    assertEquals(29, now.revision)
+                    assertEquals(generation, now.generation)
+                    val heard = checkNotNull(recording.read(h, frame, now, 0))
+                    assertTrue(saved.sameVersion(heard))
+                    assertEquals(saved.startBpm, heard.startBpm, 0.0)
+                }
+            } finally {
+                Native.destroy(h)
+            }
+        }
+    }
+
+    @Test
     fun savesAWholePiece() = checkExport(CURRENT_GENERATION)
 
     @Test

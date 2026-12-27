@@ -68,24 +68,38 @@ NATIVE(jlong, create)(JNIEnv* env, jobject, jobject assets, jint sampleRate, jlo
 NATIVE(void, destroy)(JNIEnv* env, jobject, jlong h) { jobject k = of(h)->keep; delete of(h); env->DeleteGlobalRef(k); }
 NATIVE(void, set)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision) { of(h)->engine->set(settingsOf(env, s, w, p), revision); }
 NATIVE(void, skip)(JNIEnv*, jobject, jlong h) { of(h)->engine->skip(); }
+NATIVE(jlong, reserveJump)(JNIEnv*, jobject, jlong h) { return (jlong)of(h)->engine->reserveJump(); }
 // One row per change: bar, style count, (index, weight) pairs, Tuning.params().
-NATIVE(void, replay)(JNIEnv* env, jobject, jlong h, jlong seed, jint key, jint mode, jdouble tempo, jobjectArray rows, jint revision, jint generation) {
+static Timeline readScore(JNIEnv* env, jobjectArray rows) {
     Timeline timeline;
     for (int i = 0, count = env->GetArrayLength(rows); i < count; ++i) {
         auto row = (jfloatArray)env->GetObjectArrayElement(rows, i);
         std::vector<float> data((size_t)env->GetArrayLength(row));
         env->GetFloatArrayRegion(row, 0, (jsize)data.size(), data.data());
         env->DeleteLocalRef(row);
-        if (data.size() < 2) return;
+        if (data.size() < 2) return {};
         int n = (int)data[1];
-        if (n < 1 || n > 5 || data.size() < (size_t)(2 + 2 * n)) return;
+        if (n < 1 || n > 5 || data.size() < (size_t)(2 + 2 * n)) return {};
         Settings s;
         for (int j = 0; j < n; ++j) s.styles.emplace_back((int)data[2 + 2 * j], data[3 + 2 * j]);
         size_t offset = 2 + 2 * n;
         readParams(s, data.data() + offset, data.size() - offset);
         timeline.push_back({(int)data[0], std::move(s)});
     }
-    of(h)->engine->replay((uint64_t)seed, key, mode, tempo, std::move(timeline), revision, generation);
+    return timeline;
+}
+NATIVE(void, replay)(JNIEnv* env, jobject, jlong h, jlong seed, jint key, jint mode, jdouble tempo, jobjectArray rows, jint revision, jint generation, jint bar, jlong ticket) {
+    auto score = readScore(env, rows);
+    if (!score.empty()) of(h)->engine->replay((uint64_t)seed, key, mode, tempo, std::move(score), revision, generation, bar, (uint64_t)ticket);
+}
+NATIVE(jdoubleArray, songMap)(JNIEnv* env, jobject, jlong seed, jint key, jint mode, jdouble tempo, jobjectArray rows, jint generation) {
+    auto bars = Engine::map((uint64_t)seed, key, mode, tempo, readScore(env, rows), generation);
+    std::vector<double> data;
+    data.reserve(6 * bars.size());
+    for (const auto& b : bars) data.insert(data.end(), {(double)b.section, (double)b.bar, b.seconds, b.energy, b.bpm, b.activity});
+    auto out = env->NewDoubleArray((jsize)data.size());
+    if (!data.empty()) env->SetDoubleArrayRegion(out, 0, (jsize)data.size(), data.data());
+    return out;
 }
 NATIVE(void, prepare)(JNIEnv*, jobject, jlong h) { of(h)->engine->prepare(); }
 NATIVE(jboolean, busy)(JNIEnv*, jobject, jlong h) { return of(h)->engine->busy(); }

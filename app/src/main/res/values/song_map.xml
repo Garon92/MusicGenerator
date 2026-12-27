@@ -1,0 +1,19 @@
+<resources>
+    <string name="open_map">Otevřít mapu skladby</string>
+    <string name="map_title">Mapa skladby</string>
+    <string name="map_back">Zpět do knihovny</string>
+    <string name="map_close">Zavřít mapu</string>
+    <string name="map_failed">Mapu se nepodařilo načíst.</string>
+    <string name="map_parts">Části</string>
+    <string name="map_changes">Změny · %1$d</string>
+    <string name="map_seek">Vybrat takt</string>
+    <string name="map_play">Hrát od %1$s</string>
+    <string name="map_play_section">Hrát od začátku této části</string>
+    <string name="map_play_change">Hrát od této změny</string>
+    <string name="map_previous">O takt zpět</string>
+    <string name="map_next">O takt dál</string>
+    <string name="map_bar">Takt %1$d z %2$d</string>
+    <string name="map_range">Takty %1$d–%2$d</string>
+    <string name="map_change">Takt %1$d</string>
+    <string name="map_hint">Klepni do grafu nebo táhni prstem a vyber takt.</string>
+</resources>

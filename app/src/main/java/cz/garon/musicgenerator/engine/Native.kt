@@ -15,7 +15,9 @@ object Native {
 
     external fun set(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray, revision: Int = 0)
     external fun skip(handle: Long)
-    external fun replay(handle: Long, seed: Long, key: Int, startMode: Int, startBpm: Double, rows: Array<FloatArray>, revision: Int, generation: Int)
+    external fun reserveJump(handle: Long): Long
+    external fun replay(handle: Long, seed: Long, key: Int, startMode: Int, startBpm: Double, rows: Array<FloatArray>, revision: Int, generation: Int, fromBar: Int, ticket: Long)
+    external fun songMap(seed: Long, key: Int, startMode: Int, startBpm: Double, rows: Array<FloatArray>, generation: Int): DoubleArray
     external fun prepare(handle: Long)
     external fun prepared(handle: Long): Boolean
     external fun busy(handle: Long): Boolean

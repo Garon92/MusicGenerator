@@ -38,6 +38,7 @@ object Icons {
     val Refresh = icon("refresh", line = "M18.6 9.2A7.4 7.4 0 1 0 19.4 12.6M19 4.8v4.6h-4.6")
     val Down = icon("down", line = "M6 9.5l6 6 6-6")
     val Band = icon("band", line = "M3 10v4M7.5 6v12M12 3v18M16.5 8v8M21 10v4")
+    val Map = icon("songMap", line = "M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13M15 7v13")
     val Back = icon("back", line = "M20 12H4M11 5l-7 7 7 7")
     private const val LOCK = "M7 10h10q2 0 2 2v6q0 2-2 2H7q-2 0-2-2v-6q0-2 2-2zM12 14v2"
     val Locked = icon("locked", line = LOCK + "M8 10V7a4 4 0 1 1 8 0v3")

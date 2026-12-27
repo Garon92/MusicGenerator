@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.random.Random
@@ -73,6 +74,8 @@ class Playback private constructor(private val context: Context) {
     private val native: Long
     private val wakeLock = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MusicGenerator:play").apply { setReferenceCounted(false) }
     private var applying: Job? = null
+    private var seeking: Job? = null
+    private var playOnSeek = false
     private var revision = 0
     private var earlier: List<Piece>? = null
     private var navigatingTo: Long? = null
@@ -92,6 +95,7 @@ class Playback private constructor(private val context: Context) {
 
     private val focus = Focus(context, object : Focus.Listener {
         override fun lost(soon: Boolean) {
+            playOnSeek = false
             if (!_phase.value.wanted) return
             if (soon) {
                 _phase.value = Phase.Interrupted
@@ -124,6 +128,10 @@ class Playback private constructor(private val context: Context) {
 
     fun play() {
         if (_phase.value == Phase.Playing || _phase.value == Phase.Loading) return
+        if (seeking?.isActive == true) {
+            playOnSeek = true
+            return
+        }
         flush()
         (_timer.value as? SleepTimer.At)?.let { if (it.time - SystemClock.elapsedRealtime() < FADE_MS) sleep(null) }
         when (focus.ask()) {
@@ -134,6 +142,7 @@ class Playback private constructor(private val context: Context) {
     }
 
     fun pause() {
+        playOnSeek = false
         if (!_phase.value.wanted) return
         _phase.value = Phase.Paused
         hush()
@@ -143,6 +152,7 @@ class Playback private constructor(private val context: Context) {
 
     /** Lets go of everything a playing app holds. The next start continues where the music was. */
     fun stop() {
+        playOnSeek = false
         hush()
         _phase.value = Phase.Stopped
         _timer.value = null
@@ -157,6 +167,7 @@ class Playback private constructor(private val context: Context) {
         applying?.cancel()
         applying = scope.launch {
             delay(120)             // a finger on a slider makes many steps
+            seeking?.join()
             send(t)
         }
     }
@@ -165,23 +176,43 @@ class Playback private constructor(private val context: Context) {
     fun next() {
         earlier = null
         navigatingTo = null
-        flush()
+        if (seeking?.isActive == true) {
+            seeking?.cancel()
+            applying?.cancel()
+            send(library.tuning.value)
+        } else flush()
         Native.skip(native)
         play()
     }
 
     /** The piece before this one, or one from the favourites. */
-    fun replay(p: Piece) {
+    fun replay(p: Piece, fromBar: Int = 0) {
         earlier = null
         navigatingTo = null
-        startRecording(p)
+        startRecording(p, fromBar)
     }
 
-    private fun startRecording(p: Piece) {
+    suspend fun map(p: Piece) = withContext(Dispatchers.Default) { recording.map(p) }
+
+    private fun startRecording(p: Piece, fromBar: Int = 0) {
         applying?.cancel()
-        library.set(p.tuning)
-        recording.play(native, p, nextRevision())
-        play()
+        seeking?.cancel()
+        library.set(p.changes.lastOrNull { it.bar <= fromBar }?.tuning ?: p.tuning)
+        val id = nextRevision()
+        if (fromBar <= 0) {
+            recording.play(native, p, id)
+            play()
+            return
+        }
+        // Scoring a long piece can take more than one UI frame. The ticket
+        // prevents a superseded native call from undoing a later command.
+        val ticket = Native.reserveJump(native)
+        playOnSeek = true
+        seeking = scope.launch {
+            withContext(Dispatchers.Default) { recording.play(native, p, id, fromBar, ticket) }
+            seeking = null
+            if (playOnSeek) play()
+        }
     }
 
     fun previous() {
@@ -221,7 +252,7 @@ class Playback private constructor(private val context: Context) {
     fun chord(): String = Native.chordAt(native, speaker.heard())
 
     /** A wish on its way: the instruments for it are being loaded. */
-    fun busy(): Boolean = Native.busy(native)
+    fun busy(): Boolean = seeking?.isActive == true || Native.busy(native)
     fun automatic(t: Tuning): FloatArray = Native.automatic(catalog.indices(t), t.weights(), t.automaticExcept().params(catalog::index))
 
     val load get() = speaker.load
@@ -297,7 +328,7 @@ class Playback private constructor(private val context: Context) {
                     navigatingTo = null
                 }
                 _number.value++
-                if (old != null && _timer.value == SleepTimer.EndOfPiece) {
+                if (old != null && !old.sameVersion(p) && _timer.value == SleepTimer.EndOfPiece) {
                     _timer.value = null
                     pause()
                 }

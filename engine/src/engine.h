@@ -17,6 +17,7 @@ struct Meter { int64_t frame = 0; float chan[ChanCount]{}; float low = 0, mid = 
 // composer's clock, independent of slider events, load times and audio buffering.
 struct Cue { int bar; Settings settings; };
 using Timeline = std::vector<Cue>;
+struct BarInfo { char section; int bar; double seconds; float energy; double bpm; float activity; };
 struct Mark {
     int64_t frame = 0;
     double bpm = 120;
@@ -33,8 +34,10 @@ public:
     // May be called from any thread.
     void set(const Settings& s, int revision = 0);
     void skip();
+    uint64_t reserveJump();                              // before preparing a jump in the background
     void replay(uint64_t pieceSeed, int key = -1, int startMode = FullIntro, double startBpm = 0,
-                Timeline score = {}, int revision = 0, int generation = CurrentGeneration);
+                Timeline score = {}, int revision = 0, int generation = CurrentGeneration, int fromBar = 0, uint64_t ticket = 0);
+    static std::vector<BarInfo> map(uint64_t seed, int key, int mode, double tempo, const Timeline& score, int generation);
     void prepare();                                      // loads the instruments of the coming piece in the background
     bool prepared();
     bool busy();                                         // a wish that has not reached the music yet
@@ -74,6 +77,7 @@ private:
 
     void compose();
     void block();
+    void releaseOld(int64_t at);
     void configure(Channel& c, const ChannelSet& s);
     void start(const Note& n, int delay);
 
@@ -88,6 +92,15 @@ private:
     int replayGeneration = CurrentGeneration;
     double replayBpm = 0;
     std::shared_ptr<const Timeline> requested, timeline;
+    struct Jump {
+        Composer score{0};
+        BarOut first;
+        int cue = 0, startKey = 0, revision = 0;
+        bool editAfter = false;
+        Jump(uint64_t seed, int key, int mode, double tempo, const Timeline& timeline, int generation, int target);
+    };
+    std::unique_ptr<Jump> jump;
+    uint64_t command = 0;
     uint64_t playingSeed = 0;
     int nextPieceBar = 0, cue = 0, startKey = 0;
     int pendingRevision = 0, revision = 0;
@@ -101,6 +114,8 @@ private:
     uint32_t solo_ = 0;
     double nextBar = 0;
     uint64_t order = 0;
+    uint64_t firstIncoming = 0;
+    int64_t releaseAt = -1;
     std::priority_queue<Pending> queue;
     std::vector<Change> changes;
     std::vector<std::pair<int64_t, MixState>> mixes;

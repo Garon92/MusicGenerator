@@ -1,0 +1,42 @@
+package cz.garon.musicgenerator.model
+
+import kotlin.math.roundToLong
+
+data class SongBar(
+    val section: Char,
+    val inSection: Int,
+    val startMs: Long,
+    val energy: Float,
+    val bpm: Double,
+    val activity: Float,
+)
+
+/** Time is measured along the actual tempo curve. All bar indices here start at zero. */
+class SongMap private constructor(val bars: List<SongBar>, val durationMs: Long) {
+    val sections = bars.indices.filter { bars[it].inSection == 0 }
+
+    fun barAt(ms: Long): Int {
+        val index = bars.binarySearchBy(ms) { it.startMs }
+        return if (index >= 0) index else (-index - 2).coerceAtLeast(0)
+    }
+
+    fun time(bar: Int) = bars.getOrNull(bar)?.startMs ?: durationMs
+
+    companion object {
+        private const val WIDTH = 6
+
+        fun from(rows: DoubleArray): SongMap? {
+            if (rows.isEmpty() || rows.size % WIDTH != 0) return null
+            var elapsed = 0.0
+            val bars = List(rows.size / WIDTH) { index ->
+                val i = index * WIDTH
+                val seconds = rows[i + 2]
+                if (!seconds.isFinite() || seconds <= 0.0) return null
+                val start = (elapsed * 1000).roundToLong()
+                elapsed += seconds
+                SongBar(rows[i].toInt().toChar(), rows[i + 1].toInt(), start, rows[i + 3].toFloat(), rows[i + 4], rows[i + 5].toFloat())
+            }
+            return SongMap(bars, (elapsed * 1000).roundToLong())
+        }
+    }
+}

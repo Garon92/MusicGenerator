@@ -90,6 +90,7 @@ public:
     void skip() { forced = 0; wantSkip = true; }               // a new idea from the next bar
     void replay(uint64_t pieceSeed, int inKey = -1, int startMode = FullIntro, double startBpm = 0,
                 int generation = CurrentGeneration);
+    void resume(Composer&& prepared, BarOut& entry);
     static Spec preview(const Settings& s);                    // what "automatic" means for these styles
     static std::vector<std::string> banks(const Settings& s, uint64_t pieceSeed);  // recorded instruments a piece may use
     uint64_t seedOf(int piece) const { return combine(root, (uint64_t)piece + 1); }

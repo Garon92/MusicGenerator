@@ -20,6 +20,7 @@ import cz.garon.musicgenerator.model.CURRENT_GENERATION
 import cz.garon.musicgenerator.model.Inspiration
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Tuning
+import cz.garon.musicgenerator.model.TuningChange
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -253,6 +254,94 @@ class PlayerTest {
             assertTrue(!playback.library.isFavourite(saved))
             playback.library.toggleFavourite(initial)
         }
+    }
+
+    @Test
+    fun seekingWithinAFavouriteKeepsTheTimerAndEditingLeavesTheOriginalIntact() {
+        val initial = freshPiece()
+        val middle = initial.tuning.copy(bpm = 174, mood = 2)
+        val later = middle.copy(bpm = 162, mood = 4)
+        val saved = initial.copy(changes = listOf(
+            TuningChange(4, middle), TuningChange(12, later), TuningChange(24, initial.tuning),
+        ))
+        main { playback.replay(saved) }
+        until("recording starts", 20) { controller.isPlaying && playback.piece.value?.sameVersion(saved) == true }
+        assertTrue(main { playback.favourite() })
+        try {
+            val now = Now()
+            val before = main {
+                playback.sleep(SleepTimer.EndOfPiece)
+                playback.number.value
+            }
+            val start = SystemClock.elapsedRealtime()
+            val requestMs = main {
+                val from = SystemClock.elapsedRealtimeNanos()
+                playback.replay(saved, 9)
+                (SystemClock.elapsedRealtimeNanos() - from) / 1e6
+            }
+            until("seek reaches the speaker", 20) {
+                controller.isPlaying && playback.number.value > before && playback.now(now) && now.pieceBar in 9..11 && now.cue == 1 &&
+                    playback.audible.value == middle && playback.library.tuning.value == middle
+            }
+            val elapsed = SystemClock.elapsedRealtime() - start
+            Log.i("MusicTest", "playing seek, main thread %.1f ms, heard after $elapsed ms".format(requestMs))
+            assertTrue(main { playback.piece.value?.sameVersion(saved) == true })
+            assertEquals(SleepTimer.EndOfPiece, main { playback.timer.value })
+            until("next recorded change after seek") {
+                playback.now(now) && now.pieceBar >= 12 && now.cue == 2 &&
+                    playback.audible.value == later && playback.library.tuning.value == later
+            }
+
+            val manual = later.copy(mood = 3)
+            main { playback.tune(manual) }
+            until("manual change replaces the future cue") {
+                playback.audible.value == manual && playback.piece.value?.changes?.lastOrNull()?.tuning == manual
+            }
+            val edited = main { playback.piece.value!! }
+            assertEquals(saved.seed, edited.seed)
+            assertEquals(saved.changes.take(2), edited.changes.dropLast(1))
+            assertTrue(edited.changes.last().bar in 13..23)
+            assertTrue(main { playback.library.isFavourite(saved) && !playback.library.isFavourite(edited) })
+            assertEquals(SleepTimer.EndOfPiece, main { playback.timer.value })
+            main { playback.next() }
+            until("timer stops at a different piece", 20) {
+                playback.piece.value?.seed != saved.seed && playback.timer.value == null &&
+                    playback.phase.value == Phase.Paused && !controller.isPlaying
+            }
+        } finally {
+            main {
+                playback.sleep(null)
+                if (playback.library.isFavourite(saved)) playback.library.toggleFavourite(saved)
+            }
+        }
+    }
+
+    @Test
+    fun lastSeekWinsAndPauseSurvivesItsPreparation() {
+        val original = freshPiece()
+        val middle = original.tuning.copy(mood = 2)
+        val edited = middle.copy(bpm = 164)
+        val target = original.copy(changes = listOf(TuningChange(4, middle), TuningChange(20, original.tuning)))
+        main {
+            playback.pause()
+            playback.replay(original, 50)
+            playback.replay(target, 10)
+            playback.tune(edited)
+            playback.pause()
+        }
+        SystemClock.sleep(600)
+        assertEquals(Phase.Paused, main { playback.phase.value })
+        main { playback.play() }
+        val now = Now()
+        until("last requested bar", 20) {
+            playback.now(now) && now.pieceBar == 10 && playback.audible.value == middle
+        }
+        until("edit belongs to the new position") {
+            playback.audible.value == edited && playback.library.tuning.value == edited
+        }
+        val played = main { playback.piece.value!! }
+        assertEquals(original.seed, played.seed)
+        assertEquals(listOf(TuningChange(4, middle), TuningChange(11, edited)), played.changes)
     }
 
     @Test

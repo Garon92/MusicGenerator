@@ -59,6 +59,7 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
     rng = Rng(seed);
     sr = rate;
     channel = n.channel;
+    outgoing = n.outgoing;
     key = (int)std::lround(n.key);
     base = n.key + n.bend;
     mute = n.mute;
@@ -85,9 +86,9 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
     n1 = n2 = 0;
     level = amp;
     if (p->kind == Kind::Sample) {
-        if (!bank) { active = false; return; }
+        if (!bank) { finish(); return; }
         z = bank->find(key, (int)(vel * 127.f), turn);
-        if (!z) { active = false; return; }
+        if (!z) { finish(); return; }
         pos = z->start;
     } else {
         int u = clampf((float)p->uni, 1, 7);
@@ -119,6 +120,20 @@ void Voice::release(float seconds) {
     if (stage == 2) return;
     stage = 2;
     if (seconds >= 0) relK = std::exp(-(float)kStep / (std::max(0.004f, seconds) * 0.32f * sr));
+}
+
+void Voice::retire() {
+    // Drop a delayed attack that has not sounded yet. Let playing notes fade,
+    // including slow releases, without lengthening a shorter natural release.
+    if (t == 0) { finish(); return; }
+    stage = 2;
+    relK = std::min(relK, std::exp(-(float)kStep / (0.025f * sr)));
+}
+
+void Voice::finish() {
+    active = false;
+    z = nullptr;
+    bank.reset(); // an idle voice must not keep an old sample bank in the cache
 }
 
 float Voice::envelope() {
@@ -162,8 +177,7 @@ void Voice::render(float* L, float* R, int n, float cutMacro) {
         t += (float)m / sr;
         at += m;
         if (stage != 2) { gate -= m; if (gate <= 0) release(); }
-        else if (env < 0.0006f) active = false;
-        if (stage >= 1 && p->s <= 0.f && env < 0.0006f) active = false;
+        if ((stage == 2 || (stage >= 1 && p->s <= 0.f)) && env < 0.0006f) finish();
     }
     level = peak * amp;
 }
@@ -195,7 +209,7 @@ void Voice::sample(float* L, float* R, int n) {
     };
     if (b.channels == 1) {
         for (int i = 0; i < n; i++) {
-            if (pos >= end) { if (z->loopLen) pos -= z->loopLen; else { active = false; return; } }
+            if (pos >= end) { if (z->loopLen) pos -= z->loopLen; else { finish(); return; } }
             size_t k = (size_t)pos; float f = (float)(pos - (double)k);
             size_t k0 = k > z->start ? k - 1 : k;
             float x = herm(d[k0], d[k], d[k + 1], d[k + 2], f);
@@ -206,7 +220,7 @@ void Voice::sample(float* L, float* R, int n) {
         }
     } else {
         for (int i = 0; i < n; i++) {
-            if (pos >= end) { if (z->loopLen) pos -= z->loopLen; else { active = false; return; } }
+            if (pos >= end) { if (z->loopLen) pos -= z->loopLen; else { finish(); return; } }
             size_t k = (size_t)pos; float f = (float)(pos - (double)k);
             size_t k0 = k > z->start ? k - 1 : k;
             float a = herm(d[2 * k0], d[2 * k], d[2 * k + 2], d[2 * k + 4], f), c = herm(d[2 * k0 + 1], d[2 * k + 1], d[2 * k + 3], d[2 * k + 5], f);

@@ -1,5 +1,6 @@
 package cz.garon.musicgenerator.ui
 
+import android.content.res.Resources
 import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
@@ -45,7 +46,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,19 +68,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cz.garon.musicgenerator.BuildConfig
 import cz.garon.musicgenerator.R
+import cz.garon.musicgenerator.engine.Catalog
+import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.engine.Export
 import cz.garon.musicgenerator.engine.Family
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.engine.SleepTimer
 import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Piece
-import cz.garon.musicgenerator.model.READY_MADE
 import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.update.Trouble
 import cz.garon.musicgenerator.update.Update
 import cz.garon.musicgenerator.update.Updater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 val MOODS = listOf(R.string.mood_0, R.string.mood_1, R.string.mood_2, R.string.mood_3, R.string.mood_4, R.string.mood_5, R.string.mood_6, R.string.mood_7)
 private val RHYTHMS = listOf(R.string.rhythm_0, R.string.rhythm_1, R.string.rhythm_2, R.string.rhythm_3)
@@ -112,10 +114,40 @@ private val DIALS = mapOf(
     Dial.Swing to DialText(R.string.dial_Swing, R.string.dial_Swing_low, R.string.dial_Swing_high),
 )
 
+/** Name what actually changed at a cue instead of repeating the opening mix. */
+internal fun describeChange(res: Resources, catalog: Catalog, before: Tuning, after: Tuning): String = buildList {
+    val auto = res.getString(R.string.auto)
+    fun named(label: Int, value: String?) = add(res.getString(label) + " – " + (value ?: auto))
+    if (before.mix != after.mix) add(Words.mix(res, catalog, after))
+    for (part in BandPart.entries) if (before.band[part] != after.band[part]) {
+        named(part.title, after.band[part]?.let(catalog::style)?.let { res.getString(it.title) })
+    }
+    if (before.bpm != after.bpm) named(R.string.tempo, after.bpm.takeIf { it > 0 }?.let { "$it BPM" })
+    if (before.mood != after.mood) named(R.string.mood, MOODS.getOrNull(after.mood)?.let(res::getString))
+    if (before.rhythm != after.rhythm) named(R.string.rhythm, RHYTHMS.getOrNull(after.rhythm)?.let(res::getString))
+    if (before.key != after.key) named(R.string.key, res.getStringArray(R.array.keys_major).getOrNull(after.key))
+    if (before.mode != after.mode) named(R.string.mode, MODES.getOrNull(after.mode)?.let(res::getString))
+    if (before.metre != after.metre) named(R.string.metre, METRES.firstOrNull { it.first == after.metre }?.second)
+    if (before.morph != after.morph) named(R.string.morph, MORPHS.firstOrNull { it.first == after.morph }?.second?.let(res::getString))
+    if (before.families != after.families) {
+        val names = INSTRUMENTS.mapIndexedNotNull { i, id -> if ((after.families and (1 shl i)) != 0) res.getString(id) else null }
+        named(R.string.instruments, names.takeIf { it.isNotEmpty() }?.joinToString())
+    }
+    for ((dial, label) in DIALS) if (before.dials[dial] != after.dials[dial]) {
+        named(label.title, after.dials[dial]?.let { "${(it * 100).roundToInt()} %" })
+    }
+    if (isEmpty()) add(Words.mix(res, catalog, after))
+}.joinToString(" · ")
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+internal fun SheetFrame(onClose: () -> Unit, whole: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = whole), containerColor = Ink.sheet, contentColor = Ink.paper, scrimColor = Ink.night.copy(alpha = 0.55f), content = content)
+}
+
+@Composable
 internal fun Panel(title: String, onClose: () -> Unit, trailing: @Composable () -> Unit = {}, whole: Boolean = false, back: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = whole), containerColor = Ink.sheet, contentColor = Ink.paper, scrimColor = Ink.night.copy(alpha = 0.55f)) {
+    SheetFrame(onClose, whole) {
         BackHandler(enabled = back != null) { back?.invoke() }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             if (back != null) RoundButton(Icons.Back, stringResource(R.string.back_to_band), back, size = 48.dp)
@@ -228,11 +260,6 @@ fun TuneSheet(playback: Playback, tuning: Tuning, onBand: () -> Unit, onClose: (
 fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, onClose: () -> Unit) {
     val res = LocalResources.current
     val context = LocalContext.current
-    val presets by playback.library.presets.collectAsState()
-    val favourites by playback.library.favourites.collectAsState()
-    val history by playback.library.history.collectAsState()
-    val playing by playback.piece.collectAsState()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
     var naming by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf<Piece?>(null) }
     var working by remember { mutableStateOf<Pair<String, Int>?>(null) }
@@ -249,84 +276,18 @@ fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, o
         }
     }
 
-    fun use(t: Tuning) {
-        playback.tune(t)
-        playback.play()
-        onClose()
-    }
-
-    Panel(stringResource(R.string.library), onClose) {
-        FlowRow(Modifier.padding(top = 4.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(R.string.tab_presets, R.string.tab_favourites, R.string.tab_history).forEachIndexed { i, t -> Pill(stringResource(t), tab == i, { tab = i }) }
-        }
-        working?.let { (name, percent) -> Hint(stringResource(R.string.exporting, name, percent)) }
-        when (tab) {
-            0 -> {
-                Action(stringResource(R.string.preset_save), { naming = true }, Modifier.padding(top = 8.dp).fillMaxWidth(), Icons.Plus)
-                if (presets.isNotEmpty()) {
-                    SectionTitle(stringResource(R.string.mine))
-                    presets.forEach { p -> Item(playback, p.name, p.tuning, tuning == p.tuning, { use(p.tuning) }, listOf(Triple(Icons.Trash, R.string.delete) { playback.library.delete(p) })) }
-                    SectionTitle(stringResource(R.string.ready_made))
-                } else Spacer(Modifier.height(10.dp))
-                READY_MADE.forEach { p -> Item(playback, stringResource(p.title), p.tuning, tuning == p.tuning, { use(p.tuning) }) }
-            }
-            else -> {
-                val list = if (tab == 1) favourites else history
-                if (list.isEmpty()) Hint(stringResource(if (tab == 1) R.string.favourites_empty else R.string.history_empty))
-                list.forEach { p ->
-                    val liked = favourites.any { it.sameVersion(p) }
-                    Item(playback, Words.title(res, p), p.tuning, playing?.sameVersion(p) == true, {
-                        playback.replay(p)
-                        onClose()
-                    }, listOf(
-                        Triple(Icons.Save, R.string.export) {
-                            if (working == null) {
-                                saving = p
-                                saver.launch(Words.title(res, p) + ".m4a")
-                            }
-                        },
-                        Triple(if (liked) Icons.HeartFull else Icons.Heart, if (liked) R.string.favourite_remove else R.string.favourite_add) { playback.library.toggleFavourite(p) },
-                    ), piece = p)
-                }
-            }
+    LibraryBrowser(playback, tuning, onClose, onName = { naming = true }, working = working) { p ->
+        if (working == null) {
+            saving = p
+            saver.launch(Words.title(res, p) + ".m4a")
         }
     }
     if (naming) {
         val name = playback.library.suggestPresetName(Words.mix(res, playback.catalog, tuning, percents = false))
-        NameDialog(name, { candidate -> presets.any { it.name == candidate } }, { naming = false }) {
+        NameDialog(name, { candidate -> playback.library.presets.value.any { it.name == candidate } }, { naming = false }) {
             playback.library.savePreset(it, tuning, System.currentTimeMillis())
             naming = false
         }
-    }
-}
-
-@Composable
-private fun Item(playback: Playback, title: String, t: Tuning, current: Boolean, onClick: () -> Unit, actions: List<Triple<ImageVector, Int, () -> Unit>> = emptyList(), piece: Piece? = null) {
-    val res = LocalResources.current
-    val colors = t.mix.map { playback.catalog.color(it.style) to it.weight }
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(14.dp)).background(if (current) Ink.raised else androidx.compose.ui.graphics.Color.Transparent).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Strip(colors, Modifier.size(width = 6.dp, height = 40.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            fun description(x: Tuning): String = buildList {
-                add(Words.mix(res, playback.catalog, x))
-                if (x.bpm > 0) add("${x.bpm} BPM")
-                if (x.mood >= 0) add(res.getString(MOODS[x.mood]).lowercase())
-                for ((part, id) in x.band) {
-                    val style = playback.catalog.style(id) ?: continue
-                    add(res.getString(part.title) + " – " + res.getString(style.title))
-                }
-            }.joinToString(" · ")
-            Text(description(t), style = MaterialTheme.typography.bodySmall, color = Ink.quiet, maxLines = if (t.band.isEmpty()) 1 else 4, overflow = TextOverflow.Ellipsis)
-            if (piece != null && piece.changes.isNotEmpty()) {
-                val destination = stringResource(R.string.change_from_bar, piece.changes.last().bar + 1, description(piece.finalTuning))
-                Text(destination, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = if (piece.finalTuning.band.isEmpty()) 2 else 4, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        actions.forEach { (icon, label, run) -> RoundButton(icon, stringResource(label), run, size = 44.dp, tint = Ink.quiet) }
     }
 }
 

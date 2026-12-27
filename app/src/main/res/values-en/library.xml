@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_search">Search by title, style, mood or part</string>
+    <string name="library_clear">Clear search</string>
+    <string name="library_no_match">No matches. Try a shorter title or a different style.</string>
+    <string name="library_today">Today</string>
+    <string name="library_yesterday">Yesterday</string>
+    <string name="library_earlier">Earlier</string>
+    <string name="library_play_whole">Play from the beginning</string>
+    <string name="library_apply">Apply preset</string>
+</resources>

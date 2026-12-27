@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_search">Hledat název, styl, náladu nebo part</string>
+    <string name="library_clear">Vymazat hledání</string>
+    <string name="library_no_match">Nic se nenašlo. Zkus kratší název nebo jiný styl.</string>
+    <string name="library_today">Dnes</string>
+    <string name="library_yesterday">Včera</string>
+    <string name="library_earlier">Dříve</string>
+    <string name="library_play_whole">Přehrát od začátku</string>
+    <string name="library_apply">Použít předvolbu</string>
+</resources>

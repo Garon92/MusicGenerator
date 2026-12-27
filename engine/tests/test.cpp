@@ -605,7 +605,12 @@ static void replayTimeline() {
           end.cue == 0 && end.info.home == a.key && end.info.generation == CurrentGeneration, "po přeskočení se provedla změna z předchozí skladby");
 }
 
+#include "seek.h"
+#include "transitions.h"
+
 static void again() {
+    seekTests();
+    transitionTests();
     // Older favourites have neither an intro flag nor a saved tempo. Starting
     // playback while another track is playing must still match a fresh export.
     Settings legacy = mixOf({{"chiptune", 1}});

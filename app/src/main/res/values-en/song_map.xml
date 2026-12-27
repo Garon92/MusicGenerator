@@ -1,0 +1,19 @@
+<resources>
+    <string name="open_map">Open song map</string>
+    <string name="map_title">Song map</string>
+    <string name="map_back">Back to library</string>
+    <string name="map_close">Close song map</string>
+    <string name="map_failed">Could not load the song map.</string>
+    <string name="map_parts">Sections</string>
+    <string name="map_changes">Changes · %1$d</string>
+    <string name="map_seek">Choose a bar</string>
+    <string name="map_play">Play from %1$s</string>
+    <string name="map_play_section">Play from this section</string>
+    <string name="map_play_change">Play from this change</string>
+    <string name="map_previous">One bar back</string>
+    <string name="map_next">One bar forward</string>
+    <string name="map_bar">Bar %1$d of %2$d</string>
+    <string name="map_range">Bars %1$d–%2$d</string>
+    <string name="map_change">Bar %1$d</string>
+    <string name="map_hint">Tap or drag across the chart to pick a bar.</string>
+</resources>

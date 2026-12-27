@@ -82,7 +82,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-enum class Sheet { Styles, Tune, Band, Library, Timer, About }
+enum class Sheet { Styles, Tune, Band, Library, Timer, About, Map }
 
 @Composable
 fun PlayerScreen(playback: Playback, still: Boolean) {
@@ -125,7 +125,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
                 }, modifier = m)
             }
             val panel: @Composable () -> Unit = {
-                NowPlaying(playback, pulse, phase)
+                NowPlaying(playback, pulse, phase) { sheet = Sheet.Map }
                 Spacer(Modifier.height(14.dp))
                 Mixer(playback, tuning) { sheet = Sheet.Styles }
                 Spacer(Modifier.height(12.dp))
@@ -158,6 +158,14 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
             Sheet.Styles -> StylesSheet(playback, tuning) { sheet = null }
             Sheet.Tune -> TuneSheet(playback, tuning, onBand = { sheet = Sheet.Band }) { sheet = null }
             Sheet.Band -> BandSheet(playback, tuning, pulse, phase) { sheet = null }
+            Sheet.Map -> {
+                // Keep the selected score open even if the player reaches the next song.
+                val target = remember { playback.piece.value }
+                if (target != null) SongMapSheet(playback, target, { sheet = null }, { bar ->
+                    playback.replay(target, bar)
+                    sheet = null
+                })
+            }
             Sheet.Library -> LibrarySheet(playback, tuning, snack) { sheet = null }
             Sheet.Timer -> TimerSheet(playback) { sheet = null }
             Sheet.About -> AboutSheet { sheet = null }
@@ -232,7 +240,7 @@ private fun Hero(tuning: Tuning, playback: Playback, pulse: Pulse, phase: Phase,
 }
 
 @Composable
-private fun NowPlaying(playback: Playback, pulse: Pulse, phase: Phase) {
+private fun NowPlaying(playback: Playback, pulse: Pulse, phase: Phase, openMap: () -> Unit) {
     val piece by playback.piece.collectAsState()
     val favourites by playback.library.favourites.collectAsState()
     val res = LocalResources.current
@@ -241,7 +249,7 @@ private fun NowPlaying(playback: Playback, pulse: Pulse, phase: Phase) {
     val accent = MaterialTheme.colorScheme.primary
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).clickable(enabled = piece != null, role = Role.Button, onClickLabel = stringResource(R.string.open_map), onClick = openMap)) {
                 AnimatedContent(piece, contentKey = { it?.seed }, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "title") { p ->
                     Text(p?.let { Words.title(res, it) } ?: stringResource(R.string.now_ready), color = Ink.paper, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -253,7 +261,10 @@ private fun NowPlaying(playback: Playback, pulse: Pulse, phase: Phase) {
                 Text(line, Modifier.padding(top = 3.dp), color = Ink.quiet, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             AnimatedVisibility(piece != null) {
-                RoundButton(if (liked) Icons.HeartFull else Icons.Heart, stringResource(if (liked) R.string.favourite_remove else R.string.favourite_add), { playback.favourite() }, tint = if (liked) accent else Ink.paper)
+                Row {
+                    RoundButton(Icons.Map, stringResource(R.string.open_map), openMap, size = 48.dp)
+                    RoundButton(if (liked) Icons.HeartFull else Icons.Heart, stringResource(if (liked) R.string.favourite_remove else R.string.favourite_add), { playback.favourite() }, tint = if (liked) accent else Ink.paper)
+                }
             }
         }
         val progress by animateFloatAsState(if (piece == null) 0f else pulse.progress, label = "progress")

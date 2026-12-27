@@ -30,20 +30,20 @@ Engine::Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders, size_t
     for (auto& c : ch) { c.chorus.init(s); c.gain.jump(0); c.cut.jump(1); }
     composer.ready = [this](const std::string& name) {
         if (store.get(name)) return true;
-        // Waiting is fine while there is sound in the buffer; otherwise the old instrument plays on.
-        double room_ = slack ? slack() : 1e9;
-        if (room_ < 1.2) return false;
-        if (!slack) return store.wait(name) != nullptr;
-        for (int i = 0; i < (int)std::min(300.0, (room_ - 0.8) * 200); i++) { std::this_thread::sleep_for(std::chrono::milliseconds(5)); if (store.get(name)) return true; }
-        return false;
+        // A live player must never sleep under the command lock. A missing bank
+        // simply leaves the previous instrument in place until the next bar.
+        return !slack && store.wait(name) != nullptr;
     };
 }
 
 std::vector<std::string> Engine::wanted() {
-    const Settings& s = hasPending ? pending : composer.settings();
+    const Settings& s = jump ? jump->score.settings() : hasPending ? pending : composer.settings();
     int piece = composer.pieceIndex();
     uint64_t seed = piece < 0 || wantSkip ? composer.seedOf(piece + 1) : playingSeed;
-    return Composer::banks(s, wantReplay ? wantReplay : seed);
+    auto banks = Composer::banks(s, wantReplay ? wantReplay : seed);
+    // At a jump the original score may be mid-transition or in a solo.
+    if (jump) for (auto& change : jump->first.sets) if (!change.bank.empty()) banks.push_back(change.bank);
+    return banks;
 }
 void Engine::ask() {
     auto w = wanted();
@@ -57,7 +57,11 @@ void Engine::ask() {
 }
 void Engine::set(const Settings& s, int id) {
     std::lock_guard l(m);
-    requested.reset();
+    ++command;
+    // An edit made before the jump reaches the next bar belongs to the
+    // destination. Enter on the original score and branch on the next bar.
+    if (jump) jump->editAfter = true;
+    else requested.reset();
     pendingRevision = id;
     pending = s;
     hasPending = true;
@@ -66,15 +70,29 @@ void Engine::set(const Settings& s, int id) {
 }
 void Engine::skip() {
     std::lock_guard l(m);
+    ++command;
+    jump.reset();
     wantReplay = 0;
     requested.reset();
     wantSkip = true;
     waited = 0;
     ask();
 }
-void Engine::replay(uint64_t pieceSeed, int key, int mode, double tempo, Timeline score, int id, int generation) {
+uint64_t Engine::reserveJump() {
+    std::lock_guard l(m);
+    return ++command;
+}
+void Engine::replay(uint64_t pieceSeed, int key, int mode, double tempo, Timeline score, int id, int generation, int fromBar, uint64_t ticket) {
+    // Write only the notes, outside the render thread and the command lock.
+    std::unique_ptr<Jump> entry;
+    if (pieceSeed && fromBar > 0 && !score.empty())
+        entry = std::make_unique<Jump>(pieceSeed, key, mode, tempo, score, generation, fromBar);
     auto plan = score.empty() ? nullptr : std::make_shared<const Timeline>(std::move(score));
     std::lock_guard l(m);
+    if (ticket && ticket != command) return;
+    ++command;
+    jump = std::move(entry);
+    if (jump) jump->revision = id;
     wantSkip = false;
     wantReplay = pieceSeed;
     replayKey = key;
@@ -83,7 +101,7 @@ void Engine::replay(uint64_t pieceSeed, int key, int mode, double tempo, Timelin
     replayGeneration = generation;
     requested = std::move(plan);
     if (requested) {
-        pending = requested->front().settings;
+        pending = jump ? jump->score.settings() : requested->front().settings;
         pendingRevision = id;
         hasPending = true;
     }
@@ -147,27 +165,40 @@ void Engine::configure(Channel& c, const ChannelSet& s) {
 
 void Engine::compose() {
     BarOut b;
+    bool manual = false;
     {
         std::lock_guard l(m);
-        bool edited = false, replaying = false;
+        bool edited = false, replaying = false, entered = false;
         if (hasPending || wantReplay || wantSkip) {
             // Start turning only when the new instruments are in memory, but never keep anyone waiting for long.
             bool all = true;
-            if (composed && slack) for (auto& b : wanted()) if (!store.settled(b)) all = false;
+            if (slack && composed) for (auto& bank : wanted()) if (!store.settled(bank)) all = false;
+            if (!slack && jump) for (auto& change : jump->first.sets) if (!change.bank.empty()) store.wait(change.bank);
             if (all || waited > 2) {
+                manual = composed && (wantReplay || wantSkip);
+                bool followUp = jump && jump->editAfter;
                 if (hasPending) {
-                    composer.set(pending);
-                    revision = pendingRevision;
+                    if (!jump) composer.set(pending);
+                    revision = jump ? jump->revision : pendingRevision;
                     edited = true;
                 }
                 if (wantReplay) {
-                    composer.replay(wantReplay, replayKey, replayMode, replayBpm, replayGeneration);
+                    if (jump) {
+                        b = std::move(jump->first);
+                        composer.resume(std::move(jump->score), b);
+                        startKey = jump->startKey;
+                        cue = jump->cue;
+                        entered = true;
+                        jump.reset();
+                        ahead.clear();
+                    } else composer.replay(wantReplay, replayKey, replayMode, replayBpm, replayGeneration);
                     timeline = std::move(requested);
                     replaying = true;
                 }
                 else if (wantSkip) composer.skip();
                 if (wantSkip || replaying) nextPieceBar = 0;
-                hasPending = wantSkip = false;
+                hasPending = followUp;
+                wantSkip = false;
                 wantReplay = 0;
                 waited = 0;
             } else waited += 1;
@@ -186,7 +217,7 @@ void Engine::compose() {
                 scheduled = true;
             }
         }
-        b = composer.next();
+        if (!entered) b = composer.next();
         playingSeed = b.info.seed;
         if (b.info.pieceBar == 0) {
             startKey = b.info.home;
@@ -203,6 +234,7 @@ void Engine::compose() {
     composed = true;
     double bf = 60.0 / b.bpm * sr;
     int64_t at = (int64_t)std::llround(nextBar);
+    if (manual) releaseOld(at);
     for (auto& s : b.sets) { configure(ch[s.ch], s); ch[s.ch].old = false; ch[s.ch ^ 1].old = true; }
     for (auto& a : b.autos) for (int k = 0; k < 2; k++) changes.push_back({at + (int64_t)(a.beat * bf), a.chan * 2 + k, a.kind, a.kind == AutoKind::Wobble && a.value > 0 ? (float)(1.0 / (a.value * bf)) : a.value, a.kind == AutoKind::Wobble ? a.beats : a.beats * (float)bf});
     for (auto& n : b.notes) {
@@ -244,7 +276,7 @@ void Engine::start(const Note& n, int delay) {
         float weight = x.level * (x.released() ? 0.25f : 1.f) * (x.channel / 2 == CBass || x.channel / 2 == CLead || x.channel / 2 == CKick ? 4.f : 1.f);
         float ww = weakest ? weakest->level * (weakest->released() ? 0.25f : 1.f) * (weakest->channel / 2 == CBass || weakest->channel / 2 == CLead || weakest->channel / 2 == CKick ? 4.f : 1.f) : 1e9f;
         if (weight < ww) weakest = &x;
-        if (x.channel != n.channel) continue;
+        if (x.channel != n.channel || x.outgoing != n.outgoing) continue;
         if (part == CHats && x.key == 46 && (n.key == 42 || n.key == 44)) x.release(0.03f);
         if (p.mono) {
             if (p.glide > 0 && v.slide == 0 && !x.released() && x.age + 1 >= age) { v.slide = clampf((float)x.key - n.key, -12, 12); v.slideTime = p.glide * 1.6f; }
@@ -277,10 +309,28 @@ void Engine::start(const Note& n, int delay) {
     t->age = ++age;
 }
 
+void Engine::releaseOld(int64_t at) {
+    // Composition runs ahead of playback. New notes may start early and old
+    // notes may still be queued, so identify them by insertion order, not time.
+    firstIncoming = order;
+    releaseAt = at;
+    for (auto& v : voices) if (v.active) v.outgoing = true;
+}
+
 void Engine::block() {
     if (nextBar - (double)pos < 0.42 * sr) compose();
     int64_t end = pos + kBlock;
-    while (!queue.empty() && queue.top().frame < end) { Pending e = queue.top(); queue.pop(); if (ch[e.n.channel].p) start(e.n, (int)std::max<int64_t>(0, e.frame - pos)); }
+    while (!queue.empty() && queue.top().frame < end) {
+        Pending e = queue.top();
+        queue.pop();
+        e.n.outgoing = e.order < firstIncoming;
+        if (e.n.outgoing && e.frame >= releaseAt) continue;
+        if (ch[e.n.channel].p) start(e.n, (int)std::max<int64_t>(0, e.frame - pos));
+    }
+    if (releaseAt >= 0 && releaseAt < end) {
+        for (auto& v : voices) if (v.active && v.outgoing) v.retire();
+        releaseAt = -1;
+    }
     for (size_t i = 0; i < changes.size();) {
         if (changes[i].frame >= end) { i++; continue; }
         Channel& c = ch[changes[i].chan];
