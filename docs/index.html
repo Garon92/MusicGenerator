@@ -71,7 +71,18 @@ section { padding-block: clamp(44px, 7vw, 84px) }
 .mapa button:hover, .mapa button:focus-visible { background: var(--zved); border-radius: 5px }
 .mapa [aria-current] { background: var(--zved); border-radius: 5px }
 .mapa .ted { fill: white }
-#mixer, #souhra { scroll-margin-block: 20vh; padding-block: 6px }
+#mixer, #souhra, #motiv { scroll-margin-block: 20vh; padding-block: 6px }
+#motiv .mapa { gap: 5px }
+#motiv .mapa button { height: 72px; flex: 1; padding: 4px; flex-direction: column; font-size: 13px; color: var(--tise) }
+#motiv .mapa [aria-current] { color: var(--papir); box-shadow: inset 0 -2px #72d8df }
+#motiv .mapa svg { height: 48px; fill: #abb0c2 }
+#motiv .mapa .motiv { fill: #72d8df }
+#motiv .mapa .ted { fill: #fff }
+#motiv .mapa line { stroke: #ffffff60; vector-effect: non-scaling-stroke }
+@media (max-width: 470px) {
+  #motiv .mapa { display: grid; grid-template-columns: repeat(2, 1fr); margin-top: 6px }
+}
+@media (max-width: 370px) { #motiv small { min-height: 3.1em } }
 #mixer .mapa button { height: 66px; padding: 4px; flex: 1; flex-direction: column; justify-content: center; gap: 4px; font-size: 12px; color: var(--tise); font-variant-numeric: tabular-nums }
 #mixer .mapa [aria-current] { color: var(--papir); box-shadow: inset 0 -2px var(--papir) }
 #mixer .mapa i { width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--b) var(--d), #343542 var(--d)) }
@@ -361,6 +372,55 @@ function mixer(li, b, soubor, styly) {
     titulek();
   };
 }
+// Čtyři výřezy z jedné skladby. Nástup v dobách, výška a délka podle mgen --events.
+function motiv(li, b, soubor, styly) {
+  const useky = [
+    ["Motiv", "Pět tónů bez doprovodu", [[0,72,.914],[1,76,.457],[1.5,74,.457],[2,72,.69],[2.76,71,1.132],[4.5,71,.914],[5.5,74,.457],[6.5,70,1.125],[8,71,.737],[9,74,.737],[10,71,.486],[10.5,69,.486],[11,71,.971],[12,67,1.457],[13.5,66,.486],[14,67,.486],[14.5,66,.486],[15,67,.5]]],
+    ["Sloka", "O tón níž", [[0,70,.914],[1,74,.457],[1.5,72,.457],[2,70,.69],[2.76,69,1.132],[4,70,.914],[5,74,.457],[6,70,1.625],[9,69,2.914],[12,64,1.942],[14,62,1.5]]],
+    ["Refrén", "Stejný začátek, jiná odpověď", [[0,72,.914],[1,76,.457],[1.5,74,.457],[2,72,.69],[2.76,71,1.132],[4,74,.914],[5,78,.457],[5.5,76,.457],[6,77,1.625],[8,69,.737],[9,71,.737],[10,67,.486],[10.5,66,.486],[11,67,.971],[12,64,.737],[12.737,62,.343],[13.095,64,.348],[13.5,62,.486],[14,64,.952],[15,64,.5]]],
+    ["Návrat", "Poslední refrén začíná výš", [[0,76,.914],[1,79,.457],[1.5,77,.457],[2,76,.69],[2.76,72,1.132],[4,76,.914],[5,72,.457],[5.5,76,.486],[8,69,.737],[9,71,.737],[10,69,.486],[10.5,67,.486],[11,69,.971],[12,67,.737],[12.737,66,.343],[13.095,67,.348],[13.5,64,.486],[14,66,.486],[14.5,64,.486],[15,66,.5]]],
+  ];
+  li.classList.add("useky");
+  li.id = "motiv";
+  const radek = document.createElement("div"), popis = b.querySelector("small");
+  radek.className = "mapa";
+  radek.setAttribute("role", "group");
+  radek.setAttribute("aria-label", "Porovnej návraty pěti zvýrazněných tónů");
+  useky.forEach(([nazev, text, noty], i) => {
+    const tl = document.createElement("button");
+    tl.type = "button";
+    tl.setAttribute("aria-label", nazev + " · " + text + " · " + cas(i * 8));
+    tl.innerHTML = '<svg aria-hidden="true" viewBox="0 0 160 48" preserveAspectRatio="none">' +
+      noty.map(([od, k, delka], j) => `<rect class="${j < 5 ? "motiv" : ""}" x="${od * 10}" y="${(81 - k) * 2.2}" width="${delka * 10 - .6}" height="3.6" rx="1.5"/>`).join("") +
+      '<line class="doba" x1="0" x2="0" y1="0" y2="48" visibility="hidden"/></svg>' + nazev;
+    tl.onclick = () => spust(b, soubor, i * 8);
+    radek.append(tl);
+  });
+  li.append(radek);
+  let ted = -1, nota;
+  b.prubeh = t => {
+    const i = t == null ? -1 : Math.min(Math.floor(t / 8), useky.length - 1);
+    if (i !== ted) {
+      radek.children[ted]?.removeAttribute("aria-current");
+      radek.children[ted]?.querySelector("line").setAttribute("visibility", "hidden");
+      ted = i;
+      radek.children[i]?.setAttribute("aria-current", "time");
+      popis.textContent = i < 0 ? styly : useky[i][1];
+    }
+    const doba = (t - i * 8) * 2;
+    const graf = radek.children[i]?.querySelector("svg");
+    const dalsi = graf?.children[useky[i][2].findIndex(([od, , d]) => od <= doba && doba < od + d)];
+    if (nota !== dalsi) {
+      nota?.classList.remove("ted");
+      nota = dalsi;
+      nota?.classList.add("ted");
+    }
+    if (graf) {
+      graf.lastElementChild.setAttribute("visibility", "visible");
+      graf.lastElementChild.setAttribute("transform", `translate(${doba * 10} 0)`);
+    }
+  };
+}
 // Čtyři takty při 120 BPM. Obě verze používají stejné nastavení a vyrovnanou hlasitost.
 function souhra(li, b, soubor, styly) {
   li.classList.add("useky");
@@ -484,6 +544,7 @@ const ukazky = [
   ["13-hrave-ticho", "Hravé ticho", "První refrén v 0:08", { pop: 100 }, 208],
   ["14-modra-stanice", "Modrá stanice", "První refrén v 0:56", { pop: 100 }, 224],
   ["15-mixer", "Kosmické léto · Mixér", "Synthwave od bicích po sólo", { synthwave: 100 }, 48],
+  ["17-vecerni-pouto", "Večerní pouto", "Sleduj pět tyrkysových tónů", { synthwave: 60, house: 40 }, 32],
   ["16-souhra", "Souhra · Před a po", "Verze 1.9 a 1.10", {}, 48],
   ["12-bici", "Dva rytmy · Rock", "bicí a celá kapela při 120 BPM", { rock: 100 }, 32],
   ["11-radio", "Mlžná noc · Rádio", "trance, techno, drum &amp; bass a filmová hudba", radio[0], 80, radio],
@@ -527,6 +588,7 @@ for (const [soubor, nazev, styly, pomer, delka, zmeny] of ukazky) {
   };
   li.append(b);
   if (soubor === "15-mixer") mixer(li, b, soubor, styly);
+  if (soubor === "17-vecerni-pouto") motiv(li, b, soubor, styly);
   if (soubor === "16-souhra") souhra(li, b, soubor, styly);
   if (mapy[soubor]) mapa(li, b, soubor, nazev, styly);
   if (harmonie[soubor]) akordy(li, b, harmonie[soubor]);

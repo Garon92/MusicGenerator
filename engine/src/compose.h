@@ -44,8 +44,8 @@ enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
 
 // Saved pieces keep the composer they were written with. Fresh pieces always use the current one.
 inline constexpr int ClassicGeneration = 1, PhraseGeneration = 2, DrumGeneration = 3, FormGeneration = 4;
-inline constexpr int EnsembleGeneration = 5;
-inline constexpr int CurrentGeneration = EnsembleGeneration;
+inline constexpr int EnsembleGeneration = 5, MotifGeneration = 6;
+inline constexpr int CurrentGeneration = MotifGeneration;
 
 struct ChordChange {
     float phase;                     // position within the sounding bar, including swing
@@ -131,6 +131,7 @@ private:
     };
     struct Slot { int patch = -1, planned = -1; std::string bank; int side = 0; bool on = false; float gain = 0; };
     struct Unit { std::vector<Mel> n; };
+    struct MotifNote { float pos, dur; int steps; };
 
     static Spec resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, bool plain = false);
     static int choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t seed, int avoid, std::string* bank);
@@ -147,7 +148,9 @@ private:
     Unit makeUnit(const std::vector<BarChords>& ch, int bar0, int bars, Rng& r, float dens, float leap, int lo, int hi, float centre, const std::vector<Pattern>& cells, float stretch, int start, int contour, bool cadence, Mode mode);
     Unit varyUnit(const Unit& u, const std::vector<BarChords>& ch, int bar0, int shift, int lo, int hi, bool cadence, Rng& r, Mode mode);
     void phrase(Material& m, const Style& style, const Patch& patch);
-    void fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch& patch, int start, int previous, int shift, bool cadence);
+    void makeMotif();
+    int recallMotif(Material& m, const Style& style, const Patch& patch, int first, int previous);
+    void fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch& patch, int start, int previous, int shift, bool cadence, int head);
 
     void drums(BarOut& o);
     void bass(BarOut& o);
@@ -188,6 +191,7 @@ private:
     size_t sec = 0;
     int bar = 0, pieceBar = 0, pieceBars = 0;
     std::map<char, Material> mats;
+    std::vector<MotifNote> motif;                             // one rhythmic shape, measured in scale steps from its first note
     Spec spec;
     double bpm = 0;
     Slot slots[ChanCount];

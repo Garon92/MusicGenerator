@@ -206,6 +206,8 @@ void Composer::newPiece() {
         if (ringing || ratio > 1.3 || ratio < 0.77) bpm = spec.bpm;          // after a real ending, or too far to glide
     }
     startBpm = bpm;
+    motif.clear();
+    if (generation >= MotifGeneration && spec.src[RLead] >= 0) makeMotif();
     ringing = false;
 }
 
@@ -498,6 +500,11 @@ BarOut Composer::next() {
         bool on = jr.f() < p;
         if ((kind == LeadKind::Riff || kind == LeadKind::Drift) && L == 'a' && S.bars >= 16 && bar % 16 < 8) on = false;
         if (!on) layer[RLead] = 0;
+        // The rest of the section can still be instrumental. A quiet
+        // lead gets a short statement instead of losing every verse.
+        const bool openingBreak = L == 'k' && (sec == 0 || (sec == 1 && form.front().letter == 'i'));
+        if (!motif.empty() && (L == 'a' || L == 'b' || L == 'd' || openingBreak) && bar < 2)
+            layer[RLead] = 1;
     }
     // Let the opening hook speak over chords and a pulse. Bring the bass
     // in four bars later and save the full arrangement for the return.

@@ -935,7 +935,8 @@ void Composer::lead(BarOut& o) {
         M.themed = true;
     }
 
-    if (L == 'e') {
+    // Quote the hook once before the long closing note.
+    if (L == 'e' && !(generation >= MotifGeneration && bar == 0)) {
         if (bar < S.bars - 2 || bar == S.bars - 1) return;
         float length = beats * 1.6f;
         uint16_t tones = chordsAt(bar)[0].second.mask();
@@ -949,7 +950,10 @@ void Composer::lead(BarOut& o) {
                 tones = common;
             }
         }
-        int k = nearestInMask((int)(0.5f * (float)(p.lo + p.hi)), tones);
+        int centre = (p.lo + p.hi) / 2;
+        if (generation >= MotifGeneration && !M.phrase.empty())
+            centre = std::clamp(M.phrase.back().pitch, p.lo + 4, p.hi - 4);
+        int k = nearestInMask(centre, tones);
         note(o, CLead, 0, length, (float)k, 0.55f);
         o.notes.back().swell = -0.5f;
         return;

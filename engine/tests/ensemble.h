@@ -42,7 +42,7 @@ static void testEnsemble() {
                     stats.backing += backing;
                     stats.rub += rub;
                     stats.stale += stale;
-                    if (generation == EnsembleGeneration && b.info.section == 'e' && b.info.bar == b.info.bars - 2) {
+                    if (generation >= EnsembleGeneration && b.info.section == 'e' && b.info.bar == b.info.bars - 2) {
                         ++stats.endings;
                         CHECK(b.info.harmony->changes.size() == 1 && next.info.harmony->changes.size() == 1 &&
                               b.info.chord == start.name && start.root == b.info.home,
@@ -59,6 +59,9 @@ static void testEnsemble() {
            old.rub, old.tune, now.rub, now.tune, old.stale, now.stale, now.endings);
     CHECK(now.tune >= old.tune * 0.95 && now.backing >= old.backing * 0.95, "mizí melodie nebo doprovod");
     CHECK(now.rub * 3 < old.rub && now.stale == 0 && now.endings > 100, "nesoulad melodie a doprovodu");
+    auto motif = measure(MotifGeneration);
+    CHECK(motif.tune >= now.tune * 0.95 && motif.rub * 10 < motif.tune &&
+          motif.stale == 0 && motif.endings == now.endings, "motiv narušil souhru nebo závěr");
 
     // A recorded edit can replace the cached harmony on the first beat of
     // the ending. The new mode applies, and the tonic stays home.
@@ -75,7 +78,7 @@ static void testEnsemble() {
     change.band[BandHarmony] = styleIndex("soul");
     change.morphBars = 1;
     auto chart = Engine::chordChart(b.info.seed, b.info.home, FirstPiece, s.bpm,
-                                    {{0, s}, {ending, change}}, EnsembleGeneration);
+                                    {{0, s}, {ending, change}}, CurrentGeneration);
     while (b.info.pieceBar + 1 < ending) b = live.next();
     live.set(change);
     for (int k = ending; k < ending + 4; ++k) {

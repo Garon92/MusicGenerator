@@ -204,6 +204,7 @@ static void phrases() {
 #include "form.h"
 #include "bass.h"
 #include "ensemble.h"
+#include "motif.h"
 
 static void theory() {
     testGroove();
@@ -211,6 +212,7 @@ static void theory() {
     phrases();
     testBass();
     testEnsemble();
+    testMotif();
     std::atomic<long> strong{0}, good{0}, chordNotes{0}, inScale{0}, notes{0};
     spread((int)styles().size() * 3, [&](int job) {
         int i = job / 3;

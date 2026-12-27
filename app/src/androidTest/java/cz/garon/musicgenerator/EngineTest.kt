@@ -315,6 +315,42 @@ class EngineTest {
     }
 
     @Test
+    fun soloMelodyAtTheSecondChorusUsesTheSavedComposer() {
+        val recording = Recording(catalog)
+        val tuning = Tuning.of("pop" to 1).copy(metre = 4, bpm = 120).with(Dial.Melody, 1f)
+        val fresh = Piece(1701, 4, 0.5f, 0.5f, tuning)
+        val solo = ListeningMix().toggleSolo(MixPart.Lead)
+        fun chorus(piece: Piece): ByteBuffer {
+            val map = checkNotNull(recording.map(piece))
+            val bar = map.sections.filter { map.bars[it].section == 'b' }[1]
+            val frames = ((map.time(bar + 2) - map.time(bar)) * 48).toInt()
+            val pcm = ByteBuffer.allocateDirect(frames * 8).order(ByteOrder.nativeOrder())
+            val h = Native.create(context.assets, 48000, 13, 3, 170, true)
+            try {
+                Native.mix(h, solo)
+                recording.play(h, piece, fromBar = bar)
+                Native.render(h, pcm, frames, 0f)
+                val now = Now()
+                assertTrue(Native.now(h, 0, now.v))
+                assertEquals(piece.generation, now.generation)
+                assertEquals(bar, now.pieceBar)
+                val samples = pcm.asFloatBuffer()
+                assertTrue("silent chorus melody", (0 until samples.limit()).any { abs(samples.get(it)) > 0.001f })
+                return pcm
+            } finally {
+                Native.destroy(h)
+            }
+        }
+        val saved = fresh.copy(generation = 5)
+        val before = chorus(saved)
+        val after = chorus(fresh)
+        assertEquals(before.capacity(), after.capacity())
+        assertNotEquals(before, after)
+        assertEquals(before, chorus(saved))
+        assertEquals(after, chorus(fresh))
+    }
+
+    @Test
     fun newSongFormsVaryBySeedAndRepeatExactly() {
         val recording = Recording(catalog)
         // Compare actual sections, including adjacent parts that have the same letter.
@@ -570,6 +606,9 @@ class EngineTest {
 
     @Test
     fun savesAGenerationFourPiece() = checkExport(4)
+
+    @Test
+    fun savesAGenerationFivePiece() = checkExport(5)
 
     private fun checkExport(generation: Int, mix: ListeningMix = ListeningMix()) = runBlocking {
         val file = File(context.cacheDir, "piece-$generation.m4a").apply { createNewFile() }

@@ -6,7 +6,7 @@ namespace mg {
 // Find a path through the available pitches. Rounding each note separately can flatten
 // a contour into repeated notes or send the player up an octave at the edge of a range.
 void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch& patch,
-                         int start, int previous, int shift, bool cadence) {
+                         int start, int previous, int shift, bool cadence, int head) {
     if (notes.empty()) return;
     struct Choice { int pitch, cost, parent; };
     struct Step { std::array<Choice, 20> choices; int count = 0; };
@@ -57,8 +57,8 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
             if (i == 0) {
                 if (previous >= 0) {
                     int jump = std::max(0, std::abs(k - previous) - 6);
-                    best.cost += 4 * jump * jump;
-                    if (k == previous) best.cost += 10;
+                    best.cost += (head ? 6 : 4) * jump * jump;
+                    if (k == previous && !head) best.cost += 10;
                 }
             } else {
                 best.cost = 1000000000;
@@ -68,6 +68,14 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
                     int interval = k - from.pitch;
                     int jump = std::max(0, std::abs(interval) - 6);
                     int cost = from.cost + local + 2 * std::abs(interval - delta) + 3 * jump * jump;
+                    if ((int)i < head) {
+                        // A recognisable step or skip matters more here than
+                        // the exact height. Match repeated syllables as well.
+                        cost += 5 * std::abs(interval - delta);
+                        if (delta * interval < 0) cost += 46;
+                        if ((delta == 0) != (interval == 0)) cost += 28;
+                        if (std::abs(delta) >= 3 && std::abs(interval) <= 2) cost += 9;
+                    }
                     if (ensemble && !c.has(k) && std::abs(interval) > 2) cost += 9;
                     if (ensemble && !c.has(from.pitch) && std::abs(interval) > 2) cost += 9;
                     if (interval == 0) {
@@ -115,6 +123,7 @@ void Composer::phrase(Material& m, const Style& style, const Patch& patch) {
         }
     };
     take(local);
+    int head = generation >= MotifGeneration ? recallMotif(m, style, patch, first, previous) : 0;
     if (line.empty()) return; // a deliberate rest, particularly in ambient music and blues
 
     int pass = first / m.themeBars;
@@ -173,7 +182,7 @@ void Composer::phrase(Material& m, const Style& style, const Patch& patch) {
             last.strong = true;
         }
     }
-    fitPhrase(line, m, patch, first, previous, shift, cadence);
+    fitPhrase(line, m, patch, first, previous, shift, cadence, head);
 
     // One gesture per answer, chosen before playing either bar. Never break up the
     // landing, or let a grace note spill over into a different chord or bar.

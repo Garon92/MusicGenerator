@@ -32,8 +32,8 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
 - **Akordy.** Na klaviatuře sleduj tóny aktuálního akordu, podívej se, co přijde potom, a vrať se k libovolnému taktu.
 - **Plynulé proměny.** Změníš styl, tempo nebo náladu a hudba, která hraje, se během pár taktů promění.
   Bez ticha a bez střihu.
-- **Melodie, které poznáš při návratu.** Sloka nebo refrén se můžou vrátit se známým začátkem
-  a pokračovat jinak. Někdy zazní kratší ozvěna motivu, jindy melodie zamíří výš nebo podrží poslední tón.
+- **Motiv, který se rozvíjí.** Sloku a refrén spojuje krátká melodie. Při dalším návratu se
+  odpověď opozdí, zamíří výš nebo podrží poslední tón. [Poslechni si příklad](https://garon.cz/musicgenerator/#motiv).
 - **Bicí se mezi skladbami obměňují.** V rocku zkus sledovat kopák, v housu si všimni, jak jinak
   se při stejném pulsu otvírá hi-hat. Refrény a dropy mají vlastní výraznější rytmy.
 - **Každý styl má čtyři základní stavby skladby.** Pop může začít krátkým refrénem, jindy mu předchází
@@ -103,6 +103,15 @@ V [prvních třech webových ukázkách](https://garon.cz/musicgenerator/#poslec
 klaviatura. Ukazuje harmonii podle zápisu i ve chvílích, kdy hrají třeba jen bicí.
 
 ## Jak si pohrát s melodií
+
+Od verze 1.11 dostane každá nová skladba vlastní motiv. Jeho rytmus vychází ze stylu melodie.
+Když se mění akordy, skladatel hledá tóny, které zachovají směr melodie. V sólu má hráč větší
+volnost a v klidnějších skladbách nechává mezi návraty delší pauzy.
+
+V [ukázce Večerní pouto](https://garon.cz/musicgenerator/#motiv) sleduj pět tyrkysových tónů.
+Na začátku je hraje samotný syntezátor. Ve sloce od **0:08** se motiv posune o tón níž.
+V **0:16** zazní ve stejné výšce jako poprvé, ale pokračuje jinak. V **0:24** začne výš.
+Klepnutím na příslušnou část si můžeš porovnat libovolné dva návraty.
 
 Od verze 1.10 má melodie v nových skladbách víc místa. V popovém refrénu se po čtyřech taktech
 vrátí začátek motivu. Druhý doprovod a rozložené akordy se v odpovědích střídají. Basa se při
@@ -226,6 +235,7 @@ Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 
 **[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
 
+- [Večerní pouto (čtyři podoby jednoho motivu, verze 1.11)](https://garon.cz/musicgenerator/ukazky/17-vecerni-pouto.m4a)
 - [Souhra (tři skladby před úpravou a po ní, verze 1.9 a 1.10)](https://garon.cz/musicgenerator/ukazky/16-souhra.m4a)
 - [Kosmické léto (synthwave se šesti nastaveními mixéru, verze 1.8)](https://garon.cz/musicgenerator/ukazky/15-mixer.m4a)
 - [Hravé ticho (pop s krátkým refrénem po úvodu, verze 1.7)](https://garon.cz/musicgenerator/ukazky/13-hrave-ticho.m4a)
@@ -352,7 +362,7 @@ Test `theory` hlídá i obměny motivů, délku bluesového tématu po přeskoč
 swing v taktu 7/8 a soulad drženého závěrečného tónu s posledním akordem.
 
 Testy mapy porovnávají hudbu po skoku na vybraný takt s přehráváním od začátku
-u všech pěti generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
+u všech šesti generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
 Na Androidu kontrolují pořadí rychlých skoků, pauzu při jejich přípravě, časovač a zachování původní
 oblíbené verze při úpravách. Neaktivní hlasy po doznění uvolní své odkazy na banky nástrojů.
 Aktivní nástroje a přednačítání při přechodu dál mohou překročit cílovou velikost mezipaměti.
@@ -376,6 +386,21 @@ synthwave s deep house v poměru 60 ku 40 má `--seed 15` a 16–24 s.
 Každý úsek má krátký náběh a doznívání a hlasitost upravenou na −17 LUFS.
 
 ### Jak měříme návraty motivu
+
+Test [motif.h](engine/tests/motif.h) porovnává v 1 176 skladbách verze 1.11 začátky melodie
+o třech až pěti tónech. Zajímá nás rytmus nástupů s přesností na 1/96 doby a směr mezi sousedními
+tóny. Motiv se tak může vrátit v jiné tónině. Z 1 056 skladeb se slokou a refrénem nebo dropem
+mělo 1 022 takovou shodu mezi jejich prvními takty. Z 3 912 návratů stejné části se ve 3 802
+případech zachoval začátek a změnil rytmus nebo směr melodie v druhém taktu. Test kontroluje
+také rozmanitost skladeb uvnitř každého stylu. Čísla popisují stavbu melodie. Jak snadno
+se dá zapamatovat, si nejlépe vyzkoušíš poslechem.
+
+**Večerní pouto** spojuje čtyři osmivteřinové úseky jedné skladby od 8., 24., 72. a 168. sekundy.
+V `mgen` použij `--styles synthwave:60,deephouse:40 --seed 15 --bpm 120 --metre 4 --sec 232`
+a `--levels '0=0,0,0,100;11.94=100,100,100,100'`. Ukázka má vyrovnanou hlasitost a krátké
+doznívání na konci úseků. Výšky a délky tónů na webu pocházejí z výpisu `--events`.
+
+### Starší obměny melodie
 
 Po překladu podle návodu výše lze na počítači porovnat první dvě generace skladatele.
 
@@ -475,6 +500,10 @@ Listen at **0:08** and **0:24** in [this pop and funk example](https://garon.cz/
 Adjust **Variation** and **Improvisation** in **Tune → Advanced** to change how freely the tune develops.
 Older favourites and recent pieces keep their original composing rules for playback, edits and export.
 
+In 1.11 a short motif connects the verse and the chorus. In [Večerní pouto](https://garon.cz/musicgenerator/#motiv)
+listen to the first five notes on their own. They return a whole tone lower at **0:08**, with a new
+answer at **0:16** and in a higher register at **0:24**.
+
 In 1.10 the backing parts take turns, the bass follows chord changes more closely and the melody
 has room to breathe. [Compare three excerpts](https://garon.cz/musicgenerator/#souhra).
 Each pair starts with 1.9. The 1.10 versions begin at **0:08**, **0:24** and **0:40**.
@@ -548,7 +577,7 @@ Each line represents a bar. Colours show sections, heights reflect the energy an
 instruments, and white dots mark saved changes. During playback the jump happens at a bar boundary
 once the instruments are ready. Held notes sound again on entry. M4A export includes the whole piece.
 
-Tests compare the map and playback from a selected bar with a full playthrough under all five sets
+Tests compare the map and playback from a selected bar with a full playthrough under all six sets
 of composing rules. They also cover searches across changes and local dates in the history. Android tests
 check that the sleep timer stays active after a jump and that edits preserve the original favourite.
 
