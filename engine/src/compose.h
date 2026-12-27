@@ -42,7 +42,7 @@ struct MixState { float v[MixCount]{}; float delayBeats = 0.75f; };
 enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
 
 // Saved pieces keep the composer they were written with. Fresh pieces always use the current one.
-inline constexpr int ClassicGeneration = 1, PhraseGeneration = 2, CurrentGeneration = PhraseGeneration;
+inline constexpr int ClassicGeneration = 1, PhraseGeneration = 2, DrumGeneration = 3, CurrentGeneration = DrumGeneration;
 
 struct Info {
     int piece = 0, bar = 0, bars = 0, pieceBar = 0, pieceBars = 0, key = 0, mode = 0, metre = 4, home = 0;   // key = of this section, home = of the piece
@@ -142,6 +142,7 @@ private:
     const Pattern& pickPattern(const std::vector<Pattern>& v, uint64_t seed, float dens) const;
     struct Ev { float pos, dur; char c; };
     std::vector<Ev> events(const Pattern& p, int bar, float stretch) const;
+    std::vector<Ev> drumPhrase(const Style& style, const DrumLine& line, Role role, int level, bool mainLine, bool hasOpen) const;
     void personal(std::vector<Ev>& ev, Role role, char letter) const;   // every piece plays the patterns a little in its own way
     void note(BarOut& o, int chan, float beat, float dur, float key, float vel, float ms = 0);
     uint16_t keyMask(Mode m) const { return scaleMask(tonic, parentMode(m)); }

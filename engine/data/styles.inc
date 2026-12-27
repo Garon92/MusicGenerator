@@ -18,6 +18,41 @@ cells waltz 3:x-------x--- ; 3:x---x---x--- ; 3:x-----x-x--- ; 3:x---x-x-x--- ; 
 cells six 6:x-x-x-x---x- ; 6:x---x-x---x- ; 6:x-----x----- ; 6:x-x-x-x-x-x- ; 6:x---x-x-----
 cells sixteenth x.xxx.x.x.xxx.x. ; xxx.x.xxx.x.x--- ; x.x.xxx.x-..xxx. ; x..xxx.x..x.x---
 
+# Two-bar drum phrases for the different styles. Within a set the first choice
+# is the straightest and the last leans furthest into syncopation. A single
+# bar is repeated. Styles without a kicks line keep the feet from d0..d3.
+rhythms motor X.......X.......|X.......X.....x. ; X.......X.x.....|X.....x.X....... ; X...X...X...X... ; X..x....X.......|X.....x.X.....x. ; X.....x...x.....|X..x....X.x.....
+rhythms backbeat X.......x.......|X.......X.x..... ; X.x.....X.......|X.....x.X....... ; X.......x.x.....|X.x.....x.x...x. ; X..x....X.....x.|X.....x...x.....
+rhythms pocket X.......X.....x.|X.....x.X....... ; X.....x...x.....|X.....x.X.....x. ; X..x....X.x.....|X..x..x..x...... ; X..x...x..x.....|X....x.x..x...x.
+rhythms loose X.......x.x.....|X.....x.X....... ; X..x......x.....|X......x.x....x. ; X......x..x.....|X.....x....x.... ; X..x...x.X......|X..x....x..x..o. ; X.....x..x......|X..x..x...xx....
+rhythms breaks X.........X.....|X.......o.X..... ; X.x.......X.....|X.........X...x. ; X.........X.....|X..x......X..x.. ; X..x......X.....|X.....o...X....o
+rhythms half X.........x.....|X.....x......... ; X.....x.........|X.x.......x..... ; X..x.........x..|X.....x...x..... ; X......o..x.....|X..x..x......x..
+rhythms slap X.x.....X.x.....|X.....x.X.....x. ; X..x..x...x.....|X..x..x..x....x. ; X.....x..x...x..|X.x....x..x..... ; X..x...x..x.....|X....x.x..x..x..
+rhythms train X.......X.......|X.......X.....o. ; X.......X.x.....|X.......X....... ; X.....x.X.......|X.......X.....x.
+rhythms double X.x.X.x.X.x.X.x.|X.xxX.x.X.xxX.x. ; X.xxX.xxX.x.X.xx ; X...X.xxX...X.xx|X.xxX.xxX...X.xx ; X..xx..xX..xx..x|X..xx..xX.xxX.xx
+rhythms shuffle X.....x.....|X....ox..... ; X.....X.x...|X.x...x..... ; X....xX.....|X....xx....x
+rhythms cross x.....x.....x...|....x.....x..... ; x..x..x...x..x..|x..x..x...x...x. ; ....x.....x.....|x.....x.....x... ; x..x..x...x..x..|...x..x...x..x..
+rhythms drop ........x.......|........x.....o. ; ........x...o...|........x....... ; .......ox.......|........x.....o.
+
+rhythms floor ..X...X...X...X. ; x.X.o.X.x.X.o.X. ; ..Xo..X...Xo..X.|o.X...Xo..X...Xo ; ..X.x.X...X.x.X.|..X.x.X.o.X...X. ; .oX...Xo.oX...X.|o.Xo..X..oX...Xo
+rhythms eighth X...x...X...x...|X...x...X.x.x... ; X.o.x.o.X.o.x.o. ; X.x.x...X.x.x...|X.x.x...X.x.x.x. ; x...X.x.x...X.x.|x...X.x.x.x.X.x. ; X.xox.x.X.xox.x.|X.x.x.xoX.x.x.xo
+rhythms wave X...x...X...x... ; x.o.x.o.x.o.x.o. ; x.x...x.x.x...x.|x.x...x.x.x.x.x. ; ..X...X...X...X.|o.X...X.o.X...Xo ; x..ox.x.x..ox.x.|x.xox.x.x.xox.xo
+rhythms dusty X.o.x.o.X.o.x.o. ; x...x.o.x...x.o.|x.o.x...x.o.x.o. ; x.x.x..ox.x.x..o|x...x..ox.x.x.o. ; x..ox.x.x..ox...|x..ox...x.o.x..o ; x.ox..x.x..ox.x.|x..ox.xo..x.x..o
+rhythms cut X.o.x.o.X.o.x.o. ; x.x...x.x.x...x.|x.x.x.x.x.x...xo ; x..ox.x.x..ox.x.|x.x.x..ox.x.x..o ; x.xox.xox.xox.xo ; x.xxx..ox.x.x..o|x..oxox.x.xxx.xo
+rhythms sync x.o.X.o.x.o.X.o. ; x.xox.x.x.xox.x.|x.x.X.xox.x.X.xo ; x.xxx.x.x.xxx.x.|x.xxx..ox.xxx.xo ; x..x..x.x..x..x.|x..x..x..x..x.x. ; x.xoxoxox.xoxoxo
+rhythms skank ..X...X...X...X. ; o.x.o.x.o.x.o.x. ; o.xo..x.o.xo..x.|o.x...xo..x...xo ; ..xo..xo..xo..xo|o.x...xo..xo..x.
+rhythms ride x..X..x..X.x|x..X.xx..X.. ; x..X.xx..X.x ; x..X.xx..X..|x.xx.xx..X.x ; x.xx..x..X.x|x..X.xx.xx.x
+rhythms brushes x..x..x..x..|x..x..x..x.o ; x..x.ox..x.o ; x..x..x.ox..|x.ox..x..x.o
+rhythms latin x...x...x...x...|x.x.x.x.x.x.x.x. ; x.o.x.o.x.o.x.o. ; x.x...x.x.x...x.|..x.x...x.x.x.x. ; x.xox.x.x.xox.x.|x.x.x.xox.x.x.xo
+rhythms bell x...x.x.x...x.x. ; x...x.x.x...x.x.|x.x.x...x...x.x. ; x...x.x.x.x...x.|x...x.x.x...x.x. ; x.x.x...x.x.x...|x...x.x.x...x.x.
+rhythms oom ..o.x.....o.x...|....x.......x... ; ....x.......x... ; ....x.o.....x.o.|....x.......x.o.
+
+# At the peak the hats can keep the eighths going and still change the
+# sixteenths around them. In club grooves the open hat owns the offbeats.
+rhythms club x.xox.xox.xox.xo ; .oxx.oxx.oxx.oxx ; xox.xox.xox.xox. ; xoxo..xxxoxo..xx|x.xo.oxxx.xo.oxx ; x.xo.oxoxox..oxx|xo.xxx.o.oxoxoxo ; .oxoxox..oxoxox.|.oxxx.xo.oxxx.xo
+rhythms rush x.oxx.oxx.oxx.ox ; xoxoX.o.xoxoX.o.|X.o.xoxoX.o.xoxo ; x.xx..xox.xx..xo|x.xxx.xox.xxx.xo ; xo.xoxx.xx.ox.xo|x.oxoxx.xo.xoxx. ; xoxoxoxoxoxoxoxo ; x..xx.xox..xx.xo|x.xxx..ox.xox.xo
+rhythms bright X.o.X.o.X.o.X.o. ; X.x.x.xoX.x.x.xo ; X.xox.x.X.xox.x.|X.x.X.xoX.x.X.xo ; X.xx..x.X.xx..x.|X.x.x.x.X.xx..xo ; x..x..x.x..x..x.|x.x.x..ox..xx.x.
+
 # ------------------------------------------------------------------ electronic
 
 @house|House|electronic
@@ -27,6 +62,8 @@ char en=.68 da=.95 ac=.12 ha=.5 me=.45 de=.55 va=.58 im=.3
 mix rev=.35 dec=1.6 dly=.35 side=.6 kick=1 bass=1 bright=.6 wide=.6 glue=.5
 sig k=1 s=.6 h=.9 b=.8 c=1 l=.5 m=.6
 kit 909:3 deep:2
+hats floor
+peak club
 d0 k:X...X...X...X... h:..x...x...x...x.
 d1 k:X...X...X...X... c:....x.......x... o:..x...x...x...x. h:x.o.x.o.x.o.x.o.
 d2 k:X...X...X...X... c:....x.......x... s:...............o o:..X...X...X...X. h:xoxoxoxoxoxoxoxo
@@ -50,6 +87,8 @@ char en=.5 da=.85 ac=.18 ha=.72 me=.35 de=.48 va=.45 im=.35
 mix rev=.5 dec=2.4 dly=.5 side=.45 kick=.9 bass=1.05 bright=.42 wide=.7 glue=.45
 sig k=.9 h=.8 b=.9 c=1 m=1 l=.4
 kit deep:3 909:1
+hats floor
+peak club
 d0 k:X...X...X...X... h:..o...o...o...o.
 d1 k:X...X...X...X... i:....x.......x..o h:..x...x...x...xo
 d2 k:X...X...X...X... c:....x.......x... i:.......o..o..... o:..x...x...x...x. h:xooxxooxxooxxoox
@@ -72,6 +111,8 @@ char en=.8 da=.95 ac=0 ha=.12 me=.15 de=.5 va=.2 im=.25
 mix rev=.35 dec=2.2 dly=.5 side=.55 kick=1.2 bass=.95 bright=.5 wide=.5 glue=.65 drive=.35
 sig k=1 h=.8 b=.9 a=.9 m=.9 c=.6
 kit techno:4 909:1
+hats floor
+peak club
 d0 k:X...X...X...X... h:..o...o...o...o.
 d1 k:X...X...X...X... h:..x...x...x...x. c:............x...
 d2 k:X...X...X...X... o:..x...x...x...x. h:oooxoooxoooxooox c:....x.......x...
@@ -96,6 +137,8 @@ char en=.84 da=.9 ac=0 ha=.3 me=.6 de=.7 va=.5 im=.2
 mix rev=.6 dec=3.2 dly=.5 side=.75 kick=1.05 bass=.95 bright=.75 wide=.85 glue=.6
 sig k=1 b=1 a=1 l=1 m=.9 h=.6
 kit trance:3 909:1
+hats floor
+peak club
 d0 k:X...X...X...X... h:..x...x...x...x.
 d1 k:X...X...X...X... c:....x.......x... o:..x...x...x...x.
 d2 k:X...X...X...X... c:....X.......X... o:..X...X...X...X. h:x.xxx.xxx.xxx.xx
@@ -117,6 +160,9 @@ char en=.85 da=.8 ac=.1 ha=.45 me=.4 de=.6 va=.4 im=.3
 mix rev=.45 dec=2.2 dly=.4 side=.35 kick=1 bass=1.15 bright=.65 wide=.7 glue=.6 drive=.25
 sig k=1 s=1 h=.9 b=1 m=.6 l=.4
 kit dnb:3 kit_rock:1
+kicks breaks
+hats cut
+peak rush
 d0 h:x.o.x.o.x.o.x.oo k:X...............
 d1 k:X.........x..... s:....X.......X... h:x.x.x.x.x.x.x.x.
 d2 k:X.........X..... s:....X..o.o..X... h:x.xox.xox.xox.xo
@@ -140,6 +186,9 @@ char en=.85 da=.6 ac=0 ha=.2 me=.3 de=.55 va=.2 im=.3
 mix rev=.5 dec=2.6 dly=.4 side=.5 kick=1.15 bass=1.2 bright=.6 wide=.6 glue=.7 drive=.45
 sig k=.9 s=1 b=1 m=.6 a=.4
 kit dub:4
+kicks half
+hats cut
+peak rush
 d0 h:x...o...x...o... k:X...............
 d1 k:X.........x..... s:........X....... h:x..xo.x.x..xo.x.
 d2 k:X..x......x..... s:........X....... h:x.xxx.x.x.xxx.xx
@@ -163,6 +212,9 @@ char en=.75 da=.7 ac=.08 ha=.6 me=.6 de=.65 va=.75 im=.3
 mix rev=.55 dec=2.4 dly=.35 side=.85 kick=1.05 bass=1.05 bright=.75 wide=.95 glue=.6
 sig c=1 l=.8 m=.8 s=.7 b=.6 a=.6
 kit trap:3 dub:1
+kicks half
+hats wave
+peak rush
 d0 h:x.x.x.x.x.x.x.x.
 d1 k:X.....x......... s:........X....... h:x.x.x.x.x.x.x.x.
 d2 k:X.....x..x...... c:........X....... h:x.xxx.x.x.xxxxx.
@@ -183,6 +235,9 @@ char en=.62 da=.6 ac=0 ha=.35 me=.6 de=.6 va=.42 im=.3
 mix rev=.55 dec=2.6 dly=.45 side=.4 kick=1 bass=1 bright=.55 wide=.8 glue=.5 drive=.2
 sig b=1 s=1 l=1 a=.8 m=.8 k=.5
 kit wave:4
+kicks motor
+hats wave
+peak club
 d0 k:X.......X....... h:x.x.x.x.x.x.x.x.
 d1 k:X.......X....... s:....X.......X... h:x.x.x.x.x.x.x.x.
 d2 k:X...X...X...X... s:....X.......X... h:x.xxx.xxx.xxx.xx
@@ -221,6 +276,8 @@ char en=.42 da=.4 ac=.4 ha=.55 me=.4 de=.5 va=.3 im=.4
 mix rev=.55 dec=2.6 dly=.5 side=.25 kick=.95 bass=1.1 bright=.4 wide=.7 glue=.5 drive=.3
 sig k=.9 s=.9 b=.9 t=.8 c=.8 m=.6
 kit lofi:2 kit_rock:2 kit_jazz:1
+kicks loose
+hats dusty
 d0 k:X.........x..... h:x.x.x.x.x.x.x.x.
 d1 k:X......x..x..... s:....X.......X..o h:x.x.x.xox.x.x.x.
 d2 k:X.x....x..x..... s:....X..o.o..X..o h:x.xox.xxx.xox.xo
@@ -243,6 +300,8 @@ char en=.3 da=.35 ac=.55 ha=.8 me=.3 de=.42 va=.55 im=.4
 mix rev=.35 dec=1.6 dly=.2 side=.35 kick=.85 bass=.95 bright=.2 wide=.55 glue=.5 drive=.35
 sig t=1 c=1 k=.8 s=.8 m=1 h=.6 l=.5
 kit lofi:4
+kicks loose
+hats dusty
 d0 h:x.x.x.x.x.x.x.x. k:X...............
 d1 k:X......x.x...... s:....x.......x... h:x.x.x.x.x.x.x.xo
 d2 k:X..x...x.xx..... s:....x..o....x..o h:x.xox.x.x.xox.xo
@@ -264,6 +323,9 @@ char en=.72 da=.85 ac=0 ha=.25 me=.4 de=.55 va=.45 im=.25
 mix rev=.3 dec=1.5 dly=.4 side=.35 kick=1.1 bass=1.1 bright=.7 wide=.5 glue=.6 drive=.35
 sig k=1 s=.8 b=1 a=.8 l=.6 h=.6
 kit electro:4 808:1
+kicks motor
+hats cut
+peak rush
 d0 k:X.....x......... h:x.x.x.x.x.x.x.x.
 d1 k:X.....x...x..... s:....X.......X... h:x.x.x.x.x.x.x.x.
 d2 k:X..x..x...x..x.. s:....X.......X... h:xxxxxxxxxxxxxxxx o:..............x.
@@ -285,6 +347,8 @@ char en=.65 da=.9 ac=.1 ha=.65 me=.4 de=.55 va=.55 im=.35
 mix rev=.4 dec=1.6 dly=.4 side=.35 kick=.95 bass=1.15 bright=.6 wide=.6 glue=.5
 sig k=1 s=.8 h=1 b=.9 c=.8 l=.5
 kit garage:4
+kicks breaks
+hats cut
 d0 k:X.........x..... h:..x...x...x...x.
 d1 k:X.........x..... c:....x.......x... h:..xo..x.o.x...xo
 d2 k:X..x......x..x.. c:....x.......x... i:.......o.o.....o h:.xx..xx.xxx..xxo o:......x.......x.
@@ -306,6 +370,9 @@ char en=.75 da=.6 ac=0 ha=.25 me=.7 de=.6 va=.8 im=.25
 mix rev=.12 dec=.8 dly=.2 side=0 kick=.9 bass=.95 bright=.7 wide=.35 glue=.4
 sig l=1 a=1 b=.9 k=.7 s=.7 h=.6
 kit chip:5
+kicks motor
+hats wave
+peak rush
 d0 h:x.x.x.x.x.x.x.x.
 d1 k:X.......X....... s:....X.......X... h:x.x.x.x.x.x.x.x.
 d2 k:X..x..x.X..x.... s:....X.......X.xx h:x.xxx.xxx.xxx.xx
@@ -326,6 +393,8 @@ char en=.75 da=.95 ac=.75 ha=.55 me=.55 de=.75 va=.75 im=.35
 mix rev=.35 dec=1.6 dly=.15 side=.2 kick=1 bass=1.05 bright=.68 wide=.65 glue=.55
 sig b=1 h=1 c=1 p=.8 k=.7 a=.5 t=0 l=.5
 kit kit_rock:3 909:1
+hats floor
+peak club
 d0 k:X...X...X...X... h:x.x.x.x.x.x.x.x.
 d1 k:X...X...X...X... s:....X.......X... h:x.x.x.x.x.x.x.x. o:..x...x...x...x.
 d2 k:X...X...X...X... s:....X.......X..o c:....x.......x... h:xx.xxx.xxx.xxx.x o:..X...X...X...X.
@@ -349,6 +418,8 @@ char en=.74 da=.88 ac=.8 ha=.5 me=.45 de=.65 va=.65 im=.55
 mix rev=.18 dec=.9 dly=.1 side=.1 kick=1.02 bass=1.12 bright=.62 wide=.5 glue=.6 drive=.2
 sig b=1 c=1 k=.9 s=.9 h=.6 q=.9 l=.5
 kit kit_rock:4
+kicks slap
+hats sync
 d0 k:X.....x......... h:x.x.x.x.x.x.x.x. s:....x.......x...
 d1 k:X.x....x..x..... s:....X..o.o..X..o h:x.x.x.x.x.x.x.x.
 d2 k:X.x....o.xx..... s:....X..o.o.oX..o h:xoxoxoxoxoxoxoxo o:......x.........
@@ -374,6 +445,8 @@ char en=.6 da=.7 ac=.95 ha=.5 me=.6 de=.65 va=.7 im=.45
 mix rev=.35 dec=1.4 dly=.08 side=0 kick=.95 bass=1.08 bright=.5 wide=.55 glue=.6 drive=.25
 sig b=1 s=.8 q=.8 c=.9 l=.8 m=.7 p=.6
 kit kit_rock:3 kit_jazz:1
+kicks pocket
+hats eighth
 d0 k:X.......x....... h:x.x.x.x.x.x.x.x. i:....x.......x...
 d1 k:X.....x.x....... s:....X.......X... h:x.x.x.x.x.x.x.x.
 d2 k:X..x..x.x..x..x. s:X...X...X...X... h:x.x.x.x.x.x.x.x.
@@ -397,6 +470,8 @@ char en=.42 da=.6 ac=.6 ha=.95 me=.5 de=.5 va=.55 im=.55
 mix rev=.4 dec=1.8 dly=.25 side=.15 kick=1 bass=1.12 bright=.4 wide=.65 glue=.5 drive=.2
 sig m=1 c=1 k=.9 s=.9 b=.9 l=.7
 kit kit_jazz:1 kit_rock:2 lofi:1 trap:1
+kicks loose
+hats sync
 d0 k:X......x........ h:x.x.x.x.x.x.x.x.
 d1 k:X......x..x..... i:....x.......x... h:x.xox.x.x.xox.xo
 d2 k:X..x...x..x..x.. s:....x..o.o..x..o h:x.xoxox.xoxox.xo o:......o.........
@@ -418,6 +493,8 @@ char en=.58 da=.65 ac=.5 ha=.5 me=.35 de=.45 va=.4 im=.35
 mix rev=.25 dec=1.1 dly=.2 side=.2 kick=1.15 bass=1.1 bright=.45 wide=.5 glue=.65 drive=.35
 sig k=1 s=1 t=.7 c=.8 b=.7 h=.6
 kit lofi:1 kit_rock:3 808:1
+kicks loose
+hats dusty
 d0 k:X......x........ h:x.x.x.x.x.x.x.x.
 d1 k:X......x..x..... s:....X.......X... h:x.x.x.x.x.x.x.x.
 d2 k:X.x....x..xx.... s:....X..o....X..o h:x.x.x.xox.x.x.x. o:..............x.
@@ -439,6 +516,8 @@ char en=.65 da=.65 ac=.05 ha=.3 me=.45 de=.5 va=.25 im=.3
 mix rev=.45 dec=2 dly=.3 side=.35 kick=1.1 bass=1.25 bright=.55 wide=.7 glue=.65 drive=.35
 sig h=1 b=1 k=.9 s=.8 a=.7 m=.5
 kit trap:5
+kicks half
+hats cut
 d0 h:x.x.x.x.x.x.x.x.
 d1 k:X.........x..... c:........X....... h:x.x.x.x.x.x.x.x.
 d2 k:X..x..x...x..... c:........X....... h:x.x.x.xxx.x.xxx. o:......x.........
@@ -461,6 +540,8 @@ char en=.48 da=.7 ac=.8 ha=.3 me=.45 de=.5 va=.72 im=.4
 mix rev=.4 dec=1.6 dly=.4 side=0 kick=1 bass=1.25 bright=.45 wide=.55 glue=.45
 sig c=1 b=1 k=1 s=.8 d=1 h=.6 l=.4
 kit kit_rock:4
+rims drop
+hats skank
 d0 h:x.x.x.x.x.x.x.x. i:........x.......
 d1 k:........X....... i:........x.....o. h:x.xox.x.x.xox.x.
 d2 k:........X....... s:........X......o h:x.xox.xox.xox.xo o:......x.........
@@ -484,6 +565,8 @@ char en=.42 da=.6 ac=.55 ha=.3 me=.25 de=.32 va=.4 im=.55
 mix rev=.85 dec=4 dly=.95 side=0 kick=1.05 bass=1.35 bright=.4 wide=.75 glue=.4
 sig d=1 b=1 m=1 k=.8 c=.9 t=.4
 kit kit_rock:3 lofi:1
+rims drop
+hats skank
 d0 k:........X....... h:x...x...x...x...
 d1 k:........X....... i:........x....... h:x.xox.x.x.xox.x.
 d2 k:x...x...X...x... s:........X.....o. h:x.xox.xox.xox.xo
@@ -505,6 +588,8 @@ char en=.68 da=.9 ac=.9 ha=.35 me=.45 de=.78 va=.65 im=.6
 mix rev=.3 dec=1.2 dly=.12 side=0 kick=.95 bass=1.08 bright=.55 wide=.7 glue=.5
 sig q=1 c=1 k=.8 h=.8 b=.9 d=1 l=.6
 kit kit_jazz:2 kit_rock:2
+kicks slap
+hats sync
 d0 k:X.....x......... h:x.xxx.xxx.xxx.xx
 d1 k:X.....x..x...... i:....x..x....x... h:x.xxx.xxx.xxx.xx
 d2 k:X..x..x..x..x... s:....x..o.x..x..o r:x.xxx.xxx.xxx.xx o:......x.......x.
@@ -529,6 +614,7 @@ char en=.58 da=.55 ac=1 ha=.92 me=.8 de=.55 va=.68 im=.85
 mix rev=.35 dec=1.5 dly=0 side=0 kick=.62 bass=1 bright=.5 wide=.55 glue=.25
 sig b=1 h=1 l=1 m=1 c=.9 f=.7 k=.4
 kit kit_jazz:4
+hats ride
 d0 r:x..x.xx..x.x p:...x.....x.. k:o..o..o..o..
 d1 r:x..X.xx..X.x p:...x.....x.. k:o..o..o..o.. s:.....o......
 d2 r:X..X.xX..X.x p:...x.....x.. k:o..o..o..o.x s:..o..x..o... b:............
@@ -551,6 +637,7 @@ char en=.25 da=.1 ac=1 ha=.95 me=.6 de=.38 va=.45 im=.7
 mix rev=.6 dec=2.4 dly=.05 side=0 kick=.5 bass=.95 bright=.38 wide=.6 glue=.2
 sig l=1 m=1 s=.9 c=.9 b=.7 f=.5
 kit kit_brush:5
+hats brushes
 d0 st:x..x..x..x.. p:...o.....o..
 d1 st:x..x..x..x.. p:...o.....o.. k:o.....o..... s:...o.....o..
 d2 st:x..x.ox..x.o p:...x.....x.. k:o..o..o..o.. s:.....o.....o r:x..x.xx..x.x
@@ -571,6 +658,8 @@ char en=.38 da=.5 ac=1 ha=.88 me=.55 de=.48 va=.62 im=.55
 mix rev=.45 dec=1.8 dly=.05 side=0 kick=.6 bass=.95 bright=.48 wide=.6 glue=.25
 sig c=1 s=.9 b=.9 m=.9 l=.8 k=.6 q=.6
 kit kit_jazz:3 kit_brush:2
+rims cross
+hats latin
 d0 h:x.x.x.x.x.x.x.x. k:x.....x.x.....x.
 d1 k:x.....x.x.....x. i:x.....x.....x...|..x..... h:x.x.x.x.x.x.x.x.
 d1 k:x.....x.x.....x. i:x..x..x...x..x.. h:x.x.x.x.x.x.x.x.
@@ -594,6 +683,8 @@ char en=.55 da=.5 ac=.9 ha=.4 me=.6 de=.5 va=.42 im=.85
 mix rev=.3 dec=1.2 dly=.08 side=0 kick=.9 bass=1.05 bright=.52 wide=.5 glue=.45 drive=.2
 sig m=1 l=1 b=.9 c=.8 h=.7 k=.5
 kit kit_rock:3 kit_jazz:1
+kicks shuffle
+hats ride
 d0 k:X.....x..... h:x.xx.xx.xx.x i:...x.....x..
 d1 k:X.....x.x... s:...X.....X.. h:x.xx.xx.xx.x
 d2 k:X.x...x.x... s:...X..o..X.o r:x.xx.xx.xx.x
@@ -613,6 +704,8 @@ char en=.65 da=.7 ac=.65 ha=.9 me=.8 de=.65 va=.6 im=.75
 mix rev=.35 dec=1.5 dly=.18 side=.05 kick=.95 bass=1.08 bright=.6 wide=.65 glue=.45
 sig m=1 c=.9 b=.9 l=1 k=.7 s=.7 h=.6
 kit kit_rock:3 kit_jazz:2
+kicks slap
+hats sync
 d0 k:X.........x..... h:x.xox.xox.xox.xo i:....x.......x...
 d1 k:X.x....x..x..... s:....X..o.o..X..o h:x.xxx.xxx.xxx.xx
 d2 k:X..x..x..xx..... s:....X..o.o.oX..o r:x.xxx.xxx.xxx.xx p:....x.......x...
@@ -636,6 +729,8 @@ char en=.78 da=.55 ac=.75 ha=.2 me=.5 de=.7 va=.55 im=.45
 mix rev=.35 dec=1.5 dly=.1 side=0 kick=1.05 bass=1 bright=.6 wide=.8 glue=.65 drive=.3
 sig c=1 k=.8 s=.9 l=.9 b=.7 m=.7 h=.5
 kit kit_rock:5
+kicks backbeat
+hats eighth
 d0 h:x.x.x.x.x.x.x.x. k:X.......x.......
 d1 k:X.......x.x..... s:....X.......X... h:X.x.X.x.X.x.X.x.
 d2 k:X.x.....x.x..... s:....X.......X... r:X.x.X.x.X.x.X.x.
@@ -659,6 +754,8 @@ char en=.62 da=.55 ac=.7 ha=.4 me=.55 de=.6 va=.6 im=.35
 mix rev=.55 dec=2.4 dly=.3 side=.05 kick=.95 bass=1.02 bright=.6 wide=.8 glue=.5 drive=.15
 sig c=1 a=.8 l=.7 m=.7 k=.6 s=.6 b=.6
 kit kit_rock:5
+kicks backbeat
+hats sync
 d0 k:X.......X....... h:x.x.x.x.x.x.x.x.
 d1 k:X.....x.x....... s:....X.......X... h:x.xxx.xxx.xxx.xx
 d2 k:X...X...X...X... s:....X.......X... h:x.x.x.x.x.x.x.x. o:..x...x...x...x.
@@ -683,6 +780,9 @@ char en=.96 da=.35 ac=.7 ha=.2 me=.6 de=.8 va=.12 im=.45
 mix rev=.3 dec=1.6 dly=.1 side=0 kick=1.15 bass=.95 bright=.62 wide=.9 glue=.8 drive=.4
 sig c=1 k=1 s=.8 l=.9 m=.8 b=.6
 kit kit_rock:5
+kicks double
+hats eighth
+peak bright
 d0 h:X...X...X...X... k:X...............
 d1 k:X.xxX.xxX.xxX.xx s:....X.......X... h:X...X...X...X...
 d2 k:XxxxXxxxXxxxXxxx s:....X.......X... r:X.x.X.x.X.x.X.x.
@@ -706,6 +806,8 @@ char en=.92 da=.55 ac=.7 ha=.05 me=.45 de=.7 va=.72 im=.25
 mix rev=.2 dec=1 dly=0 side=0 kick=1 bass=1.05 bright=.66 wide=.85 glue=.75 drive=.4
 sig k=1 s=1 c=1 b=.8 m=.8 l=.6
 kit kit_rock:5
+kicks backbeat
+hats eighth
 d0 h:X.x.X.x.X.x.X.x.
 d1 k:X.....x.X....... s:....X.......X... h:X.x.X.x.X.x.X.x.
 d2 k:X...X...X...X... s:..X...X...X...X. h:X.x.X.x.X.x.X.x.
@@ -726,6 +828,8 @@ char en=.55 da=.2 ac=.7 ha=.45 me=.4 de=.6 va=.45 im=.3
 mix rev=.95 dec=4.5 dly=.6 side=0 kick=.95 bass=1 bright=.55 wide=1 glue=.5
 sig f=1 a=1 p=.7 c=.8 d=.6 m=.6 l=.6
 kit kit_rock:5
+kicks train
+hats eighth
 d0 r:x...x...x...x...
 d1 k:X.......x....... i:........x....... r:x.x.x.x.x.x.x.x.
 d2 k:X.....x.x....... s:........X....... r:X.x.X.x.X.x.X.x. t3:..x...x....x..x.
@@ -749,6 +853,8 @@ char en=.58 da=.6 ac=1 ha=.15 me=.6 de=.6 va=.8 im=.5
 mix rev=.35 dec=1.4 dly=.08 side=0 kick=.85 bass=1 bright=.6 wide=.65 glue=.45
 sig c=1 b=1 l=.9 s=.7 m=.8 a=.6
 kit kit_rock:3 kit_brush:2
+kicks train
+hats eighth
 d0 k:X.......X....... h:..x...x...x...x.
 d1 k:X.......X....... s:....x.......x... h:x.x.x.x.x.x.x.x.
 d2 k:X.....x.X....... s:..x.X.x...x.X.xx h:x.x.x.x.x.x.x.x.
@@ -772,6 +878,8 @@ char en=.38 da=.3 ac=1 ha=.35 me=.6 de=.45 va=.6 im=.35
 mix rev=.5 dec=1.8 dly=.08 side=0 kick=.7 bass=.9 bright=.55 wide=.65 glue=.3
 sig c=1 l=.8 q=.5 m=.7 p=.4 b=.5
 kit kit_brush:3
+kicks train
+hats eighth
 d0 h:....o.......o...
 d1 k:X.......x....... s:....o.......o...
 d2 k:X.....x.x....... s:....x..o....x..o h:x.x.x.x.x.x.x.x.
@@ -796,6 +904,7 @@ char en=.75 da=.98 ac=1 ha=.5 me=.6 de=.85 va=.75 im=.6
 mix rev=.35 dec=1.4 dly=.05 side=0 kick=.7 bass=1.12 bright=.62 wide=.7 glue=.45
 sig q=1 b=1 c=1 d=1 l=.8 m=.5
 kit kit_jazz:2
+hats bell
 d1 b:x...x.x.x...x.x.
 d2 b:X...x.x.X...x.x. t1:............x.x.
 p0 cv:....x...x.......|x.....x.....x... sk:x.x.x.x.x.x.x.x.
@@ -818,6 +927,7 @@ char en=.75 da=.95 ac=1 ha=.6 me=.6 de=.85 va=.85 im=.5
 mix rev=.35 dec=1.3 dly=.05 side=0 kick=.9 bass=1.05 bright=.6 wide=.7 glue=.45
 sig q=1 k=1 c=1 b=.7 l=.7 d=1 m=.6
 kit kit_jazz:3
+hats sync
 d0 k:x.......X.......
 d1 k:x..xx..xX..xx..x h:x.xxx.xxx.xxx.xx p:....x.......x...
 d2 k:x..xx..xX..xx..x s:xoxxoxoxxoxoxxox r:x.xxx.xxx.xxx.xx
@@ -840,6 +950,7 @@ char en=.68 da=.95 ac=.15 ha=.25 me=.5 de=.5 va=.5 im=.25
 mix rev=.35 dec=1.5 dly=.3 side=.4 kick=1.1 bass=1.15 bright=.6 wide=.65 glue=.6
 sig s=1 k=.9 b=.7 a=.6 l=.6 m=.4
 kit trap:2 808:2 909:1
+hats latin
 d0 k:X...X...X...X...
 d1 k:X...X...X...X... s:...x..x....x..x.
 d2 k:X...X...X...X... s:...X..X....X..X. h:x.x.x.x.x.x.x.x.
@@ -880,6 +991,7 @@ char en=.6 da=.92 ac=.9 ha=.25 me=.5 de=.65 va=.72 im=.4
 mix rev=.3 dec=1.2 dly=.15 side=0 kick=.9 bass=1.12 bright=.55 wide=.65 glue=.45
 sig q=1 c=.9 b=1 l=.8 d=.8
 kit kit_rock:2
+kicks train
 d1 k:X.......X.......
 d2 k:X...x...X...x... i:....x.......x...
 p0 gu:X-xxX-xxX-xxX-xx
@@ -923,6 +1035,7 @@ char en=.62 da=.85 ac=1 ha=.12 me=.7 de=.6 va=.92 im=.2
 mix rev=.4 dec=1.5 dly=0 side=0 kick=.85 bass=1.1 bright=.55 wide=.65 glue=.4
 sig b=1 c=1 l=1 k=.7 s=.7 m=.8 f=.5
 kit kit_jazz:2 kit_rock:1
+hats oom
 d1 k:X.......X....... s:....x.......x... h:....x.......x...
 d2 k:X.......X....... s:....x..o....x.xx C:X...............
 b horns:0 bass_upright:1 contrabass:2 bassoon:3 | R-......5-...... ; R-......5-..3-a- ; R-......5-......
@@ -1046,6 +1159,8 @@ char en=.65 da=.75 ac=.45 ha=.35 me=.6 de=.6 va=.72 im=.25
 mix rev=.4 dec=1.8 dly=.25 side=.35 kick=1.05 bass=1 bright=.66 wide=.75 glue=.55
 sig l=.9 m=.8 f=.7 c=.7 k=.5 s=.5 b=.5
 kit 909:1 kit_rock:2 electro:1 trap:1
+kicks pocket
+hats eighth
 d0 k:X.......x....... h:x.x.x.x.x.x.x.x.
 d1 k:X.....x.x....... s:....X.......X... h:x.x.x.x.x.x.x.x.
 d2 k:X...X...X...X... c:....X.......X... s:....x.......x... h:x.xxx.xxx.xxx.xx o:..x...x...x...x.
@@ -1070,6 +1185,9 @@ char en=.7 da=.82 ac=.05 ha=.35 me=.65 de=.62 va=.68 im=.25
 mix rev=.5 dec=2 dly=.3 side=.15 kick=1 bass=1 bright=.7 wide=.75 glue=.5
 sig b=1 l=.9 a=1 s=.7 c=.8 k=.5
 kit wave:2 electro:2 909:1
+kicks motor
+hats wave
+peak club
 d0 k:X...X...X...X...
 d1 k:X.......X....... s:....X.......X... h:x.x.x.x.x.x.x.x.
 d2 k:X...X...X...X... s:....X.......X... h:x.xxx.xxx.xxx.xx o:..x...x...x...x.

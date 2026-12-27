@@ -54,6 +54,9 @@ section { padding-block: clamp(44px, 7vw, 84px) }
 .jmeno small { display: block; color: var(--tise); font-weight: 450; font-size: 15px }
 .pomer { display: flex; gap: 3px; height: 12px }
 .pomer i { border-radius: 4px; background: var(--b); flex: var(--d) }
+.pomer.takt { height: 54px; align-items: center; gap: 10px }
+.takt span { font-size: 12px; color: var(--tise); text-align: right; line-height: 18px; white-space: nowrap }
+.takt svg { flex: 1; min-width: 0; height: 100% }
 .cas { color: var(--tise); font-size: 15px; font-variant-numeric: tabular-nums; text-align: right }
 .kde { position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; background: var(--papir); transform: scaleX(0); transform-origin: left }
 
@@ -79,9 +82,11 @@ footer a { padding-block: 6px }
   .cas { grid-column: 3; grid-row: 1 / span 2 }
 }
 @media (max-width: 580px) {
-  .ukazky [data-radio] small { min-height: 3.1em }
+  .ukazky [data-radio] small, .ukazky [data-bici] small { min-height: 3.1em }
+  [data-bici] .takt { grid-column: 1 / -1; margin-top: 6px }
+  [data-bici] .hraj, [data-bici] .cas { grid-row: 1 }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .hraj { transition: none } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .hraj { transition: none } .doba { display: none } }
 </style>
 </head>
 <body>
@@ -100,7 +105,7 @@ footer a { padding-block: 6px }
   <section aria-labelledby="poslech">
     <div class="hlava">
       <h2 id="poslech">Poslechni si, jak hraje</h2>
-      <p>V Mlžné noci přidá Rádio v 0:11 drum &amp; bass a v 0:32 filmovou hudbu. Barevný pruh ukazuje, kam mix míří. V druhé ukázce porovnej melodii v 0:08 a 0:24. Poznáš, kde se změní?</p>
+      <p>Dvě rockové skladby ve stejném tempu. Zkus si vytleskat rytmus kopáku a v 0:16 uslyšíš, jak se změní. V obou skladbách se po čtyřech taktech k bicím přidá celá kapela.</p>
     </div>
     <ul class="ukazky" id="ukazky"></ul>
     <noscript><p>Přehrávání potřebuje JavaScript. Ukázky jsou i <a href="https://github.com/Garon92/MusicGenerator/tree/main/docs/ukazky">na GitHubu</a>.</p></noscript>
@@ -158,7 +163,42 @@ const radio = [
 ];
 const nazvy = { dnb: "drum & bass", film: "filmová hudba" };
 const pruh = pomer => Object.entries(pomer).map(([k, v]) => `<i style="--b:${barvy[k]};--d:${v}"></i>`).join("");
+// Údery ze záznamu mgen --events. Takt trvá 2 sekundy, nejnižší bit je první šestnáctina.
+// Každý řádek obsahuje kopák, virbl a hi-hat v jednom taktu.
+const takty = [
+  [257,4112,20817], [1281,4120,21841], [257,4112,20817], [257,6160,53585],
+  [257,4112,20817], [1281,4120,21841], [257,4112,20817], [1281,6160,53585],
+  [16649,4112,21845], [1089,4112,21845], [16649,4112,21845], [1089,4112,21845],
+  [16649,4112,21845], [1089,4112,21845], [16649,4112,21845], [1345,57360,1365]
+];
+function rytmus(b, styly) {
+  const pole = b.querySelector(".pomer"), popis = b.querySelector(".jmeno small");
+  b.dataset.bici = "";
+  pole.classList.add("takt");
+  pole.innerHTML = '<span>hi-hat<br>virbl<br>kopák</span><svg viewBox="0 0 160 45" preserveAspectRatio="none"></svg>';
+  const graf = pole.querySelector("svg");
+  let takt = -1, pozice;
+  b.prubeh = t => {
+    const krok = t == null ? -1 : Math.min(takty.length * 16 - 1, Math.floor(t * 8));
+    if (krok === pozice) return;
+    pozice = krok;
+    const n = Math.max(0, Math.floor(krok / 16));
+    if (takt !== n) {
+      takt = n;
+      graf.innerHTML = takty[n].map((maska, i) => Array.from({length: 16}, (_, k) => {
+        const barva = maska & (1 << k) ? ["#FF695C", "#FFCA61", "#70DCD5"][i] : "#343542";
+        return `<rect x="${k*10+1}" y="${33-i*15}" width="${k%4 === 3 ? 6 : 8}" height="9" rx="2" fill="${barva}"/>`;
+      }).join("")).join("") + '<rect class="doba" width="10" height="45" rx="3" fill="white" opacity=".32"/>';
+    }
+    const kurzor = graf.querySelector(".doba");
+    kurzor.setAttribute("x", krok < 0 ? -12 : (krok % 16) * 10);
+    const stav = t == null ? styly : (n < 8 ? "Žhavá tramvaj" : "Neonové léto") + (n % 8 < 4 ? " · bicí" : " · celá kapela");
+    if (popis.textContent !== stav) popis.textContent = stav;
+  };
+  b.prubeh(null);
+}
 const ukazky = [
+  ["12-bici", "Dva rytmy · Rock", "bicí a celá kapela při 120 BPM", { rock: 100 }, 32],
   ["11-radio", "Mlžná noc · Rádio", "trance, techno, drum &amp; bass a filmová hudba", radio[0], 80, radio],
   ["10-navrat-motivu", "Návrat motivu", "pop a funk, motiv od 0:08 a návrat od 0:24", { pop: 55, funk: 45 }, 40],
   ["01-noc-synthwave-techno-ambient", "Noční jízda", "synthwave, techno a ambient", { synthwave: 65, techno: 20, ambient: 15 }, 90],
@@ -179,11 +219,12 @@ for (const [soubor, nazev, styly, pomer, delka, zmeny] of ukazky) {
   b.type = "button"; b.setAttribute("aria-pressed", "false"); b.dataset.delka = delka;
   b.innerHTML = `<span class="hraj" aria-hidden="true"><svg class="jdi" viewBox="0 0 24 24"><path d="M8 5.1v13.8a1 1 0 0 0 1.5.8l10.9-6.9a1 1 0 0 0 0-1.6L9.5 4.3A1 1 0 0 0 8 5.1z"/></svg><svg class="stop" viewBox="0 0 24 24"><path d="M6.5 5h3.6v14H6.5zM13.9 5h3.6v14h-3.6z"/></svg></span>
 <span class="jmeno">${nazev}<small>${styly}</small></span><span class="pomer" aria-hidden="true">${pruh(pomer)}</span><span class="cas">${cas(delka)}</span><span class="kde" aria-hidden="true"></span>`;
+  if (soubor === "12-bici") rytmus(b, styly);
   if (zmeny) {
     b.dataset.radio = "";
     const interval = 8 * 4 * 60 / 180;
     let krok = -1;
-    b.zobrazMix = sekundy => {
+    b.prubeh = sekundy => {
       const i = sekundy == null ? -1 : Math.min(zmeny.length - 1, Math.floor(sekundy / interval));
       if (i === krok) return;
       krok = i;
@@ -196,21 +237,28 @@ for (const [soubor, nazev, styly, pomer, delka, zmeny] of ukazky) {
   b.onclick = () => {
     if (hraje === b) return zvuk.paused ? zvuk.play() : zvuk.pause();
     if (hraje) uklid(hraje);
-    hraje = b; b.zobrazMix?.(0); zvuk.src = "ukazky/" + soubor + ".m4a";
+    hraje = b; b.prubeh?.(0); zvuk.src = "ukazky/" + soubor + ".m4a";
     zvuk.play().catch(() => { if (hraje === b) { uklid(b); hraje = null; } });
   };
   li.append(b); seznam.append(li);
 }
 function uklid(b) {
-  b.zobrazMix?.(null);
+  b.prubeh?.(null);
   b.setAttribute("aria-pressed", "false"); b.querySelector(".kde").style.transform = ""; b.querySelector(".cas").textContent = cas(b.dataset.delka);
 }
 zvuk.onplay = () => hraje?.setAttribute("aria-pressed", "true");
-zvuk.onpause = () => hraje?.setAttribute("aria-pressed", "false");
+let snimek;
+function krokBicich() {
+  if (!hraje || !("bici" in hraje.dataset) || zvuk.paused) return;
+  hraje.prubeh(zvuk.currentTime);
+  snimek = requestAnimationFrame(krokBicich);
+}
+zvuk.onplaying = () => { cancelAnimationFrame(snimek); krokBicich(); };
+zvuk.onpause = () => { cancelAnimationFrame(snimek); hraje?.setAttribute("aria-pressed", "false"); };
 zvuk.onended = () => { if (hraje) uklid(hraje); hraje = null; };
 zvuk.ontimeupdate = () => {
   if (!hraje || !zvuk.duration) return;
-  hraje.zobrazMix?.(zvuk.currentTime);
+  hraje.prubeh?.(zvuk.currentTime);
   hraje.querySelector(".kde").style.transform = `scaleX(${zvuk.currentTime / zvuk.duration})`;
   hraje.querySelector(".cas").textContent = cas(zvuk.duration - zvuk.currentTime);
 };

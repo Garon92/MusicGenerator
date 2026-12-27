@@ -30,6 +30,7 @@ struct Style {
     std::vector<Kit> kits;
     std::string percKit = "perc";
     std::vector<Groove> grooves, percs;
+    std::vector<Pattern> kickPhrases, hatPhrases, rimPhrases, peakHats;
     Part part[RoleCount];
     std::vector<Pattern> cells;
     LeadKind kind = LeadKind::Hook;

@@ -32,6 +32,8 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
   Bez ticha a bez střihu.
 - **Melodie, které poznáš při návratu.** Sloka nebo refrén se můžou vrátit se známým začátkem
   a pokračovat jinak. Někdy zazní kratší ozvěna motivu, jindy melodie zamíří výš nebo podrží poslední tón.
+- **Bicí se mezi skladbami obměňují.** V rocku zkus sledovat kopák, v housu si všimni, jak jinak
+  se při stejném pulsu otvírá hi-hat. Refrény a dropy mají vlastní výraznější rytmy.
 - **Všechno je na Auto**, dokud to nechceš jinak: tempo, nálada, energie, tanečnost, akustický nebo elektronický zvuk,
   hustota, melodie, rytmus a rychlost proměn. V pokročilých i tónina, stupnice, takt, swing, prostor a výběr nástrojů.
 - **Kostka** namíchá něco nečekaného a jde vrátit zpět.
@@ -67,6 +69,25 @@ se melodie vydá jinudy. Takové obměny skládá telefon od verze 1.3 automatic
 V **Naladit → Pokročilé** přidej **Proměnlivost**, pokud chceš slyšet víc obměn.
 **Improvizace** ovlivňuje i to, jak volně hráči melodii zdobí. Pro pravidelnější motiv
 stáhni oba posuvníky doleva. Na **Auto** se řídí zvolenými styly.
+
+## Jak si pohrát s rytmem
+
+V [ukázce Dva rytmy](https://garon.cz/musicgenerator/#poslech) porovnej začátek s časem **0:16**.
+V obou skladbách hraje rocková kapela při 120 BPM. Virbl drží druhou a čtvrtou dobu, kopák s hi-hat
+hrají pokaždé jinou frázi. Na webu vidíš každý takt po šestnáctinách.
+
+Od verze 1.6 si u nových skladeb můžeš vyzkoušet tyhle kombinace.
+
+- V **Naladit → Rytmus** zvol **Rovný** a v **Pokročilé** stáhni **Proměnlivost**.
+  Bicí se budou víc držet základního rytmu.
+- Zkus **Synkopovaný** a přidej **Proměnlivost**. Poslouchej, jak se mění konec čtvrtého taktu.
+- V **Kapele** zamkni bicí na house a vyzkoušej několik skladeb. Kopák dál drží hlavní doby,
+  nad ním se mění činely. Zámek vybírá styl hráče, konkrétní rytmus se dál vyvíjí.
+
+Uložené skladby z verzí 1.3 až 1.5 si nechávají původní bicí. Platí to i pro skok na mapě,
+úpravu během hraní a export. Nová pravidla se použijí od příští nově složené skladby.
+V nových skladbách se rychlé údery hi-hat v trapu vejdou do taktu. Když k pomalému lo-fi
+přidáš bicí z drum & bassu, zahrají oba rychlé takty i při nízké proměnlivosti.
 
 ## Jak si uložit vlastní verzi skladby
 
@@ -133,6 +154,7 @@ Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 
 **[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
 
+- [Dva rytmy (rockové bicí a celá kapela, verze 1.6)](https://garon.cz/musicgenerator/ukazky/12-bici.m4a)
 - [Mlžná noc (Rádio, režim Objevování, verze 1.5)](https://garon.cz/musicgenerator/ukazky/11-radio.m4a)
 - [Návrat motivu (pop a funk, verze 1.3)](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/10-navrat-motivu.m4a)
 - [Synthwave, techno a ambient](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/01-noc-synthwave-techno-ambient.m4a)
@@ -145,7 +167,9 @@ Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 - [Rock a indie rock](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/08-indie-rock.m4a)
 - [Sólový klavír](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/07-klavir.m4a)
 
-Ukázky jsou vybrané z více pokusů a mají ztlumený konec. V Mlžné noci uslyšíš prvních 80 sekund
+Ukázky jsou vybrané z více pokusů a mají ztlumený konec. Dva rytmy spojují první čtyři takty
+sloky se samotnými bicími a další čtyři s celou kapelou ze skladeb Žhavá tramvaj a Neonové léto.
+V Mlžné noci uslyšíš prvních 80 sekund
 exportu z aplikace. Každých osm taktů se změní cílový mix. Na webu jeho vývoj ukazuje barevný pruh.
 Ukázky od Noční jízdy dál pocházejí z verzí před 1.3.
 
@@ -207,8 +231,13 @@ Hudba bez telefonu, testy a ukázka do souboru WAV:
 cmake -S engine -B build-engine && cmake --build build-engine --parallel
 build-engine/mgtest app/src/main/assets/bank
 build-engine/mgen --styles techno:60,swing:40 --sec 60 --seed 5 --out ukazka.wav
-# Návrat motivu z verze 1.3 před ztišením konce a převodem do M4A
+# Nastavení ukázky Návrat motivu (původní nahrávka vznikla ve verzi 1.3)
 build-engine/mgen --styles pop:55,funk:45 --bpm 120 --metre 4 --melody 0.8 --variety 0.75 --seed 130 --sec 40 --out navrat.wav
+# Dva rytmy ve verzi 1.6, z každé skladby úsek 8–16 s ze stopy bici a 16–24 s ze stopy kapela
+for seed in 1713 1714; do
+  build-engine/mgen --styles rock --bpm 120 --metre 4 --seed "$seed" --sec 26 --solo 0,1,2,3,4 --out "bici-$seed.wav"
+  build-engine/mgen --styles rock --bpm 120 --metre 4 --seed "$seed" --sec 26 --events "$seed.tsv" --out "kapela-$seed.wav"
+done
 ```
 
 Vydání vzniká samo: po nahrání změny do `main` ji GitHub otestuje, sestaví, podepíše a zveřejní.
@@ -226,8 +255,8 @@ změnu v pauze, návrat na Auto a shodu zvuku po uložení a přehrání.
 Test `theory` hlídá i obměny motivů, délku bluesového tématu po přeskočení úvodu,
 swing v taktu 7/8 a soulad drženého závěrečného tónu s posledním akordem.
 
-Testy pro verzi 1.4.0 porovnávají mapu a hudbu po skoku na vybraný takt s přehráváním od začátku
-u obou verzí skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
+Testy mapy porovnávají hudbu po skoku na vybraný takt s přehráváním od začátku
+u všech tří generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
 Na Androidu kontrolují pořadí rychlých skoků, pauzu při jejich přípravě, časovač a zachování původní
 oblíbené verze při úpravách. Neaktivní hlasy po doznění uvolní své odkazy na banky nástrojů.
 Aktivní nástroje a přednačítání při přechodu dál mohou překročit cílovou velikost mezipaměti.
@@ -239,7 +268,7 @@ Celou sadu testů pro Android lze spustit příkazem `./gradlew :app:connectedDe
 
 ### Jak měříme návraty motivu
 
-Po překladu podle návodu výše lze na počítači porovnat obě verze skladatele.
+Po překladu podle návodu výše lze na počítači porovnat první dvě generace skladatele.
 
 ```bash
 c++ -O2 -std=c++20 -pthread -Iengine/src tools/listen/motifs.cpp build-engine/libengine.a -o build-engine/motifs
@@ -259,6 +288,35 @@ Za shodu se počítá stejná výška a čas nástupu zaokrouhlený na 1/96 doby
 Shoda je dvojnásobek počtu společných not dělený součtem počtů not. Průměr za první dva takty
 zahrnuje jen dvojice, kde v nich melodie zazní v obou úsecích. Čísla popisují míru opakování
 v notách. Jak obměny znějí, si můžeš poslechnout v [ukázce](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a).
+
+### Jak měříme opakování bicích
+
+```bash
+c++ -O3 -std=c++20 -pthread -Iengine/src tools/listen/grooves.cpp build-engine/libengine.a -o build-engine/grooves
+build-engine/grooves
+```
+
+Pro každý z 49 stylů a zvlášť pro výchozí mix (60 % synthwave, 40 % deep house) skládáme pět řad
+po 17 skladbách s počátečními čísly 1701 až 1705. Srovnáváme dvě po sobě jdoucí skladby se stejným
+nastavením. Pro starší pravidla přehrajeme stejná čísla skladeb, tóniny, úvody a výchozí tempa.
+
+Z první hlavní části (`a`, `b`, `s` nebo `d`) a zvlášť z prvního refrénu či dropu (`b` nebo `d`) vezmeme
+osm taktů. Část musí být dost dlouhá, v obou skladbách stejného typu a metra, s aspoň šesti nástupy
+na každé straně v obou verzích. Počítáme shodu času na 1/96 doby a kanálu (kopák, virbl nebo činely)
+stejným vzorcem jako u melodie. Souběžné údery v jednom kanálu se počítají jen jednou.
+Hlasitost, barva zvuku a drobné časové odchylky hráče se nepočítají.
+
+| Dvojice s alespoň 90% shodou rytmu | Porovnáno | 1.5 | 1.6 |
+|---|---:|---:|---:|
+| První hlavní část napříč styly | 3 154 | 76,54 % | 18,61 % |
+| První refrén či drop napříč styly | 3 154 | 81,90 % | 37,03 % |
+| Výchozí mix, první hlavní část | 80 | 65 dvojic | 18 dvojic |
+| Výchozí mix, první refrén či drop | 80 | 76 dvojic | 14 dvojic |
+
+Shoda nástupů vypovídá o opakování rytmu. U výchozího mixu se mění hlavně činely.
+Když porovnáme v první hlavní části jen kopák a virbl, zůstává shoda u 69 z 80 dvojic v obou verzích.
+Výpis měří zvlášť i perkuse podle nástroje. Test `theory` hlídá hlavní doby, sílu úderů v refrénech,
+hranice taktů a souběh otevřené a zavřené hi-hat.
 
 ## Licence
 
@@ -281,6 +339,15 @@ From 1.3, a melody can return with the same opening and a different ending.
 Listen at **0:08** and **0:24** in [this pop and funk example](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a).
 Adjust **Variation** and **Improvisation** in **Tune → Advanced** to change how freely the tune develops.
 Older favourites and recent pieces keep their original composing rules for playback, edits and export.
+
+### Vary the beat
+
+Since 1.6, new songs can play two-bar drum phrases with a different ending in the fourth bar.
+Try **Tune → Rhythm → Straight** with low **Variation** in **Advanced**, then switch to **Syncopated**
+and raise **Variation**. With the drums locked to house, listen for changes above the pulse of the kick.
+In [this example](https://garon.cz/musicgenerator/ukazky/12-bici.m4a) compare the first beat with **0:16**.
+Both rock songs run at 120 BPM. Each starts with four bars of isolated drums followed by the full band.
+Older songs retain their original drum parts when played, edited, opened on the map or exported.
 
 ### Listen to offline radio
 
@@ -310,7 +377,7 @@ Each line represents a bar. Colours show sections, heights reflect the energy an
 instruments, and white dots mark saved changes. During playback the jump happens at a bar boundary
 once the instruments are ready. Held notes sound again on entry. M4A export includes the whole piece.
 
-Tests for 1.4.0 compare the map and playback from a selected bar with a full playthrough under both sets
+Tests compare the map and playback from a selected bar with a full playthrough under all three sets
 of composing rules. They also cover searches across changes and local dates in the history. Android tests
 check that the sleep timer stays active after a jump and that edits preserve the original favourite.
 

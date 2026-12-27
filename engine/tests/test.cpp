@@ -199,7 +199,10 @@ static void phrases() {
     CHECK(calls > 100 && recognised * 4 > calls * 3 && answered * 2 > recognised, "ztratila se hlava či obměna tématu");
 }
 
+#include "groove.h"
+
 static void theory() {
+    testGroove();
     phrases();
     std::atomic<long> strong{0}, good{0}, chordNotes{0}, inScale{0}, notes{0};
     spread((int)styles().size() * 3, [&](int job) {
@@ -496,7 +499,7 @@ static bool sameMusic(const BarOut& a, const BarOut& b) {
     });
 }
 
-static void replayTimeline() {
+static void replayTimeline(int generation) {
     Settings a = mixOf({{"house", 1}}), b = mixOf({{"swing", 1}}), c = mixOf({{"film", 1}});
     a.key = 3; b.key = 7; c.key = 1;
     a.bpm = 160; b.bpm = 140; c.bpm = 150;
@@ -507,7 +510,8 @@ static void replayTimeline() {
     std::vector<float> live(frames * 2), saved(frames * 2);
     std::vector<BarOut> bars;
     Engine e(reader(), 48000, 13);
-    e.set(a, 1);
+    if (generation == CurrentGeneration) e.set(a, 1);
+    else e.replay(Composer(13).seedOf(0), a.key, FirstPiece, a.bpm, {{0, a}}, 1, generation);
     e.onBar = [&](const BarOut& bar, int64_t) {
         bars.push_back(bar);
         if (bar.info.pieceBar == 3) { e.set(c, 2); e.set(b, 3); }  // only the last edit reaches bar 4
@@ -521,57 +525,52 @@ static void replayTimeline() {
     if (!recorded) return;
     const Timeline& score = *last.timeline;
     CHECK(start.timeline && start.timeline->size() == 1 && start.revision == 1, "pozdější změna přepsala první takt");
-    CHECK(start.info.generation == CurrentGeneration && last.info.generation == CurrentGeneration, "nová skladba nepoužívá aktuální generátor");
+    CHECK(start.info.generation == generation && last.info.generation == generation, "živá změna nezachovala verzi %d", generation);
     CHECK(score[0].bar == 0 && score[1].bar == 4 && score[1].settings.styles == b.styles && score[2].bar == 8 &&
           last.startKey == a.key && last.info.home == c.key && last.cue == 2 && last.revision == 4, "špatné pořadí změn nebo tónina");
 
     // Export in a fresh engine must play both transitions at the same sample.
-    auto replay = [&](Engine& target, int generation = CurrentGeneration) {
+    auto replay = [&](Engine& target) {
         target.replay(last.info.seed, last.startKey, last.info.startMode, last.info.startBpm, score, 5, generation);
     };
     Engine out(reader(), 48000, 97);
     replay(out);
+    // Check the export against a composer receiving the two settings changes
+    // directly. Keep playing old recordings through the change of generation.
+    Composer ref(71);
+    ref.set(a);
+    ref.replay(last.info.seed, last.startKey, last.info.startMode, last.info.startBpm, generation);
     size_t n = 0;
-    out.onBar = [&](const BarOut& bar, int64_t frame) {
-        Mark m;
-        CHECK(n < bars.size() && sameMusic(bars[n], bar), "při exportu se změnil takt %zu", n);
-        CHECK(out.at(frame, &m, nullptr) && m.revision == 5 && m.cue == (n < 4 ? 0 : n < 8 ? 1 : 2), "chybná změna v taktu %zu", n);
-        n++;
-    };
-    out.render(saved.data(), frames);
-    CHECK(n == bars.size() && saved == live, "po obnovení změn se liší zvuk");
-
-    // Replay the same timeline as a classic favourite. Compare the engine to a
-    // composer receiving the two settings changes directly, even past the intro.
-    replay(out, ClassicGeneration);
-    Composer classic(71);
-    classic.set(a);
-    classic.replay(last.info.seed, last.startKey, last.info.startMode, last.info.startBpm, ClassicGeneration);
-    int classicBars = 0;
     Mark following;
     out.onBar = [&](const BarOut& bar, int64_t frame) {
         if (bar.info.seed != last.info.seed) {
             if (bar.info.pieceBar == 0) out.at(frame, &following, nullptr);
             return;
         }
-        if (classicBars == 4) classic.set(b);
-        if (classicBars == 8) classic.set(c);
+        if (n == 4) ref.set(b);
+        if (n == 8) ref.set(c);
         Mark m;
-        CHECK(out.at(frame, &m, nullptr) && m.info.generation == ClassicGeneration && m.revision == 5 &&
-              m.cue == (classicBars < 4 ? 0 : classicBars < 8 ? 1 : 2), "chybná verze nebo změna staré skladby v taktu %d", classicBars);
-        CHECK(sameMusic(classic.next(), bar), "jiná hudba při přehrávání staré skladby v taktu %d", classicBars);
-        classicBars++;
+        CHECK(out.at(frame, &m, nullptr) && m.info.generation == generation && m.revision == 5 &&
+              m.cue == (n < 4 ? 0 : n < 8 ? 1 : 2), "verze %d, chybná změna v taktu %zu", generation, n);
+        CHECK(sameMusic(ref.next(), bar), "verze %d, jiná hudba při přehrávání v taktu %zu", generation, n);
+        if (n < bars.size()) CHECK(sameMusic(bars[n], bar), "verze %d, při exportu se změnil takt %zu", generation, n);
+        n++;
         // A change during the final bar belongs to bar zero of the following piece.
         if (bar.info.pieceBar == bar.info.pieceBars - 1) out.set(b, 7);
     };
-    for (int sec = 0; sec < 420 && !following.timeline; sec++) out.render(saved.data(), 48000);
-    const Info automatic = classic.next().info; // no last-bar edit in the reference composer
-    CHECK(classicBars > 8 && automatic.pieceBar == 0 && automatic.startMode == FullIntro &&
-          automatic.generation == CurrentGeneration && following.info.generation == CurrentGeneration,
-          "po dohrání staré skladby zůstal starý generátor");
-    CHECK(following.timeline && following.timeline->size() == 1 && following.cue == 0 && following.revision == 7 &&
-          following.info.startMode == FullIntro && following.timeline->front().bar == 0 && following.timeline->front().settings.styles == b.styles,
-          "změna po posledním taktu se neuložila k nové skladbě");
+    out.render(saved.data(), frames);
+    CHECK(n == bars.size() && saved == live, "verze %d, po obnovení změn se liší zvuk", generation);
+
+    if (generation != CurrentGeneration) {
+        for (int sec = 0; sec < 420 && !following.timeline; sec++) out.render(saved.data(), 48000);
+        const Info automatic = ref.next().info; // no last-bar edit in the reference composer
+        CHECK(n > 8 && automatic.pieceBar == 0 && automatic.startMode == FullIntro &&
+              automatic.generation == CurrentGeneration && following.info.generation == CurrentGeneration,
+              "po dohrání skladby zůstal starý generátor verze %d", generation);
+        CHECK(following.timeline && following.timeline->size() == 1 && following.cue == 0 && following.revision == 7 &&
+              following.info.startMode == FullIntro && following.timeline->front().bar == 0 && following.timeline->front().settings.styles == b.styles,
+              "změna po posledním taktu se neuložila k nové skladbě");
+    }
 
     // A live edit between the two recorded changes replaces the rest of the score.
     replay(e);
@@ -583,16 +582,16 @@ static void replayTimeline() {
     };
     e.render(saved.data(), frames);
     CHECK(before.timeline && before.timeline->size() == 3 && before.cue == 1 && before.revision == 5 &&
-          after.timeline && after.timeline->size() == 3 && after.cue == 2 && after.revision == 6 &&
+          after.timeline && after.timeline->size() == 3 && after.cue == 2 && after.revision == 6 && after.info.generation == generation &&
           (*after.timeline)[2].bar == 6 && (*after.timeline)[2].settings.styles == a.styles && after.info.home == a.key,
           "ruční změna nezrušila budoucí přechod nebo přepsala minulost");
 
     // Skipping during a replay must not carry future changes into the next piece.
-    replay(e, ClassicGeneration);
+    replay(e);
     Mark next;
     e.onBar = [&](const BarOut& bar, int64_t frame) {
         if (bar.info.seed == last.info.seed && bar.info.pieceBar == 1) {
-            CHECK(bar.info.generation == ClassicGeneration, "před přeskočením nehrála stará verze");
+            CHECK(bar.info.generation == generation, "před přeskočením nehrála verze %d", generation);
             e.skip();
         }
         if (bar.info.seed != last.info.seed && bar.info.pieceBar == 0) e.at(frame, &next, nullptr);
@@ -609,7 +608,36 @@ static void replayTimeline() {
 #include "transitions.h"
 #include "radio.h"
 
+// Bar 16 of a saved rock piece, taken from v1.5.0-11. The two older
+// generators play the same drum fill but different melodic answers.
+static void legacyFill() {
+    Settings s = mixOf({{"rock", 1}});
+    s.metre = 4; s.key = 2; s.swing = 0; s.traits[Melody] = 1; s.variety = 1;
+    const std::vector<std::pair<float, int>> drums = {
+        {0, 36}, {0.5f, 36}, {2, 36}, {2.5f, 36}, {1, 38},
+        {0, 51}, {0.5f, 51}, {1, 51}, {1.5f, 51}, {2, 51}, {2.5f, 51},
+        {1, 54}, {3, 54}, {3, 50}, {3.25f, 38}, {3.5f, 38}, {3.75f, 38}
+    };
+    for (int generation : {ClassicGeneration, PhraseGeneration}) {
+        Composer c(33);
+        c.set(s);
+        c.replay(1701, 2, SkippedIntro, 132, generation);
+        for (int i = 0; i < 15; ++i) c.next();
+        const auto bar = c.next();
+        std::vector<std::pair<float, int>> hits;
+        std::vector<int> melody;
+        for (const auto& n : bar.notes) {
+            if (n.ch / 2 <= CPerc) hits.emplace_back(n.beat, (int)n.key);
+            if (n.ch / 2 == CLead) melody.push_back((int)n.key);
+        }
+        const std::vector<int> expected = generation == ClassicGeneration ? std::vector<int>{62, 64, 62} : std::vector<int>{59, 62, 62};
+        CHECK(bar.info.generation == generation && hits == drums && melody == expected,
+              "verze %d, změněné bicí nebo melodie oproti vydání 1.5", generation);
+    }
+}
+
 static void again() {
+    legacyFill();
     seekTests();
     transitionTests();
     radioTests();
@@ -667,7 +695,7 @@ static void again() {
             }
         }
     });
-    replayTimeline();
+    for (int generation : {ClassicGeneration, PhraseGeneration, DrumGeneration}) replayTimeline(generation);
 }
 
 static void live() {

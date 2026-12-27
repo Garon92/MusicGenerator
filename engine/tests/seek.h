@@ -10,7 +10,7 @@ static void seekTests() {
     constexpr uint64_t seed = 1701;
     constexpr int key = 3, sr = 48000;
     constexpr double tempo = 137.25;
-    for (int generation : {ClassicGeneration, PhraseGeneration}) {
+    for (int generation : {ClassicGeneration, PhraseGeneration, DrumGeneration}) {
         Composer composer(13);
         composer.set(a);
         composer.replay(seed, key, FirstPiece, tempo, generation);
@@ -27,7 +27,10 @@ static void seekTests() {
         for (int k = 0; k < length; ++k) {
             const auto& p = plan[k];
             const auto& r = ref[k];
-            CHECK(p.section == r.info.section && p.bar == r.info.bar && p.energy == r.info.energy && p.bpm == r.bpm &&
+            float activity = 0;
+            for (const auto& note : r.notes) activity += note.vel * note.vel;
+            CHECK(r.info.generation == generation && std::fabs(p.activity - activity / r.beats) < 1e-5f &&
+                  p.section == r.info.section && p.bar == r.info.bar && p.energy == r.info.energy && p.bpm == r.bpm &&
                   std::fabs(p.seconds - r.beats * 60.0 / r.bpm) < 1e-8, "verze %d, chybná mapa v taktu %d", generation, k);
         }
 
@@ -103,7 +106,7 @@ static void seekTests() {
         float frame[2];
         e.render(frame, 1);
         Mark m;
-        CHECK(e.at(0, &m, nullptr) && m.info.seed != seed && m.info.pieceBar == 0 &&
+        CHECK(e.at(0, &m, nullptr) && m.info.seed != seed && m.info.pieceBar == 0 && m.info.generation == CurrentGeneration &&
               m.timeline && m.timeline->front().settings.styles == b.styles,
               "po přeskočení se vrátil starý skok nebo nesprávné nastavení");
     }

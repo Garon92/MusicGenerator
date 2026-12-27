@@ -126,6 +126,7 @@ struct Parser {
 std::vector<Style> parse() {
     Parser P;
     std::vector<Style> out;
+    std::map<std::string, std::vector<Pattern>> rhythms;
     Style* s = nullptr;
     auto idx = [](const char* const* names, int n, const std::string& k) { for (int i = 0; i < n; i++) if (k == names[i]) return i; return -1; };
     static const char* T[] = {"en", "da", "ac", "ha", "me", "de", "va", "im"};
@@ -146,6 +147,17 @@ std::vector<Style> parse() {
         size_t sp = line.find(' ');
         std::string key = line.substr(0, sp), rest = sp == line.npos ? "" : trim(line.substr(sp));
         if (key == "cells") { size_t q = rest.find(' '); P.where = "cells"; P.cells[rest.substr(0, q)] = P.patterns(rest.substr(q)); continue; }
+        if (key == "rhythms") {
+            size_t q = rest.find(' ');
+            P.where = rest.substr(0, q);
+            auto patterns = P.patterns(rest.substr(q + 1));
+            for (auto& p : patterns) {
+                if (p.raw.find_first_not_of("Xxo.|") != std::string::npos || p.bars.size() > 2) P.fail("bad drum phrase");
+                for (auto& b : p.bars) if (b.steps.size() != 12 && b.steps.size() != 16) P.fail("short drum phrase");
+            }
+            if (!rhythms.emplace(P.where, std::move(patterns)).second) P.fail("duplicate rhythms");
+            continue;
+        }
         if (!s) { P.fail("line before the first style"); continue; }
         auto num = [](const std::string& v) { return std::stof(v); };
         auto bars = split(rest, '|');
@@ -162,6 +174,14 @@ std::vector<Style> parse() {
         else if (key == "sig") P.pairs(rest, [&](auto k, auto v) { int i = idx(S, RoleCount, k); if (i < 0) P.fail("sig " + k); else s->sig[i] = num(v); });
         else if (key == "kit") { for (auto& w : words(rest)) { auto kv = split(w, ':'); float x = num(kv[1]); s->kits.push_back({kv[0], std::max(0.01f, x)}); } }
         else if (key == "pkit") s->percKit = rest;
+        else if (key == "hats" || key == "kicks" || key == "rims" || key == "peak") {
+            auto it = rhythms.find(rest);
+            if (it == rhythms.end()) P.fail("unknown rhythms: " + rest);
+            else if (key == "hats") s->hatPhrases = it->second;
+            else if (key == "kicks") s->kickPhrases = it->second;
+            else if (key == "peak") s->peakHats = it->second;
+            else s->rimPhrases = it->second;
+        }
         else if (key.size() == 2 && key[0] == 'd' && isdigit(key[1])) s->grooves.push_back(P.groove(key[1] - '0', rest));
         else if (key.size() == 2 && key[0] == 'p' && isdigit(key[1])) s->percs.push_back(P.groove(key[1] - '0', rest));
         else if (key == "b") part(RBass);

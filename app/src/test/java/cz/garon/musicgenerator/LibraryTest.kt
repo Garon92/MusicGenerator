@@ -7,6 +7,7 @@ import cz.garon.musicgenerator.model.Library
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.model.TuningChange
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -162,7 +163,7 @@ class LibraryTest {
     fun olderRecordingsKeepTheirComposerAlongsideNewOnes() {
         val target = Tuning.of("folk" to 1).withPart(BandPart.Lead, "swing")
         val fresh = piece(42).copy(startMode = 2, startBpm = 145.25, changes = listOf(TuningChange(8, target)))
-        assertEquals(2, fresh.generation)
+        assertEquals(CURRENT_GENERATION, fresh.generation)
         val old = fresh.copy(generation = 1)
         val song = """{"seed":"42","key":4,"valence":0.3,"energy":0.8,"at":5,"tuning":${old.tuning.toJson()},
             "startMode":2,"startBpm":145.25,"changes":[{"bar":8,"tuning":${target.toJson()}}]}"""
@@ -183,6 +184,40 @@ class LibraryTest {
         assertFalse(b.toggleFavourite(old.copy(at = 50)))
         assertEquals(fresh, b.favourites.value.single())
         assertEquals(CURRENT_GENERATION, b.favourites.value.single().generation)
+    }
+
+    @Test
+    fun allThreeComposersCoexistInTheSameLibraryFormat() {
+        val drums = Tuning.of("dub" to 1).withPart(BandPart.Drums, "house")
+        val current = piece(42).copy(changes = listOf(TuningChange(8, drums)))
+        assertEquals(3, current.generation)
+        val classic = current.copy(generation = 1)
+        val phrase = current.copy(generation = 2)
+
+        // A 1.5 library already had format 3, but its latest composer was generation 2.
+        val song = """{"seed":"42","key":4,"valence":0.3,"energy":0.8,"at":5,"tuning":${phrase.tuning.toJson()},
+            "generation":2,"changes":[{"bar":8,"tuning":${drums.toJson()}}]}"""
+        val file = folder.root.resolve("library.json")
+        file.writeText("""{"version":3,"favourites":[$song],"history":[$song]}""")
+        val a = open()
+        assertEquals(phrase, a.history.value.single())
+        assertTrue(a.isFavourite(phrase))
+        assertTrue(a.toggleFavourite(classic))
+        assertTrue(a.toggleFavourite(current))
+        val earlier = classic.copy(seed = 41)
+        val later = current.copy(seed = 43)
+        a.played(earlier)
+        a.played(later)
+        a.write()
+
+        assertEquals(3, JSONObject(file.readText()).getInt("version"))
+        val b = open()
+        assertEquals(listOf(later, earlier, phrase), b.history.value)
+        assertEquals(listOf(current, classic, phrase), b.favourites.value)
+        assertFalse(b.toggleFavourite(phrase.copy(at = 99)))
+        assertEquals(listOf(current, classic), b.favourites.value)
+        b.played(current)
+        assertEquals(listOf(current, later, earlier), b.history.value)
     }
 
     @Test

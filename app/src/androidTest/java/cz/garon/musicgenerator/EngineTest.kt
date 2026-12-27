@@ -94,6 +94,35 @@ class EngineTest {
     }
 
     @Test
+    fun fastDrumsOnSlowMusicSurviveRecording() {
+        val t = Tuning.of("lofi" to 1).copy(metre = 4).withPart(BandPart.Drums, "dnb")
+            .with(Dial.Energy, 0.85f).with(Dial.Variety, 0f)
+        val frames = 48000 * 12
+        val recording = Recording(catalog)
+        val live = Native.create(context.assets, 48000, 1701, 3, 170, true)
+        val saved = Native.create(context.assets, 48000, 73, 3, 170, true)
+        try {
+            val before = ByteBuffer.allocateDirect(frames * 8)
+            val after = ByteBuffer.allocateDirect(frames * 8)
+            Native.set(live, catalog.indices(t), floatArrayOf(1f), t.params(catalog::index))
+            Native.render(live, before, frames, 0f)
+            val now = Now()
+            val frame = frames - 1L
+            assertTrue(Native.now(live, frame, now.v))
+            assertEquals(catalog.index("dnb"), now.assigned(Now.KICK))
+            val piece = checkNotNull(recording.read(live, frame, now, 0))
+            assertEquals(t, piece.tuning)
+            assertEquals(3, piece.generation)
+            recording.play(saved, piece, 2)
+            Native.render(saved, after, frames, 0f)
+            assertEquals(before, after)
+        } finally {
+            Native.destroy(live)
+            Native.destroy(saved)
+        }
+    }
+
+    @Test
     fun everyStyleAndInstrumentHasAName() {
         assertTrue(catalog.styles.size >= 45)
         assertEquals(catalog.styles.size, catalog.styles.map { it.color }.toSet().size)
@@ -158,6 +187,8 @@ class EngineTest {
             Native.render(live, before.slice(), frames - rate * 2, 0f)
             before.rewind()
             val frame = frames - 1L
+            assertTrue(Native.now(live, 0, now.v))
+            assertEquals(CURRENT_GENERATION, now.generation)
             assertTrue(Native.now(live, frame, now.v))
             val piece = checkNotNull(recording.read(live, frame, now, 0))
             assertEquals(CURRENT_GENERATION, piece.generation)
@@ -183,11 +214,12 @@ class EngineTest {
     @Test
     fun replayKeepsEachGenerationAcrossRecordedChanges() {
         val recording = Recording(catalog)
-        val t = Tuning.of("chiptune" to 1).copy(bpm = 180, metre = 4)
-        val piece = Piece(42, 4, 0.5f, 0.5f, t, changes = listOf(TuningChange(2, t.copy(mood = 2))))
+        val t = Tuning.of("chiptune" to 1).copy(bpm = 180, metre = 4, morph = 2)
+        val changed = t.copy(mood = 2).withPart(BandPart.Drums, "house")
+        val piece = Piece(42, 4, 0.5f, 0.5f, t, startBpm = 180.0, changes = listOf(TuningChange(2, changed)))
         val frames = 48000 * 5
         val buffer = ByteBuffer.allocateDirect(frames * 8)
-        for (generation in listOf(1, CURRENT_GENERATION)) {
+        for (generation in 1..CURRENT_GENERATION) {
             val saved = piece.copy(generation = generation)
             val h = Native.create(context.assets, 48000, 13, 3, 170, true)
             try {
@@ -199,6 +231,7 @@ class EngineTest {
                     assertEquals(17, now.revision)
                     assertEquals(cue, now.cue)
                     assertEquals(generation, now.generation)
+                    if (cue == 1) assertEquals(catalog.index("house"), now.assigned(Now.KICK))
                     val heard = checkNotNull(recording.read(h, frame, now, 0))
                     assertEquals(generation, heard.generation)
                     assertTrue(saved.sameVersion(heard))
@@ -210,14 +243,14 @@ class EngineTest {
     }
 
     @Test
-    fun mapAndSeekAgreeAtARecordedChangeInBothGenerations() {
+    fun mapAndSeekAgreeAtARecordedChangeInEveryGeneration() {
         val recording = Recording(catalog)
         val opening = Tuning.of("synthwave" to 1).copy(metre = 6, bpm = 140, morph = 2)
         val middle = opening.copy(key = 7, bpm = 150).withPart(BandPart.Lead, "chiptune")
         val later = opening.copy(key = 1, bpm = 125)
         val target = 62
         val change = 64
-        for (generation in listOf(1, CURRENT_GENERATION)) {
+        for (generation in 1..CURRENT_GENERATION) {
             val saved = Piece(
                 1701, 3, 0.5f, 0.5f, opening, startMode = 1, startBpm = 137.25,
                 changes = listOf(TuningChange(4, middle), TuningChange(change, later)), generation = generation,
@@ -274,6 +307,9 @@ class EngineTest {
 
     @Test
     fun savesALegacyPiece() = checkExport(1)
+
+    @Test
+    fun savesAGenerationTwoPiece() = checkExport(2)
 
     private fun checkExport(generation: Int) = runBlocking {
         val file = File(context.cacheDir, "piece-$generation.m4a").apply { createNewFile() }

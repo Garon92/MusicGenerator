@@ -96,17 +96,19 @@ static void radioTests() {
     e.set(c, 13);
     next();
     CHECK(m.revision == 13 && e.radioLeft() == -1, "ruční změna neměla přednost");
-    e.planRadio(a, 14, 0);
-    e.replay(seed, 0, FirstPiece, 200, score, 15, ClassicGeneration, 6);
-    next();
-    CHECK(e.radioLeft() == -1 && m.revision == 15 && m.info.pieceBar == 6, "skok nezrušil rádio");
-    e.planRadio(b, 16, 0);
-    next();
-    CHECK(!e.cancelRadio(), "rádio zrušilo již složenou změnu");
-    next();
-    CHECK(m.info.generation == ClassicGeneration && m.revision == 16 && m.cue == 1 &&
-          m.timeline && m.timeline->size() == 2 && m.timeline->back().bar == 7,
-          "po změně rádia se vrátil starý průběh skladby");
+    for (int generation : {ClassicGeneration, PhraseGeneration, DrumGeneration}) {
+        e.planRadio(a, 14, 0);
+        e.replay(seed, 0, FirstPiece, 200, score, 15, generation, 6);
+        next();
+        CHECK(e.radioLeft() == -1 && m.revision == 15 && m.info.pieceBar == 6, "skok nezrušil rádio");
+        e.planRadio(b, 16, 0);
+        next();
+        CHECK(!e.cancelRadio(), "rádio zrušilo již složenou změnu");
+        next();
+        CHECK(m.info.generation == generation && m.revision == 16 && m.cue == 1 &&
+              m.timeline && m.timeline->size() == 2 && m.timeline->back().bar == 7,
+              "rádio změnilo verzi %d nebo vrátilo starý průběh skladby", generation);
+    }
 
     // No loader can finish a bank. A live player still has to make progress,
     // stay responsive to cancellation and keep the edit out of the recording.

@@ -64,6 +64,10 @@ std::vector<Composer::Ev> Composer::events(const Pattern& p, int b, float stretc
         }
     };
     int n = (int)p.bars.size();
+    // The DnB hat pattern in the original book ends with a stray "|k:x".
+    // Ignore this incomplete bar before folding the pattern to another
+    // tempo. Old recordings still play the tail exactly as it was written.
+    if (generation >= DrumGeneration && n > 1 && p.raw.ends_with("|k:x")) --n;
     if (stretch > 1.5f && metre == 4) { const Bar& s = p.bars[(size_t)((b / 2) % n)]; float h = s.beats / 2; put(s, (float)(b % 2) * h, (float)(b % 2 + 1) * h, 2, 0); return out; }
     if (stretch < 0.7f && metre == 4) { for (int k = 0; k < 2; k++) { const Bar& s = p.bars[(size_t)((b * 2 + k) % n)]; put(s, 0, s.beats, 0.5f, (float)k * 2); } return out; }
     const Bar& s = p.bars[(size_t)(b % n)];
@@ -128,11 +132,26 @@ void Composer::drums(BarOut& o) {
     };
     enum G { GK, GS, GH, GC };
     auto group = [](int k) { return k == 36 ? GK : (k == 38 || k == 39 || k == 37 || k == 40 ? GS : (k == 49 || k == 57 || k == 41 || k == 45 || k == 50 ? GC : GH)); };
+    bool phrasing = generation >= DrumGeneration;
     auto play = [&](int k, float at, float v, float ms = 0) {
         int chan = CKick;
         switch (group(k)) { case GK: chan = CKick; break; case GS: chan = CSnare; break; case GH: chan = CHats; break; case GC: chan = CCym; break; }
         if (k == 139) k = 39;
         else if (k == 39 && slots[CSnare].bank.rfind("syn:", 0) != 0) chan = CPerc;       // acoustic kits borrow the clap
+        if (phrasing && v > 0) {
+            // A fill can land on a written hit. Keep a single stroke, and
+            // never trigger the closed and open hat simultaneously.
+            float t = warp(at);
+            for (size_t i = first; i < o.notes.size(); ++i) {
+                auto& n = o.notes[i];
+                if (n.ch / 2 != chan || std::fabs(n.beat - t) >= 0.001f) continue;
+                bool hat = (k == 42 || k == 46) && (n.key == 42 || n.key == 46);
+                if (k != n.key && !hat) continue;
+                if (hat && k == 46) n.key = 46;
+                n.vel = std::max(n.vel, std::min(v, 1.f));
+                return;
+            }
+        }
         note(o, chan, at, 0.4f, (float)k, v, ms);
     };
     float loud = 0.86f + 0.16f * intensity;
@@ -145,38 +164,76 @@ void Composer::drums(BarOut& o) {
         const Groove* g = choose(s.grooves, 1);
         if (!g) continue;
         bool roll = q == GH && s.hroll > 0 && slots[CHats].bank.rfind("syn:", 0) == 0;
+        const DrumLine* main = nullptr;
+        bool open = false;
+        if (phrasing) for (auto& ln : g->lines) if (group(ln.key) == q) {
+            if (!main || ln.key == 42) main = &ln;
+            if (ln.key == 46 && ln.pat.notes() >= 4) open = true;
+        }
         for (auto& ln : g->lines) {
             if (group(ln.key) != q) continue;
             if (ln.key == 49 && bar % 4) continue;
-            auto ev = events(ln.pat, bar, spec.stretch[role]);
-            if (metre != 4 && ln.pat.metre == 4) {                                       // rebuilt for the metre: strong one, light rest
+            auto ev = phrasing && q != GC ? drumPhrase(s, ln, role, level, &ln == main, open && ln.key == 42) :
+                                           events(ln.pat, bar, spec.stretch[role]);
+            if (!phrasing && metre != 4 && ln.pat.metre == 4) {                         // original saved pieces
                 ev.clear();
                 float back = metre == 6 ? 1.5f : (metre == 3 ? 1.f : (metre == 7 ? 2.f : 2.f));
                 if (q == GK) { ev.push_back({0, 0.5f, 'X'}); if (level > 1 && metre != 3) ev.push_back({metre == 6 ? 1.25f : back + 1.f, 0.5f, 'o'}); if (metre == 5) ev.push_back({3.f, 0.5f, 'x'}); }
                 else if (q == GS) { ev.push_back({back, 0.5f, 'x'}); if (metre == 3) ev.push_back({2, 0.5f, 'o'}); if (metre == 5) ev.push_back({4, 0.5f, 'x'}); if (metre == 7) ev.push_back({3, 0.5f, 'o'}); }
                 else if (q == GH) for (float b = 0; b < beats - 0.01f; b += 0.5f) ev.push_back({b, 0.4f, std::fmod(b, metre == 6 ? 1.5f : 1.f) < 0.01f ? 'x' : 'o'});
             }
-            for (auto& e : ev) {
+            for (size_t i = 0; i < ev.size(); ++i) {
+                auto& e = ev[i];
                 float v = hit(e.c, r) * loud;
                 if (e.c == 'o' && q == GS && r.chance(0.3f)) continue;                   // ghost notes breathe
                 if (q == GH && level < 2) v *= 0.9f;
+                int key = ln.key;
+                if (phrasing && q == GH) {
+                    if (key == 46 && std::fmod(e.pos, 1.f) != 0.5f && level < 3) key = 42;
+                    if (key == 42 && !open && bar % 4 == 3 && e.pos == beats - 0.5f && level && r.chance(spec.variety)) key = 46;
+                    if (level >= 2) {
+                        if (e.c == 'o') v *= 1.24f;
+                        if (e.c == 'x' && std::floor(e.pos) == e.pos) v *= 1.08f;
+                    } else if (e.c == 'x' && std::fmod(e.pos, 1.f) != 0 && key == 42) v *= 0.94f;
+                }
                 if (roll && e.pos >= 1 && r.chance(s.hroll * 0.10f * (0.6f + intensity))) {
                     int n = r.chance(0.5f) ? 3 : (r.chance(0.5f) ? 4 : 2);
                     float span = n == 3 ? 0.5f : (r.chance(0.5f) ? 0.5f : 0.25f);
-                    for (int k = 0; k < n; k++) play(ln.key, e.pos + span * (float)k / (float)n, v * lerp(0.7f, 1.f, (float)k / (float)n));
+                    if (phrasing) {
+                        float until = i + 1 < ev.size() ? ev[i + 1].pos : beats;
+                        span = std::min(span, until - e.pos);
+                        n = std::min(n, std::max(1, (int)(span * 8)));
+                    }
+                    for (int k = 0; k < n; k++) play(phrasing ? 42 : key, e.pos + span * (float)k / (float)n, v * lerp(0.7f, 1.f, (float)k / (float)n));
                     continue;
                 }
-                play(ln.key, e.pos, v);
+                play(key, e.pos, v);
             }
         }
-        // Little changes keep a loop alive.
+        // Original one-bar embellishments in older recordings.
+        if (phrasing) continue;
         if (q == GK && level >= 1 && metre == 4 && bar % 4 == 3 && r.chance(0.35f * spec.variety * 2)) play(36, 3.5f, 0.6f * loud);
         if (q == GH && bar % 4 == 3 && level >= 1 && r.chance(0.5f)) play(46, beats - 0.5f, 0.55f * loud);
     }
     if (layer[RPerc] > 0 && spec.src[RPerc] >= 0 && groove) {
         const Style& s = st[(size_t)spec.src[RPerc]];
+        // A shaker has a strong and a returning stroke. Leave a small gap
+        // before the answer. Clave and hand drums keep their written accents.
+        Rng hand(combine(pieceSeed, 4073));
+        int accent = hand.i(2);
+        // Two beats of returning strokes. Sixteenth notes 1, 3, 5 and 7
+        // can rest. The stronger eighths are always left in place.
+        static constexpr std::array<int, 5> rests{0, 0x22, 0x88, 0x82, 0x28};
+        int gap = hand.pick(rests);
+        if (have.rhythm == Steady || spec.variety < 0.2f) gap = 0;
         if (const Groove* g = choose(s.percs, 2)) for (auto& ln : g->lines) for (auto& e : events(ln.pat, bar, spec.stretch[RPerc])) {
             float v = hit(e.c, r) * loud * (ln.key == 70 || ln.key == 54 ? 0.8f : 1.f);
+            if (phrasing && (ln.key == 70 || ln.key == 54) && e.c != 'X') {
+                int step = (int)std::lround(4 * e.pos) % 8;
+                if ((gap & (1 << step)) && (bar % 4 != 3 || e.pos < 2)) continue;
+                bool strong = std::fmod(e.pos, 1.f) == 0.5f * accent;
+                v *= strong ? 1.08f : 0.86f;
+            }
             if (ln.perc) note(o, CPerc, e.pos, 0.5f, (float)ln.key, v); else play(ln.key, e.pos, v);
         }
     }

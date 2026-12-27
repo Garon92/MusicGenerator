@@ -54,7 +54,7 @@ void Composer::replay(uint64_t seed, int inKey, int mode, double tempo, int vers
     forcedKey = inKey;
     forcedMode = mode == FirstPiece || mode == SkippedIntro ? mode : FullIntro;
     forcedBpm = tempo;
-    forcedGeneration = version == ClassicGeneration ? ClassicGeneration : CurrentGeneration;
+    forcedGeneration = version >= ClassicGeneration && version <= CurrentGeneration ? version : CurrentGeneration;
     wantSkip = true;
 }
 

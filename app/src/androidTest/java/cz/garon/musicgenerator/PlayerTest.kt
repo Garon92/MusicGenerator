@@ -433,14 +433,19 @@ class PlayerTest {
     }
 
     @Test
-    fun editingALegacyReplayKeepsItsGenerationUntilSkip() {
+    fun editingALegacyReplayKeepsItsGenerationUntilSkip() = checkLegacyReplay(1)
+
+    @Test
+    fun editingGenerationTwoKeepsItsComposerUntilSkip() = checkLegacyReplay(2)
+
+    private fun checkLegacyReplay(generation: Int) {
         val current = freshPiece()
         assertEquals(CURRENT_GENERATION, current.generation)
-        val legacy = current.copy(generation = 1)
+        val legacy = current.copy(generation = generation)
         val now = Now()
         main { playback.replay(legacy) }
         until("legacy replay reaches the speaker", 20) {
-            playback.now(now) && now.generation == 1 && playback.piece.value?.sameVersion(legacy) == true
+            playback.now(now) && now.generation == generation && playback.piece.value?.sameVersion(legacy) == true
         }
         val target = legacy.tuning.copy(mood = 3)
         main { playback.tune(target) }
@@ -449,8 +454,8 @@ class PlayerTest {
         }
         val edited = main { playback.piece.value!! }
         assertEquals(legacy.seed, edited.seed)
-        assertEquals(1, edited.generation)
-        assertEquals(1, heard().generation)
+        assertEquals(generation, edited.generation)
+        assertEquals(generation, heard().generation)
         main {
             assertTrue(playback.library.history.value.first().sameVersion(edited))
             assertTrue(playback.favourite())
