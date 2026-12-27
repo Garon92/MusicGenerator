@@ -5,7 +5,7 @@
 namespace mg {
 
 void Composer::makeMotif() {
-    const Style& s = styles()[(size_t)spec.src[RLead]];
+    const Style& s = styles()[(size_t)melodyStyle()];
     Rng r(combine(pieceSeed, hashStr("motif")));
     const bool sparse = s.kind == LeadKind::Drift || spec.traits[Melody] < 0.25f;
     const bool busy = s.kind == LeadKind::Sequence || s.kind == LeadKind::Tune;

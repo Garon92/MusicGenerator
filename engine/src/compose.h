@@ -48,7 +48,8 @@ enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
 // Saved pieces keep the composer they were written with. Fresh pieces always use the current one.
 inline constexpr int ClassicGeneration = 1, PhraseGeneration = 2, DrumGeneration = 3, FormGeneration = 4;
 inline constexpr int EnsembleGeneration = 5, MotifGeneration = 6, DynamicsGeneration = 7;
-inline constexpr int CurrentGeneration = DynamicsGeneration;
+inline constexpr int MixGeneration = 8;
+inline constexpr int CurrentGeneration = MixGeneration;
 
 struct ChordChange {
     float phase;                     // position within the sounding bar, including swing
@@ -97,6 +98,8 @@ struct Spec {   // the settings with everything automatic filled in
     float s8 = 0, s16 = 0, hum = 0.2f, lay = 0, bpm = 120, variety = 0.4f, surprise = 0.3f;
     float crash = 0.5f, rise = 0, vinyl = 0, air = 0, bright = 0;
     float stretch[RoleCount]{};
+    bool blend = false, pianoPop = false;
+    float pianoShare = 0;
     int lead = 0;                                              // heaviest style
 };
 
@@ -113,8 +116,9 @@ public:
                 int generation = CurrentGeneration);
     void resume(Composer&& prepared, BarOut& entry);
     static Spec preview(const Settings& s);                    // what "automatic" means for these styles
-    static std::vector<std::string> banks(const Settings& s, uint64_t pieceSeed);  // recorded instruments a piece may use
+    static std::vector<std::string> banks(const Settings& s, uint64_t pieceSeed, int generation = CurrentGeneration);  // recorded instruments a piece may use
     uint64_t seedOf(int piece) const { return combine(root, (uint64_t)piece + 1); }
+    int version() const { return generation; }
     int pieceIndex() const { return pieceNo; }
     std::function<bool(const std::string&)> ready;             // asked before an instrument changes; empty = always
 
@@ -143,7 +147,7 @@ private:
     struct Unit { std::vector<Mel> n; };
     struct MotifNote { float pos, dur; int steps; };
 
-    static Spec resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, bool plain = false);
+    static Spec resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, int generation, bool plain = false);
     static int choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t seed, int avoid, std::string* bank);
     void newPiece();
     void legacyForm(const Style& style, Rng& r);
@@ -159,6 +163,9 @@ private:
     Unit varyUnit(const Unit& u, const std::vector<BarChords>& ch, int bar0, int shift, int lo, int hi, bool cadence, Rng& r, Mode mode);
     void phrase(Material& m, const Style& style, const Patch& patch);
     void makeMotif();
+    int melodyStyle() const;
+    void pianoBacking(BarOut& o);
+    void stagePiano();
     int recallMotif(Material& m, const Style& style, const Patch& patch, int first, int previous);
     void fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch& patch, int start, int previous, int shift, bool cadence, int head);
 

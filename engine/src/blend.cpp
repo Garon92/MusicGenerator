@@ -32,63 +32,8 @@ bool supportsBandPart(const Style& style, BandPart part) {
     return false;
 }
 
-Spec Composer::preview(const Settings& s) {
-    std::vector<float> w(styles().size(), 0.f);
-    for (auto& [i, x] : s.styles) if (i >= 0 && i < (int)w.size()) w[(size_t)i] += x;
-    return resolve(s, w, 1, true);
-}
-
-Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, bool plain) {
+static void legacyMix(Spec& o, const std::vector<float>& w, float sum, const std::vector<float>& rate, uint64_t seed) {
     auto& st = styles();
-    Spec o;
-    float sum = 0;
-    for (size_t i = 0; i < w.size(); i++) { sum += w[i]; if (w[i] > w[(size_t)o.lead]) o.lead = (int)i; }
-    if (sum <= 0) sum = 1;
-    auto avg = [&](auto f) { float a = 0; for (size_t i = 0; i < w.size(); i++) if (w[i] > 0) a += w[i] / sum * f(st[i]); return a; };
-    for (int t = 0; t < TraitCount; t++) o.traits[t] = avg([&](const Style& x) { return x.traits[t]; });
-    for (int m = 0; m < MixCount; m++) o.mix[m] = avg([&](const Style& x) { return x.mix[m]; });
-    o.s8 = avg([](const Style& x) { return x.s8; });
-    o.s16 = avg([](const Style& x) { return x.s16; });
-    o.hum = avg([](const Style& x) { return x.hum; });
-    o.lay = avg([](const Style& x) { return x.lay; });
-    o.crash = avg([](const Style& x) { return x.crash; });
-    o.rise = avg([](const Style& x) { return x.rise; });
-    o.vinyl = avg([](const Style& x) { return x.vinyl; });
-    o.air = avg([](const Style& x) { return x.air; });
-
-    // Tempo: a mean on the musical scale, where double time counts as the same speed.
-    const Style& lead = st[(size_t)o.lead];
-    Rng tr(combine(seed, 11));
-    float lg = 0;
-    std::vector<float> rate(w.size(), 1.f);
-    for (size_t i = 0; i < w.size(); i++) if (w[i] > 0) { rate[i] = fold(st[i].bpm / lead.bpm); lg += w[i] / sum * std::log2(st[i].bpm * rate[i]); }
-    float u = plain ? 0.f : tr.gauss() * 0.33f;
-    o.bpm = std::exp2(lg);
-    float span = u > 0 ? lead.bpmHi / lead.bpm : lead.bpm / lead.bpmLo;
-    o.bpm *= std::pow(span, clampf(u, -1, 1) * 0.85f);
-
-    const MoodShape* m = s.mood >= 0 ? &kMoods[s.mood] : nullptr;
-    if (m) {
-        o.traits[Valence] = lerp(o.traits[Valence], m->valence, 0.85f);
-        o.traits[Energy] = clamp01(o.traits[Energy] + m->energy);
-        o.traits[Density] = clamp01(o.traits[Density] + m->density);
-        o.mix[MRev] = clamp01(o.mix[MRev] + m->reverb);
-        o.mix[MBright] = clamp01(o.mix[MBright] + m->bright);
-        o.bpm *= m->tempo;
-    }
-    if (s.traits[Energy] >= 0) o.bpm *= std::exp2(0.16f * (s.traits[Energy] - o.traits[Energy]));
-    for (int t = 0; t < TraitCount; t++) if (s.traits[t] >= 0) o.traits[t] = s.traits[t];
-    if (s.bpm > 0) o.bpm = s.bpm;
-    if (s.reverb >= 0) { o.mix[MRev] = s.reverb; o.mix[MDec] *= lerp(0.6f, 1.5f, s.reverb); }
-    if (s.bass >= 0) o.mix[MBass] = lerp(0.55f, 1.45f, s.bass);
-    if (s.swing >= 0) { o.s8 = o.s8 > 0.3f || o.s16 < 0.05f ? s.swing : 0.f; o.s16 = o.s8 > 0 ? 0.f : s.swing; }
-    if (s.rhythm == Swinging && s.swing < 0) { if (o.s8 < 0.6f) { o.s8 = o.bpm > 100 ? 0.8f : 0.f; o.s16 = o.bpm > 100 ? 0.f : 0.65f; } }
-    if (s.rhythm == Steady && s.swing < 0) { o.s8 *= 0.4f; o.s16 *= 0.4f; }
-    if (o.s8 > 0.45f) o.s16 = 0;                                  // two swings at once would stumble
-    o.variety = s.variety >= 0 ? s.variety : 0.45f;
-    o.surprise = s.surprise >= 0 ? s.surprise : 0.25f;
-    o.bright = o.mix[MBright];
-
     // Every part goes to one style. The heavier a style, the more parts; each gets the ones it is known by first.
     static const float weight[RoleCount] = {1.0f, 0.8f, 0.8f, 0.55f, 1.2f, 1.2f, 0.6f, 0.6f, 0.6f, 1.2f, 0.4f, 0.2f, 1.1f, 0.4f};
     std::vector<float> left(w.size(), 0.f);
@@ -123,6 +68,186 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
     // Dance floors need a kick, everything needs harmony.
     if (o.src[RKick] < 0 && o.traits[Dance] > 0.45f) for (size_t i = 0; i < w.size(); i++) if (w[i] > 0 && st[i].has(RKick) && (o.src[RKick] < 0 || w[i] > w[(size_t)o.src[RKick]])) { o.src[RKick] = (int)i; o.stretch[RKick] = rate[i]; }
     if (o.src[RComp] < 0 && o.src[RPad] < 0 && o.src[RArp] < 0) for (int r : {RComp, RPad}) for (size_t i = 0; i < w.size(); i++) if (w[i] > 0 && st[i].has((Role)r)) { o.src[r] = (int)i; o.stretch[r] = rate[i]; }
+}
+
+// Treat a style as a player with a vocabulary. Select the rhythm section,
+// tune and accompaniment before considering any extra colour. Changing the
+// seed changes their parts and timbres, never which players know the tune.
+static void arrangeMix(Spec& o, const std::vector<float>& w, float sum, const std::vector<float>& rate) {
+    auto& st = styles();
+    std::vector<int> active;
+    for (size_t i = 0; i < w.size(); ++i) if (w[i] > 0) active.push_back((int)i);
+    auto assign = [&](Role r, int i) {
+        o.src[r] = i >= 0 && st[i].has(r) ? i : -1;
+        // The rhythm section can play half/double time. Chord patterns
+        // still follow the written bar (a lone offbeat must not vanish).
+        o.stretch[r] = i >= 0 && roleBand[r] != BandBacking ? rate[i] : 1.f;
+    };
+    for (int r = 0; r < RoleCount; ++r) assign((Role)r, -1);
+    if (active.empty()) return;
+    o.blend = active.size() > 1;
+    const int piano = styleIndex("piano"), pop = styleIndex("pop");
+    o.pianoShare = w[piano] / sum;
+    o.pianoPop = active.size() == 2 && w[piano] > 0 && w[pop] > 0;
+    if (!o.blend || o.pianoPop) {
+        const int song = o.pianoPop ? pop : o.lead;
+        for (int r = 0; r < RoleCount; ++r) assign((Role)r, song);
+        if (o.pianoShare > 0) {
+            // Pop supplies the song. Let the pianist play it alone, or
+            // with a rhythm section as the pop share takes the foreground.
+            assign(RLead, piano);
+            assign(RComp, piano);
+            for (Role r : {RComp2, RPad, RArp, RStab, RPerc}) assign(r, -1);
+            if (o.pianoShare >= 0.5f)
+                for (Role r : {RKick, RSnare, RHats, RBass}) assign(r, -1);
+            o.rise = o.crash = 0;
+            o.mix[MSide] = 0;
+            o.mix[MDly] *= 0.2f;
+        }
+        return;
+    }
+
+    // Give each substantial contributor a job before doubling up.
+    // Ignore traces left over from a fading style during live edits.
+    auto absent = [&](int i) {
+        return w[i] >= w[o.lead] * 0.15f && std::find(o.src, o.src + RoleCount, i) == o.src + RoleCount;
+    };
+    auto best = [&](int jobs, auto score) {
+        bool reserve = jobs && std::count_if(active.begin(), active.end(), absent) >= jobs;
+        int winner = -1;
+        float high = 0;
+        for (int i : active) {
+            float s = score(i) * std::sqrt(w[i] / sum);
+            if (reserve && !absent(i)) s *= 0.05f;
+            if (s > high) winner = i, high = s;
+        }
+        return winner;
+    };
+    // A single kit, including its ghost notes, accents and fills.
+    int kit = best(5, [&](int i) {
+        auto& s = st[i];
+        if (s.grooves.empty()) return 0.f;
+        return s.sig[RKick] + s.sig[RSnare] + s.sig[RHats];
+    });
+    for (Role r : {RKick, RSnare, RHats}) assign(r, kit);
+    int bass = best(4, [&](int i) {
+        return st[i].has(RBass) ? st[i].sig[RBass] * (i == kit ? 1.32f : 1.f) : 0.f;
+    });
+    assign(RBass, bass);
+    // Favour a complementary voice once the groove is accounted for.
+    int lead = best(3, [&](int i) {
+        return st[i].sig[RLead] * (i == kit || i == bass ? 0.7f : 1.f);
+    });
+    assign(RLead, lead);
+    int comp = best(2, [&](int i) {
+        float taken = (i == kit ? 0.4f : 0.f) + (i == bass ? 0.35f : 0.f) + (i == lead ? 0.8f : 0.f);
+        return st[i].sig[RComp] / (1.f + taken);
+    });
+    if (active.size() == 2) {
+        for (int i : active) if (i != lead && i != kit && i != bass) comp = i;
+    }
+    assign(RComp, comp);
+    // The changes and section lengths must agree (e.g. twelve-bar blues).
+    int song = best(1, [&](int i) {
+        return (st[i].sig[RHarm] + st[i].sig[RForm]) * (i == lead ? 1.1f : 1.f);
+    });
+    assign(RForm, song);
+    assign(RHarm, song);
+
+    // Keep characteristic parts such as a clave or trance ostinato.
+    // Generic additional layers belong to the existing accompanist.
+    for (Role r : {RPerc, RComp2, RPad, RArp, RStab, RTex}) {
+        int owner = r == RPerc ? kit : comp;
+        int source = best(0, [&](int i) {
+            auto& s = st[i];
+            if (i == piano || !s.has(r)) return 0.f;
+            if (i != owner && s.sig[r] < 0.7f && r != RTex) return 0.f;
+            return s.sig[r] * (i != kit && i != bass && i != lead && i != comp ? 1.5f : 1.f);
+        });
+        assign(r, source);
+    }
+    // A guest drummer in a mostly drumless style sits behind the tune.
+    float pulse = 0;
+    for (int i : active) if (!st[i].grooves.empty()) pulse += w[i] / sum;
+    if (kit >= 0) {
+        o.mix[MKick] *= std::sqrt(std::max(0.01f, pulse));
+        o.crash *= pulse;
+    }
+}
+
+Spec Composer::preview(const Settings& s) {
+    std::vector<float> w(styles().size(), 0.f);
+    for (auto& [i, x] : s.styles) if (i >= 0 && i < (int)w.size()) w[(size_t)i] += x;
+    return resolve(s, w, 1, CurrentGeneration, true);
+}
+
+Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, int generation, bool plain) {
+    auto& st = styles();
+    Spec o;
+    float sum = 0;
+    for (size_t i = 0; i < w.size(); i++) { sum += w[i]; if (w[i] > w[(size_t)o.lead]) o.lead = (int)i; }
+    if (sum <= 0) sum = 1;
+    auto avg = [&](auto f) { float a = 0; for (size_t i = 0; i < w.size(); i++) if (w[i] > 0) a += w[i] / sum * f(st[i]); return a; };
+    for (int t = 0; t < TraitCount; t++) o.traits[t] = avg([&](const Style& x) { return x.traits[t]; });
+    for (int m = 0; m < MixCount; m++) o.mix[m] = avg([&](const Style& x) { return x.mix[m]; });
+    o.s8 = avg([](const Style& x) { return x.s8; });
+    o.s16 = avg([](const Style& x) { return x.s16; });
+    o.hum = avg([](const Style& x) { return x.hum; });
+    o.lay = avg([](const Style& x) { return x.lay; });
+    o.crash = avg([](const Style& x) { return x.crash; });
+    o.rise = avg([](const Style& x) { return x.rise; });
+    o.vinyl = avg([](const Style& x) { return x.vinyl; });
+    o.air = avg([](const Style& x) { return x.air; });
+
+    if (generation >= MixGeneration) {
+        // Only one subdivision can swing. A faint eighth-note shuffle
+        // must not erase a stronger sixteenth-note feel.
+        if (o.s16 > o.s8) o.s8 = 0;
+        else o.s16 = 0;
+    }
+
+    // Tempo: a mean on the musical scale, where double time counts as the same speed.
+    const Style& lead = st[(size_t)o.lead];
+    Rng tr(combine(seed, 11));
+    float lg = 0;
+    std::vector<float> rate(w.size(), 1.f);
+    for (size_t i = 0; i < w.size(); i++) if (w[i] > 0) {
+        float ratio = st[i].bpm / lead.bpm;
+        // A ballad and midtempo pop share a pulse. Reserve double time
+        // for styles near a real 2:1 relation, e.g. hip hop and DnB.
+        if (generation < MixGeneration || ratio >= 1.75f || ratio <= 1.f / 1.75f)
+            rate[i] = fold(ratio);
+        lg += w[i] / sum * std::log2(st[i].bpm * rate[i]);
+    }
+    float u = plain ? 0.f : tr.gauss() * 0.33f;
+    o.bpm = std::exp2(lg);
+    float span = u > 0 ? lead.bpmHi / lead.bpm : lead.bpm / lead.bpmLo;
+    o.bpm *= std::pow(span, clampf(u, -1, 1) * 0.85f);
+
+    const MoodShape* m = s.mood >= 0 ? &kMoods[s.mood] : nullptr;
+    if (m) {
+        o.traits[Valence] = lerp(o.traits[Valence], m->valence, 0.85f);
+        o.traits[Energy] = clamp01(o.traits[Energy] + m->energy);
+        o.traits[Density] = clamp01(o.traits[Density] + m->density);
+        o.mix[MRev] = clamp01(o.mix[MRev] + m->reverb);
+        o.mix[MBright] = clamp01(o.mix[MBright] + m->bright);
+        o.bpm *= m->tempo;
+    }
+    if (s.traits[Energy] >= 0) o.bpm *= std::exp2(0.16f * (s.traits[Energy] - o.traits[Energy]));
+    for (int t = 0; t < TraitCount; t++) if (s.traits[t] >= 0) o.traits[t] = s.traits[t];
+    if (s.bpm > 0) o.bpm = s.bpm;
+    if (s.reverb >= 0) { o.mix[MRev] = s.reverb; o.mix[MDec] *= lerp(0.6f, 1.5f, s.reverb); }
+    if (s.bass >= 0) o.mix[MBass] = lerp(0.55f, 1.45f, s.bass);
+    if (s.swing >= 0) { o.s8 = o.s8 > 0.3f || o.s16 < 0.05f ? s.swing : 0.f; o.s16 = o.s8 > 0 ? 0.f : s.swing; }
+    if (s.rhythm == Swinging && s.swing < 0) { if (o.s8 < 0.6f) { o.s8 = o.bpm > 100 ? 0.8f : 0.f; o.s16 = o.bpm > 100 ? 0.f : 0.65f; } }
+    if (s.rhythm == Steady && s.swing < 0) { o.s8 *= 0.4f; o.s16 *= 0.4f; }
+    if (o.s8 > 0.45f) o.s16 = 0;                                  // two swings at once would stumble
+    o.variety = s.variety >= 0 ? s.variety : 0.45f;
+    o.surprise = s.surprise >= 0 ? s.surprise : 0.25f;
+    o.bright = o.mix[MBright];
+
+    if (generation >= MixGeneration) arrangeMix(o, w, sum, rate);
+    else legacyMix(o, w, sum, rate, seed);
     // A guest style lends a whole part without voting on the mix, tempo or form.
     // Missing layers stay silent, including those the automatic fallbacks filled.
     for (int part = 0; part < BandCount; part++) {
@@ -131,8 +256,9 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
         const Style& guest = st[(size_t)i];
         o.locked[part] = true;
         for (int r = 0; r < RoleCount; r++) if (roleBand[r] == part) {
-            o.src[r] = guest.has((Role)r) ? i : -1;
-            o.stretch[r] = fold(guest.bpm / lead.bpm);
+            bool oldStrings = generation >= MixGeneration && guest.id == "piano" && r == RPad;
+            o.src[r] = !oldStrings && guest.has((Role)r) ? i : -1;
+            o.stretch[r] = generation >= MixGeneration && w[i] > 0 ? rate[i] : fold(guest.bpm / lead.bpm);
         }
     }
     if (s.rhythm == HalfTime) for (int r : {RKick, RSnare}) o.stretch[r] = std::min(2.f, o.stretch[r] * 2.f);
@@ -141,6 +267,14 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
 
 int Composer::choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t seed, int avoid, std::string* bank) {
     auto& P = patches();
+    if (sp.pianoShare > 0 && sp.src[r] == styleIndex("piano") && (!s.families || (s.families & 1))) {
+        if (bank) *bank = "piano";
+        return patchIndex("piano");
+    }
+    if (sp.pianoPop && r == RBass && sp.src[r] >= 0 && !sp.locked[BandBass] && !s.families) {
+        if (bank) *bank = P[(size_t)patchIndex("bass_finger")].bank;
+        return patchIndex("bass_finger");
+    }
     Lottery lot(combine(seed, 1000 + (uint64_t)r));
     std::vector<int> ids;
     const char* love = s.mood >= 0 ? kMoods[s.mood].love : "";
@@ -200,6 +334,23 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
         if (chan == CKick || chan == CSnare) gainDb -= 2.5f * drive;
         if (chan == CLead) gainDb += 1.5f * drive + (bank.empty() && patch == patchIndex("voice_ooh") ? 1.5f : 0.f);
     }
+    // Give exposed piano the level formerly supplied by the string bed.
+    if (spec.pianoShare && bank == "piano" && spec.src[RBass] < 0 && spec.src[RKick] < 0)
+        gainDb += 3.f;
+    if (spec.blend) {
+        // Leave headroom for a quieter soloist over an amplified band.
+        bool piano = spec.pianoShare > 0 && spec.src[RLead] == styleIndex("piano");
+        if (chan <= CPerc && !spec.locked[BandDrums])
+            gainDb -= spec.pianoPop ? 6.f + 12.f * spec.pianoShare : piano ? 6.f : 2.f;
+        if (spec.pianoPop && chan == CSnare && !spec.locked[BandDrums]) gainDb -= 2.f;
+        if (chan == CBass && !spec.locked[BandBass])
+            gainDb -= spec.pianoPop ? 5.f + 8.f * spec.pianoShare : piano ? 4.5f : 1.f;
+        if (chan >= CComp && chan <= CStab && chan != CLead &&
+            spec.src[RComp] != spec.src[RLead] && !spec.locked[BandBacking])
+            gainDb -= piano ? 5.f : 1.5f;
+        if (piano && chan == CArp) gainDb -= 3.f;
+        if (chan == CLead) gainDb += piano && !spec.pianoPop ? 5.f : 1.5f;
+    }
     if (patch >= 0 && s.on && s.patch == patch && s.bank == bank) {
         if (std::fabs(gainDb - s.gain) > 0.6f) { s.gain = gainDb; o.autos.push_back({0, chan, AutoKind::Gain, gainDb, 4}); }
         return;
@@ -216,6 +367,7 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     static const float room[ChanCount] = {0.01f, 0.10f, 0.04f, 0.10f, 0.14f, 0, 0.10f, 0.12f, 0.12f, 0.14f, 0.14f, 0.2f, 0.12f, 0, 0.1f, 0.2f, 0.2f};
     ChannelSet c{chan * 2 + s.side, patch, bank, gainDb, pan[chan] * spec.mix[MWide] * 1.25f, p.rev + room[chan], p.dly};
     if (chan == CPad && bank == "strings") c.pan = 0;
+    if (spec.pianoShare > 0 && bank == "piano") c.pan = chan == CComp ? -0.07f : 0.07f;
     o.sets.push_back(c);
     lastVoicing[chan].clear();
 }
@@ -227,16 +379,21 @@ static const float kLevel[ChanCount] = {-3.0f, -4.5f, -12.5f, -12.0f, -12.0f, -7
 void Composer::pickInstruments(BarOut& o, bool all) {
     (void)all;
     auto& P = patches();
-    auto kitFor = [&](Role r, const char* salt) { return spec.src[r] < 0 ? std::string() : chooseKit(have, spec.src[r], pieceSeed, salt); };
+    auto kitFor = [&](Role r, const char* salt) {
+        if (spec.src[r] < 0) return std::string();
+        if (spec.pianoPop && !spec.locked[BandDrums]) return std::string("kit_rock");
+        return chooseKit(have, spec.src[r], pieceSeed, salt);
+    };
     int drumsPatch = patchIndex("drums"), percPatch = patchIndex("perc");
     std::string k = kitFor(RKick, "kit"), sn = kitFor(RSnare, spec.src[RSnare] == spec.src[RKick] ? "kit" : "snare"), h = kitFor(RHats, spec.src[RHats] == spec.src[RKick] ? "kit" : "hats");
     setSlot(o, CKick, k.empty() ? -1 : drumsPatch, k, kLevel[CKick] + 20 * std::log10(spec.mix[MKick]));
     setSlot(o, CSnare, sn.empty() ? -1 : drumsPatch, sn, kLevel[CSnare] + 14 * std::log10(spec.mix[MKick]));
     setSlot(o, CHats, h.empty() ? -1 : drumsPatch, h, kLevel[CHats] + 14 * std::log10(spec.mix[MKick]));
     std::string cy = !k.empty() ? k : (!h.empty() ? h : "kit_jazz");
-    setSlot(o, CCym, drumsPatch, cy, kLevel[CCym]);
+    const bool solo = spec.pianoShare > 0 && k.empty() && h.empty() && sn.empty();
+    setSlot(o, CCym, solo ? -1 : drumsPatch, cy, kLevel[CCym]);
     if (spec.src[RPerc] >= 0) { bool orch = styles()[(size_t)spec.src[RPerc]].percKit == "orch_perc"; setSlot(o, CPerc, orch ? patchIndex("orch_perc") : percPatch, orch ? "orch_perc" : "perc", kLevel[CPerc] + (orch ? 7.f : 0.f)); }
-    else setSlot(o, CPerc, percPatch, "perc", kLevel[CPerc]);
+    else setSlot(o, CPerc, solo ? -1 : percPatch, "perc", kLevel[CPerc]);
     std::string b;
     int comp = -1;
     static const std::pair<Role, int> map[] = {{RBass, CBass}, {RComp, CComp}, {RComp2, CComp2}, {RPad, CPad}, {RArp, CArp}, {RLead, CLead}, {RStab, CStab}};
@@ -251,7 +408,8 @@ void Composer::pickInstruments(BarOut& o, bool all) {
         setSlot(o, ch, p, b, g);
     }
     // The second voice: a warm companion that is not already playing.
-    {
+    if (spec.blend || spec.pianoShare > 0) setSlot(o, CCounter, -1, "", 0);
+    else {
         bool electronic = spec.traits[Acoustic] < 0.35f;
         static const char* ac[] = {"cello", "strings", "horns", "clarinet", "vibes"};
         static const char* el[] = {"lead_soft", "pad_glass", "voice_ooh", "fm_bell", "strings_synth"};
@@ -272,13 +430,14 @@ void Composer::pickInstruments(BarOut& o, bool all) {
     setSlot(o, CTimp, timp ? patchIndex("timpani") : -1, "timpani", kLevel[CTimp]);
 }
 
-std::vector<std::string> Composer::banks(const Settings& s, uint64_t pieceSeed) {
+std::vector<std::string> Composer::banks(const Settings& s, uint64_t pieceSeed, int generation) {
     std::vector<float> w(styles().size(), 0.f);
     for (auto& [i, x] : s.styles) if (i >= 0 && i < (int)w.size()) w[(size_t)i] += x;
     Composer c(1);
     c.have = c.want = s;
     c.pieceSeed = pieceSeed;
-    c.spec = resolve(s, w, pieceSeed);
+    c.generation = generation;
+    c.spec = resolve(s, w, pieceSeed, generation);
     BarOut o;
     c.pickInstruments(o, true);
     std::vector<std::string> r;

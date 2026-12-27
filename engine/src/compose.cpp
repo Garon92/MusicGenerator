@@ -101,7 +101,7 @@ void Composer::newPiece() {
     mats.clear();
     Rng r(combine(pieceSeed, 3));
     Spec old = spec;
-    spec = resolve(have, now, pieceSeed);
+    spec = resolve(have, now, pieceSeed, generation);
     if (first || old.bpm <= 0) old = spec;
     auto& st = styles();
     const Style& fs = st[(size_t)(spec.src[RForm] >= 0 ? spec.src[RForm] : spec.lead)];
@@ -114,6 +114,12 @@ void Composer::newPiece() {
         metre = 4;
         for (auto& [m, w] : fs.metres) { x -= w; if (x <= 0) { metre = m; break; } }
         if (spec.traits[Dance] > 0.6f && metre == 7) metre = 4;
+        // A written groove has to fit the form. Keep a shared waltz or
+        // compound metre, otherwise use the common four-beat bar.
+        if (spec.blend && metre != 4) for (size_t i = 0; i < now.size(); ++i) {
+            if (now[i] > 0 && std::none_of(st[i].metres.begin(), st[i].metres.end(),
+                [&](auto x) { return x.first == metre; })) metre = 4;
+        }
     }
     beats = metre == 6 || metre == 3 ? 3.f : (metre == 7 ? 3.5f : (float)metre);
 
@@ -385,20 +391,25 @@ BarOut Composer::next() {
     }
     bool changedHarmony = false;
     {
-        Spec t = resolve(have, now, pieceSeed);
+        Spec t = resolve(have, now, pieceSeed, generation);
         auto slew = [](float& v, float x, float d) { v += clampf(x - v, -d, d); };
         for (int i = 0; i < TraitCount; i++) slew(spec.traits[i], t.traits[i], 0.16f);
         for (int i = 0; i < MixCount; i++) slew(spec.mix[i], t.mix[i], i == MDec ? 0.8f : 0.16f);
         slew(spec.s8, t.s8, 0.25f); slew(spec.s16, t.s16, 0.2f); slew(spec.hum, t.hum, 0.1f); slew(spec.lay, t.lay, 5);
         spec.crash = t.crash; spec.rise = t.rise; spec.vinyl = t.vinyl; spec.air = t.air; spec.variety = t.variety; spec.surprise = t.surprise; spec.lead = t.lead; spec.bright = t.bright;
+        const int writing = melodyStyle();
+        spec.blend = t.blend;
+        spec.pianoShare = t.pianoShare;
+        spec.pianoPop = t.pianoPop;
         spec.bpm = t.bpm;
-        if (morphLeft > 0) spec.bpm = resolve(have, to, pieceSeed).bpm;
+        if (morphLeft > 0) spec.bpm = resolve(have, to, pieceSeed, generation).bpm;
         // Parts change hands one or two at a time, light ones first.
         static const int order[] = {RTex, RPad, RHats, RPerc, RStab, RComp2, RArp, RSnare, RBass, RKick, RComp, RHarm, RLead, RForm};
         int quota = morphTotal <= 2 ? 6 : 2;
         for (int r : order) {
             BandPart part = roleBand[r];
-            bool grouped = part != BandCount && (t.locked[part] || spec.locked[part]);
+            bool grouped = part != BandCount && (t.locked[part] || spec.locked[part] ||
+                (generation >= MixGeneration && (part == BandDrums || part == BandBacking || part == BandLead)));
             if (spec.src[r] == t.src[r] && spec.stretch[r] == t.stretch[r] &&
                 (!grouped || t.locked[part] == spec.locked[part])) continue;
             bool phrase = bar % 4 == 0, half = bar % 2 == 0;
@@ -421,6 +432,11 @@ BarOut Composer::next() {
                 spec.src[r] = t.src[r];
                 spec.stretch[r] = t.stretch[r];
             }
+        }
+        if (generation >= MixGeneration && writing != melodyStyle()) {
+            for (auto& [letter, m] : mats) m.themed = false;
+            motif.clear();
+            if (spec.src[RLead] >= 0) makeMotif();
         }
     }
     if (have.key >= 0 && have.key != key && bar % 4 == 0) {
@@ -499,7 +515,7 @@ BarOut Composer::next() {
     if (spec.src[RLead] >= 0) {
         float me = spec.traits[Melody], p = 1;
         Rng jr(combine(combine(pieceSeed, (uint64_t)L), 91));
-        LeadKind kind = styles()[(size_t)spec.src[RLead]].kind;
+        LeadKind kind = styles()[(size_t)melodyStyle()].kind;
         if (L == 'a') p = kind == LeadKind::Riff || kind == LeadKind::Drift ? me * 1.35f - 0.12f : me * 1.1f + 0.28f; else if (L == 'b' || L == 'd') p = me * 1.2f + 0.45f; else if (L == 'p') p = me; else if (L == 'c') p = me + 0.2f;
         else if (L == 'k') p = 0.45f; else if (L == 'u') p = 0; else if (L == 'i' || L == 'o' || L == 'e' || L == 's') p = 1;
         bool on = jr.f() < p;
@@ -518,6 +534,10 @@ BarOut Composer::next() {
     }
     if (generation >= DynamicsGeneration) stageLayers();
     if (generation >= EnsembleGeneration) arrangeBacking();
+    // Carry a quiet breakdown with a chord pulse when the pad holds
+    // through the next bar and the rest of the rhythm section sits out.
+    if (spec.blend && L == 'k' && heldBars && spec.src[RComp] >= 0 && !layer[RArp]) layer[RComp] = 1;
+    if (spec.pianoShare > 0) stagePiano();
     pickInstruments(o, bar == 0);
 
     static const int chanOf[RoleCount] = {CKick, CSnare, CHats, CPerc, CBass, CComp, CComp2, CPad, CArp, CLead, CStab, CTex, -1, -1};

@@ -71,7 +71,11 @@ section { padding-block: clamp(44px, 7vw, 84px) }
 .mapa button:hover, .mapa button:focus-visible { background: var(--zved); border-radius: 5px }
 .mapa [aria-current] { background: var(--zved); border-radius: 5px }
 .mapa .ted { fill: white }
-#gradace, #mixer, #souhra, #motiv { scroll-margin-block: 20vh; padding-block: 6px }
+#klavir, #gradace, #mixer, #souhra, #motiv { scroll-margin-block: 20vh; padding-block: 6px }
+#klavir .mapa { gap: 8px; margin-block: 8px }
+#klavir .mapa button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; border-radius: 7px; background: var(--plocha); font-size: 14px; font-weight: 650 }
+#klavir .mapa small { font-size: 12px; font-weight: 450; color: var(--tise) }
+#klavir .mapa button:hover, #klavir .mapa [aria-current] { background: var(--zved); box-shadow: inset 0 -2px var(--barva) }
 #motiv .mapa { gap: 5px }
 #motiv .mapa button { height: 72px; flex: 1; padding: 4px; flex-direction: column; font-size: 13px; color: var(--tise) }
 #motiv .mapa [aria-current] { color: var(--papir); box-shadow: inset 0 -2px #72d8df }
@@ -151,7 +155,7 @@ footer a { padding-block: 6px }
   <section aria-labelledby="poslech">
     <div class="hlava">
       <h2 id="poslech">Poslechni si, jak hraje</h2>
-      <p>Klepni na <span class="refren">refrén</span> v mapě nebo na čas v mixéru. U prvních čtyř ukázek uvidíš akordy i s tóny na klaviatuře.</p>
+      <p>Porovnej obě verze klavírní melodie. Klepni na <span class="refren">refrén</span> v mapě nebo na čas v mixéru a sleduj akordy na klaviatuře.</p>
     </div>
     <ul class="ukazky" id="ukazky"></ul>
     <noscript><p>Přehrávání potřebuje JavaScript. Ukázky jsou i <a href="https://github.com/Garon92/MusicGenerator/tree/main/docs/ukazky">na GitHubu</a>.</p></noscript>
@@ -432,6 +436,34 @@ function motiv(li, b, soubor, styly) {
     }
   };
 }
+function klavir(li, b, soubor) {
+  li.classList.add("useky");
+  li.id = "klavir";
+  const radek = document.createElement("div");
+  radek.className = "mapa";
+  radek.setAttribute("role", "group");
+  radek.setAttribute("aria-label", "Porovnej dvě verze skladby Klavír a pop");
+  const pulka = b.dataset.delka / 2;
+  for (const [od, nazev, podil, barva] of [[0, "Sólový klavír", 50, barvy.piano], [pulka, "S basou a bicími", 35, barvy.pop]]) {
+    const tl = document.createElement("button");
+    const pomer = `Klavír ${podil} % · Pop ${100 - podil} %`;
+    tl.type = "button";
+    tl.style.setProperty("--barva", barva);
+    tl.innerHTML = `${nazev}<small>${pomer}</small>`;
+    tl.setAttribute("aria-label", nazev + " · " + pomer + " · " + cas(od));
+    tl.onclick = () => spust(b, soubor, od);
+    radek.append(tl);
+  }
+  li.append(radek);
+  let ted;
+  b.prubeh = t => {
+    const dalsi = t == null ? null : radek.children[t < pulka ? 0 : 1];
+    if (ted === dalsi) return;
+    ted?.removeAttribute("aria-current");
+    ted = dalsi;
+    ted?.setAttribute("aria-current", "time");
+  };
+}
 // Čtyři takty při 120 BPM. Obě verze používají stejné nastavení a vyrovnanou hlasitost.
 function souhra(li, b, soubor, styly) {
   li.classList.add("useky");
@@ -466,8 +498,14 @@ function souhra(li, b, soubor, styly) {
     popis.textContent = ted?.title ?? styly;
   };
 }
-// Sekundy, značka a tóny z mgen --chords pro čtyři nahrávky. U mixéru začíná výřez v 8. sekundě.
+// Sekundy, značka a tóny z mgen --chords pro pět nahrávek. U mixéru začíná výřez v 8. sekundě.
 const harmonie = {
+  "19-klavir-pop": [
+    [0,"E",2320],[2.5,"F♯7",1106],[5,"G♯m",2312],[7.5,"Hmaj7",3144],
+    [10,"E",2320],[12.5,"F♯7",1106],[15,"G♯m",2312],[17.5,"Hmaj7",3144],
+    [20,"E",2320],[22.5,"F♯7",1106],[25,"G♯m",2312],[27.5,"Hmaj7",3144],
+    [30,"E",2320],[32.5,"F♯7",1106],[35,"G♯m",2312],[37.5,"Hmaj7",3144]
+  ],
   "18-vzdaleny-dopis": [
     [0,"Gm7",1188],[2,"E♭",1160],[4,"Bmaj7",1572],[6,"F",545],[8,"Gm7",1188],[10,"E♭",1160],
     [12,"Bmaj7",1572],[14,"F",545],[16,"Gm7",1188],[18,"E♭",1160],[20,"Bmaj7",1572],[22,"F",545],
@@ -576,6 +614,7 @@ function akordy(li, b, zmeny) {
   li.append(pole);
 }
 const ukazky = [
+  ["19-klavir-pop", "Klavír a pop", "Stejná melodie, jiný doprovod", {}, 40],
   ["18-vzdaleny-dopis", "Vzdálený dopis", "Indie · Porovnej tři refrény", { indie: 100 }, 232],
   ["13-hrave-ticho", "Hravé ticho", "První refrén v 0:08", { pop: 100 }, 208],
   ["14-modra-stanice", "Modrá stanice", "První refrén v 0:56", { pop: 100 }, 224],
@@ -623,6 +662,7 @@ for (const [soubor, nazev, styly, pomer, delka, zmeny] of ukazky) {
     else spust(b, soubor);
   };
   li.append(b);
+  if (soubor === "19-klavir-pop") klavir(li, b, soubor);
   if (soubor === "18-vzdaleny-dopis") li.id = "gradace";
   if (soubor === "15-mixer") mixer(li, b, soubor, styly);
   if (soubor === "17-vecerni-pouto") motiv(li, b, soubor, styly);

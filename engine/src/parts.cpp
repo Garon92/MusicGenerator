@@ -119,6 +119,7 @@ void Composer::drums(BarOut& o) {
     Section& S = form[sec];
     char L = S.letter;
     int level = intensity < 0.30f ? 0 : (intensity < 0.60f ? 1 : (intensity < 0.93f ? 2 : 3));
+    if (spec.pianoPop && !spec.locked[BandDrums]) level = std::min(level, 1);
     bool lastBar = bar == S.bars - 1, phraseEnd = (bar + 1) % 8 == 0;
     size_t first = o.notes.size();
     Rng r(combine(combine(pieceSeed, 4000 + (uint64_t)sec), (uint64_t)bar));
@@ -334,6 +335,18 @@ void Composer::bass(BarOut& o) {
         if (bar == S.bars - 2) note(o, CBass, 0, beats * 1.8f, (float)low(ensemble ? c.bass : c.root), v0);
         return;
     }
+    if (spec.pianoPop && !spec.locked[BandBass]) {
+        for (size_t j = 0; j < now_.size(); ++j) {
+            const auto& [at, chord] = now_[j];
+            float len = (j + 1 < now_.size() ? now_[j + 1].first : beats) - at;
+            int k = low(chord.bass);
+            bool pulse = S.peak >= 0 && len >= 3;
+            note(o, CBass, at, pulse ? 1.8f : len * 0.88f, (float)k, v0);
+            if (pulse) note(o, CBass, at + 2, (len - 2) * 0.8f, (float)k, v0 * 0.92f);
+            lastBass = k;
+        }
+        return;
+    }
     uint16_t km = keyMask(material(L).mode);
     auto approach = [&](bool chromatic) {
         const auto& to = nxt[0].second;
@@ -478,6 +491,10 @@ void Composer::chords(BarOut& o, Role role, int chan) {
     if (!slots[chan].on || spec.src[role] < 0) return;
     const Style& s = styles()[(size_t)spec.src[role]];
     const Patch& p = patches()[(size_t)slots[chan].patch];
+    if (generation >= MixGeneration && role == RComp && s.id == "piano" && std::string_view(p.fam) == "piano") {
+        pianoBacking(o);
+        return;
+    }
     Section& S = form[sec];
     char L = S.letter;
     const BarChords& ch = chordsAt(bar);
@@ -885,10 +902,11 @@ void Composer::lead(BarOut& o) {
     if (generation >= EnsembleGeneration && layer[RLead] && (bar % 4 < 2 || layer[RComp2] || layer[RArp]))
         wantCounter = false;
     if (spec.src[RLead] < 0) { counter(wantCounter); return; }
-    const Style& s = styles()[(size_t)spec.src[RLead]];
+    const Style& s = styles()[(size_t)melodyStyle()];
+    bool pianist = generation >= MixGeneration && spec.src[RLead] == styleIndex("piano");
 
     // Solos and middle parts may go to another instrument.
-    if (L == 's' || L == 'c') {
+    if (!pianist && (L == 's' || L == 'c')) {
         uint64_t who = combine(pieceSeed, L == 's' ? 300 + (uint64_t)sec * 2 + (uint64_t)(S.bars >= 24 && bar >= S.bars / 2) : 299);
         std::string b;
         int p = choosePatch(have, spec, RLead, who, develop ? slots[CComp].planned : slots[CComp].patch, &b);
@@ -897,7 +915,11 @@ void Composer::lead(BarOut& o) {
     if (layer[RLead] <= 0) { counter(wantCounter); return; }
     if (!slots[CLead].on) return;
     int leadPatch = develop ? slots[CLead].planned : slots[CLead].patch;
-    const Patch& p = patches()[(size_t)leadPatch];
+    Patch p = patches()[(size_t)leadPatch];
+    if (pianist && std::string_view(p.fam) == "piano") {
+        p.lo = 62;
+        p.hi = 84;
+    }
     Material& M = material(L);
     if (develop && (L == 'i' || L == 'o') && bar % 4 >= 2) return;
 
@@ -1007,6 +1029,14 @@ void Composer::lead(BarOut& o) {
         NoteOut& e = o.notes.back();
         if (p.mono && d >= 0.45f && r.chance(orn * (n.strong ? 0.55f : 0.25f))) { e.slide = r.chance(0.65f) ? -1.f : -2.f; e.slideTime = r.range(0.05f, 0.12f); }
         if (p.mono && d >= 1.4f && r.chance(0.5f)) e.swell = 0.4f;
+        // On the return of a piano chorus, play the accented melody
+        // in two-note harmony within the span of the right hand.
+        if (pianist && S.peak > 0 && n.strong && d >= 0.45f && k >= 66 &&
+            std::string_view(p.fam) == "piano" && spec.traits[Density] >= 0.35f) {
+            int inner = nearestInMask(k - 4, c.mask(), -1);
+            if (inner >= 62 && inner <= k - 3 && inner >= k - 7)
+                note(o, CLead, at, std::min(d, beats - at) * 0.88f, (float)inner, v * 0.73f, 4.f);
+        }
         if ((harmony && d >= 0.2f) || (duet && n.strong && d >= 0.45f)) {
             int h = nearestInMask(stepInMask(k, sc, -2), n.strong ? c.mask() : sc, -1);
             const Slot& cs = slots[CCounter];

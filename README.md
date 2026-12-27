@@ -24,8 +24,8 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
 
 - **49 stylů** od house, techna a drum & bassu přes funk, soul, hip-hop, jazz, blues, rock a metal po klasiku, film,
   folk, reggae, salsu nebo polku. Do základního mixu můžeš přidat až pět stylů.
-- **Opravdové míchání.** Styly se nestřídají. Ze dvou vznikne jedna kapela: rytmus může být z jednoho, harmonie
-  z druhého a sólo hraje nástroj, který sedí oběma. Poměr měníš prstem.
+- **Míchání stylů.** Jeden styl může vést rytmus, druhý dodat melodii a třetí akordy.
+  Poměr měníš prstem. [Poslechni si klavír s popem](https://garon.cz/musicgenerator/#klavir).
 - **Vlastní kapela.** Vyber zvlášť styl bicích, basy, doprovodu, melodie a harmonie. U každého partu
   uvidíš, který styl ho právě hraje. Zámkem si jeho styl podržíš i při hodu kostkou.
 - **Živý mixér.** Zesil basu, poslechni si bicí zvlášť nebo si ulož doprovod bez melodie a zahraj si s kapelou.
@@ -50,6 +50,21 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
 - **Hraje i se zhasnutým displejem,** s ovládáním na zamykací obrazovce, sluchátkách i hodinkách. Při hovoru ztichne
   a pak pokračuje, po odpojení sluchátek se zastaví. Má časovač spánku.
 - Čeština a angličtina, na výšku i na šířku, na telefonu i tabletu.
+
+## Jak smíchat klavír s popem
+
+Od verze 1.13 zkus v nové skladbě s party na **Auto** přidat k **Sólovému klavíru** styl **Pop**.
+Při stejném poměru nebo převaze klavíru zahraje pianista celou popovou skladbu sám.
+Pravá ruka vede melodii, levá drží basu a rozkládá akordy. V refrénu hraje akordy důrazněji.
+Při převaze popu nastoupí po úvodu baskytara a bicí. Levá ruka se přesune výš.
+
+V [ukázce Klavír a pop](https://garon.cz/musicgenerator/#klavir) můžeš přepínat mezi dvěma verzemi
+stejného refrénu. Od **0:00** je poměr půl na půl. Od **0:20** hraje 35 % klavíru a 65 % popu.
+Při poslechu dříve uložené skladby zůstane původní obsazení. Na nové míchání přejdeš další skladbou.
+
+U všech směsí teď kopák, virbl a hi-hat drží rytmus jednoho stylu. Skladatel k nim vybírá basu,
+melodii a doprovod podle podílu stylů a toho, které party jsou pro ně typické.
+Akordy a stavba skladby pocházejí ze stejného stylu. Ruční výběr v Kapele má přednost.
 
 ## Jak si sestavit kapelu
 
@@ -101,7 +116,7 @@ a v **0:40** se vrátí celá kapela. Délka pruhu ukazuje nastavení hlasitosti
 4. V knihovně otevři mapu oblíbené skladby a zvol **Akordy**. Můžeš si tak v klidu projít doprovod
    před přehráním. Skladba se spustí zvolením **Hrát od taktu**.
 
-V [prvních čtyřech webových ukázkách](https://garon.cz/musicgenerator/#poslech) se při přehrávání objeví
+V [prvních pěti webových ukázkách](https://garon.cz/musicgenerator/#poslech) se při přehrávání objeví
 klaviatura. Ukazuje harmonii podle zápisu i ve chvílích, kdy hrají třeba jen bicí.
 
 ## Jak si pohrát s melodií
@@ -251,6 +266,7 @@ Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 
 **[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
 
+- [Klavír a pop (stejný refrén ve dvou poměrech, verze 1.13)](https://garon.cz/musicgenerator/ukazky/19-klavir-pop.m4a)
 - [Vzdálený dopis (indie se třemi refrény, verze 1.12)](https://garon.cz/musicgenerator/ukazky/18-vzdaleny-dopis.m4a)
 - [Večerní pouto (čtyři podoby jednoho motivu, verze 1.11)](https://garon.cz/musicgenerator/ukazky/17-vecerni-pouto.m4a)
 - [Souhra (tři skladby před úpravou a po ní, verze 1.9 a 1.10)](https://garon.cz/musicgenerator/ukazky/16-souhra.m4a)
@@ -339,6 +355,9 @@ Hudba bez telefonu, testy a ukázka do souboru WAV:
 cmake -S engine -B build-engine && cmake --build build-engine --parallel
 build-engine/mgtest app/src/main/assets/bank
 build-engine/mgen --styles techno:60,swing:40 --sec 60 --seed 5 --out ukazka.wav
+# Klavír a pop ve verzi 1.13. V obou nahrávkách je stejný refrén od 85. do 105. sekundy.
+build-engine/mgen --styles piano:50,pop:50 --seed 7 --bpm 96 --metre 4 --melody 0.65 --sec 110 --out solo.wav
+build-engine/mgen --styles piano:35,pop:65 --seed 7 --bpm 96 --metre 4 --melody 0.65 --sec 110 --out kapela.wav
 # Vzdálený dopis z verze 1.12. Celá nahrávka má jeden společný zisk a poslední dvě sekundy dohasínají.
 build-engine/mgen --styles indie --seed 41 --bpm 120 --metre 4 --sec 232 --events dopis.tsv --chords dopis-akordy.tsv --out dopis.wav
 # Nastavení ukázky Návrat motivu (původní nahrávka vznikla ve verzi 1.3)
@@ -381,7 +400,7 @@ Test `theory` hlídá i obměny motivů, délku bluesového tématu po přeskoč
 swing v taktu 7/8 a soulad drženého závěrečného tónu s posledním akordem.
 
 Testy mapy porovnávají hudbu po skoku na vybraný takt s přehráváním od začátku
-u všech sedmi generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
+u všech osmi generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
 Na Androidu kontrolují pořadí rychlých skoků, pauzu při jejich přípravě, časovač a zachování původní
 oblíbené verze při úpravách. Neaktivní hlasy po doznění uvolní své odkazy na banky nástrojů.
 Aktivní nástroje a přednačítání při přechodu dál mohou překročit cílovou velikost mezipaměti.
@@ -390,6 +409,13 @@ režimech rádia. V logu `MusicTest` vypíše rozmanitost a rozdíly mezi cílov
 před jejich plynulým vyrovnáním. Test `again` ověřuje načasování změn i po přeskočení skladby,
 při zpoždění aplikace a při opětovném přehrání.
 Celou sadu testů pro Android lze spustit příkazem `./gradlew :app:connectedDebugAndroidTest`.
+
+### Jak kontrolujeme míchání
+
+Test `blends` sleduje obsazení a zahrané tóny ve všech 1 176 dvojicích stylů.
+U [klavíru s popem](engine/tests/mix.h) navíc prochází tempo po jednom procentním bodu
+a kontroluje rozsahy obou rukou, akordy, nástup rytmické sekce i ručně změněné party.
+Webová ukázka má v obou polovinách stejných 35 tónů melodie a vyrovnanou hlasitost.
 
 ### Jak měříme gradaci
 
@@ -526,6 +552,12 @@ Listen at **0:08** and **0:24** in [this pop and funk example](https://garon.cz/
 Adjust **Variation** and **Improvisation** in **Tune → Advanced** to change how freely the tune develops.
 Older favourites and recent pieces keep their original composing rules for playback, edits and export.
 
+In 1.13, try [Solo Piano and Pop](https://garon.cz/musicgenerator/#klavir) with the parts on Auto.
+At equal weights or with more piano, the pianist plays both hands alone. Pop supplies the phrasing,
+chord changes and song form. With more pop, the left hand moves up to make room for bass and drums.
+Compare the same chorus at **0:00** and **0:20**. In all blends the kit follows one groove
+and the chords follow the form of the same style. Manual part selections still take priority.
+
 In 1.12 the band builds up across verses, choruses and drops. Compare the three choruses in
 [Vzdálený dopis](https://garon.cz/musicgenerator/#gradace) at **0:56**, **2:00** and **3:04**.
 Listen for the horns joining the melody after the bridge.
@@ -557,7 +589,7 @@ the root with a larger dot. The next distinct chord appears alongside the curren
 to study it, play from the start of its bar, or choose **Follow music** to return to the playhead.
 Use **Mute melody** to play along. The chord view keeps the screen awake during playback.
 You can also open a saved song from its library map and look through its chords before playing.
-Try the [first four interactive examples](https://garon.cz/musicgenerator/#poslech) with Czech chord names.
+Try the [first five interactive examples](https://garon.cz/musicgenerator/#poslech) with Czech chord names.
 
 ### Vary the beat
 
@@ -607,7 +639,7 @@ Each line represents a bar. Colours show sections, heights reflect the energy an
 instruments, and white dots mark saved changes. During playback the jump happens at a bar boundary
 once the instruments are ready. Held notes sound again on entry. M4A export includes the whole piece.
 
-Tests compare the map and playback from a selected bar with a full playthrough under all seven sets
+Tests compare the map and playback from a selected bar with a full playthrough under all eight sets
 of composing rules. They also cover searches across changes and local dates in the history. Android tests
 check that the sleep timer stays active after a jump and that edits preserve the original favourite.
 

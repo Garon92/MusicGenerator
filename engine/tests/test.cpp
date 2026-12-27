@@ -215,6 +215,7 @@ static void theory() {
     testEnsemble();
     testMotif(MotifGeneration);
     testMotif(DynamicsGeneration);
+    testMotif(MixGeneration);
     testDynamics();
     std::atomic<long> strong{0}, good{0}, chordNotes{0}, inScale{0}, notes{0};
     spread((int)styles().size() * 3, [&](int job) {
@@ -373,8 +374,11 @@ static void bandParts() {
     CHECK(newChords, "po odemčení uprostřed sóla zůstala stará harmonie");
 }
 
+#include "mix.h"
+
 static void blends() {
     bandParts();
+    testMix();
     // Every pair of styles plays, and both of them are really heard in it.
     int n = (int)styles().size();
     std::vector<std::pair<int, int>> pairs;
@@ -389,7 +393,24 @@ static void blends() {
         for (int k = 0; k < 40; k++) {
             BarOut o = c.next();
             CHECK(!o.notes.empty(), "%s + %s: ticho v taktu %d", styles()[(size_t)a].id.c_str(), styles()[(size_t)b].id.c_str(), k);
-            for (int src : o.info.source) ha |= src == a, hb |= src == b;
+            auto& src = o.info.assigned;
+            int kit = std::max({src[RKick], src[RSnare], src[RHats]});
+            // Salsa uses just the hat line, cumbia has no hats.
+            for (Role r : {RKick, RSnare, RHats})
+                CHECK(src[r] == (kit >= 0 && styles()[kit].has(r) ? kit : -1), "nesourodé bicí");
+            CHECK(src[RForm] == src[RHarm], "forma neodpovídá harmonii");
+            for (auto& note : o.notes) {
+                int ch = note.ch / 2;
+                if (ch != CLead && ch != CComp && ch != CBass && ch != CKick && ch != CSnare && ch != CHats) continue;
+                int player = ch == CLead ? src[RLead] : ch == CComp ? src[RComp] : ch == CBass ? src[RBass] : kit;
+                ha |= player == a;
+                hb |= player == b;
+                // The pianist performs the pop lead and changes with two hands.
+                if (ch == CLead && styles()[player].id == "piano" && styles()[src[RHarm]].id == "pop") {
+                    ha |= src[RHarm] == a;
+                    hb |= src[RHarm] == b;
+                }
+            }
         }
         both += ha && hb;
         CHECK(ha && hb, "%s + %s: hraje jen jeden z nich", styles()[(size_t)a].id.c_str(), styles()[(size_t)b].id.c_str());

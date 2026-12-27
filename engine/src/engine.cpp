@@ -96,7 +96,8 @@ std::vector<std::string> Engine::wanted() {
     const Settings& s = jump ? jump->score.settings() : hasPending ? pending : composer.settings();
     int piece = composer.pieceIndex();
     uint64_t seed = piece < 0 || wantSkip ? composer.seedOf(piece + 1) : playingSeed;
-    auto banks = Composer::banks(s, wantReplay ? wantReplay : seed);
+    int version = wantReplay ? replayGeneration : wantSkip || !pieceLeft ? CurrentGeneration : composer.version();
+    auto banks = Composer::banks(s, wantReplay ? wantReplay : seed, version);
     // At a jump the original score may be mid-transition or in a solo.
     if (jump) for (auto& change : jump->first.sets) if (!change.bank.empty()) banks.push_back(change.bank);
     return banks;
@@ -106,12 +107,13 @@ void Engine::ask() {
     w.insert(w.end(), ahead.begin(), ahead.end());
     if (warmRadio()) {
         radio->seed = radioSeed();
-        radio->banks = Composer::banks(radio->settings, radio->seed);
+        radio->banks = Composer::banks(radio->settings, radio->seed,
+            wantReplay ? replayGeneration : radio->seed == playingSeed ? composer.version() : CurrentGeneration);
         w.insert(w.end(), radio->banks.begin(), radio->banks.end());
     }
     // Keep at most the next transition warm, even for long recordings.
     if (!hasPending && !wantSkip && !wantReplay && timeline && cue + 1 < (int)timeline->size()) {
-        auto next = Composer::banks((*timeline)[cue + 1].settings, playingSeed);
+        auto next = Composer::banks((*timeline)[cue + 1].settings, playingSeed, composer.version());
         w.insert(w.end(), next.begin(), next.end());
     }
     store.need(w);

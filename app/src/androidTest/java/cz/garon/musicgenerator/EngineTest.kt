@@ -90,6 +90,23 @@ class EngineTest {
     }
 
     @Test
+    fun popPianoKeepsBothHandsAndMakesRoomForTheBand() {
+        val recording = Recording(catalog)
+        for (piano in listOf(35, 50, 65)) {
+            val tuning = Tuning.of("piano" to piano, "pop" to 100 - piano)
+            val piece = Piece(7, 4, 0.5f, 0.5f, tuning)
+            val score = checkNotNull(recording.map(piece))
+            for (part in MixPart.entries) {
+                val expected = piano < 50 || part == MixPart.Lead || part == MixPart.Backing
+                assertEquals("$piano % piano, $part", expected, score.audible(ListeningMix().toggleSolo(part)))
+            }
+            val sound = listen(tuning, 12, seed = 7)
+            assertTrue("peak ${sound.peak}", sound.peak in 0.1f..0.9f)
+            assertTrue("level ${sound.level}", sound.level in -32.0..-9.0)
+        }
+    }
+
+    @Test
     fun sameSeedSameSound() {
         val t = Tuning.of("funk" to 50, "house" to 50)
         val a = listen(t, 10).print
@@ -612,6 +629,9 @@ class EngineTest {
 
     @Test
     fun savesAGenerationSixPiece() = checkExport(6)
+
+    @Test
+    fun savesAGenerationSevenPiece() = checkExport(7)
 
     private fun checkExport(generation: Int, mix: ListeningMix = ListeningMix()) = runBlocking {
         val file = File(context.cacheDir, "piece-$generation.m4a").apply { createNewFile() }

@@ -73,6 +73,9 @@ void Composer::fitEnsemble(BarOut& o) {
         // Do not change the harmony or double a neighbouring voice. An
         // inner chord tone can rest if both octaves are occupied.
         const Patch& patch = patches()[slots[ch].patch];
+        int ceiling = patch.hi;
+        if (spec.pianoShare && ch == CComp && spec.src[RComp] == styleIndex("piano") &&
+            std::string_view(patch.fam) == "piano") ceiling = 60;
         auto occupied = [&](int k) {
             for (const auto& other : o.notes)
                 if (&other != &n && other.ch == n.ch && other.beat == n.beat && other.vel && other.key == k) return true;
@@ -80,7 +83,7 @@ void Composer::fitEnsemble(BarOut& o) {
         };
         int replacement = -1;
         for (int k : {pitch - 12, pitch + 12}) {
-            if (k >= std::max(48, patch.lo) && k <= std::min(79, patch.hi) && !conflict(k) && !occupied(k)) {
+            if (k >= std::max(48, patch.lo) && k <= std::min(79, ceiling) && !conflict(k) && !occupied(k)) {
                 replacement = k;
                 break;
             }
@@ -101,7 +104,7 @@ void Composer::fitEnsemble(BarOut& o) {
                 if (n.beat + n.dur > beats) tones &= next[0].second.mask();
                 for (int d : {-2, 2, -3, 3, -4, 4, -5, 5}) {
                     int k = pitch + d;
-                    if ((tones >> mod(k, 12) & 1) && k >= patch.lo && k <= patch.hi && !conflict(k)) {
+                    if ((tones >> mod(k, 12) & 1) && k >= patch.lo && k <= ceiling && !conflict(k)) {
                         replacement = k;
                         break;
                     }
