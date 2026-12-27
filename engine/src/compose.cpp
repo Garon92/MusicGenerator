@@ -150,10 +150,23 @@ void Composer::newPiece() {
         auto& first = form[form.front().letter == 'i' ? 1 : 0];
         first.openingHook = first.letter == 'b' && first.bars == 8;
     }
+    // A drop can follow a chorus or lead back into one. Both advance the
+    // same arc, even when two of them are written back to back.
+    int peakCount = (int)std::count_if(form.begin(), form.end(), [](const Section& s) {
+        return !s.openingHook && (s.letter == 'b' || s.letter == 'd');
+    });
+    int peak = 0;
     std::map<char, int> seen;
     for (auto& s : form) {
         // Shortening, copying or reordering a form can change which chorus is the last one.
         if (generation >= PhraseGeneration) s.turn = seen[s.letter]++;
+        pieceBars += s.bars;
+        if (generation >= DynamicsGeneration) {
+            if (!s.openingHook && (s.letter == 'b' || s.letter == 'd'))
+                s.peak = peakCount > 1 ? (float)peak++ / (peakCount - 1) : 1.f;
+            s.energy = r.range(-0.02f, 0.02f);  // small deviations around the written dynamics
+            continue;
+        }
         float e = 0.55f;
         switch (s.letter) {
             case 'i': e = 0.36f; break; case 'a': e = 0.56f; break; case 'p': e = 0.66f; break; case 'b': e = 0.82f; break; case 'c': e = 0.52f; break;
@@ -163,7 +176,6 @@ void Composer::newPiece() {
         if (s.openingHook) e = 0.68f;
         if (s.letter == 'b' && s.turn == total['b'] - 1 && s.turn > 0) e += 0.08f;
         s.energy = clampf(e + r.range(-0.05f, 0.05f), 0.1f, 1.05f);
-        pieceBars += s.bars;
     }
 
     // Who comes in first and who leaves last.
@@ -460,16 +472,9 @@ BarOut Composer::next() {
     if (final && spec.traits[Dance] < 0.7f) o.bpm *= bar == S.bars - 3 ? 0.95 : (bar >= S.bars - 2 ? 0.88 : 1.0);
 
     // How strong this bar is and who plays in it.
-    float frac = (float)bar / (float)S.bars, e = S.energy;
-    if (L == 'p') e += 0.12f * frac;
-    if (L == 'u') e = lerp(0.42f, 0.95f, frac);
-    if (L == 'k') e += frac > 0.6f ? 0.12f : 0.f;
-    if (L == 'a' || L == 's') e += 0.07f * (frac >= 0.5f);
-    if (S.openingHook && bar < 4) e -= 0.12f;
-    if (L == 'i') e += 0.18f * frac;
-    if (L == 'o') e -= 0.12f * frac;
-    float en = spec.traits[Energy];
-    intensity = clamp01(e * (0.52f + 0.72f * en));
+    for (int k = 0; k < MixCount; k++) o.mix.v[k] = spec.mix[k];
+    float frac = (float)bar / (float)S.bars;
+    intensity = dynamics(o.mix);
     float dens = spec.traits[Density];
     static const float need[RoleCount] = {0.10f, 0.16f, 0.12f, 0.46f, 0.10f, 0.0f, 0.60f, 0.38f, 0.52f, 0.0f, 0.62f, 0, 0, 0};
     for (int k = 0; k < RoleCount; k++) {
@@ -511,6 +516,7 @@ BarOut Composer::next() {
     if (S.openingHook && bar < 4 && layer[RLead] && (layer[RComp] || layer[RArp] || layer[RPad])) {
         for (auto k : {RBass, RComp2, RStab, RPerc, RHats}) layer[k] = 0;
     }
+    if (generation >= DynamicsGeneration) stageLayers();
     if (generation >= EnsembleGeneration) arrangeBacking();
     pickInstruments(o, bar == 0);
 
@@ -524,6 +530,7 @@ BarOut Composer::next() {
     lead(o);
     if (layer[RStab] > 0) stab(o);
     effects(o);
+    if (generation >= DynamicsGeneration) playTransition(o);
     {   // Never an empty bar: when nothing sounds, the chords do.
         auto heard = [&] { float e = 0; for (auto& n : o.notes) { int c = n.ch / 2; if (c != CTex && c != CRiser && c != CImpact) e = std::max(e, n.beat + n.dur); } return e; };
         float e = heard();
@@ -541,7 +548,6 @@ BarOut Composer::next() {
         sounding = std::max(sounding - beats, e - beats);
     }
 
-    for (int k = 0; k < MixCount; k++) o.mix.v[k] = spec.mix[k];
     o.mix.v[MSide] *= layer[RKick] > 0 ? 1.f : 0.f;
     float beatSec = 60.f / (float)o.bpm;
     o.mix.delayBeats = beatSec > 0.62f ? 0.5f : (metre == 4 ? 0.75f : 0.5f);

@@ -71,7 +71,7 @@ section { padding-block: clamp(44px, 7vw, 84px) }
 .mapa button:hover, .mapa button:focus-visible { background: var(--zved); border-radius: 5px }
 .mapa [aria-current] { background: var(--zved); border-radius: 5px }
 .mapa .ted { fill: white }
-#mixer, #souhra, #motiv { scroll-margin-block: 20vh; padding-block: 6px }
+#gradace, #mixer, #souhra, #motiv { scroll-margin-block: 20vh; padding-block: 6px }
 #motiv .mapa { gap: 5px }
 #motiv .mapa button { height: 72px; flex: 1; padding: 4px; flex-direction: column; font-size: 13px; color: var(--tise) }
 #motiv .mapa [aria-current] { color: var(--papir); box-shadow: inset 0 -2px #72d8df }
@@ -151,7 +151,7 @@ footer a { padding-block: 6px }
   <section aria-labelledby="poslech">
     <div class="hlava">
       <h2 id="poslech">Poslechni si, jak hraje</h2>
-      <p>Klepni na <span class="refren">refrén</span> v mapě nebo na čas v mixéru. U prvních tří ukázek uvidíš akordy i s tóny na klaviatuře.</p>
+      <p>Klepni na <span class="refren">refrén</span> v mapě nebo na čas v mixéru. U prvních čtyř ukázek uvidíš akordy i s tóny na klaviatuře.</p>
     </div>
     <ul class="ukazky" id="ukazky"></ul>
     <noscript><p>Přehrávání potřebuje JavaScript. Ukázky jsou i <a href="https://github.com/Garon92/MusicGenerator/tree/main/docs/ukazky">na GitHubu</a>.</p></noscript>
@@ -164,7 +164,7 @@ footer a { padding-block: 6px }
       <div><dt>Mixér na čtyři party</dt><dd>Přidej basu, poslechni si zvlášť melodii nebo ji vypni a zahraj si s kapelou. Vlastní doprovod si můžeš uložit do M4A.</dd></div>
       <div><dt>Hraj podle akordů</dt><dd>V mapě otevři Akordy. Uvidíš, které tóny patří do právě znějícího akordu a co bude následovat. Klepnutím si prohlédneš i další takty.</dd></div>
       <div><dt>Rádio bez internetu</dt><dd>Nech si k oblíbenému stylu přimíchat příbuzné, objevuj nové nebo si zapni Soustředění. Další tři proměny uvidíš dopředu.</dd></div>
-      <div><dt>Známý motiv, nový závěr</dt><dd>Jednou zazní refrén už po úvodu, jindy si na něj počkáš. Když se melodie vrátí, může pokračovat jinak. Oblíbenou skladbu si pustíš znovu nebo uložíš do souboru.</dd></div>
+      <div><dt>Známý motiv, nový závěr</dt><dd>Ve sloce poznáš hlavní motiv. S každým návratem refrénu sílí doprovod a v posledním se může přidat druhý hlas. Oblíbenou skladbu si pustíš znovu nebo uložíš do souboru.</dd></div>
       <div><dt>Rovnou na refrén</dt><dd>Klepni na název skladby a otevře se mapa. Vyber si část, konkrétní takt nebo místo, kde se změnila kapela.</dd></div>
       <div><dt>Co hrálo včera večer?</dt><dd>V historii najdeš skladby podle času. Zkus vyhledat třeba funkovou basu. Stačí napsat „basa funk“, i když zněla jen pár taktů.</dd></div>
       <div><dt>Hraje i v kapse</dt><dd>Se zhasnutým displejem, bez internetu, s ovládáním na zamykací obrazovce a sluchátkách. Večer se umí sama vypnout.</dd></div>
@@ -249,6 +249,17 @@ function rytmus(b, styly) {
 // jednotlivých taktů podle energie a hlasitosti. Dva sousední refrény
 // jsou samostatné cíle stejně jako v mapě v aplikaci.
 const mapy = {
+  "18-vzdaleny-dopis": [
+    ["i",0,[14,16,21,22]],
+    ["a",8,[22,22,23,24,25,26,27,26,28,28,27,28,29,28,29,28]],
+    ["p",40,[27,28,29,30,31,32,33,33]],
+    ["b",56,[36,34,35,34,35,36,36,34,36,36,36,35,37,36,36,36]],
+    ["a",88,[26,25,26,26,27,28,28,28,29,29,29,30,31,30,30,29]],
+    ["b",120,[39,38,38,38,38,38,38,37,39,39,37,38,39,39,38,38]],
+    ["c",152,[23,23,23,24,26,26,26,27,28,29,28,29,31,31,31,31]],
+    ["b",184,[41,41,40,39,40,40,40,39,41,40,40,40,41,42,41,41]],
+    ["o",216,[29,26,26,25,23,21,18,15]]
+  ],
   "13-hrave-ticho": [
     ["i",0,[18,19,22,24]],
     ["b",8,[27,26,26,27,31,31,31,31]],
@@ -455,8 +466,32 @@ function souhra(li, b, soubor, styly) {
     popis.textContent = ted?.title ?? styly;
   };
 }
-// Sekundy, značka a tóny z mgen --chords pro tři nahrávky. U mixéru začíná výřez v 8. sekundě.
+// Sekundy, značka a tóny z mgen --chords pro čtyři nahrávky. U mixéru začíná výřez v 8. sekundě.
 const harmonie = {
+  "18-vzdaleny-dopis": [
+    [0,"Gm7",1188],[2,"E♭",1160],[4,"Bmaj7",1572],[6,"F",545],[8,"Gm7",1188],[10,"E♭",1160],
+    [12,"Bmaj7",1572],[14,"F",545],[16,"Gm7",1188],[18,"E♭",1160],[20,"Bmaj7",1572],[22,"F",545],
+    [23,"D7",581],[24,"Gm7",1188],[26,"E♭",1160],[28,"Bmaj7",1572],[30,"F",545],[32,"Gm7",1188],
+    [34,"E♭",1160],[36,"Bmaj7",1572],[38,"F",545],[39,"D7",581],[40,"Badd9",1061],[42,"Dm",548],
+    [44,"Gm7",1188],[46,"E♭maj7",1164],[48,"Badd9",1061],[50,"Dm",548],[52,"Gm7",1188],[54,"F",545],
+    [56,"Gm7",1188],[58,"E♭add9",1192],[60,"B",1060],[62,"F",545],[64,"Gm7",1188],[66,"E♭add9",1192],
+    [68,"B",1060],[70,"F",545],[71,"D7",581],[72,"Gm7",1188],[74,"E♭add9",1192],[76,"B",1060],
+    [78,"F",545],[80,"Gm7",1188],[82,"E♭add9",1192],[84,"B",1060],[86,"F",545],[87,"D7",581],
+    [88,"Gm7",1188],[90,"E♭",1160],[92,"Bmaj7",1572],[94,"F",545],[96,"Gm7",1188],[98,"E♭",1160],
+    [100,"Bmaj7",1572],[102,"F",545],[103,"D7",581],[104,"Gm7",1188],[106,"E♭",1160],[108,"Bmaj7",1572],
+    [110,"F",545],[112,"Gm7",1188],[114,"E♭",1160],[116,"Bmaj7",1572],[118,"F",545],[119,"D7",581],
+    [120,"Gm7",1188],[122,"E♭add9",1192],[124,"B",1060],[126,"F",545],[128,"Gm7",1188],[130,"E♭add9",1192],
+    [132,"B",1060],[134,"F",545],[135,"D7",581],[136,"Gm7",1188],[138,"E♭add9",1192],[140,"B",1060],
+    [142,"F",545],[144,"Gm7",1188],[146,"E♭add9",1192],[148,"B",1060],[150,"F",545],[151,"D7",581],
+    [152,"E♭maj7",1164],[154,"F7",553],[156,"Gm7",1188],[158,"Dm7",549],[160,"E♭maj7",1164],[162,"F7",553],
+    [164,"Gm7",1188],[166,"Dm7",549],[167,"B7",1316],[168,"E♭maj7",1164],[170,"F7",553],[172,"Gm7",1188],
+    [174,"Dm7",549],[176,"E♭maj7",1164],[178,"F7",553],[180,"Gm7",1188],[182,"Dm7",549],[183,"B7",1316],
+    [184,"Gm7",1188],[186,"E♭add9",1192],[188,"B",1060],[190,"F",545],[192,"Gm7",1188],[194,"E♭add9",1192],
+    [196,"B",1060],[198,"F",545],[199,"D7",581],[200,"Gm7",1188],[202,"E♭add9",1192],[204,"B",1060],
+    [206,"F",545],[208,"Gm7",1188],[210,"E♭add9",1192],[212,"B",1060],[214,"F",545],[215,"D7",581],
+    [216,"Gm7",1188],[218,"E♭",1160],[220,"Bmaj7",1572],[222,"F",545],[224,"Gm7",1188],[226,"E♭",1160],
+    [228,"Bmaj7",1572],[230,"F",545],[231,"D7",581],
+  ],
   "13-hrave-ticho": [
     [0,"E",2320],[2,"F♯",1090],[4,"H",2120],[6,"G♯m",2312],[10,"F♯",1090],[12,"E",2320],
     [14,"F♯",1090],[16,"G♯m",2312],[18,"F♯",1090],[20,"E",2320],[22,"F♯",1090],[23,"D♯7",1162],
@@ -541,6 +576,7 @@ function akordy(li, b, zmeny) {
   li.append(pole);
 }
 const ukazky = [
+  ["18-vzdaleny-dopis", "Vzdálený dopis", "Indie · Porovnej tři refrény", { indie: 100 }, 232],
   ["13-hrave-ticho", "Hravé ticho", "První refrén v 0:08", { pop: 100 }, 208],
   ["14-modra-stanice", "Modrá stanice", "První refrén v 0:56", { pop: 100 }, 224],
   ["15-mixer", "Kosmické léto · Mixér", "Synthwave od bicích po sólo", { synthwave: 100 }, 48],
@@ -587,6 +623,7 @@ for (const [soubor, nazev, styly, pomer, delka, zmeny] of ukazky) {
     else spust(b, soubor);
   };
   li.append(b);
+  if (soubor === "18-vzdaleny-dopis") li.id = "gradace";
   if (soubor === "15-mixer") mixer(li, b, soubor, styly);
   if (soubor === "17-vecerni-pouto") motiv(li, b, soubor, styly);
   if (soubor === "16-souhra") souhra(li, b, soubor, styly);

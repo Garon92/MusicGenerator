@@ -38,14 +38,17 @@ struct NoteOut { float beat, dur; int ch; float key, vel, slide = 0, slideTime =
 struct ChannelSet { int ch; int patch; std::string bank; float gain, pan, rev, dly; };
 enum class AutoKind : uint8_t { Cut, Gain, Wobble };
 struct Auto { float beat; int chan; AutoKind kind; float value, beats; };   // chan = part, both slots follow
-struct MixState { float v[MixCount]{}; float delayBeats = 0.75f; };
+struct MixState {
+    float v[MixCount]{}, delayBeats = 0.75f, expressionDb = 0;
+    bool breakdown = false;
+};
 
 enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
 
 // Saved pieces keep the composer they were written with. Fresh pieces always use the current one.
 inline constexpr int ClassicGeneration = 1, PhraseGeneration = 2, DrumGeneration = 3, FormGeneration = 4;
-inline constexpr int EnsembleGeneration = 5, MotifGeneration = 6;
-inline constexpr int CurrentGeneration = MotifGeneration;
+inline constexpr int EnsembleGeneration = 5, MotifGeneration = 6, DynamicsGeneration = 7;
+inline constexpr int CurrentGeneration = DynamicsGeneration;
 
 struct ChordChange {
     float phase;                     // position within the sounding bar, including swing
@@ -116,7 +119,14 @@ public:
     std::function<bool(const std::string&)> ready;             // asked before an instrument changes; empty = always
 
 private:
-    struct Section { char letter; int bars; float energy; int turn; bool openingHook = false; };
+    struct Section {
+        char letter;
+        int bars;
+        float energy;
+        int turn;
+        bool openingHook = false;
+        float peak = -1;  // 0..1 across full choruses and drops, -1 elsewhere
+    };
     using BarChords = std::vector<std::pair<float, Chord>>;
     struct Mel { float pos, dur; int pitch; float vel; float slide = 0; bool strong = false; };
     struct Material {
@@ -159,6 +169,9 @@ private:
     void lead(BarOut& o);
     void stab(BarOut& o);
     void effects(BarOut& o);
+    float dynamics(MixState& mix) const;
+    void stageLayers();
+    void playTransition(BarOut& o);
     void arrangeBacking();
     void fitEnsemble(BarOut& o);
     bool playing(Role r) const;

@@ -59,9 +59,11 @@ static void testEnsemble() {
            old.rub, old.tune, now.rub, now.tune, old.stale, now.stale, now.endings);
     CHECK(now.tune >= old.tune * 0.95 && now.backing >= old.backing * 0.95, "mizí melodie nebo doprovod");
     CHECK(now.rub * 3 < old.rub && now.stale == 0 && now.endings > 100, "nesoulad melodie a doprovodu");
-    auto motif = measure(MotifGeneration);
-    CHECK(motif.tune >= now.tune * 0.95 && motif.rub * 10 < motif.tune &&
-          motif.stale == 0 && motif.endings == now.endings, "motiv narušil souhru nebo závěr");
+    for (int generation : {MotifGeneration, DynamicsGeneration}) {
+        auto motif = measure(generation);
+        CHECK(motif.tune >= now.tune * 0.95 && motif.rub * 10 < motif.tune &&
+              motif.stale == 0 && motif.endings == now.endings, "verze %d narušila souhru nebo závěr", generation);
+    }
 
     // A recorded edit can replace the cached harmony on the first beat of
     // the ending. The new mode applies, and the tonic stays home.

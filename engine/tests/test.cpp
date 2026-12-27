@@ -205,6 +205,7 @@ static void phrases() {
 #include "bass.h"
 #include "ensemble.h"
 #include "motif.h"
+#include "dynamics.h"
 
 static void theory() {
     testGroove();
@@ -212,7 +213,9 @@ static void theory() {
     phrases();
     testBass();
     testEnsemble();
-    testMotif();
+    testMotif(MotifGeneration);
+    testMotif(DynamicsGeneration);
+    testDynamics();
     std::atomic<long> strong{0}, good{0}, chordNotes{0}, inScale{0}, notes{0};
     spread((int)styles().size() * 3, [&](int job) {
         int i = job / 3;
@@ -457,6 +460,30 @@ static void sound() {
         CHECK(e.store.failures() == 0, "%s: %d zvuků se nenačetlo", id, e.store.failures());
     } });
     for (auto& x : t) x.join();
+
+    // Let the automatic level matcher settle across a whole song. A larger
+    // velocity in the score alone used to disappear in the final mix.
+    constexpr int sr = 24000;
+    Settings pop = mixOf({{"pop", 1}});
+    pop.metre = 4;
+    pop.bpm = 120;
+    Engine e(reader(), sr, 24, 2);
+    e.set(pop);
+    Composer form(24);
+    form.set(pop);
+    std::vector<double> verses, choruses;
+    for (auto b = form.next(); b.info.piece == 0; b = form.next()) {
+        int frames = 2 * sr * b.info.bars;
+        std::vector<float> x(frames * 2);
+        e.render(x.data(), frames);
+        auto level = listen(x, sr);
+        CHECK(level.finite && level.peak <= 0.895, "přebuzení při gradaci");
+        if (b.info.section == 'a') verses.push_back(level.lufs);
+        if (b.info.section == 'b') choruses.push_back(level.lufs);
+        for (int j = 1; j < b.info.bars; ++j) form.next();
+    }
+    CHECK(!verses.empty() && choruses.size() >= 2 && choruses.front() > verses.front() + 1 &&
+          choruses.back() > choruses.front() + 0.4, "ve výsledném zvuku zanikla gradace popové skladby");
 }
 
 static void morphs() {
@@ -502,6 +529,7 @@ static bool sameMusic(const BarOut& a, const BarOut& b) {
         x.section != y.section || x.bar != y.bar || x.bars != y.bars || x.pieceBar != y.pieceBar || x.pieceBars != y.pieceBars ||
         x.key != y.key || x.home != y.home || x.mode != y.mode || x.metre != y.metre || x.chord != y.chord ||
         x.energy != y.energy || x.startMode != y.startMode || x.startBpm != y.startBpm || x.generation != y.generation ||
+        a.mix.expressionDb != b.mix.expressionDb || a.mix.breakdown != b.mix.breakdown ||
         !std::equal(x.patch, x.patch + ChanCount, y.patch) || !std::equal(x.source, x.source + RoleCount, y.source) ||
         !std::equal(x.assigned, x.assigned + RoleCount, y.assigned)) return false;
     // The mixer's two slots per part may swap depending on what was ringing before the piece.

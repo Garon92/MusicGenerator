@@ -168,7 +168,7 @@ private:
     Limiter limiter;
     double kSum = 0, beforeFaders = 0, afterFaders = 0;
     int kCount = 0;
-    float agcDb = 0, agcMeasured = -20;
+    float agcDb = 0, agcMeasured = -20, expressionDb = 0;
     float buf[2][kBlock]{};
     float out[2 * kBlock]{};
     int have = 0, used = 0;

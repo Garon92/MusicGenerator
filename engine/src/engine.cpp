@@ -565,13 +565,20 @@ void Engine::block() {
         kSum = 0; kCount = 0;
         if (lufs > -55) {
             bool fresh = agcMeasured <= -19.99f && pos < 2 * sr;
-            agcMeasured += (lufs > agcMeasured ? 0.10f : 0.022f) * (lufs - agcMeasured);
+            // A deliberate break is a poor estimate of the band's level.
+            // Keep overload protection, but don't turn up a returning kick.
+            if (!mix.breakdown || lufs > agcMeasured)
+                agcMeasured += (lufs > agcMeasured ? 0.10f : 0.022f) * (lufs - agcMeasured);
             if (fresh) agcMeasured = std::max(agcMeasured, lufs);
             float wantDb = clampf(-14.5f - agcMeasured, -12, 9);
-            agcDb += clampf(wantDb - agcDb, -0.22f, 0.10f);
+            agcDb += clampf(wantDb - agcDb, -0.22f, mix.breakdown ? 0.f : 0.10f);
         }
     }
-    float g = dbToGain(agcDb), push = 1 + 1.6f * drive, back = 1.f / (1 + 0.9f * drive);
+    // Let written dynamics survive level matching. Smooth across the
+    // downbeat and keep the result inside the master limiter.
+    if (first) expressionDb = mix.expressionDb;
+    else expressionDb += 5 * glide * (mix.expressionDb - expressionDb);
+    float g = dbToGain(agcDb + expressionDb), push = 1 + 1.6f * drive, back = 1.f / (1 + 0.9f * drive);
     glue.run(buf[0], buf[1], kBlock);
     for (int k = 0; k < kBlock; k++) for (int c = 0; c < 2; c++) {
         float y = buf[c][k] * g;

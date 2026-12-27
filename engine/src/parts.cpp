@@ -878,6 +878,10 @@ void Composer::lead(BarOut& o) {
     };
     float dens = spec.traits[Density];
     bool wantCounter = (L == 'b' || L == 'd' || L == 'c' || L == 'p') && S.turn + (bar >= S.bars / 2) >= 1 && dens * 0.7f + intensity * 0.5f > 0.62f && Rng(combine(pieceSeed, (uint64_t)L * 3)).chance(0.7f);
+    if (S.peak >= 0) {
+        wantCounter = wantCounter && S.peak > 0;
+        if (layer[RStab]) wantCounter = false;
+    }
     if (generation >= EnsembleGeneration && layer[RLead] && (bar % 4 < 2 || layer[RComp2] || layer[RArp]))
         wantCounter = false;
     if (spec.src[RLead] < 0) { counter(wantCounter); return; }
@@ -967,6 +971,11 @@ void Composer::lead(BarOut& o) {
     float orn = s.orn * (0.5f + 0.6f * improv), loud = (0.84f + 0.2f * intensity) * (L == 'k' || L == 'i' || L == 'o' ? 0.86f : 1.f);
     uint16_t km = keyMask(M.mode);
     bool harmony = s.harm > 0 && (L == 'b' || L == 'c') && S.turn + (bar >= 8) > 0 && Rng(combine(pieceSeed, 311)).chance(s.harm);
+    if (S.peak == 0 || (S.peak > 0 && layer[RStab])) harmony = false;
+    // Only the accented syllables of the final hook get a second voice.
+    // Keep the quick notes, answers and sparse arrangements clear.
+    const bool duet = S.peak == 1 && bar % 4 < 2 && s.kind == LeadKind::Hook &&
+                      dens >= 0.4f && spec.traits[Melody] >= 0.35f && !have.families;
     if ((L == 'i' || L == 'o') && tb % 4 >= 2) return;
     const Patch& playingPatch = patches()[(size_t)slots[CLead].patch];
     int range = playingPatch.hi;
@@ -998,7 +1007,7 @@ void Composer::lead(BarOut& o) {
         NoteOut& e = o.notes.back();
         if (p.mono && d >= 0.45f && r.chance(orn * (n.strong ? 0.55f : 0.25f))) { e.slide = r.chance(0.65f) ? -1.f : -2.f; e.slideTime = r.range(0.05f, 0.12f); }
         if (p.mono && d >= 1.4f && r.chance(0.5f)) e.swell = 0.4f;
-        if (harmony && d >= 0.2f) {
+        if ((harmony && d >= 0.2f) || (duet && n.strong && d >= 0.45f)) {
             int h = nearestInMask(stepInMask(k, sc, -2), n.strong ? c.mask() : sc, -1);
             const Slot& cs = slots[CCounter];
             if (develop && cs.on) {
@@ -1008,7 +1017,8 @@ void Composer::lead(BarOut& o) {
                 for (auto& [pos, chord] : chordsAt(bar)) if (pos > at && !chord.has(h)) d = std::min(d, pos - at);
                 d = std::min(d, beats - at);
             }
-            if (cs.on && h < k) note(o, CCounter, at, d, (float)h, v * 0.8f);
+            if (cs.on && h < k && (harmony || (k - h >= 3 && k - h <= 9)))
+                note(o, CCounter, at, d, (float)h, v * 0.8f);
         }
     }
     if (!harmony) counter(wantCounter);

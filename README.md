@@ -34,6 +34,8 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
   Bez ticha a bez střihu.
 - **Motiv, který se rozvíjí.** Sloku a refrén spojuje krátká melodie. Při dalším návratu se
   odpověď opozdí, zamíří výš nebo podrží poslední tón. [Poslechni si příklad](https://garon.cz/musicgenerator/#motiv).
+- **Výraznější refrény.** Kapela si část doprovodu schová na později. V posledním refrénu může
+  hlavní tóny motivu podpořit druhý hlas. [Porovnej tři refrény](https://garon.cz/musicgenerator/#gradace).
 - **Bicí se mezi skladbami obměňují.** V rocku zkus sledovat kopák, v housu si všimni, jak jinak
   se při stejném pulsu otvírá hi-hat. Refrény a dropy mají vlastní výraznější rytmy.
 - **Každý styl má čtyři základní stavby skladby.** Pop může začít krátkým refrénem, jindy mu předchází
@@ -99,7 +101,7 @@ a v **0:40** se vrátí celá kapela. Délka pruhu ukazuje nastavení hlasitosti
 4. V knihovně otevři mapu oblíbené skladby a zvol **Akordy**. Můžeš si tak v klidu projít doprovod
    před přehráním. Skladba se spustí zvolením **Hrát od taktu**.
 
-V [prvních třech webových ukázkách](https://garon.cz/musicgenerator/#poslech) se při přehrávání objeví
+V [prvních čtyřech webových ukázkách](https://garon.cz/musicgenerator/#poslech) se při přehrávání objeví
 klaviatura. Ukazuje harmonii podle zápisu i ve chvílích, kdy hrají třeba jen bicí.
 
 ## Jak si pohrát s melodií
@@ -150,10 +152,24 @@ Uložené skladby z verzí 1.3 až 1.5 si nechávají původní bicí. Platí to
 V nových skladbách se rychlé údery hi-hat v trapu vejdou do taktu. Když k pomalému lo-fi
 přidáš bicí z drum & bassu, zahrají oba rychlé takty i při nízké proměnlivosti.
 
+## Jak skladba graduje
+
+Od verze 1.12 hrají bicí na začátku sloky jemněji. Doprovod postupně přidává další nástroje
+a před refrénem nechá místo pro krátký přechod. Refrény a dropy na sebe navazují i ve skladbách,
+kde se oba typy střídají. U klidného klavíru jsou změny jemnější.
+
+V [ukázce Vzdálený dopis](https://garon.cz/musicgenerator/#gradace) zkus klepnout na tři růžové části mapy.
+
+- **0:56** — v prvním refrénu doprovázejí melodii kytary a varhany.
+- **2:00** — už od začátku druhého refrénu hrají i perkuse.
+- **3:04** — po mezihře podpoří hlavní tóny motivu lesní rohy.
+
+Starší skladby v oblíbených a v historii si při přehrávání i exportu zachovají původní dynamiku.
+
 ## Kdy přijde refrén
 
-Na [mapách obou ukázek](https://garon.cz/musicgenerator/#poslech) skočíš klepnutím na začátek
-kterékoli části. Každá čárka představuje jeden takt. Obě skladby jsou pop ve 4/4 při 120 BPM.
+Na [mapách skladeb](https://garon.cz/musicgenerator/#poslech) skočíš klepnutím na začátek
+kterékoli části. Každá čárka představuje jeden takt. Porovnej dvě popové skladby ve 4/4 při 120 BPM.
 
 - **Hravé ticho** představí refrén už v **0:08**. Po čtyřech taktech se přidá basa.
   V **1:12** se refrén vrátí s celou kapelou a má dvakrát tolik taktů.
@@ -235,6 +251,7 @@ Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 
 **[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
 
+- [Vzdálený dopis (indie se třemi refrény, verze 1.12)](https://garon.cz/musicgenerator/ukazky/18-vzdaleny-dopis.m4a)
 - [Večerní pouto (čtyři podoby jednoho motivu, verze 1.11)](https://garon.cz/musicgenerator/ukazky/17-vecerni-pouto.m4a)
 - [Souhra (tři skladby před úpravou a po ní, verze 1.9 a 1.10)](https://garon.cz/musicgenerator/ukazky/16-souhra.m4a)
 - [Kosmické léto (synthwave se šesti nastaveními mixéru, verze 1.8)](https://garon.cz/musicgenerator/ukazky/15-mixer.m4a)
@@ -322,6 +339,8 @@ Hudba bez telefonu, testy a ukázka do souboru WAV:
 cmake -S engine -B build-engine && cmake --build build-engine --parallel
 build-engine/mgtest app/src/main/assets/bank
 build-engine/mgen --styles techno:60,swing:40 --sec 60 --seed 5 --out ukazka.wav
+# Vzdálený dopis z verze 1.12. Celá nahrávka má jeden společný zisk a poslední dvě sekundy dohasínají.
+build-engine/mgen --styles indie --seed 41 --bpm 120 --metre 4 --sec 232 --events dopis.tsv --chords dopis-akordy.tsv --out dopis.wav
 # Nastavení ukázky Návrat motivu (původní nahrávka vznikla ve verzi 1.3)
 build-engine/mgen --styles pop:55,funk:45 --bpm 120 --metre 4 --melody 0.8 --variety 0.75 --seed 130 --sec 40 --out navrat.wav
 # Dva rytmy ve verzi 1.6, z každé skladby úsek 8–16 s ze stopy bici a 16–24 s ze stopy kapela
@@ -362,7 +381,7 @@ Test `theory` hlídá i obměny motivů, délku bluesového tématu po přeskoč
 swing v taktu 7/8 a soulad drženého závěrečného tónu s posledním akordem.
 
 Testy mapy porovnávají hudbu po skoku na vybraný takt s přehráváním od začátku
-u všech šesti generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
+u všech sedmi generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
 Na Androidu kontrolují pořadí rychlých skoků, pauzu při jejich přípravě, časovač a zachování původní
 oblíbené verze při úpravách. Neaktivní hlasy po doznění uvolní své odkazy na banky nástrojů.
 Aktivní nástroje a přednačítání při přechodu dál mohou překročit cílovou velikost mezipaměti.
@@ -371,6 +390,13 @@ režimech rádia. V logu `MusicTest` vypíše rozmanitost a rozdíly mezi cílov
 před jejich plynulým vyrovnáním. Test `again` ověřuje načasování změn i po přeskočení skladby,
 při zpoždění aplikace a při opětovném přehrání.
 Celou sadu testů pro Android lze spustit příkazem `./gradlew :app:connectedDebugAndroidTest`.
+
+### Jak měříme gradaci
+
+Test [dynamics.h](engine/tests/dynamics.h) prochází 588 skladeb ve 49 stylech včetně krajních temp,
+nepravidelných taktů a zkrácených úvodů. Porovnává energii, dynamiku a součet čtverců síly úhozů
+na takt bez zvukových efektů. V samostatném testu `sound` přehrajeme celou popovou skladbu
+a změříme sloky a refrény až po automatickém vyrovnání hlasitosti a omezení špiček.
 
 ### Jak měříme souhru
 
@@ -500,6 +526,10 @@ Listen at **0:08** and **0:24** in [this pop and funk example](https://garon.cz/
 Adjust **Variation** and **Improvisation** in **Tune → Advanced** to change how freely the tune develops.
 Older favourites and recent pieces keep their original composing rules for playback, edits and export.
 
+In 1.12 the band builds up across verses, choruses and drops. Compare the three choruses in
+[Vzdálený dopis](https://garon.cz/musicgenerator/#gradace) at **0:56**, **2:00** and **3:04**.
+Listen for the horns joining the melody after the bridge.
+
 In 1.11 a short motif connects the verse and the chorus. In [Večerní pouto](https://garon.cz/musicgenerator/#motiv)
 listen to the first five notes on their own. They return a whole tone lower at **0:08**, with a new
 answer at **0:16** and in a higher register at **0:24**.
@@ -527,7 +557,7 @@ the root with a larger dot. The next distinct chord appears alongside the curren
 to study it, play from the start of its bar, or choose **Follow music** to return to the playhead.
 Use **Mute melody** to play along. The chord view keeps the screen awake during playback.
 You can also open a saved song from its library map and look through its chords before playing.
-Try the [first three interactive examples](https://garon.cz/musicgenerator/#poslech) with Czech chord names.
+Try the [first four interactive examples](https://garon.cz/musicgenerator/#poslech) with Czech chord names.
 
 ### Vary the beat
 
@@ -540,8 +570,8 @@ Older songs retain their original drum parts when played, edited, opened on the 
 
 ### Follow the song map
 
-Since 1.7 each style has four starting arrangements. Tap a coloured section in either
-[interactive song map](https://garon.cz/musicgenerator/#poslech). Both songs are pop at 120 BPM.
+Since 1.7 each style has four starting arrangements. Tap a coloured section in the
+[interactive song maps](https://garon.cz/musicgenerator/#poslech) to compare two pop songs at 120 BPM.
 In **Hravé ticho** the chorus starts at **0:08**, the bass joins four bars later and the full band
 plays the theme again at **1:12**. In **Modrá stanice** a verse and a build lead to the first chorus at **0:56**.
 
@@ -577,7 +607,7 @@ Each line represents a bar. Colours show sections, heights reflect the energy an
 instruments, and white dots mark saved changes. During playback the jump happens at a bar boundary
 once the instruments are ready. Held notes sound again on entry. M4A export includes the whole piece.
 
-Tests compare the map and playback from a selected bar with a full playthrough under all six sets
+Tests compare the map and playback from a selected bar with a full playthrough under all seven sets
 of composing rules. They also cover searches across changes and local dates in the history. Android tests
 check that the sleep timer stays active after a jump and that edits preserve the original favourite.
 

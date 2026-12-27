@@ -1,6 +1,6 @@
 // Listen to the score after harmony, swing and orchestration. Matching
 // directions rather than absolute keys allows the chorus to change key.
-static void testMotif() {
+static void testMotif(int generation) {
     using Pair = std::array<LeadLine, 2>;
     using Parts = std::map<char, std::vector<Pair>>;
     auto shape = [](const LeadLine& line) {
@@ -33,7 +33,7 @@ static void testMotif() {
             if (b.bar == 0) entries.emplace_back();
             auto& line = entries.back()[b.bar];
             line = leadLine(out);
-            if (gen == MotifGeneration && !b.bar) {
+            if (gen >= MotifGeneration && !b.bar) {
                 bool moves = std::any_of(line.begin(), line.end(), [&](auto& n) { return n.second != line.front().second; });
                 CHECK(line.size() >= 3 && moves, "chybí motiv %s %d %c", styles()[s.styles.front().first].id.c_str(), seed, b.section);
             }
@@ -50,7 +50,7 @@ static void testMotif() {
         std::set<LeadLine> distinct;
         for (int seed = 1701; seed <= 1724; ++seed) {
             char peak = 0;
-            auto parts = play(seed, s, MotifGeneration, &peak);
+            auto parts = play(seed, s, generation, &peak);
             auto old = play(seed, s, EnsembleGeneration);
             ++songs;
             if (parts.empty()) continue;
@@ -85,7 +85,7 @@ static void testMotif() {
             s.metre = metre;
             s.traits[Melody] = 0;
             s.band[BandLead] = (i + metre) % (int)styles().size();
-            play(1830 + metre, s, MotifGeneration);
+            play(1830 + metre, s, generation);
         }
     }
     printf("  %d skladeb, společný motiv ve sloce a vrcholu %d/%d, obměněné návraty %d/%d, stejné dvoutaktí %d → %d z %d\n",

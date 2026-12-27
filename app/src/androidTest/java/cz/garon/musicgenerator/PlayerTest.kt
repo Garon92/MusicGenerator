@@ -514,6 +514,9 @@ class PlayerTest {
     fun editingGenerationFiveKeepsItsComposerUntilSkip() = checkEditedReplay(5)
 
     @Test
+    fun editingGenerationSixKeepsItsComposerUntilSkip() = checkEditedReplay(6)
+
+    @Test
     fun editingTheCurrentGenerationKeepsItsComposerUntilSkip() = checkEditedReplay(CURRENT_GENERATION)
 
     private fun checkEditedReplay(generation: Int) {
