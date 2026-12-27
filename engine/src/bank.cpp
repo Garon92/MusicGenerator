@@ -268,6 +268,15 @@ void BankStore::request(const std::string& name) {
     queue.push_back(name);
     todo.notify_one();
 }
+void BankStore::need(const std::vector<std::string>& names) {
+    { std::lock_guard l(m); needed = names; }
+    for (auto& n : names) request(n);
+}
+bool BankStore::settled(const std::string& name) {
+    if (get(name)) return true;
+    std::lock_guard l(m);
+    return all[name].broken;
+}
 std::shared_ptr<Bank> BankStore::get(const std::string& name) {
     { std::lock_guard l(m); auto it = all.find(name); if (it != all.end()) { it->second.used = ++clock; if (it->second.bank || it->second.loading || it->second.broken) return it->second.bank; } }
     request(name);
@@ -297,7 +306,7 @@ void BankStore::trim() {  // called with the lock held; drops what nobody plays,
         for (auto& [k, e] : all) {
             if (!e.bank) continue;
             n += e.bank->bytes();
-            if (e.bank.use_count() == 1 && e.used < when) when = e.used, oldest = k;
+            if (e.bank.use_count() == 1 && e.used < when && std::find(needed.begin(), needed.end(), k) == needed.end()) when = e.used, oldest = k;
         }
         if (n <= budget || oldest.empty()) return;
         all.erase(oldest);

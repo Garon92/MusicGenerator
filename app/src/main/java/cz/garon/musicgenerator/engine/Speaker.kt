@@ -110,6 +110,7 @@ class Speaker(private val source: Source) {
         var ticked = 0L
         var moved = System.nanoTime()
         var movedHead = -1L
+        val movedFrom = head
         var busyNs = 0L
         var sound = 0L
         t.setVolume(fade * source.volume())
@@ -124,8 +125,9 @@ class Speaker(private val source: Source) {
                 moved = now
             } else if (now - moved > 4_000_000_000L) throw IllegalStateException("the output does not move")
             val room = (size - (written - head)).toInt()
-            // Often and little while someone looks, seldom and much when nobody does.
-            val step = if (looking) rate / 50 else rate / 2
+            // Often and little while someone looks, seldom and much when nobody does. A track that stands still, after
+            // a pause or a dropout, gets everything that fits: older Androids start it only when it is full to the brim.
+            val step = if (now - moved > 60_000_000L) 1 else if (looking) rate / 50 else rate / 2
             if (room >= step) {
                 val frames = minOf(room, buffer.capacity() / FRAME, if (looking) rate / 25 else rate / 2)
                 val from = System.nanoTime()
@@ -148,7 +150,7 @@ class Speaker(private val source: Source) {
                     source.started()
                 }
             } else {
-                pause(if (looking) 6L else ((step - room) * 1000L / rate + 5).coerceIn(10, 600))
+                pause(if (looking || head == movedFrom) 6L else ((step - room) * 1000L / rate + 5).coerceIn(10, 600))
             }
             if (fade < 1f) fade = (fade + 0.08f).coerceAtMost(1f)
             t.setVolume(fade * source.volume())

@@ -228,11 +228,9 @@
     <string name="tab_history">Recent</string>
     <string name="preset_save">Save the current settings</string>
     <string name="preset_name">Name</string>
-    <string name="preset_saved">Saved</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
-    <string name="close">Close</string>
     <string name="mine">Mine</string>
     <string name="ready_made">Ready-made</string>
     <string name="favourites_empty">When you like a piece, tap the heart next to its title. You will find it here and can play it again any time.</string>
@@ -249,13 +247,11 @@
     <string name="timer_left">The music stops in %1$s</string>
     <string name="timer_left_end">The music stops with this piece.</string>
     <string name="more">About</string>
-    <string name="about_text">The music is made right in your phone, at this very moment and just for you. No internet, no account, no ads. Nobody has ever recorded what you are about to hear.</string>
+    <string name="about_text">The music is made right in your phone, at this very moment and just for you. It needs no internet, no account and no ads. Nobody has ever recorded what you are about to hear.</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_more">More from Garon</string>
-    <string name="about_source">Source code and new versions</string>
+    <string name="about_source">Source code and all versions</string>
     <string name="about_licences">Sounds and licences</string>
-    <string name="language">Language</string>
-    <string name="now_playing">Now playing</string>
     <string name="now_ready">Ready</string>
     <string name="now_loading">Tuning the instruments…</string>
     <string name="now_changing">The music is changing…</string>
@@ -263,7 +259,6 @@
     <string name="tap_play">Press Play and the music starts to grow.</string>
     <string name="undo">Undo</string>
     <string name="inspired">New idea: %1$s</string>
-    <string name="piece_ago">%1$s ago</string>
     <string name="preset_night">Night drive</string>
     <string name="preset_cafe">Café</string>
     <string name="preset_focus">Deep focus</string>
@@ -314,4 +309,27 @@
     </string-array>
     <string name="key_major">%1$s major</string>
     <string name="key_minor">%1$s minor</string>
+    <string name="update_check">Check for a new version</string>
+    <string name="update_check_hint">Only when you tap. Otherwise the app never goes online.</string>
+    <string name="update_asking">Asking GitHub…</string>
+    <string name="update_newest">You have the newest version</string>
+    <string name="update_newest_hint">Version %1$s. You can check again at any time.</string>
+    <string name="update_available">There is a new version %1$s</string>
+    <string name="update_download">Download (%1$d MB)</string>
+    <string name="update_loading">Downloading version %1$s</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_checking">Checking the signature…</string>
+    <string name="update_ready">Version %1$s is ready</string>
+    <string name="update_ready_hint">The signature is right. Android will ask you to confirm; presets and favourites stay.</string>
+    <string name="update_install">Install</string>
+    <string name="update_allow">Allow installing</string>
+    <string name="update_allow_hint">The signature is right. Android also wants you to allow installing from this app in the settings. Then come back here.</string>
+    <string name="update_again">Try again</string>
+    <string name="trouble_offline">Could not connect. Check the internet. The music plays without it.</string>
+    <string name="trouble_server">GitHub did not answer as expected. Try again in a while.</string>
+    <string name="trouble_damaged">The downloaded file is not all right, so it was deleted.</string>
+    <string name="trouble_app">The downloaded file belongs to another app, so it was deleted.</string>
+    <string name="trouble_signature">The downloaded file is signed by somebody else, so it was deleted.</string>
+    <string name="trouble_space">There is not enough space in the phone.</string>
+    <string name="trouble_install">Android did not open the installer. You can also get the new version from GitHub.</string>
 </resources>

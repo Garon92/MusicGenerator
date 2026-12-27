@@ -39,8 +39,8 @@ static const std::vector<Patch> kPatches = {
     // Guitars and plucked strings
     {.id="gtr_clean", .fam="guitar", .bank="gtr_di", .acoustic=0.8f, .lo=45, .hi=79, .r=0.12f, .dyn=16, .strum=true, .voicing=Voicing::Open, .size=4, .hp=110, .midHz=400, .midDb=-1.5f, .highDb=3.5f, .chorus=0.45f, .comp=0.5f, .rev=0.05f},
     {.id="gtr_funk", .fam="guitar", .bank="gtr_di", .acoustic=0.8f, .lo=52, .hi=81, .r=0.03f, .dyn=14, .strum=true, .voicing=Voicing::Rootless, .size=3, .hp=230, .midHz=2400, .midDb=3, .highDb=4, .comp=0.8f},
-    {.id="gtr_crunch", .fam="guitar", .bank="gtr_di", .acoustic=0.75f, .lo=40, .hi=76, .r=0.07f, .dyn=12, .strum=true, .voicing=Voicing::Guitar, .size=4, .hp=90, .midHz=900, .midDb=1, .amp=0.38f, .rev=0.03f},
-    {.id="gtr_dist", .fam="guitar", .bank="gtr_di", .acoustic=0.7f, .lo=38, .hi=64, .r=0.04f, .dyn=8, .strum=true, .voicing=Voicing::Power, .size=3, .hp=85, .midHz=500, .midDb=-1.5f, .amp=0.85f},
+    {.id="gtr_crunch", .fam="guitar", .bank="gtr_di", .acoustic=0.75f, .lo=40, .hi=76, .r=0.07f, .dyn=12, .strum=true, .voicing=Voicing::Guitar, .size=4, .hp=90, .midHz=900, .midDb=1, .amp=0.22f, .rev=0.03f},
+    {.id="gtr_dist", .fam="guitar", .bank="gtr_di", .acoustic=0.7f, .lo=38, .hi=64, .r=0.04f, .dyn=8, .strum=true, .voicing=Voicing::Power, .size=3, .hp=85, .midHz=500, .midDb=-1.5f, .amp=0.62f},
     {.id="gtr_lead", .fam="guitar", .bank="gtr_di", .acoustic=0.7f, .lo=55, .hi=86, .r=0.1f, .dyn=8, .vib=0.22f, .vibHz=5.6f, .vibDelay=0.28f, .mono=true, .hp=160, .midHz=1100, .midDb=2.5f, .amp=0.8f, .rev=0.08f, .dly=0.14f, .poly=3},
     {.id="gtr_jazz", .fam="guitar", .bank="gtr_jazz", .acoustic=0.9f, .lo=45, .hi=81, .r=0.09f, .dyn=16, .cut=2600, .cutVel=1, .strum=true, .voicing=Voicing::Rootless, .size=4, .hp=80, .rev=0.05f},
     {.id="gtr_steel", .fam="guitar", .bank="gtr_steel", .lo=40, .hi=79, .r=0.14f, .dyn=16, .strum=true, .voicing=Voicing::Guitar, .size=6, .hp=95, .midHz=250, .midDb=-2, .highDb=2.5f, .comp=0.35f, .poly=18},

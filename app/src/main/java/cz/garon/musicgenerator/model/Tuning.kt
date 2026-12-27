@@ -48,8 +48,8 @@ data class Tuning(
     fun withShare(style: String, share: Float): Tuning {
         if (mix.size < 2 || !has(style)) return this
         val part = share.coerceIn(MIN_SHARE, 1 - MIN_SHARE * (mix.size - 1))
-        val rest = mix.filter { it.style != style }.sumOf { it.weight.toDouble() }.toFloat().coerceAtLeast(1e-4f)
-        return copy(mix = normal(mix.map { if (it.style == style) it.copy(weight = part) else it.copy(weight = it.weight / rest * (1 - part)) }))
+        val others = normal(mix.filter { it.style != style }, 1 - part).associateBy { it.style }
+        return copy(mix = mix.map { others[it.style] ?: it.copy(weight = part) })
     }
 
     /** Moves the border between two neighbours; the rest of the mix does not change. */
@@ -131,9 +131,19 @@ data class Tuning(
             )
         }
 
-        private fun normal(mix: List<Share>): List<Share> {
-            val sum = mix.sumOf { it.weight.toDouble() }.toFloat()
-            return if (sum <= 0) mix.map { it.copy(weight = 1f / mix.size) } else mix.map { it.copy(weight = it.weight / sum) }
+        /** Scales the shares to the given sum; nobody gets less than the smallest share that can be heard. */
+        private fun normal(mix: List<Share>, total: Float = 1f): List<Share> {
+            val least = minOf(MIN_SHARE, total / mix.size)
+            var small = emptySet<String>()
+            while (true) {
+                val big = mix.filter { it.style !in small }
+                val sum = big.sumOf { it.weight.toDouble() }.toFloat()
+                val room = total - least * small.size
+                val out = mix.map { it.copy(weight = if (it.style in small) least else if (sum > 0) it.weight / sum * room else room / big.size) }
+                val more = out.filter { it.style !in small && it.weight < least * 0.999f }.map { it.style }
+                if (more.isEmpty()) return out
+                small = small + more
+            }
         }
     }
 }

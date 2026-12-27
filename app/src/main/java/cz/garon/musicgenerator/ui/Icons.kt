@@ -35,6 +35,7 @@ object Icons {
     val Check = icon("check", line = "M5 12.6l4.4 4.4L19 7.4")
     val Trash = icon("trash", line = "M5 7h14M10 7V4.8h4V7M7 7l.8 12.2h8.4L17 7")
     val Save = icon("save", line = "M12 4.5v10.5M7.6 11L12 15.4 16.4 11M5 19.5h14")
+    val Refresh = icon("refresh", line = "M18.6 9.2A7.4 7.4 0 1 0 19.4 12.6M19 4.8v4.6h-4.6")
     val Down = icon("down", line = "M6 9.5l6 6 6-6")
     val Out = icon("out", line = "M8 16L17 7M9.5 7H17v7.5")
 }

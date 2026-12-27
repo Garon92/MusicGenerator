@@ -1,6 +1,5 @@
 package cz.garon.musicgenerator.model
 
-import android.util.AtomicFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -11,6 +10,8 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /** Settings saved under a name. */
 data class Preset(val name: String, val tuning: Tuning, val at: Long = 0)
@@ -19,8 +20,7 @@ data class Preset(val name: String, val tuning: Tuning, val at: Long = 0)
 data class Piece(val seed: Long, val key: Int, val valence: Float, val energy: Float, val tuning: Tuning, val at: Long = 0)
 
 /** What the listener keeps in the phone: the last settings, own presets, favourites and what has played. */
-class Library(file: File, private val scope: CoroutineScope, private val known: (String) -> Boolean = { true }) {
-    private val file = AtomicFile(file)
+class Library(private val file: File, private val scope: CoroutineScope, private val known: (String) -> Boolean = { true }) {
     private val _tuning = MutableStateFlow(FIRST)
     private val _presets = MutableStateFlow(emptyList<Preset>())
     private val _favourites = MutableStateFlow(emptyList<Piece>())
@@ -32,7 +32,7 @@ class Library(file: File, private val scope: CoroutineScope, private val known: 
     private var saving: Job? = null
 
     init {
-        runCatching { read(JSONObject(this.file.readFully().toString(Charsets.UTF_8))) }
+        runCatching { read(JSONObject(file.readText())) }
     }
 
     fun set(t: Tuning) {
@@ -81,13 +81,10 @@ class Library(file: File, private val scope: CoroutineScope, private val known: 
             .put("favourites", pieces(_favourites.value))
             .put("history", pieces(_history.value))
         runCatching {
-            val out = file.startWrite()
-            try {
-                out.write(o.toString().toByteArray())
-                file.finishWrite(out)
-            } catch (e: Exception) {
-                file.failWrite(out)
-            }
+            // A new file first, then the swap: half a file is never left behind.
+            val new = File(file.path + ".new")
+            new.writeText(o.toString())
+            Files.move(new.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         }
     }
 

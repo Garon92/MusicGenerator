@@ -309,18 +309,52 @@ static void live() {
     CHECK(e.store.bytes() < (260u << 20), "zvuky zabírají %.0f MB", (double)e.store.bytes() / 1e6);
 }
 
+static void little() {
+    // Little memory: the instruments of one piece may not fit, and yet the music must start and change.
+    Rng r(9);
+    size_t most = 0;
+    int late = 0;
+    for (int i = 0; i < 40; i++) {
+        Engine e(reader(), 48000, 100 + (uint64_t)i, 3, 20u << 20);
+        e.slack = [] { return 1.0; };
+        Settings s;
+        for (int k = 0; k < 5; k++) s.styles.push_back({r.i((int)styles().size()), 0.2f});
+        e.set(s);
+        e.prepare();
+        auto t0 = std::chrono::steady_clock::now();
+        while (!e.prepared() && std::chrono::steady_clock::now() - t0 < std::chrono::seconds(8)) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        CHECK(e.prepared(), "směs %d se nenačetla", i);
+        std::vector<float> x(4800 * 2);
+        for (int f = 0; f < 60; f++) e.render(x.data(), 4800);
+        e.skip();
+        for (int f = 0; f < 200 && e.busy(); f++) { e.render(x.data(), 4800); std::this_thread::sleep_for(std::chrono::milliseconds(4)); }
+        CHECK(!e.busy(), "směs %d nepřešla na další skladbu", i);
+        Mark a, b;
+        e.at(e.position(), &a, nullptr);
+        for (int f = 0; f < 60; f++) e.render(x.data(), 4800);
+        e.at(e.position(), &b, nullptr);
+        if (b.info.piece == 0) late++;
+        most = std::max(most, e.store.bytes());
+    }
+    CHECK(late == 0, "další skladba nepřišla %d×", late);
+    printf("  s malou pamětí nejvýš %.0f MB zvuků\n", (double)most / 1e6);
+}
+
 int main(int argc, char** argv) {
     gBank = argc > 1 ? argv[1] : "app/src/main/assets/bank";
     std::string only = argc > 2 ? argv[2] : "";
-    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"morphs", morphs}, {"again", again}, {"live", live}};
+    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"morphs", morphs}, {"again", again}, {"live", live}, {"little", little}};
+    bool ran = false;
     for (auto& [name, f] : all) {
         if (!only.empty() && only != name) continue;
         auto t0 = std::chrono::steady_clock::now();
         int before = gFails;
+        ran = true;
         f();
         printf("%s %-11s %.1f s\n", gFails == before ? "OK   " : "CHYBA", name, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
         fflush(stdout);
     }
+    if (!only.empty() && !ran) { printf("Test %s neznám.\n", only.c_str()); return 1; }
     printf(gFails ? "%d chyb\n" : "Všechny testy prošly.\n", gFails);
     return gFails ? 1 : 0;
 }

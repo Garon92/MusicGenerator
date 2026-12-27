@@ -229,11 +229,9 @@
     <string name="tab_history">Naposledy</string>
     <string name="preset_save">Uložit současné nastavení</string>
     <string name="preset_name">Název</string>
-    <string name="preset_saved">Uloženo</string>
     <string name="save">Uložit</string>
     <string name="cancel">Zrušit</string>
     <string name="delete">Smazat</string>
-    <string name="close">Zavřít</string>
     <string name="mine">Moje</string>
     <string name="ready_made">Hotové</string>
     <string name="favourites_empty">Když se ti skladba líbí, klepni u jejího názvu na srdce. Najdeš ji tady a kdykoli si ji pustíš znovu.</string>
@@ -250,13 +248,11 @@
     <string name="timer_left">Hudba skončí za %1$s</string>
     <string name="timer_left_end">Hudba skončí s touhle skladbou.</string>
     <string name="more">O aplikaci</string>
-    <string name="about_text">Hudba vzniká přímo v telefonu, v tuhle chvíli a jen pro tebe. Bez internetu, bez účtu, bez reklam. Nic, co uslyšíš, nikdo předtím nenahrál.</string>
+    <string name="about_text">Hudba vzniká přímo v telefonu, v tuhle chvíli a jen pro tebe. Nepotřebuje internet, účet ani reklamy. Nic, co uslyšíš, nikdo předtím nenahrál.</string>
     <string name="about_version">Verze %1$s</string>
     <string name="about_more">Další věci od Garona</string>
-    <string name="about_source">Zdrojový kód a nové verze</string>
+    <string name="about_source">Zdrojový kód a všechny verze</string>
     <string name="about_licences">Zvuky a licence</string>
-    <string name="language">Jazyk</string>
-    <string name="now_playing">Právě hraje</string>
     <string name="now_ready">Připraveno</string>
     <string name="now_loading">Ladím nástroje…</string>
     <string name="now_changing">Hudba se mění…</string>
@@ -264,7 +260,6 @@
     <string name="tap_play">Stiskni Hrát a hudba začne vznikat.</string>
     <string name="undo">Zpět</string>
     <string name="inspired">Nová inspirace: %1$s</string>
-    <string name="piece_ago">před %1$s</string>
     <string name="preset_night">Noční jízda</string>
     <string name="preset_cafe">Kavárna</string>
     <string name="preset_focus">Soustředění</string>
@@ -315,4 +310,27 @@
     </string-array>
     <string name="key_major">%1$s dur</string>
     <string name="key_minor">%1$s moll</string>
+    <string name="update_check">Zkontrolovat novou verzi</string>
+    <string name="update_check_hint">Jen když klepneš. Jindy aplikace internet nepoužívá.</string>
+    <string name="update_asking">Ptám se na GitHubu…</string>
+    <string name="update_newest">Máš nejnovější verzi</string>
+    <string name="update_newest_hint">Verze %1$s. Zkontrolovat můžeš kdykoli znovu.</string>
+    <string name="update_available">Je tu nová verze %1$s</string>
+    <string name="update_download">Stáhnout (%1$d MB)</string>
+    <string name="update_loading">Stahuji verzi %1$s</string>
+    <string name="update_cancel">Zrušit</string>
+    <string name="update_checking">Ověřuji podpis…</string>
+    <string name="update_ready">Verze %1$s je připravená</string>
+    <string name="update_ready_hint">Podpis je v pořádku. Instalaci potvrdíš v okně Androidu, předvolby a oblíbené zůstanou.</string>
+    <string name="update_install">Nainstalovat</string>
+    <string name="update_allow">Povolit instalaci</string>
+    <string name="update_allow_hint">Podpis je v pořádku. Android ještě chce v nastavení povolit instalaci z této aplikace. Pak se vrať sem.</string>
+    <string name="update_again">Zkusit znovu</string>
+    <string name="trouble_offline">Nepodařilo se připojit. Zkontroluj internet. Hudba hraje i bez něj.</string>
+    <string name="trouble_server">GitHub teď neodpověděl, jak měl. Zkus to za chvíli.</string>
+    <string name="trouble_damaged">Stažený soubor není v pořádku, proto je smazaný.</string>
+    <string name="trouble_app">Stažený soubor patří jiné aplikaci, proto je smazaný.</string>
+    <string name="trouble_signature">Stažený soubor má jiný podpis než tahle aplikace, proto je smazaný.</string>
+    <string name="trouble_space">V telefonu není dost místa.</string>
+    <string name="trouble_install">Android instalaci neotevřel. Novou verzi stáhneš i z GitHubu.</string>
 </resources>

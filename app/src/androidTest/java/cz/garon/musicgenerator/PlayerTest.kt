@@ -1,0 +1,209 @@
+package cz.garon.musicgenerator
+
+import android.content.ComponentName
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.SystemClock
+import android.util.Log
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import cz.garon.musicgenerator.engine.Now
+import cz.garon.musicgenerator.engine.Phase
+import cz.garon.musicgenerator.engine.Playback
+import cz.garon.musicgenerator.engine.SleepTimer
+import cz.garon.musicgenerator.model.Inspiration
+import cz.garon.musicgenerator.model.Tuning
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.concurrent.TimeUnit
+import kotlin.random.Random
+
+/** The player as the system sees it: through the media session. */
+@RunWith(AndroidJUnit4::class)
+class PlayerTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private lateinit var playback: Playback
+    private lateinit var controller: MediaController
+
+    private fun <T> main(f: () -> T): T {
+        var r: Result<T>? = null
+        instrumentation.runOnMainSync { r = runCatching(f) }
+        return r!!.getOrThrow()
+    }
+
+    private fun until(what: String, seconds: Int = 15, f: () -> Boolean) {
+        val end = SystemClock.elapsedRealtime() + seconds * 1000
+        while (!main(f)) {
+            if (SystemClock.elapsedRealtime() / 50 % 10 == 0L) log(what)
+            assertTrue("never happened: $what", SystemClock.elapsedRealtime() < end)
+            SystemClock.sleep(50)
+        }
+    }
+
+    private fun log(what: String) = main {
+        val n = Now().also { playback.now(it) }
+        Log.i("MusicTest", "%-10s %s seed %x piece %d bar %d of %d phase %.2f bpm %.0f busy %s ready %s under %d".format(what, playback.phase.value, playback.piece.value?.seed ?: 0, n.piece, n.pieceBar, n.pieceBars, n.phase, n.bpm, playback.busy(), controller.isPlaying, playback.underruns))
+    }
+
+    private fun heard(): Now = main { Now().also { playback.now(it) } }
+
+    @Before
+    fun connect() {
+        playback = main { Playback.get(context) }
+        val future = main { MediaController.Builder(context, SessionToken(context, ComponentName(context, PlayerService::class.java))).buildAsync() }
+        controller = future.get(20, TimeUnit.SECONDS)
+    }
+
+    @After
+    fun leave() = main {
+        playback.stop()
+        controller.release()
+    }
+
+    @Test
+    fun playsPausesAndGoesOn() {
+        main { controller.play() }
+        until("music plays") { controller.isPlaying && playback.phase.value == Phase.Playing && playback.piece.value != null }
+        val a = heard()
+        log("a")
+        repeat(6) { SystemClock.sleep(500); log("b") }
+        val b = heard()
+        assertTrue(a.pieceBar + a.phase < b.pieceBar + b.phase || a.piece != b.piece)
+        val title = main { controller.mediaMetadata.title.toString() }
+        assertTrue(title, title.length > 4)
+        assertTrue(main { controller.mediaMetadata.artworkData!!.size } > 5000)
+        main { controller.pause() }
+        until("music is quiet") { !controller.isPlaying && playback.phase.value == Phase.Paused }
+        SystemClock.sleep(600)
+        val c = heard()
+        SystemClock.sleep(1000)
+        val d = heard()
+        assertEquals(c.pieceBar + c.phase, d.pieceBar + d.phase, 0.01f)
+        main { controller.play() }
+        until("music goes on") { controller.isPlaying }
+        SystemClock.sleep(1000)
+        assertEquals("the same piece goes on", title, main { controller.mediaMetadata.title.toString() })
+    }
+
+    /** Older Androids start a paused track again only when its buffer is completely full. */
+    @Test
+    fun goesOnAfterEveryPause() {
+        for (looking in listOf(true, false)) {
+            main { playback.looking(looking) }
+            main { controller.play() }
+            until("music plays") { controller.isPlaying }
+            repeat(6) { k ->
+                SystemClock.sleep(700L + 130 * k)
+                main { controller.pause() }
+                until("quiet") { !controller.isPlaying }
+                SystemClock.sleep(250)
+                val a = heard()
+                main { controller.play() }
+                until("plays again") { controller.isPlaying }
+                SystemClock.sleep(900)
+                val b = heard()
+                assertTrue("stands still after pause $k, looking $looking", a.piece != b.piece || b.pieceBar + b.phase > a.pieceBar + a.phase + 0.1f)
+            }
+        }
+        main { playback.looking(true) }
+    }
+
+    @Test
+    fun nextAndPrevious() {
+        main { controller.play() }
+        until("music plays") { playback.piece.value != null && controller.isPlaying }
+        SystemClock.sleep(1500)
+        val first = main { playback.piece.value!!.seed }
+        main { controller.seekToNext() }
+        until("another piece", 20) { playback.piece.value!!.seed != first }
+        main { controller.seekToPrevious() }
+        until("the first piece again", 20) { playback.piece.value!!.seed == first }
+    }
+
+    @Test
+    fun stepsAsideForACall() {
+        main { controller.play() }
+        until("music plays") { controller.isPlaying }
+        val audio = context.getSystemService(AudioManager::class.java)
+        val call = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setOnAudioFocusChangeListener { }
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION).build()).build()
+        assertEquals(AudioManager.AUDIOFOCUS_REQUEST_GRANTED, audio.requestAudioFocus(call))
+        until("quiet during the call") { playback.phase.value == Phase.Interrupted && !controller.isPlaying && controller.playWhenReady }
+        audio.abandonAudioFocusRequest(call)
+        until("goes on after the call") { playback.phase.value == Phase.Playing && controller.isPlaying }
+
+        val other = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setOnAudioFocusChangeListener { }.build()
+        audio.requestAudioFocus(other)
+        until("another player wins") { playback.phase.value == Phase.Paused }
+        audio.abandonAudioFocusRequest(other)
+        SystemClock.sleep(500)
+        assertEquals(Phase.Paused, main { playback.phase.value })
+    }
+
+    @Test
+    fun sleepTimerTurnsItOff() {
+        main { controller.play() }
+        until("music plays") { controller.isPlaying }
+        main { playback.sleep(SleepTimer.At(SystemClock.elapsedRealtime() + 4000)) }
+        until("fell asleep") { playback.phase.value == Phase.Paused && playback.timer.value == null }
+        main { controller.play() }
+        until("wakes up loud") { controller.isPlaying }
+    }
+
+    @Test
+    fun stopLetsGo() {
+        main { controller.play() }
+        until("music plays") { controller.isPlaying }
+        main { controller.stop() }
+        until("stopped") { playback.phase.value == Phase.Stopped && controller.playbackState == Player.STATE_IDLE }
+        main {
+            controller.prepare()
+            controller.play()
+        }
+        until("starts again") { controller.isPlaying }
+    }
+
+    @Test
+    fun manyChangesNoDropouts() {
+        main { controller.play() }
+        until("music plays") { controller.isPlaying }
+        SystemClock.sleep(1000)
+        val before = playback.underruns
+        val restarts = playback.restarts
+        val seed = SystemClock.elapsedRealtime().toInt()
+        Log.i("MusicTest", "changes from seed $seed")
+        val r = Random(seed)
+        var stuck = 0
+        val styles = main { playback.catalog.styles.map { it.id } }
+        repeat(30) {
+            main {
+                var t: Tuning = Inspiration.next(styles, playback.library.tuning.value, r)
+                if (r.nextInt(3) == 0) t = t.copy(bpm = 60 + r.nextInt(130))
+                playback.tune(t)
+                if (r.nextInt(6) == 0) playback.next()
+            }
+            val a = heard()
+            SystemClock.sleep(900L + r.nextInt(700))
+            val b = heard()
+            assertTrue(main { playback.phase.value.wanted })
+            if (a.piece == b.piece && a.pieceBar + a.phase >= b.pieceBar + b.phase) {
+                stuck++
+                log("stuck")
+            }
+        }
+        assertEquals("the music stood still", 0, stuck)
+        Log.i("MusicTest", "underruns ${playback.underruns - before}, load ${playback.load}, restarts ${playback.restarts - restarts}")
+        assertEquals("the output was lost", restarts, playback.restarts)
+        assertNotEquals(0f, playback.load)
+    }
+}

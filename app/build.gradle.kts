@@ -117,6 +117,7 @@ dependencies {
     implementation(libs.androidx.media3.session)
 
     testImplementation(libs.junit)
+    testImplementation(libs.json)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
 }

@@ -1,11 +1,26 @@
-Music Generator, © Garon. Zdrojový kód je na GitHubu pod licencí MIT.
+Music Generator, © 2026 Garon. Zdrojový kód je na GitHubu pod licencí MIT.
 
-Nahrané nástroje jsou upravené (sestříhané, doladěné, vyrovnané hlasitostí a zmenšené) z těchto sad:
+NAHRANÉ NÁSTROJE
+Vybrané tóny z těchto sad jsou sestříhané, doladěné, hlasitostně vyrovnané a zmenšené.
 
-Salamander Grand Piano (klavír): Alexander Holm, CC BY 3.0. https://creativecommons.org/licenses/by/3.0/
+Klavír: Salamander Grand Piano V3, Alexander Holm, CC BY 3.0 (creativecommons.org/licenses/by/3.0)
 
-jRhodes3 (elektrické piano Rhodes): Jeffrey Learman, CC BY 4.0. https://github.com/sfzinstruments/jlearman.jRhodes3d, https://creativecommons.org/licenses/by/4.0/
+Elektrické piano: jRhodes3, Jeffrey Learman, CC BY 4.0 (creativecommons.org/licenses/by/4.0), github.com/sfzinstruments/jlearman.jRhodes3d
 
-E-Pianos, Wurlitzer (elektrické piano): Greg Sullivan, CC BY 3.0. https://creativecommons.org/licenses/by/3.0/
+Elektrické piano: E-Pianos, Greg Sullivan, CC BY 3.0 (creativecommons.org/licenses/by/3.0)
 
-MTG Solo Saxophones (saxofony): Music Technology Group, Universitat Pompeu Fabra, úprava kinwie, CC BY 4.0. https://creativecommons.org/licenses/by/4.0/
+Saxofony: MTG Solo Saxophones, Music Technology Group, Universitat Pompeu Fabra, úprava kinwie, CC BY 4.0 (creativecommons.org/licenses/by/4.0)
+
+Kytary, basy, violoncello, banjo a bicí: Karoryfer Samples, bigcat Instruments, spacecoyote a Versilian Studios, CC0
+
+Smyčce, dechy, varhany, zvonky, tympány a další: Versilian Community Sample Library a VSCO 2 Community Edition, Versilian Studios, CC0
+
+Španělská kytara a harmonika: FreePats project, CC0. Ocelový buben: Jeffrey Learman, Unlicense
+
+PÍSMA
+Unbounded © The Unbounded Project Authors a Manrope © The Manrope Project Authors, SIL Open Font License 1.1 (openfontlicense.org)
+
+KNIHOVNY
+AndroidX, Jetpack Compose, Media3, Kotlin a Guava: Apache License 2.0 (apache.org/licenses/LICENSE-2.0). stb_vorbis, Sean Barrett: volné dílo
+
+Celé znění a odkazy jsou v repozitáři ve složce licences.

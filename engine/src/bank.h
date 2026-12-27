@@ -36,6 +36,8 @@ public:
     explicit BankStore(ReadFile read, int workers = 3, size_t budget = 190u << 20);
     ~BankStore();
     void request(const std::string& name);
+    void need(const std::vector<std::string>& names);         // asks for them and keeps them in memory, whatever the budget
+    bool settled(const std::string& name);                    // loaded, or known to be unreadable
     std::shared_ptr<Bank> get(const std::string& name);       // null while loading
     std::shared_ptr<Bank> wait(const std::string& name);
     void idle();                                               // until everything asked for is in memory
@@ -48,7 +50,7 @@ private:
     void trim();
     ReadFile read;
     std::map<std::string, Entry> all;
-    std::vector<std::string> queue;
+    std::vector<std::string> queue, needed;
     std::vector<std::thread> threads;
     std::mutex m;
     std::condition_variable todo, done;

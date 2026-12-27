@@ -14,6 +14,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.ui.PlayerScreen
+import cz.garon.musicgenerator.update.Updater
 
 class MainActivity : ComponentActivity() {
     private lateinit var playback: Playback
@@ -24,6 +25,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         volumeControlStream = AudioManager.STREAM_MUSIC
         playback = Playback.get(this)
+        Updater.get(this)        // clears the package left from the last update
         setContent { PlayerScreen(playback, still = !ValueAnimator.areAnimatorsEnabled()) }
     }
 

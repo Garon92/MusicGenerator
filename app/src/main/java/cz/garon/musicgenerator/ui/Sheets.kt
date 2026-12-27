@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,8 +28,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -55,8 +58,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,6 +74,9 @@ import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.READY_MADE
 import cz.garon.musicgenerator.model.Tuning
+import cz.garon.musicgenerator.update.Trouble
+import cz.garon.musicgenerator.update.Update
+import cz.garon.musicgenerator.update.Updater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -105,8 +112,8 @@ private val DIALS = mapOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Panel(title: String, onClose: () -> Unit, trailing: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false), containerColor = Ink.sheet, contentColor = Ink.paper, scrimColor = Ink.night.copy(alpha = 0.55f)) {
+private fun Panel(title: String, onClose: () -> Unit, trailing: @Composable () -> Unit = {}, whole: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = whole), containerColor = Ink.sheet, contentColor = Ink.paper, scrimColor = Ink.night.copy(alpha = 0.55f)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             trailing()
@@ -216,6 +223,7 @@ fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, o
     val presets by playback.library.presets.collectAsState()
     val favourites by playback.library.favourites.collectAsState()
     val history by playback.library.history.collectAsState()
+    val playing by playback.piece.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var naming by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf<Piece?>(null) }
@@ -259,7 +267,7 @@ fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, o
                 if (list.isEmpty()) Hint(stringResource(if (tab == 1) R.string.favourites_empty else R.string.history_empty))
                 list.forEach { p ->
                     val liked = favourites.any { it.seed == p.seed }
-                    Item(playback, Words.title(res, p), p.tuning, playback.piece.value?.seed == p.seed, {
+                    Item(playback, Words.title(res, p), p.tuning, playing?.seed == p.seed, {
                         playback.replay(p)
                         onClose()
                     }, listOf(
@@ -322,7 +330,7 @@ fun TimerSheet(playback: Playback, onClose: () -> Unit) {
             delay(1000)
         }
     }
-    Panel(stringResource(R.string.timer), onClose) {
+    Panel(stringResource(R.string.timer), onClose, whole = true) {
         Hint(
             when (val t = timer) {
                 null -> stringResource(R.string.timer_hint)
@@ -343,17 +351,84 @@ fun AboutSheet(onClose: () -> Unit) {
     val context = LocalContext.current
     var licences by rememberSaveable { mutableStateOf(false) }
     fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-    Panel(stringResource(if (licences) R.string.about_licences else R.string.more), { if (licences) licences = false else onClose() }) {
+    Panel(stringResource(if (licences) R.string.about_licences else R.string.more), { if (licences) licences = false else onClose() }, whole = true) {
         if (licences) {
             val text = remember { context.assets.open("licences.txt").bufferedReader().readText() }
             text.split("\n\n").forEach { Text(it, Modifier.padding(vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.quiet) }
         } else {
             Hint(stringResource(R.string.about_text))
+            Updates()
             Spacer(Modifier.height(8.dp))
             Line(Icons.Out, stringResource(R.string.about_more), "garon.cz") { open("https://garon.cz/") }
             Line(Icons.Out, stringResource(R.string.about_source), "GitHub") { open("https://github.com/Garon92/MusicGenerator") }
             Line(Icons.Info, stringResource(R.string.about_licences), "") { licences = true }
             Hint(stringResource(R.string.about_version, BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"))
+        }
+    }
+}
+
+/** A new version: the listener asks, downloads and confirms; nothing happens by itself. */
+@Composable
+private fun Updates() {
+    val context = LocalContext.current
+    val updater = remember { Updater.get(context) }
+    val state by updater.state.collectAsState()
+    val version = BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"
+    fun install(u: Update.Ready) {
+        runCatching { context.startActivity(updater.installer(u)) }.onFailure { updater.failed(Trouble.Install) }
+    }
+    val settings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        (updater.state.value as? Update.Ready)?.let { if (updater.allowed()) install(it) }
+    }
+    Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Ink.raised).animateContentSize().padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+        when (val u = state) {
+            Update.Unknown -> {
+                Action(stringResource(R.string.update_check), updater::check, Modifier.fillMaxWidth(), Icons.Refresh)
+                Text(stringResource(R.string.update_check_hint), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = Ink.quiet)
+            }
+            Update.Asking -> Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                Text(stringResource(R.string.update_asking), Modifier.padding(start = 14.dp), style = MaterialTheme.typography.titleSmall)
+            }
+            Update.Newest -> {
+                Text(stringResource(R.string.update_newest), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.update_newest_hint, version), Modifier.padding(top = 4.dp, bottom = 12.dp), style = MaterialTheme.typography.bodySmall, color = Ink.quiet)
+                Action(stringResource(R.string.update_check), updater::check, Modifier.fillMaxWidth())
+            }
+            is Update.Available -> {
+                Text(stringResource(R.string.update_available, u.release.title), style = MaterialTheme.typography.titleSmall)
+                u.release.changes.forEach { Text("· $it", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = Ink.quiet) }
+                Action(stringResource(R.string.update_download, (u.release.size / 1_000_000).toInt()), { updater.download(u.release) }, Modifier.padding(top = 14.dp).fillMaxWidth(), Icons.Save, strong = true)
+            }
+            is Update.Loading -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(if (u.progress < 1) R.string.update_loading else R.string.update_checking, u.release.title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    Text("${(u.progress * 100).toInt()} %", style = MaterialTheme.typography.labelMedium, color = Ink.quiet)
+                }
+                LinearProgressIndicator({ u.progress }, Modifier.padding(vertical = 14.dp).fillMaxWidth(), drawStopIndicator = {})
+                Action(stringResource(R.string.update_cancel), updater::cancel, Modifier.fillMaxWidth())
+            }
+            is Update.Ready -> {
+                val allowed = updater.allowed()
+                Text(stringResource(R.string.update_ready, u.release.title), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(if (allowed) R.string.update_ready_hint else R.string.update_allow_hint), Modifier.padding(top = 4.dp, bottom = 14.dp), style = MaterialTheme.typography.bodySmall, color = Ink.quiet)
+                Action(stringResource(if (allowed) R.string.update_install else R.string.update_allow), {
+                    if (updater.allowed()) install(u) else runCatching { settings.launch(updater.permission()) }.onFailure { install(u) }
+                }, Modifier.fillMaxWidth(), strong = true)
+            }
+            is Update.Failed -> {
+                val text = when (u.trouble) {
+                    Trouble.Offline -> R.string.trouble_offline
+                    Trouble.Server -> R.string.trouble_server
+                    Trouble.Damaged -> R.string.trouble_damaged
+                    Trouble.WrongApp -> R.string.trouble_app
+                    Trouble.WrongSignature -> R.string.trouble_signature
+                    Trouble.NoSpace -> R.string.trouble_space
+                    Trouble.Install -> R.string.trouble_install
+                }
+                Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
+                Action(stringResource(R.string.update_again), { u.release?.let { updater.download(it) } ?: updater.check() }, Modifier.padding(top = 14.dp).fillMaxWidth())
+            }
         }
     }
 }

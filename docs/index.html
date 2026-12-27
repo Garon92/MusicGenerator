@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Generator – nekonečná hudba, kterou skládá tvůj telefon</title>
+<meta name="description" content="Aplikace pro Android, která sama skládá a hraje hudbu podle stylů, které si namícháš. Bez internetu, zdarma, bez účtu a reklam.">
+<meta name="theme-color" content="#0B0C12">
+<link rel="icon" href="ikona.svg" type="image/svg+xml">
+<link rel="canonical" href="https://garon.cz/musicgenerator/">
+<meta property="og:title" content="Music Generator">
+<meta property="og:description" content="Namícháš styly a telefon začne skládat a hrát hudbu, která ještě neexistuje.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://garon.cz/musicgenerator/">
+<meta property="og:image" content="https://garon92.github.io/MusicGenerator/obrazky/nahled.png">
+<style>
+@font-face { font-family: Unbounded; src: url(pismo/unbounded.woff2) format("woff2"); font-weight: 200 900; font-display: swap }
+@font-face { font-family: Manrope; src: url(pismo/manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
+:root { --noc: #0B0C12; --plocha: #14161F; --zved: #1F222E; --cara: #ffffff24; --papir: #F5F2EB; --tise: #B4B4C2; color-scheme: dark }
+* { box-sizing: border-box }
+html { scroll-behavior: smooth }
+body { margin: 0; background: var(--noc); color: var(--papir); font: 17px/1.55 Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased }
+main, footer { width: min(1080px, 100% - 40px); margin-inline: auto }
+h1, h2 { font-family: Unbounded, sans-serif; line-height: 1.12; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(34px, 6.4vw, 66px); font-weight: 600; letter-spacing: -.02em }
+h2 { font-size: clamp(22px, 3vw, 30px); font-weight: 500 }
+p { margin: 0; text-wrap: pretty }
+a { color: inherit; text-underline-offset: .2em; text-decoration-color: #ffffff66 }
+a:hover { text-decoration-color: currentColor }
+:focus-visible { outline: 3px solid #35E0FF; outline-offset: 3px }
+section { padding-block: clamp(44px, 7vw, 84px) }
+
+.uvod { display: grid; grid-template-columns: 1.25fr .75fr; gap: clamp(28px, 6vw, 80px); align-items: center; padding-top: clamp(28px, 5vw, 64px) }
+.uvod img.ikona { width: 76px; height: 76px; display: block; margin-bottom: 26px }
+.uvod p { color: var(--tise); font-size: clamp(17px, 2vw, 20px); margin-top: 20px; max-width: 34em }
+.stahni { display: inline-flex; align-items: center; min-height: 58px; padding: 10px 30px; margin-top: 30px; border-radius: 29px; background: var(--papir); color: var(--noc); font-weight: 700; font-size: 18px; text-decoration: none }
+.stahni:hover { background: #fff }
+.uvod p.pozn { font-size: 15px; margin-top: 14px }
+.telefon { width: min(290px, 100%); height: auto; justify-self: center; border-radius: 34px; border: 7px solid #23252f; display: block }
+
+.hlava { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: baseline; justify-content: space-between; margin-bottom: 22px }
+.hlava p { color: var(--tise) }
+.ukazky { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--cara) }
+.ukazky li { border-bottom: 1px solid var(--cara) }
+.ukazky button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: 48px minmax(0, 1fr) minmax(90px, 260px) 48px; gap: 18px; align-items: center; padding: 13px 4px; position: relative }
+.ukazky button:focus-visible { outline: 3px solid #35E0FF; outline-offset: -2px }
+.ukazky button:hover .hraj { background: var(--papir); color: var(--noc) }
+.hraj { width: 48px; height: 48px; border-radius: 50%; background: var(--zved); display: grid; place-items: center; transition: background .15s, color .15s }
+.hraj svg { width: 22px; height: 22px; fill: currentColor }
+.hraj .stop, [aria-pressed=true] .hraj .jdi { display: none }
+[aria-pressed=true] .hraj .stop { display: block }
+[aria-pressed=true] .hraj { background: var(--papir); color: var(--noc) }
+.jmeno { font-weight: 650 }
+.jmeno small { display: block; color: var(--tise); font-weight: 450; font-size: 15px }
+.pomer { display: flex; gap: 3px; height: 12px }
+.pomer i { border-radius: 4px; background: var(--b); flex: var(--d) }
+.cas { color: var(--tise); font-size: 15px; font-variant-numeric: tabular-nums; text-align: right }
+.kde { position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; background: var(--papir); transform: scaleX(0); transform-origin: left }
+
+.umi { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 30px 44px; margin: 28px 0 0 }
+.umi dt { font-weight: 700; font-size: 18px }
+.umi dd { margin: 6px 0 0; color: var(--tise) }
+.obrazky { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(10px, 3vw, 36px); margin-top: 44px }
+.obrazky img { width: 100%; height: auto; border-radius: clamp(12px, 2.4vw, 26px); display: block; border: 1px solid var(--cara) }
+
+.instalace { display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(28px, 6vw, 80px) }
+.instalace ol { margin: 18px 0 0; padding-left: 1.3em }
+.instalace li { margin-bottom: 10px; padding-left: 6px }
+.instalace p { color: var(--tise); margin-top: 18px }
+footer { border-top: 1px solid var(--cara); padding: 26px 0 46px; display: flex; flex-wrap: wrap; gap: 10px 28px; color: var(--tise); font-size: 16px }
+footer a { padding-block: 6px }
+
+@media (max-width: 760px) {
+  .uvod, .instalace { grid-template-columns: 1fr }
+  .ukazky button { grid-template-columns: 48px minmax(0, 1fr) 44px; gap: 4px 14px }
+  .hraj { grid-row: span 2 }
+  .pomer { grid-column: 2; grid-row: 2; height: 8px }
+  .cas { grid-column: 3; grid-row: 1 / span 2 }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .hraj { transition: none } }
+</style>
+</head>
+<body>
+<main>
+  <section class="uvod">
+    <div>
+      <img class="ikona" src="ikona.svg" alt="" width="76" height="76">
+      <h1>Hudba, která ještě neexistuje</h1>
+      <p>Music Generator je aplikace pro Android. Namícháš styly, třeba 70 % elektra a 30 % jazzu, a telefon začne sám skládat a hrát. Pořád dál, bez konce a bez opakování.</p>
+      <a class="stahni" href="https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk">Stáhnout pro Android</a>
+      <p class="pozn">Zdarma, bez účtu a reklam. Android 8 a novější, asi 44 MB. <a href="#instalace">Jak nainstalovat</a></p>
+    </div>
+    <img class="telefon" src="obrazky/prehravac.png" width="540" height="1200" alt="Přehrávač: názvy stylů uvnitř věnce čar, pod nimi název skladby, poměr stylů, tempo a ovládání">
+  </section>
+
+  <section aria-labelledby="poslech">
+    <div class="hlava">
+      <h2 id="poslech">Poslechni si, jak hraje</h2>
+      <p>Vybrané ukázky. Složil je stejný program, jaký běží v telefonu, jen konec je ztlumený.</p>
+    </div>
+    <ul class="ukazky" id="ukazky"></ul>
+    <noscript><p>Přehrávání potřebuje JavaScript. Ukázky jsou i <a href="https://github.com/Garon92/MusicGenerator/tree/main/docs/ukazky">na GitHubu</a>.</p></noscript>
+  </section>
+
+  <section aria-labelledby="umi">
+    <h2 id="umi">Co umí</h2>
+    <dl class="umi">
+      <div><dt>49 stylů, které se opravdu míchají</dt><dd>Nestřídají se. Rytmus může být z jednoho, harmonie z druhého a sólo hraje nástroj, který sedí oběma.</dd></div>
+      <div><dt>Mění se za jízdy</dt><dd>Přidáš styl, zrychlíš nebo změníš náladu a hudba, která hraje, se během pár taktů promění. Bez ticha a bez střihu.</dd></div>
+      <div><dt>Skladby, ne smyčky</dt><dd>Každá má vlastní melodii, sloky, refrény, stupňování i závěr. Oblíbenou si pustíš znovu nebo uložíš do souboru.</dd></div>
+      <div><dt>Hraje i v kapse</dt><dd>Se zhasnutým displejem, bez internetu, s ovládáním na zamykací obrazovce a sluchátkách. Večer se umí sama vypnout.</dd></div>
+    </dl>
+    <div class="obrazky">
+      <img loading="lazy" src="obrazky/styly.png" width="540" height="1200" alt="Výběr stylů po skupinách a posuvníky poměru">
+      <img loading="lazy" src="obrazky/naladit.png" width="540" height="1200" alt="Nálada, energie, tanečnost a další nastavení, všude s volbou Auto">
+      <img loading="lazy" src="obrazky/knihovna.png" width="540" height="1200" alt="Knihovna s hotovými předvolbami">
+    </div>
+  </section>
+
+  <section class="instalace" id="instalace">
+    <div>
+      <h2>Jak nainstalovat</h2>
+      <ol>
+        <li>V telefonu klepni na <a href="https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk">Stáhnout pro Android</a>.</li>
+        <li>Otevři stažený soubor. Když se telefon zeptá, povol instalaci z tohoto zdroje.</li>
+        <li>Když se ukáže Google Play Protect, nech aplikaci zkontrolovat, případně zvol „Další podrobnosti“ a „Přesto nainstalovat“.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Nové verze</h2>
+      <p>V aplikaci otevři „O aplikaci“ a klepni na „Zkontrolovat novou verzi“. Stáhne se sama a Android se zeptá, jestli ji nainstalovat. Předvolby a oblíbené zůstanou.</p>
+      <p>Jindy aplikace internet nepoužívá.</p>
+    </div>
+  </section>
+</main>
+<footer>
+  <a href="https://garon.cz/">Další věci od Garona</a>
+  <a href="https://github.com/Garon92/MusicGenerator">Zdrojový kód</a>
+  <a href="https://github.com/Garon92/MusicGenerator/blob/main/licences/README.md">Zvuky a licence</a>
+</footer>
+<audio id="zvuk" preload="none"></audio>
+<script>
+const barvy = { synthwave: "#FF3FA8", techno: "#8B6CFF", ambient: "#72E0D0", bossa: "#66D19E", jazzballad: "#7F9BE0", lofi: "#DDAE80", swing: "#EBC06B", house: "#FF9F45", film: "#7590F0", postrock: "#98A4F2", baroque: "#DDB84A", funk: "#FF7A3D", soul: "#F0646C", disco: "#FFC93C", piano: "#E9E7F2", rock: "#FF5A4D", indie: "#93D1DA" };
+const ukazky = [
+  ["01-noc-synthwave-techno-ambient", "Noční jízda", "synthwave, techno a ambient", { synthwave: 65, techno: 20, ambient: 15 }, 90],
+  ["02-kavarna-bossa-jazz-lofi", "Kavárna", "bossa nova, jazzová balada a lo-fi", { bossa: 50, jazzballad: 30, lofi: 20 }, 90],
+  ["03-elektroswing", "Elektroswing", "jazz a house", { swing: 55, house: 45 }, 90],
+  ["09-promena-technoambient-jazzfunk", "Proměna za jízdy", "z techna a ambientu do jazzu a funku, změna začíná ve 35. sekundě", { techno: 30, ambient: 20, swing: 30, funk: 20 }, 110],
+  ["04-filmova-s-kytarami", "Film s kytarami", "filmová hudba a post-rock", { film: 70, postrock: 30 }, 90],
+  ["05-barokni-techno", "Barokní techno", "techno a baroko", { techno: 60, baroque: 40 }, 90],
+  ["06-funk-soul-disco", "Taneční parket", "funk, soul a disco", { funk: 40, soul: 35, disco: 25 }, 90],
+  ["08-indie-rock", "Garáž", "rock a indie rock", { rock: 60, indie: 40 }, 90],
+  ["07-klavir", "Sám u klavíru", "sólový klavír", { piano: 100 }, 90],
+];
+const zvuk = document.getElementById("zvuk"), seznam = document.getElementById("ukazky");
+const cas = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+let hraje = null;
+for (const [soubor, nazev, styly, pomer, delka] of ukazky) {
+  const li = document.createElement("li"), b = document.createElement("button");
+  b.type = "button"; b.setAttribute("aria-pressed", "false"); b.dataset.delka = delka;
+  b.innerHTML = `<span class="hraj" aria-hidden="true"><svg class="jdi" viewBox="0 0 24 24"><path d="M8 5.1v13.8a1 1 0 0 0 1.5.8l10.9-6.9a1 1 0 0 0 0-1.6L9.5 4.3A1 1 0 0 0 8 5.1z"/></svg><svg class="stop" viewBox="0 0 24 24"><path d="M6.5 5h3.6v14H6.5zM13.9 5h3.6v14h-3.6z"/></svg></span>
+<span class="jmeno">${nazev}<small>${styly}</small></span><span class="pomer" aria-hidden="true">${Object.entries(pomer).map(([k, v]) => `<i style="--b:${barvy[k]};--d:${v}"></i>`).join("")}</span><span class="cas">${cas(delka)}</span><span class="kde" aria-hidden="true"></span>`;
+  b.onclick = () => {
+    if (hraje === b) return zvuk.paused ? zvuk.play() : zvuk.pause();
+    if (hraje) uklid(hraje);
+    hraje = b; zvuk.src = "ukazky/" + soubor + ".m4a"; zvuk.play().catch(() => uklid(b));
+  };
+  li.append(b); seznam.append(li);
+}
+function uklid(b) {
+  b.setAttribute("aria-pressed", "false"); b.querySelector(".kde").style.transform = ""; b.querySelector(".cas").textContent = cas(b.dataset.delka);
+}
+zvuk.onplay = () => hraje?.setAttribute("aria-pressed", "true");
+zvuk.onpause = () => hraje?.setAttribute("aria-pressed", "false");
+zvuk.onended = () => { uklid(hraje); hraje = null; };
+zvuk.ontimeupdate = () => {
+  if (!hraje || !zvuk.duration) return;
+  hraje.querySelector(".kde").style.transform = `scaleX(${zvuk.currentTime / zvuk.duration})`;
+  hraje.querySelector(".cas").textContent = cas(zvuk.duration - zvuk.currentTime);
+};
+</script>
+</body>
+</html>

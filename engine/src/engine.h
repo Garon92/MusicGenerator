@@ -73,7 +73,9 @@ private:
     bool wantSkip = false;
     uint64_t wantReplay = 0;
     int replayKey = -1;
-    std::vector<std::string> wanted();                   // instruments of what will play next
+    std::vector<std::string> wanted();
+    void ask();                         // for the instruments of the coming music
+    std::vector<std::string> ahead;     // those of the next piece, asked for before this one ends                   // instruments of what will play next
     double waited = 0;
     bool composed = false;
 

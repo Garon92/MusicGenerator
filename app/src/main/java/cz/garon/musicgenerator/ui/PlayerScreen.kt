@@ -188,7 +188,7 @@ private fun Hero(tuning: Tuning, playback: Playback, pulse: Pulse, phase: Phase,
     ) {
         val r: Dp = minOf(maxWidth * 0.40f, maxHeight * 0.37f)
         Column(
-            Modifier.width(r * 1.62f).clip(RoundedCornerShape(28.dp)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = label, role = Role.Button, onClick = onStyles).padding(vertical = 6.dp),
+            Modifier.width(r * 1.56f).clickable(remember { MutableInteractionSource() }, null, onClickLabel = label, role = Role.Button, onClick = onStyles).padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val many = tuning.mix.size
@@ -238,8 +238,8 @@ private fun NowPlaying(playback: Playback, pulse: Pulse, phase: Phase) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                AnimatedContent(piece?.seed, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "title") { _ ->
-                    Text(piece?.let { Words.title(res, it) } ?: stringResource(R.string.now_ready), color = Ink.paper, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                AnimatedContent(piece, contentKey = { it?.seed }, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "title") { p ->
+                    Text(p?.let { Words.title(res, it) } ?: stringResource(R.string.now_ready), color = Ink.paper, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 val line = if (piece == null) stringResource(R.string.tap_play) else buildList {
                     if (facts.section != ' ') add(stringResource(Words.section(facts.section)))

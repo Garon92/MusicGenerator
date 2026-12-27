@@ -1,4 +1,6 @@
 // Names for the pieces, so that a favourite can be found again.
+#include <cstring>
+
 #include "compose.h"
 
 namespace mg {
@@ -22,8 +24,12 @@ std::string makeTitle(uint64_t seed, float valence, float energy, bool english) 
     Rng r(combine(seed, 77));
     const Adj* set = valence < 0.38f ? kDark : (energy > 0.66f && r.chance(0.6f) ? kWild : (valence > 0.6f ? kBright : kCalm));
     if (r.chance(0.2f)) set = kCalm;
-    const Noun& n = kNouns[r.i((int)std::size(kNouns))];
+    int noun = r.i((int)std::size(kNouns));
     const Adj& a = set[r.i(12)];
+    // No "night night", and no name of a well-known song.
+    auto clumsy = [&](const Noun& n) { bool night = std::strstr(n.cs, "noc"); return std::strncmp(a.cs, n.cs, 2) == 0 || (night && (std::strncmp(a.cs, "tich", 4) == 0 || a.soft)); };
+    while (clumsy(kNouns[noun])) noun = r.i((int)std::size(kNouns));
+    const Noun& n = kNouns[noun];
     if (english) return std::string(a.en) + " " + n.en;
     std::string s = a.cs;
     if (!a.soft) s += n.g == 0 ? "ý" : (n.g == 1 ? "á" : "é");

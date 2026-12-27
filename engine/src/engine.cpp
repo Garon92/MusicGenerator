@@ -44,33 +44,38 @@ std::vector<std::string> Engine::wanted() {
     int piece = composer.pieceIndex();
     return Composer::banks(s, wantReplay ? wantReplay : composer.seedOf(piece < 0 || wantSkip ? piece + 1 : piece));
 }
+void Engine::ask() {
+    auto w = wanted();
+    w.insert(w.end(), ahead.begin(), ahead.end());
+    store.need(w);
+}
 void Engine::set(const Settings& s) {
     std::lock_guard l(m);
     pending = s;
     hasPending = true;
     waited = 0;
-    for (auto& b : wanted()) store.request(b);
+    ask();
 }
 void Engine::skip() {
     std::lock_guard l(m);
     wantSkip = true;
     waited = 0;
-    for (auto& b : wanted()) store.request(b);
+    ask();
 }
 void Engine::replay(uint64_t pieceSeed, int key) {
     std::lock_guard l(m);
     wantReplay = pieceSeed;
     replayKey = key;
     waited = 0;
-    for (auto& b : wanted()) store.request(b);
+    ask();
 }
 void Engine::prepare() {
     std::lock_guard l(m);
-    for (auto& b : wanted()) store.request(b);
+    ask();
 }
 bool Engine::prepared() {
     std::lock_guard l(m);
-    for (auto& b : wanted()) if (!store.get(b)) return false;
+    for (auto& b : wanted()) if (!store.settled(b)) return false;
     return true;
 }
 bool Engine::busy() {
@@ -125,7 +130,7 @@ void Engine::compose() {
         if (hasPending || wantReplay || wantSkip) {
             // Start turning only when the new instruments are in memory, but never keep anyone waiting for long.
             bool all = true;
-            if (composed && slack) for (auto& b : wanted()) if (!store.get(b)) all = false;
+            if (composed && slack) for (auto& b : wanted()) if (!store.settled(b)) all = false;
             if (all || waited > 2) {
                 if (hasPending) composer.set(pending);
                 if (wantReplay) composer.replay(wantReplay, replayKey);
@@ -141,7 +146,8 @@ void Engine::compose() {
         std::lock_guard l(m);
         b = composer.next();
         int left = b.info.pieceBars - b.info.pieceBar;
-        if (left == 12 || left == 4) for (auto& x : Composer::banks(composer.settings(), composer.seedOf(composer.pieceIndex() + 1))) store.request(x);
+        if (left == 12 || left == 4) ahead = Composer::banks(composer.settings(), composer.seedOf(composer.pieceIndex() + 1)), ask();
+        else if (b.info.pieceBar == 0 && !ahead.empty()) ahead.clear(), ask();
     }
     composed = true;
     double bf = 60.0 / b.bpm * sr;
