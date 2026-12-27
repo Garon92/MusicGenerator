@@ -1,0 +1,64 @@
+// One sounding note.
+#pragma once
+#include "bank.h"
+#include "dsp.h"
+#include "patches.h"
+
+namespace mg {
+
+struct Note {
+    int64_t start = 0;      // frame
+    int64_t gate = 0;       // frames until release
+    int channel = 0;
+    float key = 60;
+    float vel = 0.7f;
+    float slide = 0;        // semitones the note starts away from its pitch
+    float slideTime = 0.06f;
+    float swell = 0;        // -1 fades out, +1 grows over the note
+    float pan = 0;
+    float mute = 0;         // the palm on the strings: darker and short
+    float bend = 0;         // semitones, detunes the second take of a doubled guitar
+};
+
+class Voice {
+public:
+    bool active = false;
+    int channel = 0;
+    uint64_t age = 0;
+    float level = 0;        // recent loudness, to choose which voice may be cut
+    int key = 0;
+    bool released() const { return stage == 2; }
+
+    void start(const Note& n, const Patch& p, std::shared_ptr<Bank> bank, uint32_t turn, int delay, float sr, uint64_t seed);
+    void release(float seconds = -1);
+    void render(float* L, float* R, int n, float cutMacro);   // adds to the buffers
+
+private:
+    void sample(float* L, float* R, int n);
+    void analog(float* L, float* R, int n);
+    void fm(float* L, float* R, int n);
+    void pluck(float* L, float* R, int n);
+    void organ(float* L, float* R, int n);
+    void choir(float* L, float* R, int n);
+    void effect(float* L, float* R, int n);
+    float envelope();                                       // amplitude at the next control step
+
+    const Patch* p = nullptr;
+    std::shared_ptr<Bank> bank;
+    const Zone* z = nullptr;
+    Rng rng;
+    float sr = 48000, vel = 0.7f, amp = 1, base = 60, slide = 0, slideTime = 0.05f, swell = 0, mute = 0, panL = 0.7f, panR = 0.7f;
+    float hz = 440, t = 0, macro = 1;
+    int64_t gate = 0, gate0 = 1;
+    int wait = 0, stage = 0;
+    float env = 0, envStep = 0, relK = 0, fenv = 1;
+    double pos = 0;
+    float ph[8]{}, ph2[8]{}, pan[8]{}, det[8]{}, sph = 0, vph = 0;
+    Svf f1[2], f2[2], fm3[3][2];
+    std::vector<float> ks;
+    int ksW = 0;
+    float ksLp = 0, ksDc = 0, ksDcx = 0;
+    float n1 = 0, n2 = 0;
+};
+
+}  // namespace mg

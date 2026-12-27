@@ -1,0 +1,376 @@
+#include "voice.h"
+
+namespace mg {
+
+namespace {
+constexpr int kStep = 16;  // frames between updates of envelopes, filters and pitch
+
+inline float blep(float t, float dt) {
+    if (t < dt) { t /= dt; return t + t - t * t - 1.f; }
+    if (t > 1.f - dt) { t = (t - 1.f) / dt; return t * t + t + t + 1.f; }
+    return 0.f;
+}
+inline float osc(int wave, float ph, float dt, float pw) {
+    switch (wave) {
+        case 0: return 2.f * ph - 1.f - blep(ph, dt);
+        case 1: { float q = ph + 1.f - pw; if (q >= 1.f) q -= 1.f; return (ph < pw ? 1.f : -1.f) + blep(ph, dt) - blep(q, dt); }
+        case 2: { float x = ph < 0.5f ? 4.f * ph - 1.f : 3.f - 4.f * ph; return x * 1.1f; }
+        default: { float x = ph - 0.5f; float y = x * (16.f * std::fabs(x) - 8.f); return -(0.225f * (y * std::fabs(y) - y) + y); }
+    }
+}
+// A block of a band-limited wave without branches, so that the compiler can do several samples at once.
+inline float blepB(float t, float dt, float inv) {
+    float a = t * inv, b = (t - 1.f) * inv;
+    return (t < dt ? a + a - a * a - 1.f : 0.f) + (t > 1.f - dt ? b * b + b + b + 1.f : 0.f);
+}
+inline float wrap(float x) { return x - (float)(int)x; }
+float oscBlock(int wave, float ph, float dt, float pw, float* out, int n) {
+    float inv = 1.f / dt;
+    if (wave == 0) for (int i = 0; i < n; i++) { float t = wrap(ph + dt * (float)i); out[i] = 2.f * t - 1.f - blepB(t, dt, inv); }
+    else if (wave == 1) for (int i = 0; i < n; i++) { float t = wrap(ph + dt * (float)i), q = wrap(t + 1.f - pw); out[i] = (t < pw ? 1.f : -1.f) + blepB(t, dt, inv) - blepB(q, dt, inv); }
+    else for (int i = 0; i < n; i++) out[i] = osc(wave, wrap(ph + dt * (float)i), dt, pw);
+    return wrap(ph + dt * (float)n);
+}
+struct Sines {
+    float t[2049];
+    Sines() { for (int i = 0; i <= 2048; i++) t[i] = std::sin(2 * kPi * (float)i / 2048.f); }
+    float operator()(float ph) const { ph -= std::floor(ph); float x = ph * 2048.f; int i = (int)x; return lerp(t[i], t[i + 1], x - (float)i); }
+};
+const Sines kSin;
+struct OrganWaves {  // tone wheels: octaves, fifths and the third turn at slightly different speeds, which makes the sound live
+    float t[3][3][2049];                       // family, register, wave over two periods of the 16' pipe
+    OrganWaves() {
+        static const int h[9] = {1, 3, 2, 4, 6, 8, 10, 12, 16}, fam[9] = {0, 1, 0, 0, 1, 0, 2, 1, 0}, div[9] = {1, 3, 1, 1, 3, 1, 5, 3, 1};
+        static const float a[9] = {0.80f, 0.62f, 1.0f, 0.50f, 0.20f, 0.20f, 0.07f, 0.07f, 0.12f}, ph[9] = {0, 1.1f, 2.0f, 0.6f, 2.9f, 1.7f, 0.4f, 2.2f, 1.3f};
+        std::memset(t, 0, sizeof t);
+        for (int o = 0; o < 3; o++) for (int k = 0; k < 9; k++) {
+            if (h[k] > (16 >> o) + (o ? 2 : 0)) continue;
+            for (int i = 0; i <= 2048; i++) { float x = 2 * kPi * (float)(h[k] / div[k] * i) / 2048.f + ph[k]; t[fam[k]][o][i] += a[k] * 0.36f * (std::sin(x) + 0.02f * std::sin(2 * x)); }
+        }
+    }
+};
+const OrganWaves kOrgan;
+}  // namespace
+
+void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, uint32_t turn, int delay, float rate, uint64_t seed) {
+    p = &patch;
+    bank = std::move(b);
+    z = nullptr;
+    rng = Rng(seed);
+    sr = rate;
+    channel = n.channel;
+    key = (int)std::lround(n.key);
+    base = n.key + n.bend;
+    mute = n.mute;
+    vel = clamp01(n.vel);
+    amp = dbToGain(-(1.f - vel) * p->dyn);
+    slide = n.slide;
+    slideTime = std::max(0.005f, n.slideTime);
+    swell = n.swell;
+    gate = gate0 = std::max<int64_t>(1, n.gate);
+    wait = delay;
+    stage = 0;
+    t = 0;
+    env = p->a <= 0.0015f ? 1.f : 0.f;
+    envStep = p->a <= 0.0015f ? 0.f : (float)kStep / (p->a * sr);
+    relK = std::exp(-(float)kStep / (std::max(0.004f, p->r) * 0.32f * sr));
+    fenv = 1;
+    vph = rng.f();
+    float a = (clampf(n.pan, -1, 1) + 1) * kPi * 0.25f;
+    panL = std::cos(a) * 1.4142f;
+    panR = std::sin(a) * 1.4142f;
+    for (auto& f : f1) f = Svf();
+    for (auto& f : f2) f = Svf();
+    for (auto& q : fm3) for (auto& f : q) f = Svf();
+    n1 = n2 = 0;
+    level = amp;
+    if (p->kind == Kind::Sample) {
+        if (!bank) { active = false; return; }
+        z = bank->find(key, (int)(vel * 127.f), turn);
+        if (!z) { active = false; return; }
+        pos = z->start;
+    } else {
+        int u = clampf((float)p->uni, 1, 7);
+        for (int i = 0; i < u; i++) {
+            float x = u == 1 ? 0.f : 2.f * (float)i / (float)(u - 1) - 1.f;
+            det[i] = (x + 0.12f * rng.range(-1, 1) * (u > 1)) * p->spread;
+            pan[i] = u == 1 ? 0.f : ((i & 1) ? 1.f : -1.f) * (0.35f + 0.6f * std::fabs(x));
+            ph[i] = p->mono && u == 1 ? 0.f : rng.f();
+            ph2[i] = p->mono && u == 1 ? 0.f : rng.f();
+        }
+        sph = 0;
+        if (p->kind == Kind::Fm || p->kind == Kind::Organ) for (float& x : ph) x = p->kind == Kind::Fm ? 0.f : rng.f();
+        if (p->kind == Kind::Pluck) {
+            float period = sr / midiToHz(base);
+            int len = (int)period + 4;
+            ks.assign(4096, 0.f);
+            ksW = 0; ksLp = ksDc = ksDcx = 0;
+            float lp = 0, bright = 0.25f + 0.7f * vel;
+            std::vector<float> ex((size_t)len);
+            for (float& x : ex) { lp += bright * (rng.range(-1, 1) - lp); x = lp; }
+            int pick = std::max(1, len / 7);
+            for (int i = 0; i < len; i++) { ks[(size_t)ksW] = 0.9f * (ex[(size_t)i] - ex[(size_t)((i + pick) % len)]); ksW = (ksW + 1) & 4095; }
+        }
+    }
+    active = true;
+}
+
+void Voice::release(float seconds) {
+    if (stage == 2) return;
+    stage = 2;
+    if (seconds >= 0) relK = std::exp(-(float)kStep / (std::max(0.004f, seconds) * 0.32f * sr));
+}
+
+float Voice::envelope() {
+    if (stage == 0) { env += envStep * (envStep > 0 ? 1.f : 0.f); if (env >= 1.f || envStep == 0) { env = 1.f; stage = 1; } }
+    else if (stage == 1) { if (p->s < 1.f) env += (p->s - env) * (1.f - std::exp(-(float)kStep / (p->d * 0.4f * sr))); }
+    else env *= relK;
+    fenv += (p->fs - fenv) * (1.f - std::exp(-(float)kStep / (p->fd * sr)));
+    float e = env;
+    if (swell != 0) {
+        float x = clamp01(1.f - (float)gate / (float)gate0);
+        e *= swell > 0 ? lerp(1.f - 0.75f * swell, 1.f, x * x * (3 - 2 * x)) : lerp(1.f, 1.f + 0.75f * swell, x);
+    }
+    return e;
+}
+
+void Voice::render(float* L, float* R, int n, float cutMacro) {
+    if (!active) return;
+    int at = 0;
+    if (wait > 0) { int w = std::min(wait, n); wait -= w; at = w; if (at >= n) return; }
+    macro = cutMacro;
+    float peak = 0;
+    while (at < n && active) {
+        int m = std::min(kStep, n - at);
+        float before = env;
+        float s = slide != 0 ? slide * std::exp(-t / (slideTime * 0.4f)) : 0.f;
+        float v = 0;
+        if (p->vib > 0 && t > p->vibDelay) v = p->vib * std::min(1.f, (t - p->vibDelay) * 2.5f) * std::sin(2 * kPi * (vph + t * p->vibHz));
+        hz = midiToHz(base + s + v);
+        float* l = L + at;
+        float* r = R + at;
+        switch (p->kind) {
+            case Kind::Sample: sample(l, r, m); break;
+            case Kind::Analog: analog(l, r, m); break;
+            case Kind::Fm: fm(l, r, m); break;
+            case Kind::Pluck: pluck(l, r, m); break;
+            case Kind::Organ: organ(l, r, m); break;
+            case Kind::Choir: choir(l, r, m); break;
+            default: effect(l, r, m); break;
+        }
+        peak = std::max(peak, before);
+        t += (float)m / sr;
+        at += m;
+        if (stage != 2) { gate -= m; if (gate <= 0) release(); }
+        else if (env < 0.0006f) active = false;
+        if (stage >= 1 && p->s <= 0.f && env < 0.0006f) active = false;
+    }
+    level = peak * amp;
+}
+
+void Voice::sample(float* L, float* R, int n) {
+    float e0 = env, e1 = envelope();
+    if (swell == 0 && stage == 1) e0 = env;
+    const Bank& b = *bank;
+    const int16_t* d = b.pcm.data();
+    double step = (double)std::exp2((midiToHz(1) > 0 ? (69.f + 12.f * std::log2(hz / 440.f)) - z->root : 0.f) / 12.f) * b.sr / sr;
+    float g = amp * z->gain / 32768.f, ga = g * (n1 > 0 ? n1 : e0), gd = (g * e1 - ga) / (float)n;
+    n1 = std::max(e1, 1e-9f);
+    double end = z->loopLen ? (double)(z->start + z->loop + z->loopLen) : (double)(z->start + z->len - 3);
+    bool filter = p->cut > 0 || mute > 0;
+    if (mute > 0) {
+        float c = (420.f + 1500.f * vel) * (1.f + 1.6f * std::exp(-t * 60.f));
+        for (int c2 = 0; c2 < b.channels; c2++) f1[c2].set(sr, c, 0.25f);
+        gd = (g * e1 * std::exp(-mute * 9.f * (t + (float)n / sr)) - (ga *= std::exp(-mute * 9.f * t))) / (float)n;
+    } else if (filter) {
+        float c = p->cut * std::exp2(p->cutVel * (vel - 0.6f) * 2.f + p->track * (base - 60) / 12.f) * macro;
+        for (int c2 = 0; c2 < b.channels; c2++) f1[c2].set(sr, c, 0.05f);
+    } else if (macro < 0.98f) {
+        filter = true;
+        for (int c2 = 0; c2 < b.channels; c2++) f1[c2].set(sr, 16000.f * macro, 0.05f);
+    }
+    auto herm = [](float y0, float y1, float y2, float y3, float f) {
+        float c1 = 0.5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2.f * y2 - 0.5f * y3, c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
+        return ((c3 * f + c2) * f + c1) * f + y1;
+    };
+    if (b.channels == 1) {
+        for (int i = 0; i < n; i++) {
+            if (pos >= end) { if (z->loopLen) pos -= z->loopLen; else { active = false; return; } }
+            size_t k = (size_t)pos; float f = (float)(pos - (double)k);
+            size_t k0 = k > z->start ? k - 1 : k;
+            float x = herm(d[k0], d[k], d[k + 1], d[k + 2], f);
+            if (filter) x = f1[0].low(x);
+            x *= ga; ga += gd;
+            L[i] += x * panL; R[i] += x * panR;
+            pos += step;
+        }
+    } else {
+        for (int i = 0; i < n; i++) {
+            if (pos >= end) { if (z->loopLen) pos -= z->loopLen; else { active = false; return; } }
+            size_t k = (size_t)pos; float f = (float)(pos - (double)k);
+            size_t k0 = k > z->start ? k - 1 : k;
+            float a = herm(d[2 * k0], d[2 * k], d[2 * k + 2], d[2 * k + 4], f), c = herm(d[2 * k0 + 1], d[2 * k + 1], d[2 * k + 3], d[2 * k + 5], f);
+            if (filter) { a = f1[0].low(a); c = f1[1].low(c); }
+            L[i] += a * ga * panL; R[i] += c * ga * panR; ga += gd;
+            pos += step;
+        }
+    }
+}
+
+void Voice::analog(float* L, float* R, int n) {
+    float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    n1 = std::max(e1, 1e-9f);
+    float bl[kStep]{}, br[kStep]{};
+    int u = std::max(1, std::min(7, p->uni));
+    float lvl = 0.5f / std::sqrt((float)u);
+    for (int k = 0; k < u; k++) {
+        float dt = hz * std::exp2(det[k] / 12.f) / sr, a = ph[k], pl = lvl * (1 - 0.7f * pan[k]), pr = lvl * (1 + 0.7f * pan[k]);
+        float s[kStep];
+        a = oscBlock(p->wave, a, dt, p->pw, s, n);
+        for (int i = 0; i < n; i++) { bl[i] += s[i] * pl; br[i] += s[i] * pr; }
+        ph[k] = a;
+        if (p->wave2 >= 0) {
+            float dt2 = dt * std::exp2(p->det2 / 12.f), a2 = ph2[k], m = p->mix2;
+            a2 = oscBlock(p->wave2, a2, dt2, p->pw, s, n);
+            for (int i = 0; i < n; i++) { bl[i] += s[i] * pl * m; br[i] += s[i] * pr * m; }
+            ph2[k] = a2;
+        }
+    }
+    if (p->sub > 0) { float dt = hz / sr; for (int i = 0; i < n; i++) { float s = kSin(sph) * p->sub * 0.75f; sph += dt; if (sph >= 1) sph -= 1; bl[i] += s; br[i] += s; } }
+    if (p->noise > 0) for (int i = 0; i < n; i++) { bl[i] += rng.range(-1, 1) * p->noise; br[i] += rng.range(-1, 1) * p->noise; }
+    if (p->drive > 0) { float g = 1 + 3.5f * p->drive, o = 1.f / (0.55f + 0.45f * g); for (int i = 0; i < n; i++) { bl[i] = fastTanh(bl[i] * g) * o; br[i] = fastTanh(br[i] * g) * o; } }
+    if (p->cut > 0) {
+        float c = clampf(p->cut * std::exp2(p->cutVel * (vel - 0.6f) * 2.f + p->cutEnv * fenv + p->track * (base - 48) / 12.f) * macro, 40, 17000);
+        bool stereo = u > 1;
+        f1[0].set(sr, c, p->res); if (stereo) f1[1].set(sr, c, p->res);
+        if (p->pole4) { f2[0].set(sr, c * 1.05f, p->res * 0.35f); if (stereo) f2[1].set(sr, c * 1.05f, p->res * 0.35f); }
+        for (int i = 0; i < n; i++) {
+            bl[i] = f1[0].low(bl[i]); if (p->pole4) bl[i] = f2[0].low(bl[i]);
+            if (stereo) { br[i] = f1[1].low(br[i]); if (p->pole4) br[i] = f2[1].low(br[i]); } else br[i] = bl[i];
+        }
+    }
+    float g = amp * e0 * 0.55f, gd = (amp * e1 * 0.55f - g) / (float)n;
+    for (int i = 0; i < n; i++) { L[i] += bl[i] * g * panL; R[i] += br[i] * g * panR; g += gd; }
+}
+
+void Voice::fm(float* L, float* R, int n) {
+    float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    n1 = std::max(e1, 1e-9f);
+    float dt = hz / sr, v = 0.35f + 0.9f * vel, soft = 1.f / (1.f + std::max(0.f, base - 72.f) * 0.05f);
+    float i1 = p->i1 * v * soft * std::exp(-t / p->d1) * macro / (2 * kPi) * 1.6f, i2 = p->i2 * v * soft * std::exp(-t / p->d2) * macro / (2 * kPi) * 1.6f;
+    float g = amp * e0 * 0.5f, gd = (amp * e1 * 0.5f - g) / (float)n;
+    for (int i = 0; i < n; i++) {
+        float m1 = kSin(ph[1]), m2 = kSin(ph[3]);
+        float a = kSin(ph[0] + i1 * m1), b = kSin(ph[2] + i2 * m2);
+        ph[0] += dt; ph[1] += dt * p->r1; ph[2] += dt * 1.0012f; ph[3] += dt * p->r2;
+        for (int k = 0; k < 4; k++) if (ph[k] >= 1) ph[k] -= std::floor(ph[k]);
+        L[i] += (a + 0.55f * b) * g * panL; R[i] += (0.6f * a + 0.95f * b) * g * panR; g += gd;
+    }
+}
+
+void Voice::pluck(float* L, float* R, int n) {
+    float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    n1 = std::max(e1, 1e-9f);
+    float period = sr / hz - 0.5f, fb = std::pow(10.f, -3.f / (std::max(0.1f, p->d * 2.2f) * hz)), damp = clampf(0.35f + 0.5f * vel, 0, 0.95f);
+    f1[0].set(sr, clampf(p->cut * std::exp2(p->cutVel * (vel - 0.6f) * 2) * macro, 200, 15000), p->res);
+    float g = amp * e0 * 0.9f, gd = (amp * e1 * 0.9f - g) / (float)n;
+    for (int i = 0; i < n; i++) {
+        int d = (int)period; float f = period - (float)d;
+        float a = ks[(size_t)((ksW - d) & 4095)], b = ks[(size_t)((ksW - d - 1) & 4095)];
+        float x = lerp(a, b, f);
+        ksLp += damp * (x - ksLp);
+        ks[(size_t)ksW] = ksLp * fb;
+        ksW = (ksW + 1) & 4095;
+        float y = x - ksDcx + 0.997f * ksDc; ksDcx = x; ksDc = y;
+        y = f1[0].low(y) * g; g += gd;
+        L[i] += y * panL; R[i] += y * panR;
+    }
+}
+
+void Voice::organ(float* L, float* R, int n) {
+    float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    n1 = std::max(e1, 1e-9f);
+    int o = base > 88 ? 2 : (base > 76 ? 1 : 0);
+    const float *w = kOrgan.t[0][o], *w3 = kOrgan.t[1][o], *w5 = kOrgan.t[2][o];
+    float dt = hz * 0.5f / sr, perc = 0.5f * vel * std::exp(-t / 0.13f), click = 0.16f * std::exp(-t / 0.004f);
+    if (p->cut > 0) f1[0].set(sr, p->cut * macro, 0.05f);
+    else if (macro < 0.98f) f1[0].set(sr, 14000 * macro, 0.05f);
+    bool flt = p->cut > 0 || macro < 0.98f;
+    float g = amp * e0 * 0.5f, gd = (amp * e1 * 0.5f - g) / (float)n;
+    for (int i = 0; i < n; i++) {
+        float x = ph[0] * 2048.f; int k = (int)x;
+        float y = ph[2] * 2048.f, q = ph[3] * 2048.f; int ky = (int)y, kq = (int)q;
+        float s = lerp(w[k], w[k + 1], x - (float)k) + lerp(w3[ky], w3[ky + 1], y - (float)ky) + lerp(w5[kq], w5[kq + 1], q - (float)kq) + perc * kSin(ph[1]) + click * rng.range(-1, 1);
+        ph[0] += dt; if (ph[0] >= 1) ph[0] -= 1;
+        ph[2] += dt * 3 * 0.99887f; if (ph[2] >= 1) ph[2] -= std::floor(ph[2]);
+        ph[3] += dt * 5 * 1.0079f; if (ph[3] >= 1) ph[3] -= std::floor(ph[3]);
+        ph[1] += dt * 6; if (ph[1] >= 1) ph[1] -= std::floor(ph[1]);
+        if (flt) s = f1[0].low(s);
+        L[i] += s * g * panL; R[i] += s * g * panR; g += gd;
+    }
+}
+
+void Voice::choir(float* L, float* R, int n) {
+    float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    n1 = std::max(e1, 1e-9f);
+    bool solo = p->mono;
+    int u = solo ? 2 : 4;
+    float bl[kStep]{}, br[kStep]{};
+    for (int k = 0; k < u; k++) {
+        float wob = 0.10f * std::sin(2 * kPi * (vph + (float)k * 0.23f + t * (4.6f + 0.35f * (float)k))) * std::min(1.f, t * 1.5f);
+        float dt = hz * std::exp2(((solo ? 0.05f : 0.15f) * ((float)k - (float)(u - 1) * 0.5f) + wob * (solo ? 0.4f : 1.f)) / 12.f) / sr, a = ph[k];
+        float s[kStep], sl = k & 1 ? 1.f : 0.35f, sr2 = k & 1 ? 0.35f : 1.f;
+        a = oscBlock(0, a, dt, 0.5f, s, n);
+        for (int i = 0; i < n; i++) { bl[i] += s[i] * sl; br[i] += s[i] * sr2; }
+        ph[k] = a;
+    }
+    float breath = solo ? 0.03f : 0.05f;
+    // Vowels drift between "ooh" and "aah"; louder notes open the mouth.
+    float o = clamp01((p->drive > 0.5f ? 0.5f + 0.5f * std::sin(t * 9.f) : 0.25f + 0.22f * std::sin(t * 0.7f + vph * 6)) + 0.5f * (vel - 0.5f)) * std::min(1.f, macro * 1.2f);
+    static const float U[3] = {340, 780, 2500}, A[3] = {740, 1180, 2750}, G[3] = {1.0f, 0.55f, 0.20f};
+    float shift = 1 + 0.004f * (base - 60);
+    for (int k = 0; k < 3; k++) for (int c = 0; c < 2; c++) fm3[k][c].set(sr, lerp(U[k], A[k], o) * shift, k == 0 ? 0.86f : 0.90f);
+    float g = amp * e0 * 0.34f, gd = (amp * e1 * 0.34f - g) / (float)n;
+    for (int i = 0; i < n; i++) {
+        float a = bl[i] + breath * rng.range(-1, 1), b = br[i] + breath * rng.range(-1, 1), x = 0.05f * a, y = 0.05f * b;
+        for (int k = 0; k < 3; k++) { x += G[k] * 0.42f * fm3[k][0].band(a); y += G[k] * 0.42f * fm3[k][1].band(b); }
+        L[i] += x * g * panL; R[i] += y * g * panR; g += gd;
+    }
+}
+
+void Voice::effect(float* L, float* R, int n) {
+    float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    n1 = std::max(e1, 1e-9f);
+    float x = clamp01(1.f - (float)gate / (float)gate0), g = amp * e0, gd = (amp * e1 - g) / (float)n;
+    if (p->kind == Kind::Riser) {
+        float c = 280.f * std::exp2(5.f * x), dt = midiToHz(base - 12 + 24 * x * x) / sr;
+        for (int q = 0; q < 2; q++) f1[q].set(sr, c, 0.55f);
+        float v = 0.05f + 0.55f * x * x;
+        for (int i = 0; i < n; i++) {
+            float s = 0.10f * osc(0, ph[0], dt, 0.5f); ph[0] += dt; if (ph[0] >= 1) ph[0] -= 1;
+            L[i] += (f1[0].band(rng.range(-1, 1)) + s) * v * g; R[i] += (f1[1].band(rng.range(-1, 1)) + s) * v * g; g += gd;
+        }
+    } else if (p->kind == Kind::Impact) {
+        for (int q = 0; q < 2; q++) f1[q].set(sr, 180.f + 5200.f * std::exp(-t / 0.18f), 0.1f);
+        for (int i = 0; i < n; i++) {
+            float tt = t + (float)i / sr, dt = (34.f + 70.f * std::exp(-tt / 0.06f)) / sr;
+            ph[0] += dt; if (ph[0] >= 1) ph[0] -= 1;
+            float boom = 0.8f * kSin(ph[0]) * std::exp(-tt / 0.75f), a = 0.45f * std::exp(-tt / 0.6f);
+            L[i] += (boom + a * f1[0].low(rng.range(-1, 1))) * g; R[i] += (boom + a * f1[1].low(rng.range(-1, 1))) * g; g += gd;
+        }
+    } else if (p->kind == Kind::Vinyl) {
+        f1[0].set(sr, 5200, 0.1f); f1[1].set(sr, 5200, 0.1f); f2[0].set(sr, 2300, 0.4f); f2[1].set(sr, 2600, 0.4f);
+        for (int i = 0; i < n; i++) {
+            float hiss = 0.010f, pl = 0, pr = 0;
+            if (rng.f() < 0.00022f) (rng.f() < 0.5f ? pl : pr) = rng.range(0.3f, 1.f) * (rng.f() < 0.12f ? 2.2f : 0.8f);
+            float a = f1[0].low(rng.range(-1, 1)) * hiss + f2[0].band(pl) * 0.8f, b = f1[1].low(rng.range(-1, 1)) * hiss + f2[1].band(pr) * 0.8f;
+            L[i] += a * g; R[i] += b * g; g += gd;
+        }
+    } else {
+        float w = 500.f + 420.f * std::sin(t * 0.21f + vph * 6.f) + 180.f * std::sin(t * 0.57f);
+        f1[0].set(sr, w * 1.1f, 0.62f); f1[1].set(sr, w * 0.9f + 90, 0.62f);
+        for (int i = 0; i < n; i++) { L[i] += f1[0].band(rng.range(-1, 1)) * 0.16f * g; R[i] += f1[1].band(rng.range(-1, 1)) * 0.16f * g; g += gd; }
+    }
+}
+
+}  // namespace mg

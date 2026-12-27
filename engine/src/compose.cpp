@@ -1,0 +1,444 @@
+// Form, harmony, tempo and the slow turning of one music into another. The parts themselves are in parts.cpp.
+#include "compose.h"
+
+namespace mg {
+
+static float modeBrightness(Mode m) {
+    switch (m) {
+        case Lydian: return 0.80f; case Ionian: return 0.85f; case MajorPenta: return 0.85f; case Mixolydian: return 0.70f;
+        case Dorian: return 0.48f; case Blues: return 0.45f; case MelodicMinor: return 0.35f; case Aeolian: return 0.28f; case MinorPenta: return 0.32f;
+        case HarmonicMinor: return 0.18f; case PhrygianDominant: return 0.15f; case Phrygian: return 0.08f; default: return 0.5f;
+    }
+}
+
+float Composer::warp(float b) const {
+    // Swing moves the off-beats later; patterns are always written straight.
+    float whole = std::floor(b), x = b - whole;
+    if (spec.s8 > 0.01f) {
+        float mid = 0.5f + spec.s8 / 6.f;
+        x = x < 0.5f ? x * mid / 0.5f : mid + (x - 0.5f) * (1 - mid) / 0.5f;
+    } else if (spec.s16 > 0.01f) {
+        float half = x < 0.5f ? 0.f : 0.5f, y = (x - half) * 2, mid = 0.5f + spec.s16 / 6.f;
+        y = y < 0.5f ? y * mid / 0.5f : mid + (y - 0.5f) * (1 - mid) / 0.5f;
+        x = half + y * 0.5f;
+    }
+    return whole + x;
+}
+
+void Composer::set(const Settings& s) {
+    std::vector<float> w(styles().size(), 0.f);
+    float sum = 0;
+    for (auto& [i, x] : s.styles) if (i >= 0 && i < (int)w.size() && x > 0) { w[(size_t)i] += x; sum += x; }
+    if (sum <= 0) { w[0] = 1; sum = 1; }
+    for (float& x : w) x /= sum;
+    to = w;
+    want = s;
+    if (!started) { now = from = to; have = want; morphLeft = 0; return; }
+    from = now;
+    have = want;
+    double barSec = beats * 60.0 / std::max(40.0, bpm);
+    morphTotal = s.morphBars > 0 ? s.morphBars : (int)clampf((float)std::lround(11.0 / barSec / 2) * 2.f, 4, 12);
+    morphLeft = morphTotal;
+}
+
+void Composer::newPiece() {
+    bool first = !started, skipped = wantSkip;
+    started = true;
+    wantSkip = false;
+    pieceNo++;
+    pieceSeed = forced ? forced : seedOf(pieceNo);
+    forced = 0;
+    now = to;
+    morphLeft = 0;
+    have = want;
+    mats.clear();
+    Rng r(combine(pieceSeed, 3));
+    Spec old = spec;
+    spec = resolve(have, now, pieceSeed);
+    if (first || old.bpm <= 0) old = spec;
+    auto& st = styles();
+    const Style& fs = st[(size_t)(spec.src[RForm] >= 0 ? spec.src[RForm] : spec.lead)];
+
+    if (have.metre > 0) metre = have.metre;
+    else {
+        float sum = 0, x;
+        for (auto& [m, w] : fs.metres) sum += w;
+        x = r.f() * sum;
+        metre = 4;
+        for (auto& [m, w] : fs.metres) { x -= w; if (x <= 0) { metre = m; break; } }
+        if (spec.traits[Dance] > 0.6f && metre == 7) metre = 4;
+    }
+    beats = metre == 6 || metre == 3 ? 3.f : (metre == 7 ? 3.5f : (float)metre);
+
+    if (have.key >= 0) key = have.key;
+    else if (prevKey < 0) key = r.i(12);
+    else {
+        static const int step[] = {0, 5, 7, 2, 10, 3, 9, 1, 8};
+        static const float w[] = {0.5f, 2, 2, 1.2f, 1.2f, 1, 1, 0.5f, 0.6f};
+        Lottery l(combine(pieceSeed, 4));
+        for (int i = 0; i < 9; i++) l.add((uint64_t)i, w[i]);
+        key = mod(prevKey + step[l.winner], 12);
+    }
+    prevKey = key;
+
+    // The plan of the piece.
+    form.clear();
+    std::map<char, int> seen;
+    for (auto [c, n] : fs.form) {
+        if (metre != 4 && n == 12) n = 8;
+        form.push_back({c, n, 0.5f, seen[c]++});
+    }
+    auto minutes = [&] { float b = 0; for (auto& s : form) b += (float)s.bars; return b * beats / spec.bpm; };
+    if (spec.bpm > 0 && form.size() > 5 && r.chance(0.3f * spec.variety * 2)) {   // a small surprise in the plan
+        size_t i = 2 + (size_t)r.i((int)form.size() - 4);
+        if (std::strchr("abc", form[i].letter) && std::strchr("abc", form[i + 1].letter)) std::swap(form[i], form[i + 1]);
+    }
+    for (int guard = 0; minutes() > 5.2f && form.size() > 5 && guard < 12; guard++) {
+        size_t at = form.size() / 2 + (size_t)r.i((int)form.size() / 2 - 1);
+        if (form[at].letter == 'u' || form[at].letter == 'd' || form[at].letter == 'p') { for (auto& s : form) if (s.bars >= 16) { s.bars /= 2; break; } }
+        else form.erase(form.begin() + (long)at);
+    }
+    if (minutes() < 2.0f) { auto copy = form; size_t from2 = 1; form.insert(form.end() - 1, copy.begin() + (long)from2, copy.end() - 1); }
+    while (minutes() > 6.f) { bool any = false; for (auto& s : form) if (s.bars >= 16) { s.bars /= 2; any = true; } if (!any) break; }
+    if ((first || skipped) && form[0].letter == 'i') { if (skipped && form.size() > 1) form.erase(form.begin()); else form[0].bars = std::min(form[0].bars, 4.f * beats * 60.f / spec.bpm > 9.f ? 2 : 4); }
+    pieceBars = 0;
+    std::map<char, int> total;
+    for (auto& s : form) total[s.letter]++;
+    for (auto& s : form) {
+        float e = 0.55f;
+        switch (s.letter) {
+            case 'i': e = 0.36f; break; case 'a': e = 0.56f; break; case 'p': e = 0.66f; break; case 'b': e = 0.82f; break; case 'c': e = 0.52f; break;
+            case 's': e = 0.76f; break; case 'k': e = 0.28f; break; case 'u': e = 0.62f; break; case 'd': e = 0.98f; break; case 'o': e = 0.40f; break; case 'e': e = 0.5f; break;
+        }
+        e += 0.07f * (float)std::min(2, s.turn);
+        if (s.letter == 'b' && s.turn == total['b'] - 1 && s.turn > 0) e += 0.08f;
+        s.energy = clampf(e + r.range(-0.05f, 0.05f), 0.1f, 1.05f);
+        pieceBars += s.bars;
+    }
+    if (minutes() < 0.5f) form[0].bars += 0;
+
+    // Who comes in first and who leaves last.
+    for (int k = 0; k < RoleCount; k++) introAt[k] = 0.5f, outroAt[k] = 0.75f;
+    bool dance = spec.traits[Dance] > 0.62f;
+    int plan = dance && r.chance(0.6f) ? 0 : 1 + r.i(3);
+    auto in = [&](std::initializer_list<std::pair<int, float>> v) { for (auto [k, x] : v) introAt[k] = x; };
+    if (plan == 0) in({{RKick, 0}, {RHats, 0}, {RPerc, 0.25f}, {RSnare, 0.25f}, {RBass, 0.5f}, {RComp, 0.5f}, {RPad, 0.25f}, {RArp, 0.5f}, {RComp2, 0.75f}});
+    if (plan == 1) in({{RPad, 0}, {RComp, 0}, {RArp, 0.25f}, {RHats, 0.5f}, {RKick, 0.5f}, {RSnare, 0.75f}, {RBass, 0.5f}, {RPerc, 0.5f}, {RComp2, 0.5f}});
+    if (plan == 2) in({{RArp, 0}, {RComp, 0}, {RPad, 0.5f}, {RHats, 0.25f}, {RKick, 0.5f}, {RSnare, 0.5f}, {RBass, 0.5f}, {RPerc, 0.25f}, {RComp2, 0.5f}});
+    if (plan == 3) in({{RBass, 0}, {RHats, 0}, {RKick, 0.25f}, {RSnare, 0.5f}, {RComp, 0.5f}, {RPerc, 0}, {RPad, 0.75f}, {RArp, 0.75f}, {RComp2, 0.75f}});
+    if (form[0].letter == 'i' && form[0].bars <= 4) {              // a short intro shows the chords at once
+        introAt[RComp] = introAt[RPad] = introAt[RArp] = 0;
+        introAt[RHats] = std::min(introAt[RHats], 0.5f);
+        introAt[RKick] = std::min(introAt[RKick], 0.5f);
+        introAt[RBass] = r.chance(0.5f) ? 0.5f : 0.f;
+    }
+    introAt[RTex] = 0;
+    introAt[RLead] = r.chance(0.25f) ? 0.5f : 2.f;
+    introAt[RStab] = 2.f;
+    if (spec.src[RComp] < 0) introAt[RPad] = 0;
+    auto out = [&](std::initializer_list<std::pair<int, float>> v) { for (auto [k, x] : v) outroAt[k] = x; };
+    out({{RLead, 0.25f}, {RStab, 0}, {RComp2, 0.25f}, {RArp, 0.75f}, {RComp, dance ? 0.75f : 2.f}, {RPad, 2.f}, {RBass, 0.75f}, {RSnare, 0.5f}, {RHats, dance ? 2.f : 0.6f}, {RKick, dance ? 2.f : 0.5f}, {RPerc, 0.75f}, {RTex, 2.f}});
+
+    title = makeTitle(pieceSeed, spec.traits[Valence], spec.traits[Energy]);
+    sec = 0;
+    bar = pieceBar = 0;
+    sounding = 0;
+    heldBars = 0;
+    if (first) bpm = spec.bpm;
+    else {
+        double ratio = spec.bpm / bpm;
+        if (ringing || ratio > 1.3 || ratio < 0.77) bpm = spec.bpm;          // after a real ending, or too far to glide
+    }
+    ringing = false;
+}
+
+Composer::Material& Composer::material(char letter) {
+    char k = letter == 'd' || letter == 'k' || letter == 'u' ? 'b' : (letter == 'i' || letter == 'o' ? 'a' : letter);
+    bool hasB = false, hasA = false;
+    for (auto& s : form) { hasB |= s.letter == 'b' || s.letter == 'd'; hasA |= s.letter == 'a'; }
+    if (k == 'a' && !hasA) k = 'b';
+    if (k == 'b' && !hasB) k = 'a';
+    if (letter == 's') k = 's';
+    Material& m = mats[k];
+    if (m.chords.empty()) planHarmony(m, k);
+    return m;
+}
+
+void Composer::planHarmony(Material& m, char letter) {
+    auto& st = styles();
+    int hs = spec.src[RHarm] >= 0 ? spec.src[RHarm] : spec.lead;
+    m.harmSrc = hs;
+    const Style& s = st[(size_t)hs];
+    Rng r(combine(combine(pieceSeed, (uint64_t)letter), 21));
+    if (letter == 's') {                                         // solos go over the changes of the theme
+        Material& base = material(mats.count('b') || std::any_of(form.begin(), form.end(), [](auto& f) { return f.letter == 'b'; }) ? 'b' : 'a');
+        m.chords = base.chords;
+        m.mode = base.mode;
+        m.key = base.key;
+        return;
+    }
+    Lottery lot(combine(combine(pieceSeed, (uint64_t)letter), 22));
+    std::vector<const Progression*> c;
+    float val = spec.traits[Valence], best = 0;
+    const Material* base = nullptr;                              // the part that set the key of the piece
+    for (auto& [k, o] : mats) if (k != letter && !o.chords.empty() && o.key == key) { base = &o; break; }
+    auto add = [&](const Progression& p, float w) {
+        if (have.mode >= 0) { if (p.mode != have.mode) w *= 0.0001f; }
+        else { float d = (modeBrightness(p.mode) - val) / (have.mood >= 0 || have.traits[Valence] >= 0 ? 0.22f : 0.45f); w *= std::exp(-d * d) + 0.01f; }
+        for (auto& [k, o] : mats) if (k != letter && !o.chords.empty() && o.mode == p.mode && o.chords.size() % p.bars.size() == 0 && o.chords[0][0].second == transpose(p.bars[0][0], key)) w *= 0.3f;
+        if (base && !p.section && isMinor(p.mode) != isMinor(base->mode)) w *= 0.3f;
+        c.push_back(&p);
+        best = std::max(best, w);
+        lot.add(hashStr(modeName(p.mode)) + c.size() * 977, w);
+    };
+    for (auto& p : s.progs) {
+        float w = 1;
+        if (p.section) w = p.section == letter ? 3.f : (letter == 'p' && p.section == 'b' ? 0.5f : 0.05f);
+        else if (letter == 'c') w = 0.6f;
+        add(p, w);
+    }
+    if (have.mode >= 0 || best < 0.25f) for (auto& p : commonProgressions()) add(p, 0.35f);
+    const Progression& p = *c[(size_t)std::max(0, lot.winner)];
+    m.mode = p.mode;
+    if (have.mode >= 0) m.mode = (Mode)have.mode;
+    // From major to minor and back the music goes to the relative key, as songs do, not to the parallel one.
+    m.key = key;
+    if (base && !p.section && have.key < 0 && isMinor(m.mode) != isMinor(base->mode)) m.key = mod(key + (isMinor(m.mode) ? -3 : 3), 12);
+    int key = m.key;
+    uint16_t km = scaleMask(key, parentMode(m.mode));
+    float ha = spec.traits[Harmony];
+    int slow = 1;
+    if (s.family == "electronic" && spec.bpm >= 137 && p.bars.size() <= 4 && r.chance(0.75f)) slow = 2;
+    int L = (int)p.bars.size(), cycles = L * slow <= 4 ? 2 : 1;
+    std::vector<BarChords> out;
+    Rng er(combine(combine(pieceSeed, (uint64_t)letter), 23));
+    for (int cy = 0; cy < cycles; cy++) for (int b = 0; b < L; b++) for (int q = 0; q < slow; q++) {
+        BarChords bc;
+        auto& src = p.bars[(size_t)b];
+        Rng cr(er.s + (uint64_t)b * 31);                          // the same chord keeps its colour in every round
+        for (size_t i = 0; i < src.size(); i++) {
+            Chord ch = transpose(src[i], key);
+            if (ch.third < 0) { ch.third = km >> mod(ch.root + 4, 12) & 1 ? 4 : 3; }
+            enrich(ch, ha, cr, km);
+            if (ha < 0.3f) ch.ninth = ch.eleventh = ch.thirteenth = -1;
+            if (ha < 0.15f && s.traits[Harmony] < 0.5f && !ch.dominant() && ch.fifth != 6) ch.seventh = -1;
+            float at = src.size() == 1 ? 0.f : (beats == 4 ? 2.f * (float)i : (metre == 6 ? 1.5f * (float)i : (i ? std::ceil(beats / 2) : 0.f)));
+            bc.push_back({at, ch});
+        }
+        out.push_back(bc);
+    }
+    // Small changes on the way back to the beginning, more of them in richer harmony.
+    if (cycles == 2 && r.chance(0.25f + 0.6f * std::max(ha, spec.surprise) * 0.8f)) {
+        BarChords& last = out.back();
+        Chord home = out.front()[0].second, v = parseRoman(isMinor(m.mode) ? "V7" : (r.chance(0.5f) ? "V7" : "V7sus4"));
+        v = transpose(v, home.root);
+        if (ha < 0.15f) v.seventh = -1;
+        if (ha > 0.7f && r.chance(0.4f)) { v = transpose(parseRoman("bII7"), home.root); v.ninth = 14; }
+        if (m.mode != Phrygian && m.mode != PhrygianDominant && m.mode != Lydian) {
+            float at = beats == 4 ? 2.f : std::ceil(beats / 2);
+            if (!(last.back().second.root == v.root)) { if (last.size() > 1) last.back().second = v; else last.push_back({at, v}); }
+        }
+    }
+    if (cycles == 2 && spec.surprise > 0.3f && r.chance(spec.surprise * 0.5f)) {      // one borrowed chord
+        BarChords& x = out[out.size() / 2 + 1];
+        Chord b = transpose(parseRoman(isMinor(m.mode) ? (r.chance(0.5f) ? "IV" : "bVImaj7") : (r.chance(0.5f) ? "iv" : "bVII")), key);
+        if (ha < 0.2f) b.seventh = -1;
+        x = {{0.f, b}};
+    }
+    if (letter == 'p') {
+        Chord v = transpose(parseRoman(isMinor(m.mode) ? (m.mode == Aeolian || m.mode == Dorian ? "bVII" : "V") : "V"), key);
+        if (ha > 0.4f) v.seventh = 10;
+        out.back() = {{0.f, v}};
+    }
+    m.chords = out;
+}
+
+const Composer::BarChords& Composer::chordsAt(int b) {
+    Material& m = material(form[sec].letter);
+    return m.chords[(size_t)b % m.chords.size()];
+}
+Composer::BarChords Composer::chordsAfter() {
+    if (bar + 1 < form[sec].bars) return chordsAt(bar + 1);
+    if (sec + 1 < form.size()) return material(form[sec + 1].letter).chords[0];
+    return chordsAt(bar);
+}
+Chord Composer::chordAt(const BarChords& b, float beat) const {
+    Chord c = b[0].second;
+    for (auto& [at, x] : b) if (beat >= at - 0.01f) c = x;
+    return c;
+}
+
+BarOut Composer::next() {
+    BarOut o;
+    if (!started && now.empty()) set(want);
+    if (!started || wantSkip || sec >= form.size()) newPiece();
+
+    // Move the mixture a step nearer to what was asked for.
+    bool arrive = false;
+    if (morphLeft > 0) {
+        float t = 1.f - (float)(morphLeft - 1) / (float)morphTotal;
+        t = t * t * (3 - 2 * t);
+        for (size_t i = 0; i < now.size(); i++) now[i] = lerp(from[i], to[i], t);
+        morphLeft--;
+        arrive = morphLeft == 0;
+        if (arrive) now = to;
+    }
+    {
+        Spec t = resolve(have, now, pieceSeed);
+        auto slew = [](float& v, float x, float d) { v += clampf(x - v, -d, d); };
+        for (int i = 0; i < TraitCount; i++) slew(spec.traits[i], t.traits[i], 0.16f);
+        for (int i = 0; i < MixCount; i++) slew(spec.mix[i], t.mix[i], i == MDec ? 0.8f : 0.16f);
+        slew(spec.s8, t.s8, 0.25f); slew(spec.s16, t.s16, 0.2f); slew(spec.hum, t.hum, 0.1f); slew(spec.lay, t.lay, 5);
+        spec.crash = t.crash; spec.rise = t.rise; spec.vinyl = t.vinyl; spec.air = t.air; spec.variety = t.variety; spec.surprise = t.surprise; spec.lead = t.lead; spec.bright = t.bright;
+        spec.bpm = t.bpm;
+        if (morphLeft > 0) spec.bpm = resolve(have, to, pieceSeed).bpm;
+        // Parts change hands one or two at a time, light ones first.
+        static const int order[] = {RTex, RPad, RHats, RPerc, RStab, RComp2, RArp, RSnare, RBass, RKick, RComp, RHarm, RLead, RForm};
+        int quota = morphTotal <= 2 ? 6 : 2;
+        for (int r : order) {
+            if (spec.src[r] == t.src[r] && spec.stretch[r] == t.stretch[r]) continue;
+            bool phrase = bar % 4 == 0, half = bar % 2 == 0;
+            if (r == RHarm && !phrase && !arrive) continue;
+            if ((r == RKick || r == RBass) && !half && !arrive) continue;
+            if (quota-- <= 0 && !arrive) break;
+            spec.src[r] = t.src[r];
+            spec.stretch[r] = t.stretch[r];
+        }
+    }
+    if (have.key >= 0 && have.key != key && bar % 4 == 0) {
+        int d = have.key - key;
+        key = prevKey = have.key;
+        for (auto& [k, m] : mats) {
+            m.key = mod(m.key + d, 12);
+            for (auto& b : m.chords) for (auto& [at, c] : b) c = transpose(c, d);
+            int up = d > 6 ? d - 12 : (d < -6 ? d + 12 : d);
+            for (auto& n : m.theme) n.pitch += up;
+        }
+    }
+
+    Section& S = form[sec];
+    char L = S.letter;
+    Material& M = material(L);
+    tonic = M.key;
+    int hs = spec.src[RHarm] >= 0 ? spec.src[RHarm] : spec.lead;
+    if ((M.harmSrc != hs || (have.mode >= 0 && M.mode != have.mode)) && bar % 4 == 0 && L != 's') {   // the harmony follows the new style, the melody stays recognisable
+        auto old = M.theme;
+        bool themed = M.themed;
+        planHarmony(M, L == 'd' || L == 'k' || L == 'u' ? 'b' : (L == 'i' || L == 'o' ? 'a' : L));
+        tonic = M.key;
+        if (themed) {
+            for (auto& n : old) {
+                int bi = (int)(n.pos / beats);
+                auto& bc = M.chords[(size_t)bi % M.chords.size()];
+                Chord c = chordAt(bc, n.pos - (float)bi * beats);
+                n.pitch = nearestInMask(n.pitch, n.strong ? c.mask() : chordScale(keyMask(M.mode), c));
+            }
+            M.theme = old;
+            M.themed = true;
+        }
+    }
+
+    // Tempo glides. Twice or half the speed counts as arrived: the beat is kept and only its name changes.
+    {
+        double goal = spec.bpm, k = 1;
+        for (double q : {0.5, 2.0}) if (std::fabs(std::log(goal * q / bpm)) < std::fabs(std::log(goal * k / bpm))) k = q;
+        double d = std::log(goal * k / bpm), most = morphLeft > 0 ? std::max(0.03, std::fabs(d) / std::max(1, morphLeft)) : 0.03;
+        bpm *= std::exp(std::clamp(d, -most, most));
+        if (k != 1 && std::fabs(d) < 0.015 && (bar % 4 == 0 || arrive)) bpm = goal;
+    }
+    o.bpm = bpm;
+    o.beats = beats;
+    int rs = spec.src[RForm] >= 0 ? spec.src[RForm] : spec.lead;
+    if (styles()[(size_t)rs].rubato > 0) o.bpm *= 1.0 + 0.035 * std::sin((double)pieceBar * 0.9 + (double)(pieceSeed % 7)) - (bar % 8 == 7 ? 0.05 : 0.0);
+    bool final = L == 'e';
+    if (final && spec.traits[Dance] < 0.7f) o.bpm *= bar == S.bars - 3 ? 0.95 : (bar >= S.bars - 2 ? 0.88 : 1.0);
+
+    // How strong this bar is and who plays in it.
+    float frac = (float)bar / (float)S.bars, e = S.energy;
+    if (L == 'p') e += 0.12f * frac;
+    if (L == 'u') e = lerp(0.42f, 0.95f, frac);
+    if (L == 'k') e += frac > 0.6f ? 0.12f : 0.f;
+    if (L == 'a' || L == 's') e += 0.07f * (frac >= 0.5f);
+    if (L == 'i') e += 0.18f * frac;
+    if (L == 'o') e -= 0.12f * frac;
+    float en = spec.traits[Energy];
+    intensity = clamp01(e * (0.52f + 0.72f * en));
+    float dens = spec.traits[Density];
+    static const float need[RoleCount] = {0.10f, 0.16f, 0.12f, 0.46f, 0.10f, 0.0f, 0.60f, 0.38f, 0.52f, 0.0f, 0.62f, 0, 0, 0};
+    for (int k = 0; k < RoleCount; k++) {
+        bool has = spec.src[k] >= 0;
+        if (!has) { layer[k] = 0; continue; }
+        Rng jr(combine(combine(pieceSeed, (uint64_t)k * 17 + 3), (uint64_t)L));
+        float jit = jr.range(-0.12f, 0.12f), sig = styles()[(size_t)spec.src[k]].sig[k];
+        bool on;
+        switch (L) {
+            case 'i': on = frac >= introAt[k]; break;
+            case 'o': on = frac < outroAt[k]; break;
+            case 'k': on = k == RPad || k == RArp || k == RTex || k == RLead || (k == RComp && jit > -0.06f) || (k == RPerc && dens > 0.6f && jit > 0) || (k == RHats && frac >= 0.5f && spec.traits[Dance] > 0.5f && jit > 0); break;
+            case 'u': on = k == RPad || k == RArp || k == RComp || k == RTex || k == RSnare || (k == RHats && frac >= 0.5f) || (k == RKick && frac >= 0.25f && jit > 0.02f); break;
+            case 'e': on = k != RStab && k != RPerc; break;
+            default: on = intensity * 0.55f + dens * 0.55f + jit + 0.34f * (sig - 0.5f) + (frac >= 0.5f ? 0.05f : 0.f) + 0.04f * (float)std::min(S.turn, 2) > need[k]; break;
+        }
+        if (L == 'e' && k == RHats && bar >= S.bars - 2) on = false;
+        layer[k] = on ? 1.f : 0.f;
+    }
+    if (layer[RComp] + layer[RPad] + layer[RArp] <= 0) for (int k : {RComp, RPad, RArp}) if (spec.src[k] >= 0 && (L != 'i' || introAt[RKick] > 0.1f || spec.src[RKick] < 0)) { layer[k] = 1; break; }
+    // Melody comes and goes, silence is part of it.
+    if (spec.src[RLead] >= 0) {
+        float me = spec.traits[Melody], p = 1;
+        Rng jr(combine(combine(pieceSeed, (uint64_t)L), 91));
+        LeadKind kind = styles()[(size_t)spec.src[RLead]].kind;
+        if (L == 'a') p = kind == LeadKind::Riff || kind == LeadKind::Drift ? me * 1.35f - 0.12f : me * 1.1f + 0.28f; else if (L == 'b' || L == 'd') p = me * 1.2f + 0.45f; else if (L == 'p') p = me; else if (L == 'c') p = me + 0.2f;
+        else if (L == 'k') p = 0.45f; else if (L == 'u') p = 0; else if (L == 'i' || L == 'o' || L == 'e' || L == 's') p = 1;
+        bool on = jr.f() < p;
+        if ((kind == LeadKind::Riff || kind == LeadKind::Drift) && L == 'a' && S.bars >= 16 && bar % 16 < 8) on = false;
+        if (!on) layer[RLead] = 0;
+    }
+    pickInstruments(o, bar == 0);
+
+    static const int chanOf[RoleCount] = {CKick, CSnare, CHats, CPerc, CBass, CComp, CComp2, CPad, CArp, CLead, CStab, CTex, -1, -1};
+    drums(o);
+    if (layer[RBass] > 0) bass(o);
+    if (layer[RComp] > 0) chords(o, RComp, CComp);
+    if (layer[RComp2] > 0) chords(o, RComp2, CComp2);
+    if (layer[RArp] > 0) chords(o, RArp, CArp);
+    if (layer[RPad] > 0) pad(o);
+    lead(o);
+    if (layer[RStab] > 0) stab(o);
+    effects(o);
+    {   // Never an empty bar: when nothing sounds, the chords do.
+        auto heard = [&] { float e = 0; for (auto& n : o.notes) { int c = n.ch / 2; if (c != CTex && c != CRiser && c != CImpact) e = std::max(e, n.beat + n.dur); } return e; };
+        float e = heard();
+        if (e < beats * 0.45f && sounding < beats * 0.6f && !(L == 'e' && bar == S.bars - 1)) {
+            heldBars = 0;
+            if (slots[CPad].on) pad(o);
+            if (heard() < beats * 0.45f) for (auto [r, c] : {std::pair<Role, int>{RComp, CComp}, {RArp, CArp}, {RComp2, CComp2}}) if (spec.src[r] >= 0 && slots[c].on && heard() < beats * 0.45f) chords(o, r, c);
+            if (heard() < beats * 0.45f && slots[CBass].on && spec.src[RBass] >= 0) bass(o);
+            e = heard();
+        }
+        sounding = std::max(sounding - beats, e - beats);
+    }
+
+    for (int k = 0; k < MixCount; k++) o.mix.v[k] = spec.mix[k];
+    o.mix.v[MSide] *= layer[RKick] > 0 ? 1.f : 0.f;
+    float beatSec = 60.f / (float)o.bpm;
+    o.mix.delayBeats = beatSec > 0.62f ? 0.5f : (metre == 4 ? 0.75f : 0.5f);
+
+    Info& I = o.info;
+    I.piece = pieceNo; I.bar = bar; I.bars = S.bars; I.pieceBar = pieceBar; I.pieceBars = pieceBars; I.key = tonic; I.mode = M.mode; I.metre = metre;
+    I.section = L; I.energy = intensity; I.seed = pieceSeed; I.title = title;
+    I.morph = morphTotal > 0 ? 1.f - (float)morphLeft / (float)morphTotal : 1.f;
+    I.chord = chordsAt(bar)[0].second.name(sharpKey(tonic, M.mode));
+    for (int& p : I.patch) p = -1;
+    for (auto& n : o.notes) I.patch[n.ch / 2] = slots[n.ch / 2].patch;
+    for (int k = 0; k < RoleCount; k++) I.source[k] = (chanOf[k] < 0 || layer[k] > 0) ? spec.src[k] : -1;
+
+    bar++;
+    pieceBar++;
+    if (bar >= S.bars) { ringing = S.letter == 'e'; sec++; bar = 0; }
+    return o;
+}
+
+bool Composer::playing(Role r) const { return layer[r] > 0; }
+
+}  // namespace mg

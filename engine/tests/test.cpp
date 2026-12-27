@@ -1,0 +1,307 @@
+// Checks of the composer and of the sound: mgtest <bank folder> [name of one test]
+#include <chrono>
+#include <cstdio>
+#include <fstream>
+#include <map>
+#include <set>
+#include <thread>
+#include "engine.h"
+using namespace mg;
+
+static std::string gBank;
+static int gFails = 0;
+static std::mutex gPrint;
+#define CHECK(c, ...) do { if (!(c)) { std::lock_guard l_(gPrint); gFails++; printf("  CHYBA řádek %d  ", __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
+
+static std::vector<uint8_t> readAll(const std::string& p) { std::ifstream f(p, std::ios::binary); return {std::istreambuf_iterator<char>(f), {}}; }
+static ReadFile reader() { return [](const std::string& n) { return readAll(gBank + "/" + n); }; }
+static Settings mixOf(std::initializer_list<std::pair<const char*, float>> v) { Settings s; for (auto& [n, w] : v) s.styles.push_back({styleIndex(n), w}); return s; }
+template <class F> static void spread(int n, F f) {        // runs f(0..n-1) on all cores
+    std::atomic<int> next{0};
+    std::vector<std::thread> t;
+    for (unsigned k = 0; k < std::max(2u, std::thread::hardware_concurrency() - 1); k++) t.emplace_back([&] { for (int i; (i = next++) < n;) f(i); });
+    for (auto& x : t) x.join();
+}
+static bool sameBar(const BarOut& a, const BarOut& b) {
+    if (a.notes.size() != b.notes.size() || a.bpm != b.bpm || a.sets.size() != b.sets.size()) return false;
+    for (size_t i = 0; i < a.notes.size(); i++) if (a.notes[i].beat != b.notes[i].beat || a.notes[i].key != b.notes[i].key || a.notes[i].vel != b.notes[i].vel || a.notes[i].ch != b.notes[i].ch) return false;
+    return true;
+}
+static Settings randomSettings(Rng& r) {
+    Settings s;
+    int n = 1 + r.i(4);
+    for (int i = 0; i < n; i++) s.styles.push_back({r.i((int)styles().size()), r.range(0.05f, 1)});
+    if (r.chance(0.3f)) s.bpm = r.range(55, 200);
+    if (r.chance(0.4f)) s.mood = r.i(8);
+    if (r.chance(0.3f)) s.rhythm = r.i(4);
+    for (float& t : s.traits) if (r.chance(0.3f)) t = r.chance(0.5f) ? (float)r.i(2) : r.f();
+    if (r.chance(0.3f)) s.variety = r.f();
+    if (r.chance(0.3f)) s.surprise = r.f();
+    if (r.chance(0.2f)) s.reverb = r.f();
+    if (r.chance(0.2f)) s.bass = r.f();
+    if (r.chance(0.2f)) s.swing = r.f();
+    if (r.chance(0.2f)) s.morphBars = 1 + r.i(16);
+    if (r.chance(0.3f)) s.key = r.i(12);
+    if (r.chance(0.2f)) s.mode = r.i(ModeCount);
+    if (r.chance(0.2f)) { static const int m[] = {3, 4, 6, 7}; s.metre = m[r.i(4)]; }
+    return s;
+}
+
+static void data() {
+    for (auto& e : styleErrors()) CHECK(false, "%s", e.c_str());
+    CHECK(styles().size() >= 45, "málo stylů: %zu", styles().size());
+    std::set<std::string> files;
+    for (auto& p : patches()) if (p.bank) files.insert(p.bank);
+    for (const char* k : {"kit_rock", "kit_jazz", "kit_brush", "perc"}) files.insert(k);
+    std::vector<std::string> v(files.begin(), files.end());
+    spread((int)v.size(), [&](int i) {
+        auto raw = readAll(gBank + "/" + v[(size_t)i] + ".mgi");
+        CHECK(!raw.empty(), "chybí zvuky %s", v[(size_t)i].c_str());
+        auto b = decodeBank(v[(size_t)i], raw);
+        CHECK(b && !b->zones.empty(), "zvuky %s nejdou přečíst", v[(size_t)i].c_str());
+        raw.resize(raw.size() / 2);
+        CHECK(!decodeBank(v[(size_t)i], raw), "půlka souboru %s prošla jako celá", v[(size_t)i].c_str());
+        CHECK(!decodeBank("x", {}), "prázdný soubor prošel");
+    });
+}
+
+static void repeatable() {
+    spread((int)styles().size(), [&](int i) {
+        Settings s; s.styles = {{i, 1.f}, {(i + 7) % (int)styles().size(), 0.5f}};
+        Composer a(42), b(42), c(43);
+        a.set(s); b.set(s); c.set(s);
+        bool other = false;
+        for (int k = 0; k < 120; k++) { auto x = a.next(), y = b.next(), z = c.next(); CHECK(sameBar(x, y), "%s: stejné zrno dalo jinou hudbu v taktu %d", styles()[(size_t)i].id.c_str(), k); other |= !sameBar(x, z); if (!sameBar(x, y)) break; }
+        CHECK(other, "%s: jiné zrno dalo stejnou hudbu", styles()[(size_t)i].id.c_str());
+    });
+    // The sound too: the same settings and seed give the same samples.
+    std::vector<float> x[2];
+    for (auto& v : x) { Engine e(reader(), 48000, 7, 4); e.set(mixOf({{"funk", 1}, {"house", 1}})); v.resize(48000 * 2 * 12); e.render(v.data(), 48000 * 12); }
+    CHECK(x[0] == x[1], "stejné zrno dalo jiný zvuk");
+}
+
+static void theory() {
+    std::atomic<long> strong{0}, good{0}, chordNotes{0}, inScale{0}, notes{0};
+    spread((int)styles().size() * 3, [&](int job) {
+        int i = job / 3;
+        Settings s; s.styles = {{i, 1.f}};
+        Composer c((uint64_t)(job % 3) + 11);
+        c.set(s);
+        float ring = 0;
+        for (int k = 0; k < 150; k++) {
+            BarOut b = c.next();
+            CHECK(b.bpm > 30 && b.bpm < 260, "%s: tempo %.1f", styles()[(size_t)i].id.c_str(), b.bpm);
+            int voices = 0;
+            for (auto& n : b.notes) {
+                notes++;
+                int ch = n.ch / 2;
+                CHECK(n.beat >= -0.01f && n.beat < b.beats + (ch == CLead ? b.beats : 0.5f) && n.dur > 0 && n.vel > 0 && n.vel <= 1, "%s: nota mimo takt (část %d, %.2f, délka %.2f, síla %.2f)", styles()[(size_t)i].id.c_str(), ch, n.beat, n.dur, n.vel);
+                voices += ch != CTex && ch != CRiser && ch != CImpact;
+                if (ch < CBass || ch > CStab) continue;
+                int id = b.info.patch[ch];
+                CHECK(id >= 0, "%s: nota bez nástroje", styles()[(size_t)i].id.c_str());
+                if (id < 0) continue;
+                const Patch& p = patches()[(size_t)id];
+                CHECK(n.key >= p.lo - 13 && n.key <= p.hi + 13, "%s: %s hraje tón %.0f mimo rozsah %d–%d", styles()[(size_t)i].id.c_str(), p.id, n.key, p.lo, p.hi);
+                if (ch == CComp || ch == CPad || ch == CArp || ch == CLead) { chordNotes++; uint16_t m = scaleMask(b.info.key, parentMode((Mode)b.info.mode)); inScale += m >> mod((int)n.key, 12) & 1; }
+            }
+            for (auto& n : b.notes) ring = std::max(ring, n.beat + n.dur);
+            CHECK(ring > 0.4f * b.beats || (b.info.section == 'e' && b.info.bar == b.info.bars - 1), "%s: prázdný takt %d (část %c)", styles()[(size_t)i].id.c_str(), k, b.info.section);
+            ring -= b.beats;
+        }
+    });
+    printf("  %ld not, v tónině %.1f %% tónů harmonie a melodie\n", notes.load(), 100.0 * (double)inScale / (double)chordNotes);
+    CHECK((double)inScale / (double)chordNotes > 0.88, "příliš mnoho tónů mimo tóninu");
+    (void)strong; (void)good;
+}
+
+static void variety() {
+    // Hours with one setting: no two pieces alike, and they differ in more than the key.
+    spread((int)styles().size(), [&](int i) {
+        Settings s; s.styles = {{i, 1.f}};
+        Composer c(5);
+        c.set(s);
+        std::map<int, std::vector<int>> tune;
+        std::set<std::string> titles, sounds;
+        std::set<int> tempi, keys;
+        double seconds = 0;
+        int last = -1;
+        while (seconds < 3 * 3600) {
+            BarOut b = c.next();
+            seconds += b.beats * 60 / b.bpm;
+            if (b.info.piece != last) { last = b.info.piece; titles.insert(b.info.title); tempi.insert((int)std::lround(b.bpm)); keys.insert(b.info.key); }
+            if (b.info.pieceBar == 20) { std::string q; for (int p : b.info.patch) q += std::to_string(p) + ","; sounds.insert(q); }
+            auto& t = tune[b.info.piece];
+            // Melody, or the chords and the bass where there is none, as steps from the key.
+            for (int ch : {(int)CLead, (int)CArp, (int)CComp, (int)CBass, (int)CPad}) for (auto& n : b.notes) if (n.ch / 2 == ch && t.size() < 200) t.push_back(mod((int)n.key - b.info.key, 12) * 100 + (int)(n.beat * 8) % 100);
+        }
+        std::set<std::vector<int>> all;
+        for (auto& [k, t] : tune) CHECK(all.insert(t).second, "%s: skladba %d se zopakovala", styles()[(size_t)i].id.c_str(), k);
+        size_t n = tune.size();
+        CHECK(n >= 20 && n <= 130, "%s: %zu skladeb za 3 hodiny", styles()[(size_t)i].id.c_str(), n);
+        CHECK(keys.size() >= 5, "%s: jen %zu tónin", styles()[(size_t)i].id.c_str(), keys.size());
+        bool few = styles()[(size_t)i].id == "piano" || styles()[(size_t)i].id == "chiptune";     // one instrument on purpose
+        CHECK(few || sounds.size() >= std::min<size_t>(n / 4, 12), "%s: jen %zu různých obsazení z %zu skladeb", styles()[(size_t)i].id.c_str(), sounds.size(), n);
+        CHECK(tempi.size() >= 4, "%s: jen %zu temp", styles()[(size_t)i].id.c_str(), tempi.size());
+    });
+}
+
+static void blends() {
+    // Every pair of styles plays, and both of them are really heard in it.
+    int n = (int)styles().size();
+    std::vector<std::pair<int, int>> pairs;
+    for (int a = 0; a < n; a++) for (int b = a + 1; b < n; b++) pairs.push_back({a, b});
+    std::atomic<int> both{0};
+    spread((int)pairs.size(), [&](int i) {
+        auto [a, b] = pairs[(size_t)i];
+        Settings s; s.styles = {{a, 0.5f}, {b, 0.5f}};
+        Composer c((uint64_t)i + 1);
+        c.set(s);
+        bool ha = false, hb = false;
+        for (int k = 0; k < 40; k++) {
+            BarOut o = c.next();
+            CHECK(!o.notes.empty(), "%s + %s: ticho v taktu %d", styles()[(size_t)a].id.c_str(), styles()[(size_t)b].id.c_str(), k);
+            for (int src : o.info.source) ha |= src == a, hb |= src == b;
+        }
+        both += ha && hb;
+        CHECK(ha && hb, "%s + %s: hraje jen jeden z nich", styles()[(size_t)a].id.c_str(), styles()[(size_t)b].id.c_str());
+    });
+    printf("  %zu dvojic, oba styly slyšet v %d\n", pairs.size(), both.load());
+}
+
+static void anySettings() {
+    std::vector<std::string> bad;
+    spread(1200, [&](int i) {
+        Rng r((uint64_t)i * 77 + 5);
+        Composer c((uint64_t)i);
+        c.set(randomSettings(r));
+        float ring = 0;
+        for (int k = 0; k < 90; k++) {
+            if (k % 13 == 12) c.set(randomSettings(r));
+            if (r.chance(0.02f)) c.skip();
+            BarOut o = c.next();
+            for (auto& n : o.notes) ring = std::max(ring, n.beat + n.dur);
+            bool ok = std::isfinite(o.bpm) && o.bpm > 25 && o.bpm < 300 && (ring > 0.4f * o.beats || (o.info.section == 'e' && o.info.bar == o.info.bars - 1));
+            ring -= o.beats;
+            for (auto& n : o.notes) ok &= std::isfinite(n.beat) && std::isfinite(n.dur) && std::isfinite(n.vel) && std::isfinite(n.key) && n.key > 10 && n.key < 125 && n.ch >= 0 && n.ch < ChanCount * 2;
+            CHECK(ok, "náhodné nastavení %d, takt %d (%c %d/%d): tempo %.1f, %zu not, zní %.1f", i, k, o.info.section, o.info.bar, o.info.bars, o.bpm, o.notes.size(), ring + o.beats);
+            if (!ok) break;
+        }
+    });
+}
+
+struct Sound { double lufs, peak, quiet, jump, dc; bool finite; };
+static Sound listen(const std::vector<float>& x, int sr, size_t from = 0) {
+    Sound s{0, 0, 0, 0, 0, true};
+    Biquad lo, hi; lo.highpass((float)sr, 60, 0.6f); hi.shelf((float)sr, 1500, 4, true);
+    double e = 0, dc = 0, w = 0; size_t n = 0; int run = 0, win = sr / 50;
+    for (size_t i = from; i < x.size() / 2; i++) {
+        float a = x[2 * i], b = x[2 * i + 1];
+        if (!std::isfinite(a) || !std::isfinite(b)) { s.finite = false; return s; }
+        s.peak = std::max<double>({s.peak, std::fabs(a), std::fabs(b)});
+        if (i > from) s.jump = std::max<double>({s.jump, std::fabs(a - x[2 * i - 2]), std::fabs(b - x[2 * i - 1])});
+        dc += a + b; w += a * a + b * b; n++;
+        if (n % (size_t)win == 0) { run = w / win < 1e-6 ? run + 1 : 0; s.quiet = std::max(s.quiet, run * 0.02); w = 0; }
+        float p[1] = {a}, q[1] = {b}; lo.run(p, q, 1); hi.run(p, q, 1); e += p[0] * p[0] + q[0] * q[0];
+    }
+    s.lufs = -0.691 + 10 * std::log10(e / (double)n + 1e-12); s.dc = std::fabs(dc / (double)(2 * n));
+    return s;
+}
+
+static void sound() {
+    // Every style as sound: level, no clicks, no holes, no overload.
+    std::vector<std::string> out(styles().size());
+    std::atomic<int> next{0};
+    std::vector<std::thread> t;
+    for (int k = 0; k < 5; k++) t.emplace_back([&] { for (int i; (i = next++) < (int)styles().size();) {
+        Engine e(reader(), 48000, 3, 2);
+        Settings s; s.styles = {{i, 1.f}};
+        e.set(s);
+        std::vector<float> x(48000 * 2 * 40);
+        e.render(x.data(), 48000 * 40);
+        Sound q = listen(x, 48000, 48000);
+        const char* id = styles()[(size_t)i].id.c_str();
+        CHECK(q.finite, "%s: neplatné vzorky", id);
+        CHECK(q.peak <= 0.895, "%s: špička %.3f", id, q.peak);
+        CHECK(q.lufs > -23 && q.lufs < -10.5, "%s: hlasitost %.1f", id, q.lufs);
+        CHECK(q.quiet < 1.0, "%s: ticho %.2f s", id, q.quiet);
+        CHECK(q.dc < 0.01, "%s: posun nuly %.4f", id, q.dc);
+        CHECK(e.store.failures() == 0, "%s: %d zvuků se nenačetlo", id, e.store.failures());
+    } });
+    for (auto& x : t) x.join();
+}
+
+static void morphs() {
+    // From one world to another: the tempo glides, nothing stops, nothing clicks.
+    struct M { Settings a, b; const char* name; };
+    std::vector<M> v = {
+        {mixOf({{"techno", 1}, {"ambient", 1}}), mixOf({{"swing", 1}, {"funk", 1}}), "techno+ambient -> swing+funk"},
+        {mixOf({{"classical", 1}}), mixOf({{"dnb", 1}}), "klasika -> drum & bass"},
+        {mixOf({{"metal", 1}}), mixOf({{"bossa", 1}}), "metal -> bossa nova"},
+        {mixOf({{"ambient", 1}}), mixOf({{"trance", 1}}), "ambient -> trance"},
+        {mixOf({{"reggae", 1}}), mixOf({{"baroque", 1}}), "reggae -> baroko"},
+        {mixOf({{"trap", 1}, {"film", 1}}), mixOf({{"salsa", 1}, {"house", 1}}), "trap+film -> salsa+house"},
+    };
+    std::vector<std::thread> t;
+    for (auto& m : v) t.emplace_back([&m] {
+        Engine e(reader(), 48000, 9, 2);
+        std::vector<double> bpm; std::vector<int> pieces;
+        e.onBar = [&](const BarOut& b, int64_t) { bpm.push_back(b.bpm); pieces.push_back(b.info.piece); };
+        e.set(m.a);
+        std::vector<float> x(48000 * 2 * 70);
+        e.render(x.data(), 48000 * 25);
+        size_t before = bpm.size();
+        e.set(m.b);
+        e.render(&x[48000 * 2 * 25], 48000 * 45);
+        for (size_t i = std::max<size_t>(1, before); i < bpm.size(); i++) if (pieces[i] == pieces[i - 1]) {
+            double r = bpm[i] / bpm[i - 1];
+            for (double k : {2.0, 0.5}) if (std::fabs(std::log(r * k)) < std::fabs(std::log(r))) r *= k;      // twice as many beats is the same speed
+            CHECK(std::fabs(std::log(r)) < 0.16, "%s: tempo skočilo %.0f -> %.0f", m.name, bpm[i - 1], bpm[i]);
+        }
+        Sound q = listen(x, 48000, 48000);
+        CHECK(q.finite && q.peak <= 0.895, "%s: špička %.3f", m.name, q.peak);
+        CHECK(q.quiet < 0.5, "%s: ticho %.2f s", m.name, q.quiet);
+        std::lock_guard l(gPrint);
+        printf("  %-32s tempo %.0f -> %.0f, nejdelší ticho %.2f s\n", m.name, bpm[before - 1], bpm.back(), q.quiet);
+    });
+    for (auto& x : t) x.join();
+}
+
+static void live() {
+    // As on a phone: a thread renders in small pieces while another one keeps changing everything.
+    Engine e(reader(), 48000, 21, 2, 60u << 20);
+    e.slack = [] { return 0.5; };                       // little sound in the buffer, so the composer must never wait
+    Rng r(4);
+    e.set(randomSettings(r));
+    std::atomic<bool> stop{false};
+    std::thread hands([&] { while (!stop) { std::this_thread::sleep_for(std::chrono::milliseconds(3)); switch (r.i(6)) { case 0: e.skip(); break; case 1: e.replay(r.next()); break; case 2: e.prepare(); break; default: e.set(randomSettings(r)); } Mark m; Meter q; e.at(e.position(), &m, &q); } });
+    std::vector<float> x(48000 * 2 * 100);
+    double worst = 0;
+    for (size_t f = 0; f < x.size() / 2; f += 480) {
+        auto t0 = std::chrono::steady_clock::now();
+        e.render(&x[2 * f], 480);
+        worst = std::max(worst, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+    }
+    stop = true; hands.join();
+    Sound q = listen(x, 48000, 48000 * 5);
+    CHECK(q.finite && q.peak <= 0.895, "špička %.3f", q.peak);
+    printf("  nejdelší výpočet 10 ms zvuku %.1f ms, zvuky v paměti %.0f MB\n", worst * 1000, (double)e.store.bytes() / 1e6);
+    CHECK(worst < 0.25, "výpočet se zdržel %.0f ms", worst * 1000);
+    CHECK(e.store.bytes() < (140u << 20), "zvuky zabírají %.0f MB", (double)e.store.bytes() / 1e6);
+}
+
+int main(int argc, char** argv) {
+    gBank = argc > 1 ? argv[1] : "app/src/main/assets/bank";
+    std::string only = argc > 2 ? argv[2] : "";
+    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"morphs", morphs}, {"live", live}};
+    for (auto& [name, f] : all) {
+        if (!only.empty() && only != name) continue;
+        auto t0 = std::chrono::steady_clock::now();
+        int before = gFails;
+        f();
+        printf("%s %-11s %.1f s\n", gFails == before ? "OK   " : "CHYBA", name, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+        fflush(stdout);
+    }
+    printf(gFails ? "%d chyb\n" : "Všechny testy prošly.\n", gFails);
+    return gFails ? 1 : 0;
+}

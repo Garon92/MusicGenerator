@@ -1,0 +1,278 @@
+// Building blocks of the mix: filters, dynamics, saturation, chorus, delay and reverb. All work on kBlock frames.
+#pragma once
+#include "common.h"
+
+namespace mg {
+
+inline float softClip(float x) {  // smooth up to ±1.5, then flat
+    if (x <= -1.5f) return -1.f;
+    if (x >= 1.5f) return 1.f;
+    return x - (4.f / 27.f) * x * x * x;
+}
+inline float fastTanh(float x) {
+    x = clampf(x, -4.5f, 4.5f);
+    float x2 = x * x;
+    return clampf(x * (135135.f + x2 * (17325.f + x2 * (378.f + x2))) / (135135.f + x2 * (62370.f + x2 * (3150.f + x2 * 28.f))), -1.f, 1.f);
+}
+
+struct Biquad {
+    float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
+    float z1[2] = {0, 0}, z2[2] = {0, 0};
+    bool on = false;
+    void off() { on = false; }
+    void set(float B0, float B1, float B2, float A0, float A1, float A2) { float i = 1.f / A0; b0 = B0 * i; b1 = B1 * i; b2 = B2 * i; a1 = A1 * i; a2 = A2 * i; on = true; }
+    void highpass(float sr, float f, float q = 0.707f) { float w = 2 * kPi * clampf(f, 10, sr * 0.45f) / sr, c = std::cos(w), a = std::sin(w) / (2 * q); set((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + a, -2 * c, 1 - a); }
+    void lowpass(float sr, float f, float q = 0.707f) { float w = 2 * kPi * clampf(f, 10, sr * 0.45f) / sr, c = std::cos(w), a = std::sin(w) / (2 * q); set((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + a, -2 * c, 1 - a); }
+    void peak(float sr, float f, float db, float q) { float A = std::pow(10.f, db / 40), w = 2 * kPi * f / sr, c = std::cos(w), a = std::sin(w) / (2 * q); set(1 + a * A, -2 * c, 1 - a * A, 1 + a / A, -2 * c, 1 - a / A); }
+    void shelf(float sr, float f, float db, bool high) {
+        float A = std::pow(10.f, db / 40), w = 2 * kPi * f / sr, c = std::cos(w), a = std::sin(w) / 2 * std::sqrt(2.f), s = 2 * std::sqrt(A) * a;
+        if (high) set(A * ((A + 1) + (A - 1) * c + s), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - s), (A + 1) - (A - 1) * c + s, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - s);
+        else set(A * ((A + 1) - (A - 1) * c + s), 2 * A * ((A - 1) - (A + 1) * c), A * ((A + 1) - (A - 1) * c - s), (A + 1) + (A - 1) * c + s, -2 * ((A - 1) + (A + 1) * c), (A + 1) + (A - 1) * c - s);
+    }
+    void run(float* x, int n, int ch) {
+        if (!on) return;
+        float s1 = z1[ch], s2 = z2[ch];
+        for (int i = 0; i < n; i++) { float in = x[i], y = b0 * in + s1; s1 = b1 * in - a1 * y + s2; s2 = b2 * in - a2 * y; x[i] = y; }
+        z1[ch] = std::fabs(s1) < 1e-15f ? 0 : s1;
+        z2[ch] = std::fabs(s2) < 1e-15f ? 0 : s2;
+    }
+    void run(float* l, float* r, int n) { run(l, n, 0); run(r, n, 1); }
+};
+
+// Zero-delay state-variable filter: stable under fast modulation, used inside voices.
+struct Svf {
+    float ic1 = 0, ic2 = 0, g = 0, k = 1, a1 = 0, a2 = 0, a3 = 0;
+    void set(float sr, float f, float res) { g = std::tan(kPi * clampf(f, 16.f, sr * 0.46f) / sr); k = 2.f - 1.96f * clamp01(res); a1 = 1.f / (1.f + g * (g + k)); a2 = g * a1; a3 = g * a2; }
+    float low(float v0) { float v3 = v0 - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; return v2; }
+    float high(float v0) { float v3 = v0 - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; return v0 - k * v1 - v2; }
+    float band(float v0) { float v3 = v0 - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; return v1; }
+};
+
+struct Smooth {  // a gain that glides
+    float v = 0, target = 0, step = 0;
+    int left = 0;
+    void jump(float x) { v = target = x; left = 0; }
+    void to(float x, float frames) { target = x; left = std::max(1, (int)(frames / kBlock)); step = (x - v) / (float)left; }
+    float tick() { if (left > 0) { v += step; if (--left == 0) v = target; } return v; }
+};
+
+struct Compressor {
+    float env = 0, att = 0, rel = 0, thr = 1, ratio = 1, makeup = 1;
+    float reduction = 1;
+    void set(float sr, float thrDb, float r, float attMs, float relMs, float makeDb) { thr = dbToGain(thrDb); ratio = r; att = 1 - std::exp(-1.f / (sr * attMs * 0.001f)); rel = 1 - std::exp(-1.f / (sr * relMs * 0.001f)); makeup = dbToGain(makeDb); }
+    void run(float* l, float* r, int n) {
+        float g0 = reduction;
+        float e = env;
+        for (int i = 0; i < n; i++) { float x = std::max(std::fabs(l[i]), std::fabs(r[i])); e += (x > e ? att : rel) * (x - e); }
+        env = e;
+        float g1 = e > thr ? std::pow(e / thr, 1.f / ratio - 1.f) : 1.f;
+        float d = (g1 - g0) / (float)n, g = g0;
+        for (int i = 0; i < n; i++) { g += d; l[i] *= g * makeup; r[i] *= g * makeup; }
+        reduction = g1;
+    }
+};
+
+struct DelayLine {
+    std::vector<float> b;
+    int w = 0, m = 0;
+    void init(int n) { int s = 1; while (s < n + 8) s <<= 1; b.assign((size_t)s, 0.f); m = s - 1; w = 0; }
+    void push(float x) { b[(size_t)w] = x; w = (w + 1) & m; }
+    float at(int d) const { return b[(size_t)((w - 1 - d) & m)]; }
+    float atf(float d) const { int i = (int)d; float f = d - (float)i; return lerp(at(i), at(i + 1), f); }
+};
+
+struct Chorus {
+    DelayLine l, r;
+    float ph = 0, sr = 48000;
+    float depth = 0, mix = 0, rate = 0.6f;
+    void init(float s) { sr = s; l.init((int)(s * 0.05f)); r.init((int)(s * 0.05f)); }
+    void run(float* L, float* R, int n) {
+        if (mix <= 0.001f) return;
+        for (int i = 0; i < n; i++) {
+            ph += rate / sr; if (ph >= 1) ph -= 1;
+            auto lfo = [&](float p) { p -= std::floor(p); float t = p < 0.5f ? 4 * p - 1 : 3 - 4 * p; return t * (1.5f - 0.5f * t * t); };
+            float base = 0.011f * sr, dep = depth * 0.0035f * sr;
+            l.push(L[i]); r.push(R[i]);
+            float wl = l.atf(base + dep * lfo(ph)), wl2 = l.atf(base * 1.45f + dep * lfo(ph + 0.33f));
+            float wr = r.atf(base + dep * lfo(ph + 0.5f)), wr2 = r.atf(base * 1.45f + dep * lfo(ph + 0.83f));
+            float dl = L[i], dr = R[i];
+            L[i] = dl * (1 - mix * 0.35f) + mix * 0.55f * (wl + 0.6f * wr2);
+            R[i] = dr * (1 - mix * 0.35f) + mix * 0.55f * (wr + 0.6f * wl2);
+        }
+    }
+};
+
+// Guitar amplifier: the whole chord runs through one valve stage, as it does in a real amp.
+struct Amp {
+    // Guitar amplifier: tight low end, two valve stages at four times the rate, tone stack and a closed cabinet.
+    float sr = 48000, drive = 0, last[2]{}, z1[2]{}, z2[2]{}, dc[2]{}, dcx[2]{}, env[2]{};
+    Biquad tight, mid, down1, down2, scoop, bite, cab1, cab2, thump, low;
+    void init(float s, float d) {
+        sr = s; drive = d;
+        tight.highpass(sr, 95 + 60 * d, 0.7f);
+        mid.peak(sr, 820, 2 + 3 * d, 0.6f);
+        down1.lowpass(sr * 4, 9500, 0.54f);
+        down2.lowpass(sr * 4, 9500, 1.31f);
+        low.highpass(sr, 72, 0.8f);
+        thump.peak(sr, 118, 2.5f + 1.5f * d, 1.0f);
+        scoop.peak(sr, 430, -2.5f - 2.f * d, 0.7f);
+        bite.peak(sr, 2700, 4.5f, 0.9f);
+        cab1.lowpass(sr, 4700, 0.9f);
+        cab2.lowpass(sr, 6200, 0.7f);
+    }
+    void run(float* L, float* R, int n) {
+        tight.run(L, R, n); mid.run(L, R, n);
+        float g1 = 1.6f + drive * drive * 52.f, g2 = 1.1f + drive * 3.0f, out = lerp(0.8f, 0.42f, std::sqrt(drive));
+        float u[2][kBlock * 4];
+        for (int ch = 0; ch < 2; ch++) {
+            float* x = ch ? R : L;
+            float p = last[ch], a = z1[ch], b = z2[ch];
+            for (int i = 0; i < n; i++) {
+                float in = x[i] * g1;
+                for (int k = 1; k <= 4; k++) {
+                    float s = p + (in - p) * 0.25f * (float)k, bias = 0.16f;
+                    float t = fastTanh(s + bias) - 0.1586f;          // the first valve bends one side more
+                    a += 0.42f * (t - a);
+                    b += 0.0016f * (a - b);                           // coupling capacitor
+                    u[ch][i * 4 + k - 1] = fastTanh((a - b) * g2);
+                }
+                p = in;
+            }
+            last[ch] = p; z1[ch] = a; z2[ch] = std::fabs(b) < 1e-15f ? 0 : b;
+        }
+        for (int i = 0; i < n * 4; i += kBlock) { int m = std::min(kBlock, n * 4 - i); down1.run(u[0] + i, u[1] + i, m); down2.run(u[0] + i, u[1] + i, m); }
+        for (int i = 0; i < n; i++) { L[i] = u[0][i * 4 + 3] * out; R[i] = u[1][i * 4 + 3] * out; }
+        low.run(L, R, n); thump.run(L, R, n); scoop.run(L, R, n); bite.run(L, R, n); cab1.run(L, R, n); cab2.run(L, R, n);
+    }
+};
+
+struct EchoDelay {  // ping-pong echo in time with the music
+    DelayLine l, r;
+    float time = 24000, target = 24000, fb = 0.4f, lpL = 0, lpR = 0, hpL = 0, hpR = 0, sr = 48000, tone = 0.35f;
+    void init(float s) { sr = s; l.init((int)(s * 2.2f)); r.init((int)(s * 2.2f)); }
+    void set(float seconds, float feedback, float t) { target = clampf(seconds * sr, 200, 2.1f * sr); fb = feedback; tone = t; }
+    void run(const float* inL, const float* inR, float* outL, float* outR, int n) {
+        for (int i = 0; i < n; i++) {
+            time += 0.00025f * (target - time);
+            float a = l.atf(time), b = r.atf(time);
+            lpL += tone * (a - lpL); lpR += tone * (b - lpR);
+            hpL += 0.02f * (lpL - hpL); hpR += 0.02f * (lpR - hpR);
+            float ya = lpL - hpL, yb = lpR - hpR;
+            l.push(softClip(0.6f * (inL[i] + inR[i]) + fb * yb));
+            r.push(softClip(fb * ya + 0.15f * inR[i]));
+            outL[i] += ya; outR[i] += yb;
+        }
+    }
+};
+
+// Feedback delay network, diffused at the input and slowly modulated. Every line is longer than a block,
+// so whole blocks are read, mixed and written back at once.
+struct Reverb {
+    static constexpr int N = 12;
+    std::vector<float> d[N];
+    int size_ = 0, w = 0;
+    DelayLine pre, ap[4];
+    float len[N]{}, g[N]{}, lp[N]{}, modNow[N]{}, damp = 0.4f, ph = 0, sr = 48000;
+    int apLen[4]{}, predelay = 0;
+    float hpL = 0, hpR = 0;
+    void init(float s, float size, float decay, float dampHz, float preMs) {
+        sr = s;
+        static const float base[N] = {1103, 1277, 1433, 1601, 1789, 1973, 2179, 2393, 2633, 2903, 3209, 3547};
+        size_ = 1;
+        while (size_ < (int)(3547 * size * s / 48000) + 200) size_ <<= 1;
+        for (auto& x : d) x.assign((size_t)size_ + kBlock + 2, 0.f);
+        pre.init((int)(0.13f * s));
+        static const int a[4] = {241, 379, 557, 683};
+        for (int i = 0; i < 4; i++) { apLen[i] = (int)((float)a[i] * s / 48000); ap[i].init(apLen[i] + 4); }
+        for (int i = 0; i < N; i++) len[i] = std::max((float)kBlock * 2, base[i] * size * s / 48000);
+        set(decay, dampHz, preMs);
+    }
+    void set(float decay, float dampHz, float preMs) {
+        for (int i = 0; i < N; i++) g[i] = std::pow(10.f, -3.f * len[i] / (decay * sr));
+        damp = 1 - std::exp(-2 * kPi * dampHz / sr);
+        predelay = (int)(clampf(preMs, 0, 120) * 0.001f * sr);
+    }
+    void run(const float* inL, const float* inR, float* outL, float* outR, int n) {
+        float x[kBlock], sd[kBlock], o[N][kBlock], sum[kBlock]{}, L[kBlock]{}, R[kBlock]{};
+        for (int i = 0; i < n; i++) {
+            pre.push(0.5f * (inL[i] + inR[i]));
+            float v = pre.at(predelay);
+            for (int k = 0; k < 4; k++) { float dl = ap[k].at(apLen[k]), u = v - 0.62f * dl; ap[k].push(u); v = dl + 0.62f * u; }
+            x[i] = 0.5f * v;
+            sd[i] = 0.175f * (inL[i] - inR[i]);
+        }
+        ph += (float)n * 0.31f / sr;
+        if (ph >= 1) ph -= 1;
+        int mask = size_ - 1;
+        for (int k = 0; k < N; k++) {
+            float to = k % 3 == 0 ? 6.f * (1 + std::sin(2 * kPi * (ph + 0.07f * (float)k))) : 0.f, from = modNow[k];
+            modNow[k] = to;
+            float gk = g[k], z = lp[k];
+            const float* b = d[k].data();
+            if (k % 3 == 0) {
+                for (int i = 0; i < n; i++) {
+                    float at = len[k] + from + (to - from) * (float)i / (float)n;
+                    int q = (int)at;
+                    float fr = at - (float)q, a0 = b[(w + i - q) & mask], a1 = b[(w + i - q - 1) & mask];
+                    z += damp * (a0 + (a1 - a0) * fr - z);
+                    o[k][i] = z * gk;
+                }
+            } else {
+                int r0 = (w - (int)len[k]) & mask;              // the guard behind the end makes the block contiguous
+                const float* s = b + r0;
+                for (int i = 0; i < n; i++) { z += damp * (s[i] - z); o[k][i] = z * gk; }
+            }
+            lp[k] = std::fabs(z) < 1e-15f ? 0 : z;
+            for (int i = 0; i < n; i++) sum[i] += o[k][i];
+            float sg = (k & 2) ? 1.f : -1.f;
+            float* side = (k & 1) ? R : L;
+            for (int i = 0; i < n; i++) side[i] += sg * o[k][i];
+        }
+        for (int i = 0; i < n; i++) sum[i] *= 2.f / N;
+        for (int k = 0; k < N; k++) {
+            float* b = d[k].data();
+            const float* s = o[(k + 5) % N];
+            float sg = (k & 1) ? 1.f : -1.f, in[kBlock];
+            for (int i = 0; i < n; i++) in[i] = s[i] - sum[i] + x[i] + sg * sd[i];
+            int first = std::min(n, size_ - w);
+            std::memcpy(b + w, in, sizeof(float) * (size_t)first);
+            if (first < n) std::memcpy(b, in + first, sizeof(float) * (size_t)(n - first));
+            if (w < kBlock) std::memcpy(b + size_ + w, b + w, sizeof(float) * (size_t)std::min(n, kBlock - w));
+            if (first < n) std::memcpy(b + size_, b, sizeof(float) * (size_t)(n - first));
+        }
+        w = (w + n) & mask;
+        for (int i = 0; i < n; i++) {
+            hpL += 0.012f * (L[i] - hpL); hpR += 0.012f * (R[i] - hpR);
+            outL[i] += (L[i] - hpL) * 0.48f; outR[i] += (R[i] - hpR) * 0.48f;
+        }
+    }
+};
+
+// The last stage: never lets a peak over the ceiling, looks 2 ms ahead so it stays inaudible.
+struct Limiter {
+    static constexpr int S = 16, W = 7;                 // peaks are found per 16 frames, the window covers 2.3 ms
+    DelayLine l, r;
+    float gain = 1, rel = 0, ceil = 0.89f, need[W]{1, 1, 1, 1, 1, 1, 1};
+    int w = 0;
+    void init(float s, float ceilingDb) { l.init(S * W + 8); r.init(S * W + 8); rel = 1 - std::exp(-(float)S / (0.12f * s)); ceil = dbToGain(ceilingDb); }
+    void run(float* L, float* R, int n) {
+        for (int at = 0; at < n; at += S) {
+            float pk = 0;
+            for (int i = at; i < at + S; i++) pk = std::max(pk, std::max(std::fabs(L[i]), std::fabs(R[i])));
+            need[w] = pk > ceil ? ceil / pk : 1.f;
+            w = (w + 1) % W;
+            float m = 1;
+            for (float v : need) m = std::min(m, v);
+            float to = m < gain ? gain + 0.5f * (m - gain) : gain + rel * (m - gain), step = (to - gain) / S;
+            for (int i = at; i < at + S; i++) {
+                gain += step;
+                l.push(L[i]); r.push(R[i]);
+                L[i] = clampf(l.at(S * (W - 1)) * gain, -ceil, ceil);
+                R[i] = clampf(r.at(S * (W - 1)) * gain, -ceil, ceil);
+            }
+            gain = to;
+        }
+    }
+};
+
+}  // namespace mg

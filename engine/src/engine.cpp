@@ -1,0 +1,361 @@
+#include "engine.h"
+
+namespace mg {
+
+float patchTrim(int patch) {
+    static const std::vector<float> t = [] {
+        struct T { const char* id; float db; };
+        static const T list[] = {
+#include "trims.inc"
+        };
+        std::vector<float> v(patches().size(), 0.f);
+        for (auto& x : list) { int i = patchIndex(x.id); if (i >= 0) v[(size_t)i] = x.db; }
+        return v;
+    }();
+    return patch >= 0 ? t[(size_t)patch] : 0.f;
+}
+
+Engine::Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders, size_t budget) : store(std::move(read), loaders, budget), sr(sampleRate), composer(seed) {
+    voices.resize(88);
+    float s = (float)sr;
+    hall.init(s, 1.35f, 2.2f, 5200, 22);
+    room.init(s, 0.42f, 0.7f, 6800, 6);
+    echo.init(s);
+    limiter.init(s, -1.0f);
+    glue.set(s, -16, 2.0f, 18, 180, 0);
+    drumGlue.set(s, -12, 2.5f, 12, 110, 0);
+    kLow.highpass(s, 60, 0.6f);
+    kHigh.shelf(s, 1500, 4, true);
+    meters.resize(4096);
+    for (auto& c : ch) { c.chorus.init(s); c.gain.jump(0); c.cut.jump(1); }
+    composer.ready = [this](const std::string& name) {
+        if (store.get(name)) return true;
+        // Waiting is fine while there is sound in the buffer; otherwise the old instrument plays on.
+        double room_ = slack ? slack() : 1e9;
+        if (room_ < 1.2) return false;
+        if (!slack) return store.wait(name) != nullptr;
+        for (int i = 0; i < (int)std::min(300.0, (room_ - 0.8) * 200); i++) { std::this_thread::sleep_for(std::chrono::milliseconds(5)); if (store.get(name)) return true; }
+        return false;
+    };
+}
+
+void Engine::set(const Settings& s) {
+    std::lock_guard l(m);
+    pending = s;
+    hasPending = true;
+    waited = 0;
+    uint64_t seed = composer.seedOf(std::max(0, composer.pieceIndex()));
+    for (auto& b : Composer::banks(s, seed)) store.request(b);
+}
+void Engine::prepare() {
+    std::lock_guard l(m);
+    const Settings& s = hasPending ? pending : composer.settings();
+    for (auto& b : Composer::banks(s, wantReplay ? wantReplay.load() : composer.seedOf(composer.pieceIndex() + 1))) store.request(b);
+}
+bool Engine::prepared() {
+    std::lock_guard l(m);
+    const Settings& s = hasPending ? pending : composer.settings();
+    for (auto& b : Composer::banks(s, wantReplay ? wantReplay.load() : composer.seedOf(composer.pieceIndex() + 1))) if (!store.get(b)) return false;
+    return true;
+}
+
+bool Engine::at(int64_t frame, Mark* mark, Meter* meter) {
+    std::lock_guard l(mm);
+    if (marks.empty()) return false;
+    const Mark* best = &marks.front();
+    for (auto& x : marks) if (x.frame <= frame) best = &x; else break;
+    if (mark) *mark = *best;
+    if (meter) {
+        const Meter* b = &meters[(meterAt + meters.size() - 1) % meters.size()];
+        for (size_t i = 1; i <= meters.size(); i++) { const Meter& x = meters[(meterAt + meters.size() - i) % meters.size()]; if (x.frame <= frame) { b = &x; break; } if (x.frame == 0) break; }
+        *meter = *b;
+    }
+    return true;
+}
+
+void Engine::configure(Channel& c, const ChannelSet& s) {
+    float f = (float)sr;
+    const Patch& p = patches()[(size_t)s.patch];
+    c.p = &p;
+    c.bank = s.bank;
+    c.data = s.bank.empty() ? nullptr : store.get(s.bank);
+    c.hp = c.lowS = c.midP = c.highS = Biquad();
+    if (p.hp > 0) c.hp.highpass(f, p.hp, 0.65f);
+    if (p.lowDb != 0) c.lowS.shelf(f, 110, p.lowDb, false);
+    if (p.midDb != 0) c.midP.peak(f, p.midHz, p.midDb, 0.8f);
+    if (p.highDb != 0) c.highS.shelf(f, 5000, p.highDb, true);
+    if (p.amp > 0) { c.amp = Amp(); c.amp.init(f, p.amp); }
+    c.chorus.mix = p.chorus;
+    c.chorus.depth = 0.6f + 0.5f * p.chorus;
+    c.chorus.rate = 0.45f + 0.3f * p.chorus;
+    if (p.leslie > 0) { c.chorus.mix = 0.6f * p.leslie; c.chorus.depth = 0.5f; c.chorus.rate = 5.8f; }
+    c.comp.set(f, -20, 1.f + 3.f * p.comp, 8, 120, 2.5f * p.comp);
+    c.gain.jump(dbToGain(s.gain + patchTrim(s.patch)));
+    c.pan = clampf(s.pan, -0.9f, 0.9f);
+    float a = (c.pan + 1) * kPi * 0.25f;
+    c.panL = std::cos(a) * 1.4142f;
+    c.panR = std::sin(a) * 1.4142f;
+    c.rev = s.rev;
+    c.dly = s.dly;
+    c.wobRate = c.wobDepth = 0;
+}
+
+void Engine::compose() {
+    bool allowed = true;
+    {
+        std::lock_guard l(m);
+        if (hasPending) {
+            // Start turning only when the new instruments are in memory, but never keep anyone waiting for long.
+            bool all = true;
+            if (composed && slack) for (auto& b : Composer::banks(pending, composer.seedOf(std::max(0, composer.pieceIndex())))) if (!store.get(b)) all = false;
+            if (all || waited > 2) { composer.set(pending); hasPending = false; }
+            else waited += 1;
+        }
+        if (uint64_t s = wantReplay.exchange(0)) composer.replay(s);
+        else if (wantSkip.exchange(false)) composer.skip();
+    }
+    (void)allowed;
+    BarOut b;
+    {
+        std::lock_guard l(m);
+        b = composer.next();
+        int left = b.info.pieceBars - b.info.pieceBar;
+        if (left == 12 || left == 4) for (auto& x : Composer::banks(composer.settings(), composer.seedOf(composer.pieceIndex() + 1))) store.request(x);
+    }
+    composed = true;
+    double bf = 60.0 / b.bpm * sr;
+    int64_t at = (int64_t)std::llround(nextBar);
+    for (auto& s : b.sets) configure(ch[s.ch], s);
+    for (auto& a : b.autos) for (int k = 0; k < 2; k++) changes.push_back({at + (int64_t)(a.beat * bf), a.chan * 2 + k, a.kind, a.kind == AutoKind::Wobble && a.value > 0 ? (float)(1.0 / (a.value * bf)) : a.value, a.kind == AutoKind::Wobble ? a.beats : a.beats * (float)bf});
+    for (auto& n : b.notes) {
+        Channel& c = ch[n.ch];
+        if (!c.p) continue;
+        double ms = n.ms;
+        if (c.data && c.data->lead > 0.012f) ms -= c.data->lead * 1000.0 * 0.85;
+        if (c.p->kind != Kind::Sample && c.p->a > 0.05f && n.ch / 2 != CTex) ms -= std::min(0.12f, c.p->a * 0.3f) * 1000.0;
+        int64_t f = at + (int64_t)std::llround(n.beat * bf + ms * 0.001 * sr);
+        Note v;
+        v.start = std::max(pos, f);
+        v.gate = std::max<int64_t>((int64_t)(n.dur * bf), 200);
+        v.channel = n.ch; v.key = n.key; v.vel = n.vel; v.slide = n.slide; v.slideTime = n.slideTime; v.swell = n.swell; v.pan = n.pan; v.mute = n.mute;
+        queue.push({v.start, order++, v});
+    }
+    mixes.push_back({at, b.mix});
+    tempi.push_back({at, {bf, 0}});
+    {
+        std::lock_guard l(mm);
+        marks.push_back({at, b.bpm, b.beats, b.info});
+        while (marks.size() > 64) marks.pop_front();
+    }
+    if (onBar) onBar(b, at);
+    nextBar += b.beats * bf;
+}
+
+void Engine::start(const Note& n, int delay) {
+    Channel& c = ch[n.channel];
+    const Patch& p = *c.p;
+    Note v = n;
+    int part = n.channel / 2;
+    if (part == CKick) { duckT = -(float)delay / (float)sr; duckLen = clampf((float)(beatFrames / sr) * 0.72f, 0.16f, 0.42f); }
+    int count = 0;
+    Voice* free = nullptr;
+    Voice* weakest = nullptr;
+    Voice* old = nullptr;
+    for (auto& x : voices) {
+        if (!x.active) { if (!free) free = &x; continue; }
+        float weight = x.level * (x.released() ? 0.25f : 1.f) * (x.channel / 2 == CBass || x.channel / 2 == CLead || x.channel / 2 == CKick ? 4.f : 1.f);
+        float ww = weakest ? weakest->level * (weakest->released() ? 0.25f : 1.f) * (weakest->channel / 2 == CBass || weakest->channel / 2 == CLead || weakest->channel / 2 == CKick ? 4.f : 1.f) : 1e9f;
+        if (weight < ww) weakest = &x;
+        if (x.channel != n.channel) continue;
+        if (part == CHats && x.key == 46 && (n.key == 42 || n.key == 44)) x.release(0.03f);
+        if (p.mono) {
+            if (p.glide > 0 && v.slide == 0 && !x.released() && x.age + 1 >= age) { v.slide = clampf((float)x.key - n.key, -12, 12); v.slideTime = p.glide * 1.6f; }
+            x.release(std::min(0.05f, p.r));
+            continue;
+        }
+        if (x.key == (int)std::lround(n.key) && part > CPerc) x.release(0.08f);
+        if (!x.released()) { count++; if (!old || x.age < old->age) old = &x; }
+    }
+    if (count >= p.poly && old) old->release(0.06f);
+    Voice* t = free ? free : weakest;
+    if (!t) return;
+    if (p.kind == Kind::Sample && !c.data) c.data = store.get(c.bank);
+    uint64_t seed = combine(age, (uint64_t)n.channel * 991 + (uint64_t)(n.key * 16));
+    if (p.amp > 0 && !p.mono) {                             // rhythm guitars are played twice, one take on each side
+        Rng r(seed);
+        Note w = v;
+        v.pan = -1; w.pan = 1;
+        v.vel *= 0.93f + 0.07f * r.f();
+        w.vel *= 0.93f + 0.07f * r.f();
+        w.bend = r.range(-0.05f, 0.05f);
+        v.bend = r.range(-0.03f, 0.03f);
+        t->start(v, p, c.data, c.turn, delay + (int)(r.range(0, 0.006f) * (float)sr), (float)sr, seed);
+        t->age = ++age;
+        for (auto& x : voices) if (!x.active) { x.start(w, p, c.data, c.turn + 1, delay + (int)(r.range(0.002f, 0.014f) * (float)sr), (float)sr, seed + 1); x.age = age; break; }
+        c.turn++;
+        return;
+    }
+    t->start(v, p, c.data, c.turn++, delay, (float)sr, seed);
+    t->age = ++age;
+}
+
+void Engine::block() {
+    if (nextBar - (double)pos < 0.42 * sr) compose();
+    int64_t end = pos + kBlock;
+    while (!queue.empty() && queue.top().frame < end) { Pending e = queue.top(); queue.pop(); if (ch[e.n.channel].p) start(e.n, (int)std::max<int64_t>(0, e.frame - pos)); }
+    for (size_t i = 0; i < changes.size();) {
+        if (changes[i].frame >= end) { i++; continue; }
+        Channel& c = ch[changes[i].chan];
+        if (changes[i].kind == AutoKind::Cut) c.cut.to(changes[i].value, changes[i].frames);
+        else if (changes[i].kind == AutoKind::Gain) { if (c.p) c.gain.to(dbToGain(changes[i].value + patchTrim((int)(c.p - &patches()[0]))), changes[i].frames); }
+        else if (changes[i].kind == AutoKind::Wobble) { c.wobRate = changes[i].value; c.wobDepth = changes[i].frames; }
+        changes.erase(changes.begin() + (long)i);
+    }
+    while (!mixes.empty() && mixes.front().first < end) { mix = mixes.front().second; mixes.erase(mixes.begin()); if (decayNow < 0) for (int k = 0; k < MixCount; k++) mixNow[k] = mix.v[k]; }
+    while (!tempi.empty() && tempi.front().first < end) { barStart = (double)tempi.front().first; beatFrames = tempi.front().second.first; tempi.erase(tempi.begin()); }
+
+    float f = (float)sr, glide = 1 - std::exp(-(float)kBlock / (0.6f * f));
+    for (int k = 0; k < MixCount; k++) mixNow[k] += glide * (mix.v[k] - mixNow[k]);
+    if (std::fabs(mixNow[MDec] - decayNow) > 0.05f) { decayNow = mixNow[MDec]; hall.set(clampf(decayNow, 0.6f, 9.f), lerp(3200, 7800, mixNow[MBright]), 24); }
+    echo.set(mix.delayBeats * (float)beatFrames / f, 0.30f + 0.28f * mixNow[MDly], 0.30f + 0.25f * mixNow[MBright]);
+    if ((pos / kBlock) % 32 == 0) {
+        float b = mixNow[MBright];
+        tiltHigh.shelf(f, 4200, (b - 0.5f) * 9.f, true);
+        tiltLow.shelf(f, 160, (0.5f - b) * 1.5f, false);
+        busBody.peak(f, 320, -1.2f, 0.7f);
+        glue.set(f, -15.f - 4.f * mixNow[MGlue], 1.4f + 1.2f * mixNow[MGlue], 22, 190, 0.8f + 1.4f * mixNow[MGlue]);
+    }
+
+    alignas(16) float drum[2][kBlock]{}, body[2][kBlock]{}, bassB[2][kBlock]{}, solo[2][kBlock]{}, hallIn[2][kBlock]{}, roomIn[2][kBlock]{}, dlyIn[2][kBlock]{}, wet[2][kBlock]{}, wetD[2][kBlock]{};
+    alignas(16) float cb[ChanCount * 2][2][kBlock];
+    bool on[ChanCount * 2]{};
+    int alive = 0;
+    float beatPos = (float)(((double)pos - barStart) / beatFrames);
+    (void)beatPos;
+    float macro[ChanCount * 2];
+    for (int i = 0; i < ChanCount * 2; i++) {
+        Channel& c = ch[i];
+        float x = c.cut.tick();
+        if (c.wobDepth > 0 && c.wobRate > 0) { double ph = std::fmod(((double)pos - barStart) * c.wobRate, 1.0); x *= std::exp2(c.wobDepth * 2.6f * (0.5f - 0.5f * std::cos(2 * kPi * (float)ph)) - c.wobDepth * 1.2f); }
+        macro[i] = x;
+    }
+    for (auto& v : voices) {
+        if (!v.active) continue;
+        int i = v.channel;
+        if (!on[i]) { std::memset(cb[i], 0, sizeof cb[i]); on[i] = true; }
+        v.render(cb[i][0], cb[i][1], kBlock, macro[i]);
+        alive++;
+    }
+    playingNow = alive;
+
+    for (int i = 0; i < ChanCount * 2; i++) {
+        Channel& c = ch[i];
+        c.level *= 0.90f;
+        if (!c.p) continue;
+        if (solo_ && !(solo_ >> (i / 2) & 1)) { c.quiet = 0; continue; }
+        if (on[i]) c.quiet = 0;
+        else { if (++c.quiet > 400) continue; std::memset(cb[i], 0, sizeof cb[i]); }
+        float* L = cb[i][0];
+        float* R = cb[i][1];
+        const Patch& p = *c.p;
+        c.hp.run(L, R, kBlock);
+        if (p.amp > 0) c.amp.run(L, R, kBlock);
+        c.lowS.run(L, R, kBlock); c.midP.run(L, R, kBlock); c.highS.run(L, R, kBlock);
+        if (p.sat > 0) { float g = 1 + 5 * p.sat, o = 1.f / (1 + 2.2f * p.sat); for (int k = 0; k < kBlock; k++) { L[k] = fastTanh(L[k] * g) * o; R[k] = fastTanh(R[k] * g) * o; } }
+        if (p.comp > 0) c.comp.run(L, R, kBlock);
+        c.chorus.run(L, R, kBlock);
+        if (p.trem > 0) {
+            for (int k = 0; k < kBlock; k++) { float s = p.trem * std::sin(2 * kPi * c.tremPh) * 0.5f; c.tremPh += p.tremHz / f; if (c.tremPh >= 1) c.tremPh -= 1; L[k] *= 1 - p.trem * 0.4f + s; R[k] *= 1 - p.trem * 0.4f - s; }
+        }
+        int part = i / 2;
+        float g = c.gain.tick(), gl = g * c.panL, gr = g * c.panR;
+        float (*bus)[kBlock] = part <= CPerc || part == CTimp ? drum : (part == CBass ? bassB : (part == CLead || part == CRiser || part == CImpact || part == CTex ? solo : body));
+        float rv = c.rev * (0.35f + 1.3f * mixNow[MRev]), rm = part <= CPerc ? 0.16f : 0.06f, dl = c.dly * (0.3f + 1.5f * mixNow[MDly]);
+        if (part == CKick || part == CBass) rm = 0.01f;
+        float hallS = part <= CPerc ? rv * 0.7f : rv, pk = 0;
+        for (int k = 0; k < kBlock; k++) {
+            float a = L[k] * gl, b = R[k] * gr;
+            pk = std::max(pk, std::fabs(a) + std::fabs(b));
+            bus[0][k] += a; bus[1][k] += b;
+            hallIn[0][k] += a * hallS; hallIn[1][k] += b * hallS;
+            roomIn[0][k] += a * rm; roomIn[1][k] += b * rm;
+            dlyIn[0][k] += a * dl; dlyIn[1][k] += b * dl;
+        }
+        c.level = std::max(c.level, pk);
+    }
+
+    // The kick makes room for itself.
+    float depth = clamp01(mixNow[MSide]);
+    float d0 = duck;
+    duckT += (float)kBlock / f;
+    float x = duckT < 0 ? 1.f : duckT / duckLen;
+    float shape = x >= 1 ? 0.f : (duckT < 0.004f ? std::max(0.f, duckT / 0.004f) : (1 - x) * (1 - x) * (1 + 0.6f * x));
+    duck = 1 - depth * 0.85f * clamp01(shape);
+    drumGlue.run(drum[0], drum[1], kBlock);
+    for (int c = 0; c < 2; c++) for (int k = 0; k < kBlock; k++) drum[c][k] = 0.92f * fastTanh(1.25f * drum[c][k]);
+    echo.run(dlyIn[0], dlyIn[1], wetD[0], wetD[1], kBlock);
+    for (int k = 0; k < kBlock; k++) { hallIn[0][k] += wetD[0][k] * 0.18f; hallIn[1][k] += wetD[1][k] * 0.18f; }
+    hall.run(hallIn[0], hallIn[1], wet[0], wet[1], kBlock);
+    room.run(roomIn[0], roomIn[1], wet[0], wet[1], kBlock);
+    float wide = 0.95f + 0.75f * mixNow[MWide], drive = mixNow[MDrive];
+    float lo = 0, mi = 0;
+    for (int k = 0; k < kBlock; k++) {
+        float d = lerp(d0, duck, (float)(k + 1) / kBlock), db = 1 - (1 - d) * 0.8f, ds = 1 - (1 - d) * 0.35f, dw = 1 - (1 - d) * 0.7f;
+        float mL = body[0][k] * d + (wet[0][k] + wetD[0][k]) * dw, mR = body[1][k] * d + (wet[1][k] + wetD[1][k]) * dw;
+        float mid = 0.5f * (mL + mR), side = 0.5f * (mL - mR) * wide;
+        float bs = 0.5f * (bassB[0][k] + bassB[1][k]) * db;
+        buf[0][k] = mid + side + solo[0][k] * ds + bs + drum[0][k];
+        buf[1][k] = mid - side + solo[1][k] * ds + bs + drum[1][k];
+        lo = std::max(lo, std::fabs(bs) + std::fabs(drum[0][k]) * 0.5f);
+        mi = std::max(mi, std::fabs(mid));
+    }
+    tiltLow.run(buf[0], buf[1], kBlock); busBody.run(buf[0], buf[1], kBlock); tiltHigh.run(buf[0], buf[1], kBlock);
+
+    // Loudness: every style ends up equally loud, slowly enough that quiet parts stay quiet.
+    float kb[2][kBlock];
+    std::memcpy(kb, buf, sizeof kb);
+    kLow.run(kb[0], kb[1], kBlock); kHigh.run(kb[0], kb[1], kBlock);
+    for (int k = 0; k < kBlock; k++) kSum += kb[0][k] * kb[0][k] + kb[1][k] * kb[1][k];
+    if (++kCount >= (int)(0.4f * f / kBlock)) {
+        float lufs = -0.691f + 10 * std::log10((float)(kSum / (kCount * kBlock)) + 1e-9f);
+        kSum = 0; kCount = 0;
+        if (lufs > -55) {
+            bool fresh = agcMeasured <= -19.99f && pos < 2 * sr;
+            agcMeasured += (lufs > agcMeasured ? 0.10f : 0.022f) * (lufs - agcMeasured);
+            if (fresh) agcMeasured = std::max(agcMeasured, lufs);
+            float wantDb = clampf(-14.5f - agcMeasured, -12, 9);
+            agcDb += clampf(wantDb - agcDb, -0.22f, 0.10f);
+        }
+    }
+    float g = dbToGain(agcDb), push = 1 + 1.6f * drive, back = 1.f / (1 + 0.9f * drive);
+    glue.run(buf[0], buf[1], kBlock);
+    for (int k = 0; k < kBlock; k++) for (int c = 0; c < 2; c++) {
+        float y = buf[c][k] * g;
+        buf[c][k] = lerp(y, 1.12f * fastTanh(y * push) * back, 0.25f + 0.6f * drive);
+    }
+    limiter.run(buf[0], buf[1], kBlock);
+    for (int k = 0; k < kBlock; k++) { out[2 * k] = buf[0][k]; out[2 * k + 1] = buf[1][k]; }
+
+    for (int i = 0; i < ChanCount; i++) acc.chan[i] = std::max(acc.chan[i], std::max(ch[2 * i].level, ch[2 * i + 1].level) * g);
+    acc.low = std::max(acc.low, lo * g); acc.mid = std::max(acc.mid, mi * g);
+    if (++accBlocks >= 12) {
+        acc.frame = pos + kBlock;
+        std::lock_guard l(mm);
+        meters[meterAt] = acc;
+        meterAt = (meterAt + 1) % meters.size();
+        acc = Meter();
+        accBlocks = 0;
+    }
+    pos = end;
+}
+
+void Engine::render(float* o, int frames) {
+    while (frames > 0) {
+        if (used >= have) { block(); have = kBlock; used = 0; }
+        int n = std::min(frames, have - used);
+        std::memcpy(o, out + 2 * used, sizeof(float) * 2 * (size_t)n);
+        used += n; o += 2 * n; frames -= n;
+    }
+}
+
+}  // namespace mg

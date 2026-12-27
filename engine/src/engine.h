@@ -1,0 +1,113 @@
+// Plays what the composer writes: voices, mixer and master. Everything runs on one thread, ahead of the speaker.
+#pragma once
+#include <atomic>
+#include <memory>
+#include <mutex>
+#include <queue>
+#include "bank.h"
+#include "compose.h"
+#include "voice.h"
+
+namespace mg {
+
+float patchTrim(int patch);
+
+struct Meter { int64_t frame = 0; float chan[ChanCount]{}; float low = 0, mid = 0, high = 0; };
+struct Mark { int64_t frame = 0; double bpm = 120; float beats = 4; Info info; };
+
+class Engine {
+public:
+    Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders = 3, size_t budget = 190u << 20);
+
+    // May be called from any thread.
+    void set(const Settings& s);
+    void skip() { wantSkip = true; }
+    void replay(uint64_t pieceSeed) { wantReplay = pieceSeed; }
+    void prepare();                                      // loads the instruments of the coming piece in the background
+    bool prepared();
+    bool at(int64_t frame, Mark* mark, Meter* meter);    // what is heard at this frame of the output
+
+    // Render thread only.
+    void render(float* interleaved, int frames);
+    int64_t position() const { return pos; }
+    std::function<double()> slack;                       // seconds of sound still waiting in the output buffer; empty = no hurry
+
+    BankStore store;
+    std::function<void(const BarOut&, int64_t)> onBar;    // tests and tools listen here
+    void solo(uint32_t parts) { solo_ = parts; }           // tools only: a mask of the parts that are heard
+    int voicesPlaying() const { return playingNow; }
+    float loudness() const { return agcMeasured; }
+
+private:
+    struct Channel {
+        const Patch* p = nullptr;
+        Biquad hp, lowS, midP, highS;
+        Amp amp;
+        Chorus chorus;
+        Compressor comp;
+        Smooth gain, cut;
+        float pan = 0, rev = 0, dly = 0, panL = 1, panR = 1, tremPh = 0, leslie = 0;
+        float wobRate = 0, wobDepth = 0;
+        float level = 0;
+        int quiet = 1 << 20;
+        uint32_t turn = 0;
+        std::string bank;
+        std::shared_ptr<Bank> data;
+    };
+    struct Pending { int64_t frame; uint64_t order; Note n; bool operator<(const Pending& o) const { return frame != o.frame ? frame > o.frame : order > o.order; } };
+    struct Change { int64_t frame; int chan; AutoKind kind; float value; float frames; };
+
+    void compose();
+    void block();
+    void configure(Channel& c, const ChannelSet& s);
+    void start(const Note& n, int delay);
+
+    int sr;
+    Composer composer;
+    std::mutex m;
+    Settings pending;
+    bool hasPending = false;
+    std::atomic<bool> wantSkip{false};
+    std::atomic<uint64_t> wantReplay{0};
+    double waited = 0;
+    bool composed = false;
+
+    int64_t pos = 0;
+    uint32_t solo_ = 0;
+    double nextBar = 0;
+    uint64_t order = 0;
+    std::priority_queue<Pending> queue;
+    std::vector<Change> changes;
+    std::vector<std::pair<int64_t, MixState>> mixes;
+    std::vector<std::pair<int64_t, std::pair<double, double>>> tempi;   // bar start -> (frames per beat, beats before)
+    double beatFrames = 24000, barStart = 0;
+    MixState mix;
+    float mixNow[MixCount]{};
+    Channel ch[ChanCount * 2];
+    std::vector<Voice> voices;
+    uint64_t age = 0;
+    std::atomic<int> playingNow{0};
+
+    float duck = 1, duckT = 10, duckLen = 0.3f;
+    Reverb hall, room;
+    EchoDelay echo;
+    Biquad tiltLow, tiltHigh, busBody, kLow, kHigh;
+    Compressor glue, drumGlue;
+    Limiter limiter;
+    double kSum = 0;
+    int kCount = 0;
+    float agcDb = 0, agcMeasured = -20;
+    float buf[2][kBlock]{};
+    float out[2 * kBlock]{};
+    int have = 0, used = 0;
+    float decayNow = -1;
+
+    std::mutex mm;
+    std::deque<Mark> marks;
+    std::vector<Meter> meters;
+    size_t meterAt = 0;
+    Meter acc;
+    int accBlocks = 0;
+};
+
+}  // namespace mg

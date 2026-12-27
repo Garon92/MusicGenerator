@@ -1,0 +1,137 @@
+#include "patches.h"
+#include <unordered_map>
+
+namespace mg {
+
+// clang-format off
+static const std::vector<Patch> kPatches = {
+    // Keyboards
+    {.id="piano", .fam="piano", .bank="piano", .lo=40, .hi=90, .r=0.22f, .dyn=24, .cutVel=1, .voicing=Voicing::Open, .size=4, .hp=45, .midHz=320, .midDb=-2, .highDb=1.5f, .poly=26},
+    {.id="piano_soft", .fam="piano", .bank="piano", .lo=40, .hi=86, .r=0.45f, .dyn=16, .cut=2100, .cutVel=1.2f, .track=0.5f, .voicing=Voicing::Open, .size=4, .hp=50, .midHz=400, .midDb=-2, .rev=0.08f, .poly=26},
+    {.id="piano_bright", .fam="piano", .bank="piano", .lo=45, .hi=93, .r=0.16f, .dyn=18, .voicing=Voicing::Triad, .size=4, .hp=130, .midHz=2500, .midDb=2.5f, .highDb=3, .comp=0.5f, .poly=24},
+    {.id="rhodes", .fam="keys", .bank="rhodes", .acoustic=0.7f, .lo=43, .hi=84, .r=0.18f, .dyn=18, .voicing=Voicing::Rootless, .size=4, .hp=70, .midHz=350, .midDb=-1.5f, .chorus=0.35f, .trem=0.28f, .tremHz=4.4f, .poly=20},
+    {.id="rhodes_dark", .fam="keys", .bank="rhodes", .acoustic=0.6f, .lo=43, .hi=80, .r=0.25f, .dyn=14, .cut=1500, .cutVel=1, .voicing=Voicing::Rootless, .size=4, .hp=70, .chorus=0.5f, .trem=0.35f, .tremHz=3.1f, .sat=0.25f, .rev=0.05f, .poly=20},
+    {.id="wurli", .fam="keys", .bank="wurli", .acoustic=0.7f, .lo=43, .hi=84, .r=0.1f, .dyn=18, .voicing=Voicing::Rootless, .size=4, .hp=90, .trem=0.35f, .tremHz=5.4f, .sat=0.3f, .poly=18},
+    {.id="fm_piano", .fam="keys", .kind=Kind::Fm, .acoustic=0.2f, .lo=45, .hi=86, .a=0.002f, .d=1.7f, .s=0, .r=0.25f, .r1=1, .i1=1.1f, .d1=0.9f, .r2=14, .i2=0.45f, .d2=0.12f, .voicing=Voicing::Open, .size=4, .hp=80, .chorus=0.6f, .rev=0.06f},
+    {.id="clav", .fam="keys", .kind=Kind::Pluck, .acoustic=0.5f, .lo=43, .hi=76, .d=0.9f, .s=0, .r=0.03f, .cut=4200, .cutVel=1, .res=0.3f, .voicing=Voicing::Rootless, .size=3, .hp=160, .midHz=1300, .midDb=4, .sat=0.35f},
+    {.id="harpsi", .fam="keys", .bank="harpsi", .lo=40, .hi=84, .r=0.08f, .dyn=8, .voicing=Voicing::Triad, .size=4, .hp=80, .rev=0.1f, .poly=20},
+    {.id="organ", .fam="organ", .kind=Kind::Organ, .acoustic=0.6f, .lo=45, .hi=84, .a=0.004f, .r=0.05f, .dyn=8, .voicing=Voicing::Rootless, .size=4, .hp=90, .leslie=0.8f, .sat=0.3f},
+    {.id="organ_soft", .fam="organ", .kind=Kind::Organ, .acoustic=0.6f, .lo=43, .hi=79, .a=0.03f, .r=0.12f, .dyn=8, .cut=3200, .voicing=Voicing::Open, .size=4, .hp=70, .leslie=0.4f},
+    {.id="pipeorgan", .fam="organ", .bank="pipeorgan", .lo=36, .hi=84, .a=0.03f, .r=0.35f, .dyn=6, .voicing=Voicing::Open, .size=4, .hp=40, .rev=0.25f},
+    {.id="accordion", .fam="folk", .bank="accordion", .lo=50, .hi=79, .a=0.02f, .r=0.07f, .dyn=12, .voicing=Voicing::Triad, .size=3, .hp=150, .rev=0.05f},
+
+    // Basses
+    {.id="bass_upright", .fam="bass", .bank="bass_upright", .lo=28, .hi=52, .r=0.09f, .dyn=14, .mono=true, .hp=34, .lowDb=1.5f, .midHz=900, .midDb=2, .comp=0.5f, .poly=3},
+    {.id="bass_finger", .fam="bass", .bank="bass_finger", .lo=28, .hi=52, .r=0.06f, .dyn=14, .mono=true, .hp=34, .lowDb=2, .midHz=750, .midDb=1.5f, .highDb=-2, .sat=0.2f, .comp=0.65f, .poly=3},
+    {.id="bass_pick", .fam="bass", .bank="bass_finger", .lo=28, .hi=50, .r=0.05f, .dyn=10, .mono=true, .hp=38, .lowDb=1, .midHz=1500, .midDb=4, .highDb=2, .sat=0.6f, .comp=0.7f, .poly=3},
+    {.id="bass_flat", .fam="bass", .bank="bass_flat", .lo=28, .hi=50, .r=0.07f, .dyn=12, .cut=1900, .cutVel=1, .mono=true, .hp=32, .lowDb=3, .comp=0.6f, .poly=3},
+    {.id="bass_moog", .fam="bass", .kind=Kind::Analog, .acoustic=0.1f, .lo=26, .hi=50, .a=0.003f, .d=0.4f, .s=0.75f, .r=0.07f, .dyn=10, .cut=240, .cutVel=1, .cutEnv=2.4f, .fd=0.22f, .fs=0.2f, .res=0.3f, .wave=0, .wave2=1, .det2=0.05f, .mix2=0.6f, .sub=0.35f, .glide=0.04f, .drive=0.35f, .pole4=true, .mono=true, .hp=28, .comp=0.4f, .poly=2},
+    {.id="bass_sub", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=26, .hi=45, .a=0.006f, .r=0.08f, .dyn=6, .cut=420, .wave=3, .wave2=2, .det2=0, .mix2=0.25f, .glide=0.05f, .drive=0.3f, .mono=true, .hp=24, .sat=0.15f, .poly=2},
+    {.id="bass_808", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=26, .hi=45, .a=0.002f, .d=1.5f, .s=0.0f, .r=0.12f, .dyn=6, .cut=900, .cutEnv=1.5f, .fd=0.05f, .wave=3, .glide=0.07f, .drive=0.55f, .mono=true, .hp=24, .sat=0.55f, .poly=2},
+    {.id="bass_saw", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=28, .hi=50, .a=0.002f, .d=0.25f, .s=0.6f, .r=0.05f, .dyn=8, .cut=420, .cutVel=1, .cutEnv=2.2f, .fd=0.16f, .fs=0.1f, .res=0.25f, .wave=0, .wave2=0, .det2=0.09f, .mix2=0.9f, .sub=0.45f, .drive=0.3f, .pole4=true, .mono=true, .hp=28, .comp=0.4f, .poly=2},
+    {.id="bass_acid", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=31, .hi=55, .a=0.002f, .d=0.3f, .s=0.7f, .r=0.03f, .dyn=8, .cut=300, .cutVel=1.8f, .cutEnv=3.0f, .fd=0.14f, .fs=0, .res=0.78f, .wave=0, .glide=0.05f, .drive=0.5f, .pole4=true, .mono=true, .hp=45, .sat=0.4f, .dly=0.08f, .poly=2},
+    {.id="bass_reese", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=26, .hi=45, .a=0.01f, .r=0.1f, .dyn=6, .cut=700, .res=0.2f, .wave=0, .uni=4, .spread=0.32f, .sub=0.7f, .glide=0.06f, .drive=0.4f, .pole4=true, .mono=true, .hp=26, .sat=0.3f, .poly=2},
+    {.id="bass_wobble", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=26, .hi=45, .a=0.004f, .r=0.05f, .dyn=6, .cut=380, .cutEnv=2.6f, .fd=0.2f, .fs=0.35f, .res=0.45f, .wave=0, .wave2=1, .det2=0.14f, .mix2=0.8f, .uni=2, .spread=0.2f, .sub=0.7f, .drive=0.7f, .pole4=true, .mono=true, .hp=26, .sat=0.6f, .poly=2},
+    {.id="bass_fm", .fam="bass", .kind=Kind::Fm, .acoustic=0.1f, .lo=28, .hi=50, .a=0.001f, .d=0.7f, .s=0.25f, .r=0.05f, .dyn=12, .r1=1, .i1=1.9f, .d1=0.16f, .r2=3, .i2=0.8f, .d2=0.05f, .mono=true, .hp=32, .lowDb=1, .comp=0.5f, .poly=2},
+    {.id="bass_pluck", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=28, .hi=52, .a=0.001f, .d=0.22f, .s=0.1f, .r=0.06f, .dyn=10, .cut=260, .cutVel=1, .cutEnv=3.2f, .fd=0.09f, .res=0.2f, .wave=1, .wave2=3, .det2=-12, .mix2=0.9f, .mono=true, .hp=28, .comp=0.3f, .poly=2},
+    {.id="bass_chip", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=33, .hi=57, .a=0.001f, .r=0.02f, .dyn=4, .wave=2, .mono=true, .hp=40, .lowDb=2, .poly=1},
+
+    // Guitars and plucked strings
+    {.id="gtr_clean", .fam="guitar", .bank="gtr_di", .acoustic=0.8f, .lo=45, .hi=79, .r=0.12f, .dyn=16, .strum=true, .voicing=Voicing::Open, .size=4, .hp=110, .midHz=400, .midDb=-1.5f, .highDb=3.5f, .chorus=0.45f, .comp=0.5f, .rev=0.05f},
+    {.id="gtr_funk", .fam="guitar", .bank="gtr_di", .acoustic=0.8f, .lo=52, .hi=81, .r=0.03f, .dyn=14, .strum=true, .voicing=Voicing::Rootless, .size=3, .hp=230, .midHz=2400, .midDb=3, .highDb=4, .comp=0.8f},
+    {.id="gtr_crunch", .fam="guitar", .bank="gtr_di", .acoustic=0.75f, .lo=40, .hi=76, .r=0.07f, .dyn=12, .strum=true, .voicing=Voicing::Guitar, .size=4, .hp=90, .midHz=900, .midDb=1, .amp=0.38f, .rev=0.03f},
+    {.id="gtr_dist", .fam="guitar", .bank="gtr_di", .acoustic=0.7f, .lo=38, .hi=64, .r=0.04f, .dyn=8, .strum=true, .voicing=Voicing::Power, .size=3, .hp=85, .midHz=500, .midDb=-1.5f, .amp=0.85f},
+    {.id="gtr_lead", .fam="guitar", .bank="gtr_di", .acoustic=0.7f, .lo=55, .hi=86, .r=0.1f, .dyn=8, .vib=0.22f, .vibHz=5.6f, .vibDelay=0.28f, .mono=true, .hp=160, .midHz=1100, .midDb=2.5f, .amp=0.8f, .rev=0.08f, .dly=0.14f, .poly=3},
+    {.id="gtr_jazz", .fam="guitar", .bank="gtr_jazz", .acoustic=0.9f, .lo=45, .hi=81, .r=0.09f, .dyn=16, .cut=2600, .cutVel=1, .strum=true, .voicing=Voicing::Rootless, .size=4, .hp=80, .rev=0.05f},
+    {.id="gtr_steel", .fam="guitar", .bank="gtr_steel", .lo=40, .hi=79, .r=0.14f, .dyn=16, .strum=true, .voicing=Voicing::Guitar, .size=6, .hp=95, .midHz=250, .midDb=-2, .highDb=2.5f, .comp=0.35f, .poly=18},
+    {.id="gtr_nylon", .fam="guitar", .bank="gtr_nylon", .lo=40, .hi=79, .r=0.16f, .dyn=16, .strum=true, .voicing=Voicing::Open, .size=4, .hp=80, .midHz=280, .midDb=-1.5f, .highDb=2, .rev=0.05f, .poly=18},
+    {.id="banjo", .fam="folk", .bank="banjo", .lo=50, .hi=77, .r=0.08f, .dyn=12, .strum=true, .voicing=Voicing::Triad, .size=3, .hp=170, .highDb=1.5f},
+    {.id="harp", .fam="folk", .bank="harp", .lo=43, .hi=91, .r=0.6f, .dyn=16, .voicing=Voicing::Open, .size=4, .hp=70, .rev=0.14f, .poly=22},
+    {.id="kalimba", .fam="mallet", .bank="kalimba", .lo=52, .hi=78, .r=0.3f, .dyn=14, .voicing=Voicing::Triad, .size=3, .hp=140, .rev=0.08f, .dly=0.06f},
+
+    // Mallets
+    {.id="vibes", .fam="mallet", .bank="vibes", .lo=53, .hi=88, .r=0.35f, .dyn=16, .voicing=Voicing::Rootless, .size=4, .hp=110, .trem=0.3f, .tremHz=5.0f, .rev=0.1f, .poly=18},
+    {.id="marimba", .fam="mallet", .bank="marimba", .lo=48, .hi=88, .r=0.2f, .dyn=16, .voicing=Voicing::Triad, .size=3, .hp=90, .rev=0.08f, .poly=18},
+    {.id="glock", .fam="mallet", .bank="glock", .lo=77, .hi=103, .r=0.5f, .dyn=14, .voicing=Voicing::Triad, .size=2, .hp=400, .highDb=-2, .rev=0.18f, .dly=0.05f},
+    {.id="tubular", .fam="mallet", .bank="tubular", .lo=60, .hi=77, .r=1.0f, .dyn=12, .voicing=Voicing::Octaves, .size=1, .hp=120, .rev=0.2f},
+    {.id="steelpan", .fam="mallet", .bank="steelpan", .lo=60, .hi=84, .r=0.3f, .dyn=12, .voicing=Voicing::Triad, .size=3, .hp=170, .rev=0.08f},
+
+    // Strings
+    {.id="strings", .fam="strings", .bank="strings", .lo=43, .hi=84, .a=0.09f, .r=0.35f, .dyn=14, .voicing=Voicing::Open, .size=4, .hp=70, .highDb=1.5f, .rev=0.16f, .poly=20},
+    {.id="strings_low", .fam="strings", .bank="strings", .lo=36, .hi=60, .a=0.08f, .r=0.35f, .dyn=14, .voicing=Voicing::Wide, .size=3, .hp=38, .rev=0.14f, .poly=12},
+    {.id="strings_spic", .fam="strings", .bank="strings_spic", .lo=40, .hi=84, .r=0.2f, .dyn=16, .voicing=Voicing::Triad, .size=3, .hp=60, .highDb=1, .rev=0.14f, .poly=20},
+    {.id="strings_pizz", .fam="strings", .bank="strings_pizz", .lo=43, .hi=84, .r=0.3f, .dyn=14, .voicing=Voicing::Triad, .size=3, .hp=60, .rev=0.14f, .poly=18},
+    {.id="violin", .fam="strings", .bank="violin", .lo=57, .hi=93, .a=0.05f, .r=0.18f, .dyn=12, .mono=true, .hp=180, .highDb=-1, .rev=0.18f, .poly=3},
+    {.id="cello", .fam="strings", .bank="cello", .lo=40, .hi=72, .a=0.04f, .r=0.2f, .dyn=12, .vib=0.14f, .vibHz=5.2f, .vibDelay=0.35f, .mono=true, .hp=60, .rev=0.18f, .poly=3},
+    {.id="contrabass", .fam="bass", .bank="contrabass", .lo=30, .hi=50, .a=0.05f, .r=0.2f, .dyn=10, .mono=true, .hp=30, .lowDb=2, .rev=0.08f, .poly=3},
+    {.id="cellos_bass", .fam="bass", .bank="strings", .lo=36, .hi=52, .a=0.05f, .r=0.25f, .dyn=12, .mono=true, .hp=34, .lowDb=2.5f, .rev=0.1f, .poly=4},
+
+    // Brass, saxophones, woodwinds
+    {.id="trumpet", .fam="brass", .bank="trumpet", .lo=57, .hi=82, .a=0.012f, .r=0.09f, .dyn=14, .mono=true, .hp=170, .highDb=-1, .rev=0.12f, .poly=3},
+    {.id="trumpet_mute", .fam="brass", .bank="trumpet_mute", .lo=58, .hi=81, .a=0.012f, .r=0.09f, .dyn=14, .mono=true, .hp=250, .rev=0.16f, .dly=0.04f, .poly=3},
+    {.id="brass", .fam="brass", .bank="brass", .lo=43, .hi=79, .a=0.02f, .r=0.12f, .dyn=16, .voicing=Voicing::Triad, .size=4, .hp=90, .highDb=1, .rev=0.12f},
+    {.id="brass_stab", .fam="brass", .bank="brass_stab", .lo=48, .hi=79, .r=0.12f, .dyn=14, .voicing=Voicing::Triad, .size=4, .hp=110, .highDb=2, .comp=0.4f, .rev=0.09f},
+    {.id="horns", .fam="brass", .bank="horns", .lo=41, .hi=74, .a=0.04f, .r=0.25f, .dyn=16, .voicing=Voicing::Open, .size=3, .hp=70, .rev=0.2f},
+    {.id="sax_tenor", .fam="sax", .bank="sax_tenor", .lo=48, .hi=75, .a=0.012f, .r=0.08f, .dyn=12, .vib=0.16f, .vibHz=5.0f, .vibDelay=0.4f, .mono=true, .hp=120, .midHz=1200, .midDb=-1, .highDb=-1, .comp=0.3f, .rev=0.13f, .poly=3},
+    {.id="sax_alto", .fam="sax", .bank="sax_alto", .lo=54, .hi=80, .a=0.012f, .r=0.08f, .dyn=12, .vib=0.16f, .vibHz=5.2f, .vibDelay=0.4f, .mono=true, .hp=150, .midHz=1400, .midDb=-1, .highDb=-1, .comp=0.3f, .rev=0.13f, .poly=3},
+    {.id="flute", .fam="wind", .bank="flute", .lo=62, .hi=93, .a=0.03f, .r=0.12f, .dyn=10, .mono=true, .hp=250, .rev=0.18f, .dly=0.04f, .poly=3},
+    {.id="clarinet", .fam="wind", .bank="clarinet", .lo=52, .hi=86, .a=0.02f, .r=0.1f, .dyn=12, .vib=0.06f, .mono=true, .hp=120, .rev=0.16f, .poly=3},
+    {.id="oboe", .fam="wind", .bank="oboe", .lo=60, .hi=88, .a=0.02f, .r=0.1f, .dyn=10, .mono=true, .hp=200, .highDb=-1.5f, .rev=0.18f, .poly=3},
+    {.id="bassoon", .fam="wind", .bank="bassoon", .lo=40, .hi=69, .a=0.02f, .r=0.1f, .dyn=10, .mono=true, .hp=70, .rev=0.14f, .poly=3},
+    {.id="harmonica", .fam="folk", .bank="harmonica", .lo=55, .hi=84, .a=0.02f, .r=0.08f, .dyn=10, .vib=0.12f, .vibHz=5.6f, .mono=true, .hp=260, .sat=0.2f, .rev=0.1f, .poly=3},
+
+    // Synthesisers: chords, pads, plucks and leads
+    {.id="synth_stab", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=48, .hi=80, .a=0.002f, .d=0.22f, .s=0.15f, .r=0.14f, .dyn=12, .cut=700, .cutVel=1.4f, .cutEnv=2.4f, .fd=0.13f, .res=0.25f, .wave=0, .wave2=1, .det2=0.1f, .uni=2, .spread=0.14f, .voicing=Voicing::Rootless, .size=4, .hp=170, .chorus=0.3f, .rev=0.06f, .dly=0.16f},
+    {.id="organ_stab", .fam="synth", .kind=Kind::Fm, .acoustic=0.05f, .lo=48, .hi=79, .a=0.001f, .d=0.25f, .s=0.2f, .r=0.05f, .dyn=10, .r1=2, .i1=0.7f, .d1=0.12f, .r2=3, .i2=0.5f, .d2=0.06f, .voicing=Voicing::Triad, .size=3, .hp=160, .rev=0.05f, .dly=0.06f},
+    {.id="supersaw", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=52, .hi=86, .a=0.008f, .d=0.5f, .s=0.85f, .r=0.22f, .dyn=8, .cut=5200, .cutVel=0.6f, .cutEnv=0.6f, .fd=0.3f, .fs=0.5f, .wave=0, .uni=7, .spread=0.30f, .noise=0.02f, .voicing=Voicing::Open, .size=4, .hp=180, .highDb=1.5f, .rev=0.16f, .dly=0.12f, .poly=10},
+    {.id="saw_pluck", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=55, .hi=91, .a=0.001f, .d=0.28f, .s=0, .r=0.2f, .dyn=12, .cut=900, .cutVel=1.6f, .cutEnv=2.8f, .fd=0.12f, .res=0.2f, .wave=0, .uni=5, .spread=0.2f, .voicing=Voicing::Triad, .size=3, .hp=230, .rev=0.12f, .dly=0.26f, .poly=12},
+    {.id="pluck_soft", .fam="synth", .kind=Kind::Analog, .acoustic=0.05f, .lo=55, .hi=88, .a=0.001f, .d=0.35f, .s=0, .r=0.3f, .dyn=12, .cut=800, .cutVel=1.2f, .cutEnv=1.8f, .fd=0.10f, .wave=2, .wave2=1, .det2=0.06f, .mix2=0.35f, .voicing=Voicing::Triad, .size=3, .hp=200, .rev=0.16f, .dly=0.28f, .poly=12},
+    {.id="fm_bell", .fam="synth", .kind=Kind::Fm, .acoustic=0.05f, .lo=60, .hi=93, .a=0.001f, .d=1.5f, .s=0, .r=0.7f, .dyn=14, .r1=3.5f, .i1=0.9f, .d1=0.5f, .r2=1, .i2=0.4f, .d2=0.8f, .voicing=Voicing::Triad, .size=2, .hp=300, .rev=0.2f, .dly=0.2f},
+    {.id="arp_saw", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=48, .hi=84, .a=0.002f, .d=0.16f, .s=0.2f, .r=0.08f, .dyn=10, .cut=850, .cutVel=1.2f, .cutEnv=2.0f, .fd=0.12f, .res=0.35f, .wave=0, .wave2=1, .det2=0.08f, .pole4=true, .hp=170, .rev=0.06f, .dly=0.24f, .poly=8},
+    {.id="arp_square", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=52, .hi=88, .a=0.001f, .d=0.14f, .s=0.12f, .r=0.07f, .dyn=10, .cut=1500, .cutVel=1.0f, .cutEnv=1.4f, .fd=0.10f, .res=0.2f, .wave=1, .pw=0.32f, .hp=220, .rev=0.08f, .dly=0.22f, .poly=8},
+    {.id="chip_arp", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=57, .hi=93, .a=0.001f, .d=0.10f, .s=0.35f, .r=0.02f, .dyn=6, .wave=1, .pw=0.25f, .voicing=Voicing::Triad, .size=3, .hp=200, .highDb=-2, .poly=6},
+    {.id="pad_warm", .fam="synth", .kind=Kind::Analog, .acoustic=0.1f, .lo=45, .hi=79, .a=0.5f, .r=1.0f, .dyn=8, .cut=900, .cutVel=0.7f, .cutEnv=0.7f, .fd=2.5f, .fs=0.5f, .wave=0, .wave2=2, .det2=0.05f, .uni=4, .spread=0.16f, .voicing=Voicing::Open, .size=4, .hp=130, .chorus=0.6f, .rev=0.2f, .poly=12},
+    {.id="pad_saw", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=48, .hi=81, .a=0.25f, .r=0.8f, .dyn=8, .cut=2600, .cutVel=0.5f, .cutEnv=0.6f, .fd=2, .fs=0.6f, .wave=0, .uni=6, .spread=0.24f, .voicing=Voicing::Open, .size=4, .hp=170, .rev=0.2f, .poly=10},
+    {.id="pad_glass", .fam="synth", .kind=Kind::Fm, .acoustic=0.05f, .lo=52, .hi=84, .a=0.6f, .d=4, .s=0.75f, .r=1.6f, .dyn=8, .r1=2, .i1=0.35f, .d1=5, .r2=5, .i2=0.18f, .d2=4, .voicing=Voicing::Open, .size=4, .hp=200, .chorus=0.6f, .rev=0.28f, .dly=0.08f, .poly=12},
+    {.id="pad_dark", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=36, .hi=65, .a=1.1f, .r=1.8f, .dyn=6, .cut=380, .cutEnv=0.8f, .fd=4, .fs=0.4f, .res=0.25f, .wave=0, .uni=3, .spread=0.18f, .sub=0.3f, .voicing=Voicing::Wide, .size=3, .hp=45, .chorus=0.4f, .rev=0.26f, .poly=8},
+    {.id="strings_synth", .fam="synth", .kind=Kind::Analog, .acoustic=0.1f, .lo=50, .hi=84, .a=0.14f, .r=0.5f, .dyn=8, .cut=3400, .wave=0, .wave2=1, .det2=0.1f, .mix2=0.4f, .uni=3, .spread=0.13f, .voicing=Voicing::Open, .size=4, .hp=230, .chorus=0.9f, .rev=0.16f, .poly=12},
+    {.id="brass_synth", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=46, .hi=79, .a=0.03f, .d=0.4f, .s=0.75f, .r=0.18f, .dyn=10, .cut=650, .cutVel=1, .cutEnv=2.1f, .fd=0.5f, .fs=0.5f, .wave=0, .wave2=0, .det2=0.12f, .mix2=1, .uni=3, .spread=0.14f, .voicing=Voicing::Open, .size=4, .hp=120, .chorus=0.4f, .rev=0.14f, .poly=10},
+    {.id="choir", .fam="voice", .kind=Kind::Choir, .acoustic=0.4f, .lo=48, .hi=79, .a=0.35f, .r=0.8f, .dyn=8, .vib=0.12f, .voicing=Voicing::Open, .size=4, .hp=120, .chorus=0.5f, .rev=0.26f, .poly=10},
+    {.id="voice_ooh", .fam="voice", .kind=Kind::Choir, .acoustic=0.4f, .lo=55, .hi=82, .a=0.09f, .r=0.3f, .dyn=8, .vib=0.2f, .glide=0.05f, .mono=true, .hp=200, .chorus=0.25f, .rev=0.2f, .dly=0.12f, .poly=3},
+    {.id="lead_saw", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=57, .hi=86, .a=0.004f, .d=0.4f, .s=0.8f, .r=0.12f, .dyn=8, .cut=2300, .cutVel=0.8f, .cutEnv=1.0f, .fd=0.3f, .fs=0.5f, .res=0.2f, .vib=0.13f, .vibDelay=0.3f, .wave=0, .uni=3, .spread=0.13f, .glide=0.045f, .mono=true, .hp=200, .rev=0.12f, .dly=0.24f, .poly=3},
+    {.id="lead_super", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=60, .hi=89, .a=0.004f, .d=0.6f, .s=0.8f, .r=0.18f, .dyn=6, .cut=7000, .wave=0, .uni=7, .spread=0.26f, .mono=true, .hp=230, .rev=0.18f, .dly=0.22f, .poly=3},
+    {.id="lead_square", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=60, .hi=88, .a=0.004f, .d=0.3f, .s=0.8f, .r=0.1f, .dyn=8, .cut=2600, .cutEnv=0.8f, .fd=0.2f, .fs=0.4f, .vib=0.14f, .wave=1, .wave2=1, .det2=0.07f, .mix2=0.6f, .glide=0.05f, .mono=true, .hp=220, .rev=0.12f, .dly=0.22f, .poly=3},
+    {.id="lead_soft", .fam="synth", .kind=Kind::Analog, .acoustic=0.05f, .lo=60, .hi=88, .a=0.03f, .r=0.2f, .dyn=8, .cut=1900, .vib=0.12f, .wave=2, .wave2=3, .det2=0.03f, .mix2=0.6f, .noise=0.015f, .glide=0.06f, .mono=true, .hp=200, .rev=0.2f, .dly=0.22f, .poly=3},
+    {.id="lead_whistle", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=67, .hi=93, .a=0.01f, .r=0.12f, .dyn=6, .vib=0.2f, .vibHz=5.8f, .wave=3, .wave2=0, .det2=0.05f, .mix2=0.12f, .glide=0.09f, .mono=true, .hp=300, .rev=0.14f, .dly=0.16f, .poly=2},
+    {.id="lead_chip", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=60, .hi=91, .a=0.001f, .r=0.02f, .dyn=5, .vib=0.18f, .vibHz=6, .vibDelay=0.18f, .wave=1, .pw=0.5f, .mono=true, .hp=200, .highDb=-3, .dly=0.1f, .poly=2},
+    {.id="lead_fm", .fam="synth", .kind=Kind::Fm, .acoustic=0.1f, .lo=60, .hi=88, .a=0.006f, .d=0.6f, .s=0.6f, .r=0.12f, .dyn=10, .vib=0.12f, .r1=2, .i1=1.2f, .d1=0.35f, .r2=1, .i2=0.6f, .d2=0.8f, .mono=true, .hp=220, .chorus=0.3f, .rev=0.12f, .dly=0.18f, .poly=3},
+    {.id="talkbox", .fam="voice", .kind=Kind::Choir, .acoustic=0.2f, .lo=50, .hi=76, .a=0.01f, .r=0.06f, .dyn=6, .vib=0.1f, .glide=0.05f, .drive=0.8f, .mono=true, .hp=180, .sat=0.4f, .rev=0.06f, .dly=0.1f, .poly=2},
+
+    // Kits: the bank is chosen per piece, the strip per role
+    {.id="drums", .fam="drums", .bank="kit_jazz", .r=0.25f, .dyn=26, .poly=26},
+    {.id="perc", .fam="perc", .bank="perc", .r=0.3f, .dyn=22, .poly=18},
+
+    {.id="orch_perc", .fam="perc", .bank="orch_perc", .r=0.6f, .dyn=22, .rev=0.2f, .poly=12},
+    {.id="timpani", .fam="perc", .bank="timpani", .lo=30, .hi=43, .r=0.5f, .dyn=18, .hp=32, .rev=0.22f, .poly=6},
+
+    // Effects and atmosphere
+    {.id="fx_riser", .fam="fx", .kind=Kind::Riser, .acoustic=0, .r=0.05f, .dyn=6, .hp=200, .rev=0.3f, .dly=0.1f, .poly=2},
+    {.id="fx_impact", .fam="fx", .kind=Kind::Impact, .acoustic=0.2f, .r=1.5f, .dyn=6, .hp=26, .rev=0.35f, .poly=3},
+    {.id="fx_vinyl", .fam="fx", .kind=Kind::Vinyl, .acoustic=0.3f, .a=1.0f, .r=1.5f, .dyn=6, .hp=120, .poly=2},
+    {.id="fx_air", .fam="fx", .kind=Kind::Air, .acoustic=0.3f, .a=2.5f, .r=3.0f, .dyn=6, .hp=180, .rev=0.3f, .poly=3},
+};
+// clang-format on
+
+const std::vector<Patch>& patches() { return kPatches; }
+
+int patchIndex(std::string_view id) {
+    static const std::unordered_map<std::string_view, int> index = [] {
+        std::unordered_map<std::string_view, int> m;
+        for (size_t i = 0; i < kPatches.size(); i++) m[kPatches[i].id] = (int)i;
+        return m;
+    }();
+    auto it = index.find(id);
+    return it == index.end() ? -1 : it->second;
+}
+
+}  // namespace mg

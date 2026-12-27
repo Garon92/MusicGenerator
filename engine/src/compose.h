@@ -1,0 +1,146 @@
+// The composer: turns settings and a seed into an endless stream of bars.
+#pragma once
+#include <deque>
+#include <functional>
+#include <map>
+#include "style.h"
+
+namespace mg {
+
+enum Mood : int { MoodAuto = -1, Cheerful, Warm, Melancholic, Dark, Dreamy, Epic, Calm, Tense, MoodCount };
+enum RhythmChar : int { RhythmAuto = -1, Steady, Syncopated, Swinging, HalfTime, RhythmCount };
+
+struct Settings {
+    std::vector<std::pair<int, float>> styles;                 // style index and weight
+    float bpm = 0;                                             // 0 = automatic
+    int mood = MoodAuto, rhythm = RhythmAuto;
+    float traits[TraitCount]{-1, -1, -1, -1, -1, -1, -1, -1};   // 0..1, -1 = automatic
+    float variety = -1, surprise = -1, reverb = -1, bass = -1, swing = -1;
+    int morphBars = 0;                                         // 0 = automatic
+    int key = -1, mode = -1, metre = -1;
+    uint32_t families = 0;                                     // allowed instrument families, 0 = all
+};
+const std::vector<const char*>& familyNames();                 // order of the bits in Settings::families
+
+// Channels of the mixer: every part has two, so a new instrument comes in while the old one still rings.
+enum Chan : int { CKick, CSnare, CHats, CCym, CPerc, CBass, CComp, CComp2, CPad, CArp, CLead, CCounter, CStab, CTex, CRiser, CImpact, CTimp, ChanCount };
+
+struct NoteOut { float beat, dur; int ch; float key, vel, slide = 0, slideTime = 0.06f, swell = 0, pan = 0, ms = 0, mute = 0; };
+struct ChannelSet { int ch; int patch; std::string bank; float gain, pan, rev, dly; };
+enum class AutoKind : uint8_t { Cut, Gain, Wobble };
+struct Auto { float beat; int chan; AutoKind kind; float value, beats; };   // chan = part, both slots follow
+struct MixState { float v[MixCount]{}; float delayBeats = 0.75f; };
+
+struct Info {
+    int piece = 0, bar = 0, bars = 0, pieceBar = 0, pieceBars = 0, key = 0, mode = 0, metre = 4;
+    char section = 'i';
+    float energy = 0, morph = 1;
+    uint64_t seed = 0;
+    std::string title, chord;
+    int patch[ChanCount]{};                                    // -1 = silent in this bar
+    int source[RoleCount]{};                                   // which style each part comes from
+};
+
+struct BarOut {
+    double bpm = 120;
+    float beats = 4;
+    std::vector<NoteOut> notes;
+    std::vector<ChannelSet> sets;
+    std::vector<Auto> autos;
+    MixState mix;
+    Info info;
+};
+
+struct Spec {   // the settings with everything automatic filled in
+    int src[RoleCount]{};
+    float traits[TraitCount]{}, mix[MixCount]{};
+    float s8 = 0, s16 = 0, hum = 0.2f, lay = 0, bpm = 120, variety = 0.4f, surprise = 0.3f;
+    float crash = 0.5f, rise = 0, vinyl = 0, air = 0, bright = 0;
+    float stretch[RoleCount]{};
+    int lead = 0;                                              // heaviest style
+};
+
+extern float kTweak[ChanCount];
+
+class Composer {
+public:
+    explicit Composer(uint64_t seed) : root(seed) {}
+    void set(const Settings& s);                               // music turns into it from the next bar on
+    const Settings& settings() const { return want; }
+    BarOut next();
+    void skip() { wantSkip = true; }                           // a new idea from the next bar
+    void replay(uint64_t pieceSeed) { forced = pieceSeed; wantSkip = true; }
+    static std::vector<std::string> banks(const Settings& s, uint64_t pieceSeed);  // recorded instruments a piece may use
+    uint64_t seedOf(int piece) const { return combine(root, (uint64_t)piece + 1); }
+    int pieceIndex() const { return pieceNo; }
+    std::function<bool(const std::string&)> ready;             // asked before an instrument changes; empty = always
+
+private:
+    struct Section { char letter; int bars; float energy; int turn; };
+    using BarChords = std::vector<std::pair<float, Chord>>;
+    struct Mel { float pos, dur; int pitch; float vel; float slide = 0; bool strong = false; };
+    struct Material { std::vector<BarChords> chords; Mode mode = Ionian; int key = 0; std::vector<Mel> theme; int themeBars = 8; int leadSrc = -1, harmSrc = -1; int leadPatch = -1; bool themed = false; };
+    struct Slot { int patch = -1; std::string bank; int side = 0; bool on = false;  float gain = 0; };
+    struct Unit { std::vector<Mel> n; };
+
+    static Spec resolve(const Settings& s, const std::vector<float>& w, uint64_t seed);
+    static int choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t seed, int avoid, std::string* bank);
+    void newPiece();
+    void pickInstruments(BarOut& o, bool all);
+    void setSlot(BarOut& o, int chan, int patch, const std::string& bank, float gainDb);
+    Material& material(char letter);
+    void planHarmony(Material& m, char letter);
+    const BarChords& chordsAt(int barInSection);
+    BarChords chordsAfter();
+    Chord chordAt(const BarChords& b, float beat) const;
+    std::vector<Mel> makeTheme(const std::vector<BarChords>& ch, uint64_t seed, char letter, int bars, float dens, float leap, int lo, int hi, float centre, LeadKind kind, const std::vector<Pattern>& cells, float stretch, Mode mode);
+    Unit makeUnit(const std::vector<BarChords>& ch, int bar0, int bars, Rng& r, float dens, float leap, int lo, int hi, float centre, const std::vector<Pattern>& cells, float stretch, int start, int contour, bool cadence, Mode mode);
+    Unit varyUnit(const Unit& u, const std::vector<BarChords>& ch, int bar0, int shift, int lo, int hi, bool cadence, Rng& r, Mode mode);
+
+    void drums(BarOut& o);
+    void bass(BarOut& o);
+    void chords(BarOut& o, Role role, int chan);
+    void pad(BarOut& o);
+    void lead(BarOut& o);
+    void stab(BarOut& o);
+    void effects(BarOut& o);
+    bool playing(Role r) const;
+    float warp(float beat) const;
+    const Pattern& pickPattern(const std::vector<Pattern>& v, uint64_t seed, float dens) const;
+    struct Ev { float pos, dur; char c; };
+    std::vector<Ev> events(const Pattern& p, int bar, float stretch) const;
+    void personal(std::vector<Ev>& ev, Role role, char letter) const;   // every piece plays the patterns a little in its own way
+    void note(BarOut& o, int chan, float beat, float dur, float key, float vel, float ms = 0);
+    uint16_t keyMask(Mode m) const { return scaleMask(tonic, parentMode(m)); }
+
+    uint64_t root;
+    uint64_t forced = 0;
+    Settings want, have;
+    std::vector<float> from, now, to;                           // style weights: before, current, target
+    int morphLeft = 0, morphTotal = 1;
+    bool wantSkip = false, started = false;
+    int pieceNo = -1;
+    uint64_t pieceSeed = 0;
+    int key = 0, tonic = 0, prevKey = -1, metre = 4;            // the key of the piece and of the section that plays
+    float beats = 4;
+    std::string title;
+    std::vector<Section> form;
+    size_t sec = 0;
+    int bar = 0, pieceBar = 0, pieceBars = 0;
+    std::map<char, Material> mats;
+    Spec spec;
+    double bpm = 0;
+    Slot slots[ChanCount];
+    std::vector<int> lastVoicing[ChanCount];
+    int lastBass = 36, lastCounter = 62;
+    Chord held{}; int heldBars = 0;
+    float intensity = 0.5f;
+    float introAt[RoleCount]{}, outroAt[RoleCount]{};
+    float layer[RoleCount]{};
+    bool ringing = false;
+    float sounding = 0;                                         // beats into the next bar that something still rings
+};
+
+std::string makeTitle(uint64_t seed, float valence, float energy);
+
+}  // namespace mg
