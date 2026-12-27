@@ -4,9 +4,15 @@ Zdrojový kód aplikace je pod licencí [MIT](../LICENSE). Všechno ostatní, co
 
 ## Nahrané nástroje
 
-Soubory `app/src/main/assets/bank/*.mgi` vznikly úpravou těchto sad: vybrané tóny jsou sestříhané, doladěné,
-hlasitostně vyrovnané, zasmyčkované a uložené v menší kvalitě (skript `tools/samples/build_bank.py`,
-seznam nahrávek `tools/samples/manifest.py`).
+Soubory `app/src/main/assets/bank/*.mgi` vycházejí z níže uvedených sad. Při přípravě jsme vybrané tóny
+sestříhali, doladili, hlasitostně vyrovnali a uložili ve formátu Ogg Vorbis. U držených tónů jsme vytvořili
+smyčky. U klavíru jsme časově srovnali různě silné úhozy, spojili zvuk návratu kláves s dozněním strun
+a zvlášť uložili jejich rezonanci. U kytar, baskytary a akordeonu jsme oddělili zvuky uvolnění tónu.
+U vybraných bubnů jsme smíchali nahrávky z několika mikrofonů.
+
+Výběr nahrávek popisuje [seznam zdrojů](../tools/samples/manifest.py). Úpravy provádějí
+[příprava banky](../tools/samples/build_bank.py), [zpracování strun](../tools/samples/plucked.py)
+a [doladění tónů](../tools/samples/tune_bank.py).
 
 | Sada | Autor | Licence |
 | --- | --- | --- |
@@ -23,7 +29,7 @@ seznam nahrávek `tools/samples/manifest.py`).
 | [Spanish Classical Guitar](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), [Button Accordion HN](https://freepats.zenvoid.org/Organ/accordion.html) | FreePats project | CC0 1.0 |
 | [Steel Drum](https://github.com/sfzinstruments/jlearman.SteelDrum) | Jeffrey Learman | Unlicense |
 
-Bicí automaty, syntezátory, basy, plochy, hlasy a ruchy počítá aplikace sama, žádné nahrávky k nim nejsou.
+Bicí automaty, syntezátory, syntetické basy a plochy, hlasy a ruchy počítá aplikace sama.
 
 ## Písma
 

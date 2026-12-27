@@ -71,7 +71,7 @@ section { padding-block: clamp(44px, 7vw, 84px) }
 .mapa button:hover, .mapa button:focus-visible { background: var(--zved); border-radius: 5px }
 .mapa [aria-current] { background: var(--zved); border-radius: 5px }
 .mapa .ted { fill: white }
-#styly, #klavir, #gradace, #mixer, #souhra, #motiv { scroll-margin-block: 20vh; padding-block: 6px }
+#nastroje, #styly, #klavir, #gradace, #mixer, #souhra, #motiv { scroll-margin-block: 20vh; padding-block: 6px }
 #klavir .mapa { gap: 8px; margin-block: 8px }
 #klavir .mapa button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; border-radius: 7px; background: var(--plocha); font-size: 14px; font-weight: 650 }
 #klavir .mapa small { font-size: 12px; font-weight: 450; color: var(--tise) }
@@ -90,15 +90,16 @@ section { padding-block: clamp(44px, 7vw, 84px) }
 #mixer .mapa button { height: 66px; padding: 4px; flex: 1; flex-direction: column; justify-content: center; gap: 4px; font-size: 12px; color: var(--tise); font-variant-numeric: tabular-nums }
 #mixer .mapa [aria-current] { color: var(--papir); box-shadow: inset 0 -2px var(--papir) }
 #mixer .mapa i { width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--b) var(--d), #343542 var(--d)) }
-:is(#souhra, #styly) .mapa { gap: clamp(4px, 1vw, 14px); margin-block: 8px; text-align: center; font-size: 13px }
-:is(#souhra, #styly) .mapa div { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; color: var(--barva) }
-:is(#souhra, #styly) .mapa span { grid-column: 1 / -1; white-space: nowrap }
-:is(#souhra, #styly) .mapa button { height: 44px; justify-content: center; border-radius: 7px; color: var(--tise); background: var(--plocha); font-weight: 650 }
-:is(#souhra, #styly) .mapa button:hover, :is(#souhra, #styly) .mapa button:focus-visible { box-shadow: inset 0 0 0 1px var(--barva) }
-:is(#souhra, #styly) .mapa [aria-current] { background: var(--barva); color: var(--noc) }
-#styly .mapa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px }
-#styly .mapa small { grid-column: 1 / -1; color: var(--tise); font-size: 12px; margin: -4px 0 3px }
-@media (max-width: 1030px) { #styly .mapa { grid-template-columns: repeat(2, 1fr) } }
+:is(#souhra, #styly, #nastroje) .mapa { gap: clamp(4px, 1vw, 14px); margin-block: 8px; text-align: center; font-size: 13px }
+:is(#souhra, #styly, #nastroje) .mapa div { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; color: var(--barva) }
+:is(#souhra, #styly, #nastroje) .mapa span { grid-column: 1 / -1; white-space: nowrap }
+:is(#souhra, #styly, #nastroje) .mapa button { height: 44px; justify-content: center; border-radius: 7px; color: var(--tise); background: var(--plocha); font-weight: 650 }
+:is(#souhra, #styly, #nastroje) .mapa button:hover, :is(#souhra, #styly, #nastroje) .mapa button:focus-visible { box-shadow: inset 0 0 0 1px var(--barva) }
+:is(#souhra, #styly, #nastroje) .mapa [aria-current] { background: var(--barva); color: var(--noc) }
+:is(#styly, #nastroje) .mapa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px }
+:is(#styly, #nastroje) .mapa small { grid-column: 1 / -1; color: var(--tise); font-size: 12px; margin: -4px 0 3px }
+#nastroje .mapa { grid-template-columns: repeat(3, 1fr) }
+@media (max-width: 1030px) { :is(#styly, #nastroje) .mapa { grid-template-columns: repeat(2, 1fr) } }
 .refren { color: #ff83c2 }
 .akordy { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; margin: 4px 4px 14px; padding: 14px 20px; background: var(--zved); border-radius: 18px; pointer-events: none }
 .akordy[hidden] { display: none }
@@ -150,7 +151,7 @@ footer a { padding-block: 6px }
       <h1>Hudba, která ještě neexistuje</h1>
       <p>Music Generator je aplikace pro Android. Namícháš styly, třeba 70 % elektra a 30 % jazzu, a telefon začne sám skládat a hrát. Pořád dál, bez konce a bez opakování.</p>
       <a class="stahni" href="https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk">Stáhnout pro Android</a>
-      <p class="pozn">Zdarma, bez účtu a reklam. Android 8 a novější, asi 44 MB. <a href="#instalace">Jak nainstalovat</a></p>
+      <p class="pozn">Zdarma, bez účtu a reklam. Android 8 a novější, asi 63 MB. <a href="#instalace">Jak nainstalovat</a></p>
     </div>
     <img class="telefon" src="obrazky/prehravac.png" width="540" height="1200" alt="Přehrávač: názvy stylů uvnitř věnce čar, pod nimi název skladby, poměr stylů, tempo a ovládání">
   </section>
@@ -158,7 +159,7 @@ footer a { padding-block: 6px }
   <section aria-labelledby="poslech">
     <div class="hlava">
       <h2 id="poslech">Poslechni si, jak hraje</h2>
-      <p>Porovnej stejné mixy ve verzích 1.13 a 1.14. Zkus, co s klavírem udělá 10 % funku. Klepni na <span class="refren">refrén</span> v mapě nebo na čas v mixéru a sleduj akordy na klaviatuře.</p>
+      <p>Zkus tlačítka <b>Před</b> a <b>Po</b>. Stejné čtyři takty uslyšíš se starou a novou sadou nástrojů při vyrovnané hlasitosti. Klepni na <span class="refren">refrén</span> v mapě nebo na čas v mixéru a sleduj akordy na klaviatuře.</p>
     </div>
     <ul class="ukazky" id="ukazky"></ul>
     <noscript><p>Přehrávání potřebuje JavaScript. Ukázky jsou i <a href="https://github.com/Garon92/MusicGenerator/tree/main/docs/ukazky">na GitHubu</a>.</p></noscript>
@@ -626,6 +627,7 @@ function akordy(li, b, zmeny) {
   li.append(pole);
 }
 const ukazky = [
+  ["21-nastroje", "Jak znějí nástroje", "Porovnej verze 1.14 a 1.15", {}, 112],
   ["20-styly", "Jak se mísí styly", "Porovnej verze 1.13 a 1.14", {}, 72],
   ["19-klavir-pop", "Klavír a pop", "Stejná melodie, jiný doprovod", {}, 40],
   ["18-vzdaleny-dopis", "Vzdálený dopis", "Indie · Porovnej tři refrény", { indie: 100 }, 232],
@@ -679,6 +681,14 @@ for (const [soubor, nazev, styly, pomer, delka, zmeny] of ukazky) {
   if (soubor === "18-vzdaleny-dopis") li.id = "gradace";
   if (soubor === "15-mixer") mixer(li, b, soubor, styly);
   if (soubor === "17-vecerni-pouto") motiv(li, b, soubor, styly);
+  if (soubor === "21-nastroje") porovnej(li, b, soubor, styly, "nastroje", ["1.14", "1.15"], [
+    ["Klavír", barvy.piano, 10, "Dozvuk strun"],
+    ["Kytara", barvy.swing, 10, "Úhozy do strun"],
+    ["Akordeon", barvy.pop, 8, "Krátké akordy"],
+    ["Klarinet", barvy.ambient, 8, "Vázané tóny"],
+    ["Bicí", barvy.rock, 8, "Rockový rytmus"],
+    ["Štětky a basa", barvy.postrock, 12, "Tah po bláně"]
+  ]);
   if (soubor === "20-styly") porovnej(li, b, soubor, styly, "styly", ["1.13", "1.14"], [
     ["Klavír + pop", barvy.piano, 10, "50 / 50 %"],
     ["Klavír, pop, funk", barvy.funk, 10, "45 / 45 / 10 %"],

@@ -51,6 +51,19 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
   a pak pokračuje, po odpojení sluchátek se zastaví. Má časovač spánku.
 - Čeština a angličtina, na výšku i na šířku, na telefonu i tabletu.
 
+## Jak znějí nástroje
+
+[Přepínej mezi verzemi 1.14 a 1.15](https://garon.cz/musicgenerator/#nastroje). V každé dvojici hrají
+stejné nástroje stejné čtyři takty. Hlasitost ukázek je vyrovnaná.
+
+- **Klavír** vybírá podle síly úhozu ze šesti nahrávek. Zkus se zaposlouchat do strun mezi akordy a do tichého návratu kláves.
+- **Kytara a basa** střídají nahrávky při opakování tónu. Kytara s kovovými strunami má i vlastní nahrávky tlumených úhozů.
+- **Akordeon** má oddělené zvuky stisku a puštění knoflíku. U **klarinetu** si všimni, jak na sebe navazují tóny.
+- **Bicí** nechávají činely doznít, zavření hi-hat zvuk zkrátí. U jazzu slyšíš delší tah štětkou po bláně.
+
+Nová sada hraje i ve starších oblíbených skladbách a při dalším exportu. Noty a stavba skladby se zachovají.
+Dříve uložené soubory M4A zůstávají beze změny.
+
 ## Jak smíchat klavír s popem
 
 V nové skladbě nech v **Kapele** party na **Auto**. Zkus [čtyři mixy z verze 1.14](https://garon.cz/musicgenerator/#styly).
@@ -274,6 +287,7 @@ Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 
 **[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
 
+- [Jak znějí nástroje (šest srovnání, verze 1.14 a 1.15)](https://garon.cz/musicgenerator/ukazky/21-nastroje.m4a)
 - [Jak se mísí styly (čtyři mixy, verze 1.13 a 1.14)](https://garon.cz/musicgenerator/ukazky/20-styly.m4a)
 - [Klavír a pop (stejný refrén ve dvou poměrech, verze 1.13)](https://garon.cz/musicgenerator/ukazky/19-klavir-pop.m4a)
 - [Vzdálený dopis (indie se třemi refrény, verze 1.12)](https://garon.cz/musicgenerator/ukazky/18-vzdaleny-dopis.m4a)
@@ -338,8 +352,12 @@ Pro hlavní tóny vybírá z právě znějícího akordu, u ostatních má vět�
 která zachová tvar melodie v rozsahu nástroje a omezí velké skoky mezi sousedními tóny.
 Při změně tóniny vychází z původního motivu, takže se po několika změnách neztratí.
 
-**Zvuk** kombinuje 45 nahraných nástrojů (klavír, kytary, basy, smyčce, dechy, bicí) s vlastními syntezátory
+**Zvuk** kombinuje 45 sad nahrávek (klavír, kytary, basy, smyčce, dechy, bicí) s vlastními syntezátory
 a automatickými bubeníky. Mixuje je v reálném čase s kompresí, dozvukem, ozvěnou a limiterem na výstupu.
+Verze 1.15 obsahuje 2 698 zvukových vzorků včetně 186 zvuků při uvolnění tónu, 36 tlumených úhozů
+a 17 nahrávek rezonance klavírních strun. Každý tón i buben střídá dostupné úhozy nezávisle na ostatních.
+U klavíru se mezi sousedními dynamikami plynule přechází. U dlouhých tónů smyčců a dechů hledá
+[skript pro přípravu nahrávek](tools/samples/build_bank.py) místo spojení smyčky ještě po kompresi do Vorbisu.
 
 **Mixér** řídí hlasitost nástrojů před společnými efekty. Bicí zahrnují i tympány, melodie také protihlas.
 Do doprovodu patří akordy, arpeggia, zvukové plochy i přechodové efekty. Harmonie určuje akordy více nástrojů,
@@ -348,6 +366,7 @@ proto nemá vlastní posuvník. Procenta udávají zesílení jednotlivých kan�
 **Přehrávání** připravuje se zapnutým displejem asi 0,3 s zvuku dopředu, v mixéru 0,18 s a na pozadí 2 s.
 Při výpadku si aplikace nechá větší rezervu. Po pauze dopíše i rozpracovaný blok zvuku.
 Nástroje se načítají předem a nová hudba nastoupí, až když je má.
+Přehrávač dekóduje nahrávky přímo do paměti vybraných nástrojů. Celá sada je součástí APK a funguje offline.
 
 U každé skladby se ukládá verze skladatele, náhodné číslo, tónina, způsob nástupu, výchozí tempo
 a nastavení včetně taktů, kdy je skladatel skutečně použil. Telefon tak může skladbu zahrát
@@ -405,6 +424,8 @@ hlasitost a rychlost. Aplikace má testy předvoleb, ukládání, ověření nov
 skladby po přeskočení i po přirozeném dohrání. U ukázky se dvěma změnami navíc porovnává
 zvuk po jednotlivých vzorcích. Testy Kapely kontrolují zdroje partů i skutečně zahrané nástroje,
 změnu v pauze, návrat na Auto a shodu zvuku po uložení a přehrání.
+[Testy nástrojů](engine/tests/samples.h) při 44,1 i 48 kHz přehrají různé úhozy, přechody mezi dynamikami
+klavíru, rezonanci, zvuky při puštění tónu, tlumení kytary, tah štětkou a doznění i přidušení činelu.
 Test `mixer` ověřuje zařazení všech 17 kanálů do čtyř skupin, plynulou změnu úrovní během 40 ms,
 úplné ztišení i návrat zvuku. Výchozí úrovně musejí zachovat každý vzorek. Android navíc kontroluje
 hlasitost po dekódování exportu a ochranu souboru, když v něm vybraný part nemá jedinou notu.
@@ -436,6 +457,9 @@ Pro poslechovou zkoušku sestav dvě verze `mgen`. Z kořene projektu pak spusť
 [porovnání](tools/listen/compare.py) s balíčky Pythonu `numpy`, `soundfile` a `pyloudnorm`.
 
 ```bash
+# Šest dvojic nástrojů z webu, každá verze s vlastní sadou nahrávek
+python3 tools/listen/compare.py ../v1.14/build-engine/mgen build-engine/mgen nastroje.wav \
+  --instruments --before-bank ../v1.14/app/src/main/assets/bank --after-bank app/src/main/assets/bank
 # Stejná čtyři nastavení jako na webu
 python3 tools/listen/compare.py ../v1.13/build-engine/mgen build-engine/mgen styly.wav --cases 1 6 2 3
 # Osm kombinací s jinou skladbou a promíchaným pořadím uvnitř dvojic
@@ -443,7 +467,8 @@ python3 tools/listen/compare.py ../v1.13/build-engine/mgen build-engine/mgen tes
 ```
 
 Skript pro oba přehrávače ponechá stejný poměr, tempo, takt, míru melodie a náhodné číslo.
-Vyřízne 9. až 12. takt a vyrovná hlasitost úryvků. Pořadí a časy najdeš ve vedlejším souboru JSON.
+U stylů vyřízne 9. až 12. takt. S volbou `--instruments` ověří shodu not a pustí vybrané party
+z 5. až 8. taktu. V obou případech vyrovná hlasitost úryvků. Pořadí a časy najdeš ve vedlejším souboru JSON.
 Testy not hlídají obsazení a souhru. O tom, jak přirozeně která kombinace zní, rozhoduje poslech.
 
 ### Jak měříme gradaci
@@ -580,6 +605,11 @@ From 1.3, a melody can return with the same opening and a different ending.
 Listen at **0:08** and **0:24** in [this pop and funk example](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a).
 Adjust **Variation** and **Improvisation** in **Tune → Advanced** to change how freely the tune develops.
 Older favourites and recent pieces keep their original composing rules for playback, edits and export.
+
+[Compare six instrument examples](https://garon.cz/musicgenerator/#nastroje). Press **Před** for 1.14 and
+**Po** for 1.15. Both versions play the same notes at matched loudness. Listen for the resonance of
+held piano chords, repeated guitar strokes, the accordion and clarinet, and the sweep of jazz brushes.
+Saved pieces keep their scores and use the new sounds on playback and export. Existing audio files stay unchanged.
 
 In 1.14, [compare four blends](https://garon.cz/musicgenerator/#styly). Press **Před** for 1.13 and **Po**
 for 1.14. A 45/45 split of solo piano and pop leaves the remaining 10% of funk to shape the accents

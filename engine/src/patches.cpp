@@ -6,7 +6,7 @@ namespace mg {
 // clang-format off
 static const std::vector<Patch> kPatches = {
     // Keyboards
-    {.id="piano", .fam="piano", .bank="piano", .lo=40, .hi=90, .r=0.22f, .dyn=24, .cutVel=1, .voicing=Voicing::Open, .size=4, .hp=45, .midHz=320, .midDb=-2, .highDb=1.5f, .poly=26},
+    {.id="piano", .fam="piano", .bank="piano", .lo=40, .hi=90, .r=0.29f, .dyn=24, .cutVel=1, .voicing=Voicing::Open, .size=4, .hp=45, .midHz=320, .midDb=-2, .highDb=0.6f, .poly=26},
     {.id="piano_soft", .fam="piano", .bank="piano", .lo=40, .hi=86, .r=0.45f, .dyn=16, .cut=2100, .cutVel=1.2f, .track=0.5f, .voicing=Voicing::Open, .size=4, .hp=50, .midHz=400, .midDb=-2, .rev=0.08f, .poly=26},
     {.id="piano_bright", .fam="piano", .bank="piano", .lo=45, .hi=93, .r=0.16f, .dyn=18, .voicing=Voicing::Triad, .size=4, .hp=130, .midHz=2500, .midDb=2.5f, .highDb=3, .comp=0.5f, .poly=24},
     {.id="rhodes", .fam="keys", .bank="rhodes", .acoustic=0.7f, .lo=43, .hi=84, .r=0.18f, .dyn=18, .voicing=Voicing::Rootless, .size=4, .hp=70, .midHz=350, .midDb=-1.5f, .chorus=0.35f, .trem=0.28f, .tremHz=4.4f, .poly=20},

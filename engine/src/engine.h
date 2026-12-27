@@ -82,18 +82,18 @@ private:
         float level = 0;
         int quiet = 1 << 20;
         bool old = false;                                // its part already plays on the other slot
-        uint32_t turn = 0;
+        std::array<uint32_t, 128> takes{};
         std::string bank;
         std::shared_ptr<Bank> data;
     };
-    struct Pending { int64_t frame; uint64_t order; Note n; bool operator<(const Pending& o) const { return frame != o.frame ? frame > o.frame : order > o.order; } };
+    struct Pending { int64_t frame; uint64_t order; Note n; uint32_t take; bool operator<(const Pending& o) const { return frame != o.frame ? frame > o.frame : order > o.order; } };
     struct Change { int64_t frame; int chan; AutoKind kind; float value; float frames; };
 
     void compose();
     void block();
     void releaseOld(int64_t at);
     void configure(Channel& c, const ChannelSet& s);
-    void start(const Note& n, int delay);
+    void start(const Note& n, int delay, uint32_t take);
 
     int sr;
     Composer composer;

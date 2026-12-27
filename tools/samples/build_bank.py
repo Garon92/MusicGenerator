@@ -155,44 +155,88 @@ def pitch(x, sr, lo=24, hi=104):
 
 
 def make_loop(x, sr, xfade):
-    """Finds two similar places in the held part and bakes a crossfade, so the note can last for ever."""
-    env = envelope(x, sr, 60)
+    """Match the phase and level of two windows within a long, natural sustain."""
+    # Some soft bow strokes are recorded as multi-second crescendos.
+    # Preserve the last part of the bow entry, but ensure even a short
+    # written note speaks before the next player comes in.
+    onset = envelope(x, sr, 15)
+    attack = np.flatnonzero(onset > onset.max() * 0.40)[0]
+    allowance = int(sr * (0.18 if xfade > 0.5 else 0.11))
+    if attack > allowance and len(x) - attack > int(0.35 * sr):
+        x = x[attack - allowance:].copy()
+        fade = allowance // 2
+        x[:fade] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, fade)))[:, None]
+
+    # Ease large swells without erasing the individual beats of the
+    # vibrato. Do not amplify silence, breaths or the start of the bow.
+    env = envelope(x, sr, 140)
+    gain = np.clip((0.65 * env.max() / env) ** 0.45, 0.8, 1.35)
+    ramp = np.clip(np.arange(len(x)) / (0.12 * sr), 0, 1)
+    x = x * (1 + (gain - 1) * ramp)[:, None].astype(np.float32)
+    env = envelope(x, sr, 140)
     peak = env.max()
-    held = np.flatnonzero(env > peak * 0.30)
-    end = min(held[-1], len(x) - int(0.02 * sr))
-    first = np.flatnonzero(env > peak * 0.7)[0]
-    xf = int(xfade * sr)
-    begin = max(int(first + 0.10 * sr), xf + 8)
-    if end - begin < 2 * xf + int(0.15 * sr):
-        xf = max(int(0.03 * sr), (end - begin) // 4)
-        begin = max(int(first + 0.06 * sr), xf + 8)
-    if end - begin < int(0.12 * sr):
+    first = np.flatnonzero(env > peak * 0.55)[0] + int(0.10 * sr)
+    last = min(np.flatnonzero(env > peak * 0.35)[-1], len(x) - int(0.055 * sr))
+    span = last - first
+    if span < int(0.15 * sr):
         return x, 0, 0
-    # Level the held part, so that the loop neither swells nor sinks.
-    ref = np.median(env[begin:end])
-    g = np.clip(ref / np.maximum(env, 1e-9), 0.5, 2.2)
-    ramp = np.clip((np.arange(len(x)) - (begin - xf)) / max(1, xf), 0, 1)
-    x = x * (1 + (g - 1) * ramp)[:, None].astype(np.float32)
-    m = x.mean(axis=1)
-    w = min(int(0.05 * sr), xf) if xfade < 0.5 else xf // 2
-    tgt = m[end - w:end]
-    hi = begin + int((end - begin) * 0.55)
-    zone = m[begin - w:hi]
-    c = fftconvolve(zone, tgt[::-1], mode="valid")
-    cs = np.concatenate([[0], np.cumsum(zone * zone)])
-    nrm = np.sqrt(np.maximum(cs[w:] - cs[:-w], 1e-12) * np.sum(tgt * tgt) + 1e-12)
-    c = c / nrm[: len(c)]
-    best = int(np.argmax(c))
-    ls, le = begin + best, end
-    t = np.linspace(0, 1, xf)[:, None].astype(np.float32)
-    if c[best] > 0.85:
-        a, b = 1 - t, t
-    else:
-        a, b = np.sqrt(1 - t), np.sqrt(t)
-    x[le - xf:le] = x[le - xf:le] * a + x[ls - xf:ls] * b
-    guard = 16
-    out = np.concatenate([x[:le], x[ls:ls + guard]])
-    return out.astype(np.float32), ls, le - ls
+
+    # An ensemble needs a longer blend than a single reed or string.
+    # Keep the bow, breath and vibrato intact instead of flattening the
+    # whole recording to a constant RMS. Only join similar parts of it.
+    xf = min(int(sr * min(0.32, xfade * 0.35)), span // 5)
+    begin, stop = first + xf, first + span // 2
+    zone = x[begin - xf:stop]
+    energy = np.sum(zone * zone, axis=1)
+    cs = np.concatenate(([0.0], np.cumsum(energy, dtype=np.float64)))
+    start_power = np.maximum(cs[xf:] - cs[:-xf], 1e-14)
+    starts = np.arange(begin, stop + 1)
+    best = -np.inf
+    for end in np.linspace(last, last - span // 6, 6, dtype=int):
+        tail = x[end - xf:end]
+        dot = fftconvolve(zone, tail[::-1], mode="valid", axes=0).sum(axis=1)
+        end_power = max(np.sum(tail * tail), 1e-14)
+        correlation = dot / np.sqrt(start_power * end_power)
+        # Prefer a long loop when several matches are equally convincing.
+        score = correlation - 0.24 * np.abs(np.log(start_power / end_power)) + 0.16 * (end - starts) / span
+        k = np.argmax(score)
+        if score[k] > best:
+            best, ls, le, match = score[k], starts[k], end, correlation[k]
+
+    # A raised cosine has zero slope at both ends. Correct for correlated
+    # energy in the overlap, from equal power up to a coherent crossfade.
+    b = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, xf))[:, None]
+    a = 1 - b
+    gain = 1 / np.sqrt(a * a + b * b + 2 * a * b * np.clip(match, 0, 1))
+    seam = gain * (a * x[le - xf:le] + b * x[ls - xf:ls])
+    # Let the codec see the real continuation past the wrap. A hard
+    # cut to silence here can leak backwards through a Vorbis window.
+    guard = x[ls:ls + int(0.025 * sr)].copy()
+    guard[len(guard) // 2:] *= np.linspace(1, 0, len(guard) - len(guard) // 2)[:, None]
+    return np.concatenate([x[:le - xf], seam, guard]).astype(np.float32), ls, le - ls
+
+
+def refine_loops(path, zones, blocks, starts, sr):
+    # The two copies of a waveform need not decode identically. Choose
+    # a wrap point in the matched guard after encoding, keeping the period
+    # and checking all four taps of the player's cubic interpolator.
+    if not any(z.get("loop_len") for z in zones):
+        return
+    audio, _ = sf.read(path, dtype="float32", always_2d=True)
+    for z in zones:
+        if not z.get("loop_len"):
+            continue
+        block = z["block"]
+        left = starts[block] + z["loop"]
+        right = left + z["loop_len"]
+        guard = starts[block] + len(blocks[block]) - right
+        limit = min(int(0.010 * sr), guard // 2 - 3)
+        if limit <= 0:
+            continue
+        a = audio[left - 2:left + limit + 2]
+        b = audio[right - 2:right + limit + 2]
+        error = np.sum((a - b) ** 2, axis=1)
+        z["loop"] += int(np.argmin(np.convolve(error, [1, 4, 4, 1], mode="valid")))
 
 
 def loudness(x, sr):
@@ -225,10 +269,12 @@ def write_mgi(path, sr, channels, zones, blocks, lead, q):
         for i in range(0, len(audio), 8192):
             f.write(audio[i:i + 8192])
     ogg = tmp.read_bytes()
+    refine_loops(tmp, zones, blocks, starts, sr)
     tmp.unlink()
     out = struct.pack("<4sIIIIIf", b"MGI2", 2, sr, channels, len(audio), len(zones), lead)
     for z in zones:
-        out += struct.pack("<BBBBBBHffIIII", z["key_lo"], z["key_hi"], z["vel_lo"], z["vel_hi"], z["rr"], z["rr_n"], 0, z["root"], z["gain"], starts[z["block"]], len(blocks[z["block"]]), z.get("loop", 0), z.get("loop_len", 0))
+        # Reserved field: normal stroke (0), release (1), mute (2), string resonance (3).
+        out += struct.pack("<BBBBBBHffIIII", z["key_lo"], z["key_hi"], z["vel_lo"], z["vel_hi"], z["rr"], z["rr_n"], z.get("art", 0), z["root"], z["gain"], starts[z["block"]], len(blocks[z["block"]]), z.get("loop", 0), z.get("loop_len", 0))
     path.write_bytes(out + struct.pack("<I", len(ogg)) + ogg)
     return len(audio) / sr * channels
 
@@ -237,6 +283,106 @@ def store(x):
     """Peak-normalised copy and the gain that puts it back."""
     peak = float(np.abs(x).max())
     return (x * (0.89 / peak)).astype(np.float32), peak / 0.89
+
+
+def align_piano_layers(zones, blocks, sr):
+    # A quiet and a loud strike can start at opposite phases. Align the
+    # fundamental before blending them. A fraction of a cycle is enough.
+    previous = {}
+    for z in zones:
+        key, index = z["root"], z["block"]
+        x = blocks[index]
+        if key in previous:
+            n = int(sr * 0.18)
+            span = int(sr / (440 * 2 ** ((key - 69) / 12)) / 2)
+            ref = previous[key][:n].mean(axis=1)
+            cur = x[:n].mean(axis=1)
+            scores = fftconvolve(cur, ref[::-1], mode="full")
+            scores = scores[n - 1 - span:n + span]
+            delta = int(np.argmax(scores)) - span
+            if delta < 0:
+                x = np.pad(x, ((-delta, 0), (0, 0)))
+            if delta > 0:
+                # Preserve the hammer transient even on low strings.
+                delta = min(delta, int(sr * 0.0025))
+                x = x[delta:]
+                x[:32] *= np.linspace(0, 1, 32)[:, None]
+                if scores[delta + span] < 0:
+                    x = -x
+            blocks[index] = x
+        previous[key] = x
+
+
+def piano_mechanics(cache, sr, zones, blocks):
+    # Salamander records the key returning separately from the strings
+    # settling against the damper. At the top the strings are undamped.
+    names = tree(cache, "salamander")
+    damper, resonance = {}, {}
+    for path in names:
+        m = re.fullmatch(rf"Samples/harmL{M.N}\.flac", path)
+        if m:
+            damper[note_number(m["note"])] = path
+        m = re.fullmatch(rf"Samples/harmV3{M.N}\.flac", path)
+        if m and 39 <= note_number(m["note"]) <= 87:
+            resonance[note_number(m["note"])] = path
+    paths = [(k, "Samples/rel%d.flac" % (k - 20)) for k in range(38, 95)]
+    fetch_all(cache, [("salamander", p) for _, p in paths] +
+              [("salamander", p) for p in (*damper.values(), *resonance.values())])
+    # Keep the delay of the sympathetic vibration relative to the hammer.
+    # Below the first partial these quiet recordings mostly contain rumble.
+    for key, path in sorted(resonance.items()):
+        hz = 440 * 2 ** ((key - 69) / 12)
+        x = highpass(load(cache / "salamander" / path, True, sr), sr, 0.72 * hz)
+        x = x[:int(sr * 1.45)]
+        x[:int(sr * 0.01)] *= np.linspace(0, 1, int(sr * 0.01))[:, None]
+        x[-int(sr * 0.18):] *= np.linspace(1, 0, int(sr * 0.18))[:, None]
+        wave, gain = store(x)
+        gain *= 0.010 / max(1e-8, loudness(x, sr))
+        zones.append(dict(key_lo=key-1, key_hi=key+1, vel_lo=0, vel_hi=127, rr=0, rr_n=1,
+                          root=key, gain=gain, block=len(blocks), art=3))
+        blocks.append(wave)
+
+    def sound(path, duration, level):
+        x = highpass(load(cache / "salamander" / path, True, sr), sr, 55)
+        x = trim(x, sr, duration, head_db=-35, fade=0.11)
+        return x * (level / max(1e-8, loudness(x, sr)))
+    tails = {k: sound(p, 0.68, 0.0062) for k, p in damper.items()}
+    for key, path in paths:
+        noise = sound(path, 0.36, 0.0026)
+        root = min(tails, key=lambda k: abs(key - k))
+        x = np.zeros((int(0.70 * sr), 2), dtype=np.float32)
+        if key < 90 and abs(root - key) <= 2:
+            tail = soxr.resample(tails[root], sr * 2 ** ((key - root) / 12), sr)
+            n = min(len(x), len(tail))
+            x[:n] += tail[:n] * min(1.0, (90 - key) / 8)
+        offset = int(0.034 * sr)
+        x[offset:offset + len(noise)] += noise
+        wave, gain = store(x)
+        zones.append(dict(key_lo=key, key_hi=key, vel_lo=0, vel_hi=127, rr=0, rr_n=1,
+                          root=key, gain=gain, block=len(blocks), art=1))
+        blocks.append(wave)
+
+
+def accordion_releases(cache, sr, zones, blocks):
+    # FreePats has separate takes when the button is released. Use the
+    # preset's offsets and pitch corrections, including the borrowed C6.
+    preset = next((cache / "accordion").rglob("*.sfz"))
+    mapping = {}
+    for path, key, tune, offset in re.findall(
+            r"sample=(rel/[^\n]+?\.flac) pitch_keycenter=(\d+) .*?tune=(-?\d+)(?: offset=(\d+))?",
+            preset.read_text()):
+        mapping[int(key)] = (path, int(tune), int(offset or 0))
+    for z in zones.copy():
+        key = round(z["root"])
+        path, tune, offset = mapping[key]
+        x = highpass(load(preset.parent / path, False, sr), sr, 50)
+        x = trim(x[offset:], sr, 0.4, fade=0.09)
+        fade = min(len(x), int(0.03 * sr))
+        x[:fade] *= np.linspace(0, 1, fade)[:, None]
+        wave, gain = store(x)
+        zones.append(dict(z, root=key - tune / 100, gain=0.005 * gain / loudness(x, sr),
+                          loop=0, loop_len=0, block=len(blocks), art=1))
+        blocks.append(wave)
 
 
 def pitched(name, cache, out):
@@ -263,6 +409,9 @@ def pitched(name, cache, out):
     items = keep
     if isinstance(o.get("layers"), list):
         items = [i for i in items if i["vel"] in o["layers"]]
+    if "keys" in o and not o.get("auto"):
+        lo, hi = o["keys"]
+        items = [i for i in items if lo <= (int(i["midi"]) if i["midi"] else note_number(i["note"])) <= hi]
     if o.get("dedup"):
         seen, u = set(), []
         for i in items:
@@ -374,8 +523,8 @@ def pitched(name, cache, out):
             if o.get("sparse"):
                 # Not every note was recorded at every dynamic: borrow the nearest layer.
                 have = {i["key"] for i in sel}
-                for i in pool:
-                    if min((abs(i["key"] - h) for h in have), default=99) >= 5 and abs(i["layer"] - L) == 1:
+                for i in sorted(pool, key=lambda item: abs(item["layer"] - L)):
+                    if min((abs(i["key"] - h) for h in have), default=99) >= 5:
                         sel.append(i); have.add(i["key"])
             keys = sorted({i["key"] for i in sel if lo_k - 7 <= i["key"] <= hi_k + 7}) or sorted({i["key"] for i in sel})
             for n, k in enumerate(keys):
@@ -392,6 +541,14 @@ def pitched(name, cache, out):
     for z in zones:
         z["block"] = remap[z["block"]]
     blocks = [blocks[b] for b in used]
+    if name in ("bass_finger", "bass_upright", "gtr_di", "gtr_jazz", "gtr_steel", "gtr_nylon"):
+        from plucked import finish_strings
+        finish_strings(name, o, cache, sr, zones, blocks, leads)
+    if o.get("releases"):
+        align_piano_layers(zones, blocks, sr)
+        piano_mechanics(cache, sr, zones, blocks)
+    if name == "accordion":
+        accordion_releases(cache, sr, zones, blocks)
     dur = write_mgi(out / f"{name}.mgi", sr, 2 if stereo else 1, zones, blocks, float(np.median(leads)), o.get("q", 0.4))
     roots = sorted({z["root"] for z in zones})
     return f"{name:14s} {len(blocks):4d} samples {len(zones):4d} zones {dur:6.0f} s  {(out / f'{name}.mgi').stat().st_size / 1e6:5.2f} MB  roots {roots[0]:.1f}–{roots[-1]:.1f}  lead {np.median(leads) * 1000:.0f} ms  loops {sum(1 for z in zones if z.get('loop_len'))}"
@@ -402,16 +559,22 @@ def kit(name, cache, out):
     sr, stereo = 44100, o["stereo"]
     zones, blocks = [], []
 
-    def add(voice, layers):
+    def add(voice, layers, tune=0):
         """layers: list of lists of arrays, soft to loud"""
         key = M.K[voice]
         n = len(layers)
         for L, takes in enumerate(layers):
             lo, hi = (0 if L == 0 else int(round(127 * (L / n) ** 0.85)) + 1), (127 if L == n - 1 else int(round(127 * ((L + 1) / n) ** 0.85)))
-            for r, x in enumerate(takes):
-                level = max(float(np.abs(x).max()) * 0.55, float(envelope(x, sr, 20).max()))
+            levels = [max(float(np.abs(x).max()) * 0.55, float(envelope(x, sr, 20).max())) for x in takes]
+            gains = np.full(len(takes), 0.35)
+            if "parts" in o:
+                # The voice already applies a 26 dB velocity curve. Retain
+                # some of each take's dynamics without a jump between layers.
+                gains *= np.clip((np.array(levels) / np.median(levels)) ** 0.35, 0.9, 1.1)
+                gains *= 0.87 + 0.18 * L / max(n - 1, 1)
+            for r, (x, level, gain) in enumerate(zip(takes, levels, gains)):
                 x, g = store(x)
-                zones.append(dict(key_lo=key, key_hi=key, vel_lo=lo, vel_hi=hi, rr=r, rr_n=len(takes), root=float(key), gain=0.35 / level * g, block=len(blocks)))
+                zones.append(dict(key_lo=key, key_hi=key, vel_lo=lo, vel_hi=hi, rr=r, rr_n=len(takes), root=float(key - tune), gain=gain / level * g, block=len(blocks)))
                 blocks.append(x)
 
     if "parts" in o:
@@ -429,8 +592,10 @@ def kit(name, cache, out):
                     files = []
                     for mic, g in p["mics"].items():
                         path = p["path"].format(mic=mic, v=v, r=r, rr=f"_rr{r}" if r else "")
-                        if path in have:
-                            files.append((path, g))
+                        if path not in have:
+                            raise ValueError(f"{name}: missing drum microphone {path}")
+                        delay = round(sr * p.get("delay_ms", {}).get(mic, 0) / 1000)
+                        files.append((path, g, delay))
                     if files:
                         takes.append(files); jobs += [(p["source"], f[0]) for f in files]
                 if takes:
@@ -446,16 +611,30 @@ def kit(name, cache, out):
                 xs = []
                 for files in takes:
                     mix = None
-                    for path, g in files:
+                    for path, g, delay in files:
                         x = load(cache / p["source"] / path, stereo, sr) * g
+                        if delay:
+                            x = np.pad(x, ((delay, 0), (0, 0)))
                         if mix is None:
                             mix = x
                         else:
                             n = max(len(mix), len(x))
                             mix = np.pad(mix, ((0, n - len(mix)), (0, 0))) + np.pad(x, ((0, n - len(x)), (0, 0)))
-                    xs.append(trim(highpass(mix, sr, 28), sr, p["len"], tail_db=-60, head_db=-30, fade=min(0.3, p["len"] * 0.35)))
+                    # Several close mics already start on the stick. Give
+                    # the trim fade-in a short lead-in to keep that transient.
+                    mix = np.pad(mix, ((round(0.00065 * sr), 0), (0, 0)))
+                    fade = min(0.7, p["len"] * 0.25)
+                    # Cue a foot chick on contact, after the pedal noise.
+                    head = -15 if p["voice"] == "pedal" else -30
+                    x = trim(highpass(mix, sr, 28), sr, p["len"], tail_db=-60, head_db=head, fade=fade)
+                    if p["voice"] == "stir":
+                        # The source is a continuous circular sweep. Ease
+                        # into the next stroke as the previous one fades.
+                        rise = min(len(x), round(0.055 * sr))
+                        x[:rise] *= np.sin(np.linspace(0, np.pi / 2, rise))[:, None]
+                    xs.append(x)
                 done.append(xs)
-            add(p["voice"], done)
+            add(p["voice"], done, p.get("tune", 0))
     else:
         for voice, src, rx, length in o["files"]:
             r = re.compile(rx)

@@ -33,6 +33,7 @@ for name in sorted(os.listdir(d)):
     out = []
     for i in range(nz):
         p = 28 + 32 * i; v = list(struct.unpack_from("<BBBBBBHffIIII", raw, p))
+        if v[6]: continue  # Unpitched release noises and muted strokes.
         c = deviation(x[v[9]:v[9] + v[10]], sr, 440 * 2 ** ((v[7] - 69) / 12), b in PEAK)
         if c is None or abs(c) < 4 or abs(c) > 45: continue
         out.append(f"{v[7]:.0f}:{c:+.0f}"); v[7] += c / 100

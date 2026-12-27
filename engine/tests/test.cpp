@@ -47,6 +47,8 @@ static Settings randomSettings(Rng& r) {
     return s;
 }
 
+#include "samples.h"
+
 static void data() {
     for (auto& e : styleErrors()) CHECK(false, "%s", e.c_str());
     CHECK(styles().size() >= 45, "málo stylů: %zu", styles().size());
@@ -59,10 +61,12 @@ static void data() {
         CHECK(!raw.empty(), "chybí zvuky %s", v[(size_t)i].c_str());
         auto b = decodeBank(v[(size_t)i], raw);
         CHECK(b && !b->zones.empty(), "zvuky %s nejdou přečíst", v[(size_t)i].c_str());
+        if (b) sampleTests::checkMapping(*b);
         raw.resize(raw.size() / 2);
         CHECK(!decodeBank(v[(size_t)i], raw), "půlka souboru %s prošla jako celá", v[(size_t)i].c_str());
         CHECK(!decodeBank("x", {}), "prázdný soubor prošel");
     });
+    testSamples();
 }
 
 static void repeatable() {

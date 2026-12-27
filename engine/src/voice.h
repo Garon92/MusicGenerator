@@ -49,14 +49,23 @@ private:
 
     const Patch* p = nullptr;
     std::shared_ptr<Bank> bank;
-    const Zone* z = nullptr;
+    struct Take {
+        const Zone* zone = nullptr;
+        double pos = 0, end = 0;
+        float gain = 0, rate = 0;
+        void open(const Zone& z, float scale, float amount);
+        void read(const Bank& data, float* left, float* right, int frames, float frequency);
+    };
+    void startSample(uint32_t turn);
+    Take main, colour, resonance, tail;   // attack, neighbouring layer or mute, strings, release
+    float vibrato = 0;
+    bool damping = false;
     Rng rng;
     float sr = 48000, vel = 0.7f, amp = 1, base = 60, slide = 0, slideTime = 0.05f, swell = 0, mute = 0, panL = 0.7f, panR = 0.7f;
     float hz = 440, t = 0, macro = 1;
     int64_t gate = 0, gate0 = 1;
     int wait = 0, stage = 0;
     float env = 0, envStep = 0, relK = 0, fenv = 1;
-    double pos = 0;
     float ph[8]{}, ph2[8]{}, pan[8]{}, det[8]{}, sph = 0, vph = 0;
     Svf f1[2], f2[2], fm3[3][2];
     std::vector<float> ks;

@@ -1,16 +1,17 @@
 #include "bank.h"
 #include "dsp.h"
 
-extern "C" int stb_vorbis_decode_memory(const unsigned char* mem, int len, int* channels, int* sample_rate, short** output);
+#define STB_VORBIS_HEADER_ONLY
+#include "../third_party/stb_vorbis.c"
 
 namespace mg {
 
-const Zone* Bank::find(int key, int vel, uint32_t turn) const {
+const Zone* Bank::find(int key, int vel, uint32_t turn, Articulation art) const {
     const Zone* any = nullptr;
     int bestDist = 1000;
     for (const Zone& z : zones) {
-        if (key < z.keyLo || key > z.keyHi) continue;
-        if (vel >= z.velLo && vel <= z.velHi && turn % z.rrN == z.rr) return &z;
+        if (key < z.keyLo || key > z.keyHi || z.art != art || turn % z.rrN != z.rr) continue;
+        if (vel >= z.velLo && vel <= z.velHi) return &z;
         int d = vel < z.velLo ? z.velLo - vel : (vel > z.velHi ? vel - z.velHi : 0);
         if (d < bestDist) bestDist = d, any = &z;
     }
@@ -20,7 +21,7 @@ const Zone* Bank::find(int key, int vel, uint32_t turn) const {
 // Recorded drums are mostly peaks and little body, so every piece gets the level it has in a finished mix (measured, dB).
 static float kitGain(const std::string& kit, int key) {
     struct G { int key; float rock, jazz, brush; };
-    static const G t[] = {{35, 8, 3, 6}, {36, 8, 3, 6}, {37, 2, 2, 0}, {38, 7, 8, 4}, {39, 0, 0, -3}, {40, 9, 8, 4}, {42, 3, 7, -4}, {44, -5, -2, -4}, {46, 2, 4, -1}, {47, 2, 4, -1},
+    static const G t[] = {{35, 8, 3, 6}, {36, 8, 3, 6}, {37, 2, 6, 0}, {38, 7, 8, 4}, {39, 0, 0, -3}, {40, 9, 8, 4}, {42, 3, 7, -4}, {44, -5, -2, -4}, {46, 2, 4, -1}, {47, 2, 4, -1},
                           {41, 5, 2, 4}, {43, 5, 2, 4}, {45, 5, 2, 4}, {48, 5, 3, 4}, {50, 6, 3, 4}, {49, 4, -2, 0}, {57, 4, -2, 0}, {51, 3, 6, -2}, {53, 1, 3, -2}, {59, 3, 5, -2}};
     int c = kit == "kit_rock" ? 0 : (kit == "kit_jazz" ? 1 : (kit == "kit_brush" ? 2 : -1));
     if (c >= 0) for (auto& g : t) if (g.key == key) return c == 0 ? g.rock : (c == 1 ? g.jazz : g.brush);
@@ -38,23 +39,30 @@ std::shared_ptr<Bank> decodeBank(const std::string& name, const std::vector<uint
     uint32_t frames = u32(16), nz = u32(20);
     b->lead = f32(24);
     size_t at = 28;
-    if (f.size() < at + nz * 32 + 4) return nullptr;
+    if (nz > (f.size() - at - 4) / 32 || !frames || (b->channels != 1 && b->channels != 2)) return nullptr;
     for (uint32_t i = 0; i < nz; i++, at += 32) {
         Zone z{f[at], f[at + 1], f[at + 2], f[at + 3], f[at + 4], std::max<uint8_t>(1, f[at + 5]), f32(at + 8), f32(at + 12), u32(at + 16), u32(at + 20), u32(at + 24), u32(at + 28)};
-        if ((uint64_t)z.start + z.len > frames) return nullptr;
+        if (z.len < 4 || (uint64_t)z.start + z.len > frames || z.rr >= z.rrN ||
+            (z.loopLen && (z.loopLen < 4 || (uint64_t)z.loop + z.loopLen + 2 > z.len)) ||
+            f[at + 6] > (uint8_t)Articulation::Resonance) return nullptr;
+        z.art = (Articulation)f[at + 6];
         z.gain *= dbToGain(kitGain(name, z.keyLo));
         b->zones.push_back(z);
     }
     uint32_t n = u32(at);
     at += 4;
-    if (f.size() < at + n) return nullptr;
-    int ch = 0, sr = 0;
-    short* out = nullptr;
-    int got = stb_vorbis_decode_memory(f.data() + at, (int)n, &ch, &sr, &out);
-    if (got <= 0 || ch != b->channels) { free(out); return nullptr; }
-    b->pcm.assign((size_t)(frames + 8) * (size_t)ch, 0);
-    std::memcpy(b->pcm.data(), out, std::min((size_t)got * (size_t)ch, (size_t)frames * (size_t)ch) * 2);
-    free(out);
+    if (n > f.size() - at || n > INT32_MAX || frames > INT32_MAX / (uint32_t)b->channels) return nullptr;
+    // Decode directly into the bank. Holding a second copy of the complete
+    // stereo piano during preload cost more memory than the whole kit.
+    std::unique_ptr<stb_vorbis, decltype(&stb_vorbis_close)> stream(
+        stb_vorbis_open_memory(f.data() + at, (int)n, nullptr, nullptr), stb_vorbis_close);
+    if (!stream) return nullptr;
+    const auto info = stb_vorbis_get_info(stream.get());
+    if (info.channels != b->channels || info.sample_rate != (uint32_t)b->sr ||
+        stb_vorbis_stream_length_in_samples(stream.get()) != frames) return nullptr;
+    b->pcm.resize(((size_t)frames + 8) * b->channels);
+    int got = stb_vorbis_get_samples_short_interleaved(stream.get(), b->channels, b->pcm.data(), (int)frames * b->channels);
+    if (got != (int)frames) return nullptr;
     return b;
 }
 

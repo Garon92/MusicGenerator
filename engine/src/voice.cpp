@@ -55,7 +55,9 @@ const OrganWaves kOrgan;
 void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, uint32_t turn, int delay, float rate, uint64_t seed) {
     p = &patch;
     bank = std::move(b);
-    z = nullptr;
+    main = colour = resonance = tail = {};
+    vibrato = p->vib;
+    damping = false;
     rng = Rng(seed);
     sr = rate;
     channel = n.channel;
@@ -86,10 +88,8 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
     n1 = n2 = 0;
     level = amp;
     if (p->kind == Kind::Sample) {
-        if (!bank) { finish(); return; }
-        z = bank->find(key, (int)(vel * 127.f), turn);
-        if (!z) { finish(); return; }
-        pos = z->start;
+        if (bank) startSample(turn);
+        if (!main.zone) { finish(); return; }
     } else {
         int u = clampf((float)p->uni, 1, 7);
         for (int i = 0; i < u; i++) {
@@ -119,6 +119,12 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
 void Voice::release(float seconds) {
     if (stage == 2) return;
     stage = 2;
+    if (tail.zone) {
+        // A key coming up or a player's hand leaving a string. Voice
+        // stealing, a skip or a new articulation shouldn't fire it too.
+        if (seconds >= 0 || t <= 0.01f) tail = {};
+        else tail.gain *= std::exp(-t * 0.76f) * (1.f - 0.65f * mute);
+    }
     if (seconds >= 0) relK = std::exp(-(float)kStep / (std::max(0.004f, seconds) * 0.32f * sr));
 }
 
@@ -126,13 +132,15 @@ void Voice::retire() {
     // Drop a delayed attack that has not sounded yet. Let playing notes fade,
     // including slow releases, without lengthening a shorter natural release.
     if (t == 0) { finish(); return; }
+    if (stage != 2) tail = {};
+    damping = true;
     stage = 2;
     relK = std::min(relK, std::exp(-(float)kStep / (0.025f * sr)));
 }
 
 void Voice::finish() {
     active = false;
-    z = nullptr;
+    main = colour = resonance = tail = {};
     bank.reset(); // an idle voice must not keep an old sample bank in the cache
 }
 
@@ -160,7 +168,7 @@ void Voice::render(float* L, float* R, int n, float cutMacro) {
         float before = env;
         float s = slide != 0 ? slide * std::exp(-t / (slideTime * 0.4f)) : 0.f;
         float v = 0;
-        if (p->vib > 0 && t > p->vibDelay) v = p->vib * std::min(1.f, (t - p->vibDelay) * 2.5f) * std::sin(2 * kPi * (vph + t * p->vibHz));
+        if (vibrato > 0 && t > p->vibDelay) v = vibrato * std::min(1.f, (t - p->vibDelay) * 2.5f) * std::sin(2 * kPi * (vph + t * p->vibHz));
         hz = midiToHz(base + s + v);
         float* l = L + at;
         float* r = R + at;
@@ -177,58 +185,168 @@ void Voice::render(float* L, float* R, int n, float cutMacro) {
         t += (float)m / sr;
         at += m;
         if (stage != 2) { gate -= m; if (gate <= 0) release(); }
-        if ((stage == 2 || (stage >= 1 && p->s <= 0.f)) && env < 0.0006f) finish();
+        if ((stage == 2 || (stage >= 1 && p->s <= 0.f)) && env < 0.0006f && !tail.zone) finish();
     }
     level = peak * amp;
 }
 
-void Voice::sample(float* L, float* R, int n) {
-    float e0 = env, e1 = envelope();
-    if (swell == 0 && stage == 1) e0 = env;
-    const Bank& b = *bank;
-    const int16_t* d = b.pcm.data();
-    double step = (double)std::exp2((midiToHz(1) > 0 ? (69.f + 12.f * std::log2(hz / 440.f)) - z->root : 0.f) / 12.f) * b.sr / sr;
-    float g = amp * z->gain / 32768.f, ga = g * (n1 > 0 ? n1 : e0), gd = (g * e1 - ga) / (float)n;
-    n1 = std::max(e1, 1e-9f);
-    double end = z->loopLen ? (double)(z->start + z->loop + z->loopLen) : (double)(z->start + z->len - 3);
-    bool filter = p->cut > 0 || mute > 0;
+void Voice::Take::open(const Zone& z, float scale, float amount) {
+    zone = &z;
+    pos = z.start;
+    end = pos + (z.loopLen ? z.loop + z.loopLen : z.len - 3);
+    gain = amount * z.gain / 32768.f;
+    rate = scale / midiToHz(z.root);
+}
+
+void Voice::startSample(uint32_t turn) {
+    int velocity = (int)std::lround(vel * 127.f);
+    auto z = bank->find(key, velocity, turn);
+    if (!z) return;
+    const float scale = (float)bank->sr / sr;
+    main.open(*z, scale, 1);
+    const std::string_view family = p->fam;
+    if (family == "drums" || family == "perc") {
+        // Stick contact is short even when a cymbal rings out for seconds.
+        // Closing the hi-hat can still choke it early (Engine::start).
+        if (bank->name.starts_with("kit_")) {
+            float ring = 0;
+            switch (key) {
+            case 49: case 57: ring = 3.f; break;
+            case 51: case 53: case 59: ring = 1.8f; break;
+            case 46: ring = 1.3f; break;
+            case 47: ring = 0.58f; break;
+            case 41: case 43: case 45: case 48: case 50: ring = 0.9f; break;
+            case 38: case 40: ring = 0.43f; break;
+            }
+            // The sweep is one continuous brush gesture between beats.
+            if (key == 39 && bank->name == "kit_brush") gate *= 2;
+            gate = gate0 = std::max(gate, (int64_t)(ring * sr));
+        }
+        return;
+    }
+    if (auto noise = bank->find(key, velocity, turn, Articulation::Release))
+        tail.open(*noise, scale, 1.f);
     if (mute > 0) {
-        float c = (420.f + 1500.f * vel) * (1.f + 1.6f * std::exp(-t * 60.f));
-        for (int c2 = 0; c2 < b.channels; c2++) f1[c2].set(sr, c, 0.25f);
-        gd = (g * e1 * std::exp(-mute * 9.f * (t + (float)n / sr)) - (ga *= std::exp(-mute * 9.f * t))) / (float)n;
-    } else if (filter) {
-        float c = p->cut * std::exp2(p->cutVel * (vel - 0.6f) * 2.f + p->track * (base - 60) / 12.f) * macro;
-        for (int c2 = 0; c2 < b.channels; c2++) f1[c2].set(sr, c, 0.05f);
-    } else if (macro < 0.98f) {
-        filter = true;
-        for (int c2 = 0; c2 < b.channels; c2++) f1[c2].set(sr, 16000.f * macro, 0.05f);
-    }
-    auto herm = [](float y0, float y1, float y2, float y3, float f) {
-        float c1 = 0.5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2.f * y2 - 0.5f * y3, c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
-        return ((c3 * f + c2) * f + c1) * f + y1;
-    };
-    if (b.channels == 1) {
-        for (int i = 0; i < n; i++) {
-            if (pos >= end) { if (z->loopLen) pos -= z->loopLen; else { finish(); return; } }
-            size_t k = (size_t)pos; float f = (float)(pos - (double)k);
-            size_t k0 = k > z->start ? k - 1 : k;
-            float x = herm(d[k0], d[k], d[k + 1], d[k + 2], f);
-            if (filter) x = f1[0].low(x);
-            x *= ga; ga += gd;
-            L[i] += x * panL; R[i] += x * panR;
-            pos += step;
+        if (auto pick = bank->find(key, velocity, turn, Articulation::Mute)) {
+            float shift = clampf(key - pick->root, -2, 2);
+            colour.open(*pick, scale, 0.38f * mute);
+            colour.rate = scale * std::exp2(shift / 12.f) / midiToHz(base);
         }
-    } else {
-        for (int i = 0; i < n; i++) {
-            if (pos >= end) { if (z->loopLen) pos -= z->loopLen; else { finish(); return; } }
-            size_t k = (size_t)pos; float f = (float)(pos - (double)k);
-            size_t k0 = k > z->start ? k - 1 : k;
-            float a = herm(d[2 * k0], d[2 * k], d[2 * k + 2], d[2 * k + 4], f), c = herm(d[2 * k0 + 1], d[2 * k + 1], d[2 * k + 3], d[2 * k + 5], f);
-            if (filter) { a = f1[0].low(a); c = f1[1].low(c); }
-            L[i] += a * ga * panL; R[i] += c * ga * panR; ga += gd;
-            pos += step;
+        return;
+    }
+    const bool piano = family == "piano";
+    const bool sustained = family == "sax" || family == "wind" || family == "strings" || family == "brass";
+    if (sustained) vibrato *= 0.28f; // the recorded player already varies the pitch
+    if (piano) {
+        // A held chord leaves the strings free to resonate. Give short
+        // detached notes only a hint of that recorded sound.
+        if (auto ring = bank->find(key, velocity, turn, Articulation::Resonance)) {
+            float open = clamp01(((float)gate / sr - 0.18f) / 0.72f);
+            resonance.open(*ring, scale, 0.2f + 0.8f * open);
+        }
+        // Higher strings lose less energy to the damper. At the top of
+        // the keyboard they can ring freely after the key is released.
+        float release = p->r * (1.f + 0.48f * clamp01((base - 60) / 22));
+        if (key >= 88) release = std::max(release, 0.85f);
+        relK = std::exp(-kStep / (release * 0.32f * sr));
+    }
+
+    // Only overlap neighbouring layers near the boundary. This keeps
+    // the attack of a single player across the rest of the velocity range.
+    if (!piano && !sustained && family != "keys") return;
+    const float v = vel * 127.f;
+    const bool up = v > (z->velLo + z->velHi) * 0.5f;
+    const int next = up ? z->velHi + 1 : z->velLo - 1;
+    const float edge = next + (up ? -0.5f : 0.5f);
+    const float width = 6.f;
+    if (next < 0 || next > 127 || std::fabs(v - edge) >= width) return;
+    const auto adj = bank->find(key, next, turn);
+    if (!adj || adj->start == z->start || std::fabs(adj->root - z->root) > 2.2f) return;
+    float x = 0.5f * (1 - std::fabs(v - edge) / width);
+    float a = std::cos(x * kPi * 0.5f), b = std::sin(x * kPi * 0.5f);
+    // Phase-aligned piano strikes share some energy. Reduce the gain
+    // bump in the overlap without reducing the level of unrelated takes.
+    if (piano) {
+        float aa = 0, ab = 0, bb = 0;
+        uint32_t end = std::min({(uint32_t)(bank->sr / 6), z->len, adj->len});
+        for (uint32_t i = 0; i < end; i += 29) {
+            float l = bank->pcm[(z->start + i) * bank->channels];
+            float r = bank->pcm[(adj->start + i) * bank->channels];
+            aa += l * l; ab += l * r; bb += r * r;
+        }
+        float rho = clampf(ab / std::sqrt(1 + aa * bb), -0.25f, 1.f);
+        float norm = 1.f / std::sqrt(1 + 2 * a * b * rho);
+        a *= norm;
+        b *= norm;
+    }
+    main.gain *= a;
+    colour.open(*adj, scale, b);
+}
+
+void Voice::Take::read(const Bank& data, float* left, float* right, int frames, float frequency) {
+    if (!zone) return;
+    const int16_t* d = data.pcm.data();
+    const int channels = data.channels;
+    double step = (double)frequency * rate;
+    for (int i = 0; i < frames; ++i) {
+        if (pos >= end) {
+            if (!zone->loopLen) { zone = nullptr; break; }
+            do pos -= zone->loopLen; while (pos >= end);
+        }
+        size_t k = (size_t)pos;
+        float f = (float)(pos - k);
+        auto interpolate = [&](int ch) {
+            const int16_t* y = d + k * channels + ch;
+            float y0 = k > zone->start ? y[-channels] : y[0];
+            float y1 = y[0], y2 = y[channels], y3 = y[2 * channels];
+            float c1 = 0.5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2.f * y2 - 0.5f * y3;
+            float c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
+            return (((c3 * f + c2) * f + c1) * f + y1) * gain;
+        };
+        float a = interpolate(0);
+        left[i] += a;
+        right[i] += channels == 1 ? a : interpolate(1);
+        pos += step;
+    }
+}
+
+void Voice::sample(float* L, float* R, int n) {
+    float left[kStep]{}, right[kStep]{};
+    main.read(*bank, left, right, n, hz);
+    colour.read(*bank, left, right, n, hz);
+    resonance.read(*bank, left, right, n, hz);
+    float from = n1 > 0 ? n1 : env;
+    float to = envelope();
+    n1 = std::max(to, 1e-9f);
+    bool filter = p->cut > 0 || mute > 0 || macro < 0.98f;
+    if (filter) {
+        float c = 16000.f * macro;
+        if (mute > 0) {
+            c = (420.f + 1500.f * vel) * (1.f + 1.6f * std::exp(-t * 60.f));
+            from *= std::exp(-mute * 9.f * t);
+            to *= std::exp(-mute * 9.f * (t + (float)n / sr));
+        } else if (p->cut > 0) {
+            c = p->cut * std::exp2(p->cutVel * (vel - 0.6f) * 2.f + p->track * (base - 60) / 12.f) * macro;
+        }
+        for (auto& f : f1) f.set(sr, c, mute > 0 ? 0.25f : 0.05f);
+    }
+    for (int i = 0; i < n; ++i) {
+        float g = lerp(from, to, (float)i / n);
+        left[i] = (filter ? f1[0].low(left[i]) : left[i]) * g;
+        right[i] = (filter ? f1[1].low(right[i]) : right[i]) * g;
+    }
+    if (stage == 2 && tail.zone) {
+        tail.read(*bank, left, right, n, midiToHz(base));
+        if (damping) {
+            tail.gain *= std::exp(-n / (0.008f * sr));
+            if (tail.gain < 1e-10f) tail = {};
         }
     }
+    for (int i = 0; i < n; ++i) {
+        L[i] += left[i] * amp * panL;
+        R[i] += right[i] * amp * panR;
+    }
+    if (!main.zone && !colour.zone && (stage != 2 || !tail.zone)) finish();
 }
 
 void Voice::analog(float* L, float* R, int n) {

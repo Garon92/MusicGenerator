@@ -9,10 +9,13 @@
 
 namespace mg {
 
+enum class Articulation : uint8_t { Attack, Release, Mute, Resonance };
+
 struct Zone {
     uint8_t keyLo, keyHi, velLo, velHi, rr, rrN;
     float root, gain;
     uint32_t start, len, loop, loopLen;
+    Articulation art = Articulation::Attack;
 };
 
 struct Bank {
@@ -22,7 +25,7 @@ struct Bank {
     std::vector<int16_t> pcm;
     std::vector<Zone> zones;
     size_t bytes() const { return pcm.size() * 2 + zones.size() * sizeof(Zone); }
-    const Zone* find(int key, int vel, uint32_t turn) const;
+    const Zone* find(int key, int vel, uint32_t turn, Articulation art = Articulation::Attack) const;
 };
 
 using ReadFile = std::function<std::vector<uint8_t>(const std::string&)>;

@@ -209,6 +209,7 @@ void Engine::configure(Channel& c, const ChannelSet& s) {
     float f = (float)sr;
     const Patch& p = patches()[(size_t)s.patch];
     c.p = &p;
+    c.takes.fill(0);
     c.bank = s.bank;
     c.data = s.bank.empty() ? nullptr : store.get(s.bank);
     c.hp = c.lowS = c.midP = c.highS = Biquad();
@@ -322,6 +323,7 @@ void Engine::compose() {
     double bf = 60.0 / b.bpm * sr;
     int64_t at = (int64_t)std::llround(nextBar);
     if (manual) releaseOld(at);
+    if (b.info.pieceBar == 0) for (auto& channel : ch) channel.takes.fill(0);
     for (auto& s : b.sets) { configure(ch[s.ch], s); ch[s.ch].old = false; ch[s.ch ^ 1].old = true; }
     for (auto& a : b.autos) for (int k = 0; k < 2; k++) changes.push_back({at + (int64_t)(a.beat * bf), a.chan * 2 + k, a.kind, a.kind == AutoKind::Wobble && a.value > 0 ? (float)(1.0 / (a.value * bf)) : a.value, a.kind == AutoKind::Wobble ? a.beats : a.beats * (float)bf});
     for (auto& n : b.notes) {
@@ -335,7 +337,10 @@ void Engine::compose() {
         v.start = std::max(pos.load(), f);
         v.gate = std::max<int64_t>((int64_t)(n.dur * bf), 200);
         v.channel = n.ch; v.key = n.key; v.vel = n.vel; v.slide = n.slide; v.slideTime = n.slideTime; v.swell = n.swell; v.pan = n.pan; v.mute = n.mute;
-        queue.push({v.start, order++, v});
+        // Alternate the takes of each string, key or drum independently.
+        // A four-note chord must not use the same four recordings forever.
+        int key = std::clamp((int)std::lround(v.key), 0, 127);
+        queue.push({v.start, order++, v, c.takes[key]++});
     }
     mixes.push_back({at, b.mix});
     tempi.push_back({at, {bf, 0}});
@@ -348,7 +353,7 @@ void Engine::compose() {
     nextBar += b.beats * bf;
 }
 
-void Engine::start(const Note& n, int delay) {
+void Engine::start(const Note& n, int delay, uint32_t take) {
     Channel& c = ch[n.channel];
     const Patch& p = *c.p;
     Note v = n;
@@ -364,10 +369,13 @@ void Engine::start(const Note& n, int delay) {
         float ww = weakest ? weakest->level * (weakest->released() ? 0.25f : 1.f) * (weakest->channel / 2 == CBass || weakest->channel / 2 == CLead || weakest->channel / 2 == CKick ? 4.f : 1.f) : 1e9f;
         if (weight < ww) weakest = &x;
         if (x.channel != n.channel || x.outgoing != n.outgoing) continue;
-        if (part == CHats && x.key == 46 && (n.key == 42 || n.key == 44)) x.release(0.03f);
+        if (part == CHats && (x.key == 46 || x.key == 47) && (n.key == 42 || n.key == 44)) x.release(0.03f);
         if (p.mono) {
             if (p.glide > 0 && v.slide == 0 && !x.released() && x.age + 1 >= age) { v.slide = clampf((float)x.key - n.key, -12, 12); v.slideTime = p.glide * 1.6f; }
-            x.release(std::min(0.05f, p.r));
+            // A slow bow or breath starts ahead of the beat. Carry the
+            // preceding note through its attack on connected phrases.
+            float overlap = c.data && c.data->lead > 0.012f ? c.data->lead * 0.85f : 0;
+            x.release(std::min(0.05f + overlap, p.r));
             continue;
         }
         if (x.key == (int)std::lround(n.key) && part > CPerc) x.release(0.08f);
@@ -386,13 +394,12 @@ void Engine::start(const Note& n, int delay) {
         w.vel *= 0.93f + 0.07f * r.f();
         w.bend = r.range(-0.05f, 0.05f);
         v.bend = r.range(-0.03f, 0.03f);
-        t->start(v, p, c.data, c.turn, delay + (int)(r.range(0, 0.006f) * (float)sr), (float)sr, seed);
+        t->start(v, p, c.data, take, delay + (int)(r.range(0, 0.006f) * (float)sr), (float)sr, seed);
         t->age = ++age;
-        for (auto& x : voices) if (!x.active) { x.start(w, p, c.data, c.turn + 1, delay + (int)(r.range(0.002f, 0.014f) * (float)sr), (float)sr, seed + 1); x.age = age; break; }
-        c.turn++;
+        for (auto& x : voices) if (!x.active) { x.start(w, p, c.data, take + 1, delay + (int)(r.range(0.002f, 0.014f) * (float)sr), (float)sr, seed + 1); x.age = age; break; }
         return;
     }
-    t->start(v, p, c.data, c.turn++, delay, (float)sr, seed);
+    t->start(v, p, c.data, take, delay, (float)sr, seed);
     t->age = ++age;
 }
 
@@ -412,7 +419,7 @@ void Engine::block() {
         queue.pop();
         e.n.outgoing = e.order < firstIncoming;
         if (e.n.outgoing && e.frame >= releaseAt) continue;
-        if (ch[e.n.channel].p) start(e.n, (int)std::max<int64_t>(0, e.frame - pos));
+        if (ch[e.n.channel].p) start(e.n, (int)std::max<int64_t>(0, e.frame - pos), e.take);
     }
     if (releaseAt >= 0 && releaseAt < end) {
         for (auto& v : voices) if (v.active && v.outgoing) v.retire();
