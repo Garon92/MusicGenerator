@@ -13,9 +13,9 @@ object Native {
     external fun create(assets: AssetManager, sampleRate: Int, seed: Long, loaders: Int, megabytes: Int, offline: Boolean): Long
     external fun destroy(handle: Long)
 
-    external fun set(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray)
+    external fun set(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray, revision: Int = 0)
     external fun skip(handle: Long)
-    external fun replay(handle: Long, seed: Long, key: Int)
+    external fun replay(handle: Long, seed: Long, key: Int, startMode: Int, startBpm: Double, rows: Array<FloatArray>, revision: Int)
     external fun prepare(handle: Long)
     external fun prepared(handle: Long): Boolean
     external fun busy(handle: Long): Boolean
@@ -27,6 +27,8 @@ object Native {
     /** What is heard at a frame, see [Now]. */
     external fun now(handle: Long, frame: Long, out: FloatArray): Boolean
     external fun seedAt(handle: Long, frame: Long): Long
+    external fun startBpmAt(handle: Long, frame: Long): Double
+    external fun timelineAt(handle: Long, frame: Long): Array<FloatArray>?
     external fun chordAt(handle: Long, frame: Long): String
 
     external fun title(seed: Long, valence: Float, energy: Float, english: Boolean): String
@@ -57,6 +59,10 @@ class Now(val v: FloatArray = FloatArray(SIZE)) {
     val barSeconds get() = v[34]
     val valence get() = v[66]
     val liveliness get() = v[67]
+    val startMode get() = v[68].toInt()
+    val startKey get() = v[69].toInt()
+    val cue get() = v[70].toInt()
+    val revision get() = v[71].toInt()
 
     fun level(part: Int) = v[part]
     fun patch(part: Int) = v[35 + part].toInt()

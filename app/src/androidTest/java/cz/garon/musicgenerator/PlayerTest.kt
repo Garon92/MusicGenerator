@@ -16,6 +16,7 @@ import cz.garon.musicgenerator.engine.Phase
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.engine.SleepTimer
 import cz.garon.musicgenerator.model.Inspiration
+import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Tuning
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -118,16 +119,88 @@ class PlayerTest {
         main { playback.looking(true) }
     }
 
+    /** Playback survives between tests. Start a new piece with short, predictable bars. */
+    private fun freshPiece(): Piece {
+        main {
+            playback.looking(true)
+            controller.play()
+        }
+        until("music plays") { playback.piece.value != null && controller.isPlaying }
+        val tuning = Tuning.of("techno" to 1).copy(bpm = 180, metre = 4, morph = 2)
+        val before = main {
+            val number = playback.number.value
+            playback.tune(tuning)
+            playback.next()
+            number
+        }
+        until("fresh piece", 20) {
+            val p = playback.piece.value
+            playback.number.value > before && p != null && p.tuning == tuning && p.changes.isEmpty() && !playback.busy()
+        }
+        return main { playback.piece.value!! }
+    }
+
     @Test
     fun nextAndPrevious() {
-        main { controller.play() }
-        until("music plays") { playback.piece.value != null && controller.isPlaying }
-        SystemClock.sleep(1500)
-        val first = main { playback.piece.value!!.seed }
+        val first = freshPiece().seed
         main { controller.seekToNext() }
-        until("another piece", 20) { playback.piece.value!!.seed != first }
+        until("second piece", 20) { playback.piece.value!!.seed != first && controller.hasNextMediaItem() }
+        val second = main { playback.piece.value!!.seed }
+        main { controller.seekToNext() }
+        until("third piece", 20) { playback.piece.value!!.seed != second }
+        assertNotEquals(first, main { playback.piece.value!!.seed })
+        main { controller.seekToPrevious() }
+        until("second piece again", 20) { playback.piece.value!!.seed == second && controller.hasPreviousMediaItem() }
         main { controller.seekToPrevious() }
         until("the first piece again", 20) { playback.piece.value!!.seed == first }
+    }
+
+    @Test
+    fun replayKeepsTheTimelineAndFollowsItsChanges() {
+        val initial = freshPiece()
+        assertTrue(main { playback.favourite() })
+        assertTrue(main { playback.library.isFavourite(initial) })
+        val now = Now()
+        // Leave time to observe the initial tuning on replay, even on a slow device.
+        until("first bar completed") { playback.now(now) && now.pieceBar >= 1 }
+        val changed = initial.tuning.copy(bpm = 162, mood = 2)
+        main { playback.tune(changed) }
+        until("change reaches the speaker") {
+            playback.audible.value == changed && playback.piece.value?.changes?.lastOrNull()?.tuning == changed
+        }
+        val saved = main { playback.piece.value!! }
+        assertTrue(main { playback.favourite() })
+        assertTrue(main { playback.library.isFavourite(initial) && playback.library.isFavourite(saved) })
+        assertEquals(initial.seed, saved.seed)
+        assertEquals(initial.tuning, saved.tuning)
+        val bar = saved.changes.single().bar
+        assertTrue("change starts after the opening", bar > 0)
+        assertTrue("change is audible", heard().pieceBar >= bar)
+
+        // Replaying the same seed must still produce a new playback instance.
+        val before = main {
+            val number = playback.number.value
+            playback.replay(saved)
+            number
+        }
+        until("replay starts with the original tuning", 20) {
+            playback.number.value > before && playback.piece.value?.seed == saved.seed &&
+                playback.audible.value == initial.tuning && playback.library.tuning.value == initial.tuning &&
+                playback.now(now) && now.cue == 0 && now.pieceBar < bar
+        }
+        assertEquals(saved.changes, main { playback.piece.value!!.changes })
+        until("replay reaches the recorded change") {
+            playback.now(now) && now.cue == 1 && now.pieceBar >= bar &&
+                playback.audible.value == changed && playback.library.tuning.value == changed
+        }
+        val replayed = main { playback.piece.value!! }
+        assertTrue(saved.sameVersion(replayed))
+        main {
+            playback.favourite()
+            assertTrue(playback.library.isFavourite(initial))
+            assertTrue(!playback.library.isFavourite(saved))
+            playback.library.toggleFavourite(initial)
+        }
     }
 
     @Test

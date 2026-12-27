@@ -51,9 +51,9 @@ class PlayerService : MediaSessionService() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
         session = MediaSession.Builder(this, player).setSessionActivity(open).setCallback(Callback()).build()
         setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_notification) })
-        combine(playback.piece, playback.library.favourites) { p, _ -> p != null && playback.library.isFavourite(p.seed) }
+        combine(playback.piece, playback.library.favourites) { p, likes -> p != null && likes.any { it.sameVersion(p) } }
             .onEach { session?.setMediaButtonPreferences(buttons(it)) }.launchIn(scope)
-        combine(playback.phase, playback.piece, playback.number) { _, _, _ -> }.onEach { player.refresh() }.launchIn(scope)
+        combine(playback.phase, playback.piece, playback.number, playback.audible) { _, _, _, _ -> }.onEach { player.refresh() }.launchIn(scope)
     }
 
     private fun buttons(favourite: Boolean) = listOf(
@@ -121,7 +121,7 @@ class MusicPlayer(private val context: Context, private val playback: Playback) 
         val phase = playback.phase.value
         val number = playback.number.value
         val piece = playback.piece.value
-        val key = number to (piece?.tuning.hashCode())
+        val key = number to playback.audible.value.hashCode()
         if (metadata == null || made != key) {
             metadata = Words.metadata(context, playback, piece)
             made = key

@@ -15,7 +15,20 @@ struct Handle {
 };
 Handle* of(jlong h) { return reinterpret_cast<Handle*>(h); }
 
-// The order is the one of Tuning.toArray() in Kotlin.
+// The order is the one of Tuning.params() in Kotlin.
+void readParams(Settings& s, const jfloat* p, size_t count) {
+    size_t k = 0;
+    auto next = [&] { return k < count ? p[k++] : -1.f; };
+    s.bpm = std::max(0.f, next());
+    s.mood = (int)next();
+    s.rhythm = (int)next();
+    for (float& t : s.traits) t = next();
+    s.variety = next(); s.surprise = next(); s.reverb = next(); s.bass = next(); s.swing = next();
+    s.morphBars = std::max(0, (int)next());
+    s.key = (int)next(); s.mode = (int)next(); s.metre = (int)next();
+    s.families = (uint32_t)std::max(0.f, next());
+}
+
 Settings settingsOf(JNIEnv* env, jintArray styles_, jfloatArray weights_, jfloatArray params_) {
     Settings s;
     jsize n = env->GetArrayLength(styles_);
@@ -25,16 +38,7 @@ Settings settingsOf(JNIEnv* env, jintArray styles_, jfloatArray weights_, jfloat
     env->GetFloatArrayRegion(weights_, 0, n, w.data());
     env->GetFloatArrayRegion(params_, 0, (jsize)p.size(), p.data());
     for (jsize i = 0; i < n; i++) s.styles.push_back({id[(size_t)i], w[(size_t)i]});
-    size_t k = 0;
-    auto next = [&] { return k < p.size() ? p[k++] : -1.f; };
-    s.bpm = std::max(0.f, next());
-    s.mood = (int)next();
-    s.rhythm = (int)next();
-    for (float& t : s.traits) t = next();
-    s.variety = next(); s.surprise = next(); s.reverb = next(); s.bass = next(); s.swing = next();
-    s.morphBars = std::max(0, (int)next());
-    s.key = (int)next(); s.mode = (int)next(); s.metre = (int)next();
-    s.families = (uint32_t)std::max(0.f, next());
+    readParams(s, p.data(), p.size());
     return s;
 }
 }  // namespace
@@ -61,9 +65,27 @@ NATIVE(jlong, create)(JNIEnv* env, jobject, jobject assets, jint sampleRate, jlo
     return reinterpret_cast<jlong>(h);
 }
 NATIVE(void, destroy)(JNIEnv* env, jobject, jlong h) { jobject k = of(h)->keep; delete of(h); env->DeleteGlobalRef(k); }
-NATIVE(void, set)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p) { of(h)->engine->set(settingsOf(env, s, w, p)); }
+NATIVE(void, set)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision) { of(h)->engine->set(settingsOf(env, s, w, p), revision); }
 NATIVE(void, skip)(JNIEnv*, jobject, jlong h) { of(h)->engine->skip(); }
-NATIVE(void, replay)(JNIEnv*, jobject, jlong h, jlong seed, jint key) { of(h)->engine->replay((uint64_t)seed, key); }
+// One row per change: bar, style count, (index, weight) pairs, Tuning.params().
+NATIVE(void, replay)(JNIEnv* env, jobject, jlong h, jlong seed, jint key, jint mode, jdouble tempo, jobjectArray rows, jint revision) {
+    Timeline timeline;
+    for (int i = 0, count = env->GetArrayLength(rows); i < count; ++i) {
+        auto row = (jfloatArray)env->GetObjectArrayElement(rows, i);
+        std::vector<float> data((size_t)env->GetArrayLength(row));
+        env->GetFloatArrayRegion(row, 0, (jsize)data.size(), data.data());
+        env->DeleteLocalRef(row);
+        if (data.size() < 2) return;
+        int n = (int)data[1];
+        if (n < 1 || n > 5 || data.size() < (size_t)(2 + 2 * n)) return;
+        Settings s;
+        for (int j = 0; j < n; ++j) s.styles.emplace_back((int)data[2 + 2 * j], data[3 + 2 * j]);
+        size_t offset = 2 + 2 * n;
+        readParams(s, data.data() + offset, data.size() - offset);
+        timeline.push_back({(int)data[0], std::move(s)});
+    }
+    of(h)->engine->replay((uint64_t)seed, key, mode, tempo, std::move(timeline), revision);
+}
 NATIVE(void, prepare)(JNIEnv*, jobject, jlong h) { of(h)->engine->prepare(); }
 NATIVE(jboolean, busy)(JNIEnv*, jobject, jlong h) { return of(h)->engine->busy(); }
 NATIVE(jboolean, prepared)(JNIEnv*, jobject, jlong h) { return of(h)->engine->prepared(); }
@@ -94,10 +116,32 @@ NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray ou
     for (int x : m.info.patch) v[n++] = (float)x;
     for (int x : m.info.source) v[n++] = (float)x;
     v[n++] = m.info.valence; v[n++] = m.info.liveliness;
+    v[n++] = (float)m.info.startMode; v[n++] = (float)m.startKey; v[n++] = (float)m.cue; v[n++] = (float)m.revision;
     env->SetFloatArrayRegion(out, 0, std::min(n, (int)env->GetArrayLength(out)), v);
     return true;
 }
 NATIVE(jlong, seedAt)(JNIEnv*, jobject, jlong h, jlong frame) { Mark m; return of(h)->engine->at(frame, &m, nullptr) ? (jlong)m.info.seed : 0; }
+NATIVE(jdouble, startBpmAt)(JNIEnv*, jobject, jlong h, jlong frame) { Mark m; return of(h)->engine->at(frame, &m, nullptr) ? m.info.startBpm : 0; }
+NATIVE(jobjectArray, timelineAt)(JNIEnv* env, jobject, jlong h, jlong frame) {
+    Mark m;
+    if (!of(h)->engine->at(frame, &m, nullptr) || !m.timeline) return nullptr;
+    auto rows = env->NewObjectArray((jsize)m.timeline->size(), env->FindClass("[F"), nullptr);
+    int i = 0;
+    for (const auto& entry : *m.timeline) {
+        const auto& s = entry.settings;
+        std::vector<float> data{(float)entry.bar, (float)s.styles.size()};
+        for (auto [index, weight] : s.styles) data.insert(data.end(), {(float)index, weight});
+        data.insert(data.end(), {s.bpm, (float)s.mood, (float)s.rhythm});
+        for (float x : s.traits) data.push_back(x);
+        data.insert(data.end(), {s.variety, s.surprise, s.reverb, s.bass, s.swing,
+                                 (float)s.morphBars, (float)s.key, (float)s.mode, (float)s.metre, (float)s.families});
+        auto row = env->NewFloatArray((jsize)data.size());
+        env->SetFloatArrayRegion(row, 0, (jsize)data.size(), data.data());
+        env->SetObjectArrayElement(rows, i++, row);
+        env->DeleteLocalRef(row);
+    }
+    return rows;
+}
 NATIVE(jstring, chordAt)(JNIEnv* env, jobject, jlong h, jlong frame) { Mark m; return env->NewStringUTF(of(h)->engine->at(frame, &m, nullptr) ? m.info.chord.c_str() : ""); }
 NATIVE(jstring, title)(JNIEnv* env, jobject, jlong seed, jfloat valence, jfloat energy, jboolean english) { return env->NewStringUTF(makeTitle((uint64_t)seed, valence, energy, english).c_str()); }
 NATIVE(jstring, styles)(JNIEnv* env, jobject) {

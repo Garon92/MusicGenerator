@@ -267,23 +267,159 @@ static void morphs() {
     for (auto& x : t) x.join();
 }
 
-static void again() {
-    // A piece from the past comes back note for note, whatever was playing in between.
-    spread((int)styles().size(), [&](int i) {
-        Settings s; s.styles = {{i, 1.f}, {(i + 11) % (int)styles().size(), 0.4f}};
-        Composer a(77);
-        a.set(s);
-        std::vector<BarOut> was;
-        while (a.pieceIndex() < 3) { BarOut b = a.next(); if (b.info.piece == 2) was.push_back(b); }
-        Composer c(5);
-        c.set(mixOf({{"techno", 1}}));
-        for (int k = 0; k < 9; k++) c.next();
-        c.set(s);
-        c.replay(was[0].info.seed, was[0].info.home);
-        size_t same = 0;
-        for (auto& w : was) { BarOut b = c.next(); CHECK(b.info.title == w.info.title, "jiný název"); same += b.notes.size() == w.notes.size() && std::equal(b.notes.begin(), b.notes.end(), w.notes.begin(), [](auto& x, auto& y) { return x.key == y.key && x.beat == y.beat && x.vel == y.vel; }); }
-        CHECK(same * 100 >= was.size() * 85, "%s: z %zu taktů se vrátilo %zu", styles()[(size_t)i].id.c_str(), was.size(), same);
+static bool sameMusic(const BarOut& a, const BarOut& b) {
+    const Info& x = a.info;
+    const Info& y = b.info;
+    if (a.bpm != b.bpm || a.beats != b.beats || x.seed != y.seed || x.title != y.title ||
+        x.section != y.section || x.bar != y.bar || x.bars != y.bars || x.pieceBar != y.pieceBar || x.pieceBars != y.pieceBars ||
+        x.key != y.key || x.home != y.home || x.mode != y.mode || x.metre != y.metre || x.chord != y.chord ||
+        x.energy != y.energy || x.startMode != y.startMode || x.startBpm != y.startBpm ||
+        !std::equal(x.patch, x.patch + ChanCount, y.patch) || !std::equal(x.source, x.source + RoleCount, y.source)) return false;
+    // The mixer's two slots per part may swap depending on what was ringing before the piece.
+    return std::equal(a.notes.begin(), a.notes.end(), b.notes.begin(), b.notes.end(), [](const NoteOut& p, const NoteOut& q) {
+        return p.ch / 2 == q.ch / 2 && p.beat == q.beat && p.dur == q.dur && p.key == q.key && p.vel == q.vel &&
+               p.slide == q.slide && p.slideTime == q.slideTime && p.swell == q.swell && p.pan == q.pan && p.ms == q.ms && p.mute == q.mute;
     });
+}
+
+static void replayTimeline() {
+    Settings a = mixOf({{"house", 1}}), b = mixOf({{"swing", 1}}), c = mixOf({{"film", 1}});
+    a.key = 3; b.key = 7; c.key = 1;
+    a.bpm = 160; b.bpm = 140; c.bpm = 150;
+    a.metre = 4;
+    constexpr int frames = 48000 * 24;
+    std::vector<float> live(frames * 2), saved(frames * 2);
+    std::vector<BarOut> bars;
+    Engine e(reader(), 48000, 13);
+    e.set(a, 1);
+    e.onBar = [&](const BarOut& bar, int64_t) {
+        bars.push_back(bar);
+        if (bar.info.pieceBar == 3) { e.set(c, 2); e.set(b, 3); }  // only the last edit reaches bar 4
+        if (bar.info.pieceBar == 7) e.set(c, 4);
+    };
+    e.render(live.data(), frames);
+    Mark start, last;
+    bool recorded = e.at(0, &start, nullptr) && e.at(frames - 1, &last, nullptr) &&
+                    last.timeline && last.timeline->size() == 3;
+    CHECK(recorded, "neuložily se obě změny skladby");
+    if (!recorded) return;
+    const Timeline& score = *last.timeline;
+    CHECK(start.timeline && start.timeline->size() == 1 && start.revision == 1, "pozdější změna přepsala první takt");
+    CHECK(score[0].bar == 0 && score[1].bar == 4 && score[1].settings.styles == b.styles && score[2].bar == 8 &&
+          last.startKey == a.key && last.info.home == c.key && last.cue == 2 && last.revision == 4, "špatné pořadí změn nebo tónina");
+
+    // Export in a fresh engine must play both transitions at the same sample.
+    auto replay = [&](Engine& target) {
+        target.replay(last.info.seed, last.startKey, last.info.startMode, last.info.startBpm, score, 5);
+    };
+    Engine out(reader(), 48000, 97);
+    replay(out);
+    size_t n = 0;
+    out.onBar = [&](const BarOut& bar, int64_t frame) {
+        Mark m;
+        CHECK(n < bars.size() && sameMusic(bars[n], bar), "při exportu se změnil takt %zu", n);
+        CHECK(out.at(frame, &m, nullptr) && m.revision == 5 && m.cue == (n < 4 ? 0 : n < 8 ? 1 : 2), "chybná změna v taktu %zu", n);
+        n++;
+    };
+    out.render(saved.data(), frames);
+    CHECK(n == bars.size() && saved == live, "po obnovení změn se liší zvuk");
+
+    // A change requested during the final bar belongs to bar zero of the following piece.
+    Mark following;
+    out.onBar = [&](const BarOut& bar, int64_t frame) {
+        if (bar.info.seed != last.info.seed && bar.info.pieceBar == 0) out.at(frame, &following, nullptr);
+        else if (bar.info.pieceBar == bar.info.pieceBars - 1) out.set(b, 7);
+    };
+    for (int sec = 0; sec < 420 && !following.timeline; sec++) out.render(saved.data(), 48000);
+    CHECK(following.timeline && following.timeline->size() == 1 && following.cue == 0 && following.revision == 7 &&
+          following.info.startMode == FullIntro && following.timeline->front().bar == 0 && following.timeline->front().settings.styles == b.styles,
+          "změna po posledním taktu se neuložila k nové skladbě");
+
+    // A live edit between the two recorded changes replaces the rest of the score.
+    replay(e);
+    Mark before, after;
+    e.onBar = [&](const BarOut& bar, int64_t frame) {
+        int k = bar.info.pieceBar;
+        if (k == 5) { e.at(frame, &before, nullptr); e.set(a, 6); }
+        if (k == 10) e.at(frame, &after, nullptr);
+    };
+    e.render(saved.data(), frames);
+    CHECK(before.timeline && before.timeline->size() == 3 && before.cue == 1 && before.revision == 5 &&
+          after.timeline && after.timeline->size() == 3 && after.cue == 2 && after.revision == 6 &&
+          (*after.timeline)[2].bar == 6 && (*after.timeline)[2].settings.styles == a.styles && after.info.home == a.key,
+          "ruční změna nezrušila budoucí přechod nebo přepsala minulost");
+
+    // Skipping during a replay must not carry future changes into the next piece.
+    replay(e);
+    Mark next;
+    e.onBar = [&](const BarOut& bar, int64_t frame) {
+        if (bar.info.seed == last.info.seed && bar.info.pieceBar == 1) e.skip();
+        if (bar.info.seed != last.info.seed && bar.info.pieceBar == 0) e.at(frame, &next, nullptr);
+    };
+    e.render(saved.data(), frames);
+    CHECK(next.info.startMode == SkippedIntro && next.timeline && next.timeline->size() == 1 && next.cue == 0 &&
+          next.timeline->front().bar == 0 && next.timeline->front().settings.styles == a.styles, "po přeskočení chybí začátek nové skladby");
+    Mark end;
+    CHECK(e.at(e.position() - 1, &end, nullptr) && end.info.seed == next.info.seed && end.info.pieceBar > 8 &&
+          end.cue == 0 && end.info.home == a.key, "po přeskočení se provedla změna z předchozí skladby");
+}
+
+static void again() {
+    // Older favourites have neither an intro flag nor a saved tempo. Starting
+    // playback while another track is playing must still match a fresh export.
+    Settings legacy = mixOf({{"chiptune", 1}});
+    legacy.bpm = 154;
+    Composer exportV1(12), playerV1(13);
+    auto slower = legacy;
+    slower.bpm = 145;
+    playerV1.set(slower);
+    playerV1.next();
+    for (auto c : {&exportV1, &playerV1}) {
+        c->set(legacy);
+        c->replay(1234, 2);
+    }
+    for (int bar = 0; bar < 40; ++bar)
+        CHECK(sameMusic(exportV1.next(), playerV1.next()), "starší oblíbená změnila tempo nebo noty v taktu %d", bar);
+
+    // 'Next' may be the first button pressed, before any key has been chosen.
+    Composer skipped(7), restored(8);
+    skipped.skip();
+    BarOut initial = skipped.next();
+    restored.replay(initial.info.seed, initial.info.home, initial.info.startMode, initial.info.startBpm);
+    CHECK(initial.info.startMode == SkippedIntro && sameMusic(initial, restored.next()), "chybný nástup po přeskočení před spuštěním");
+
+    // Compare every bar with both a fresh composer (export) and one playing something else (favourites).
+    spread((int)styles().size(), [&](int i) {
+        const char* id = styles()[(size_t)i].id.c_str();
+        for (int variant = 0; variant < 3; variant++) {
+            Settings s; s.styles = {{i, 1.f}};
+            if (variant == 1) s.styles.push_back({(i + 11) % (int)styles().size(), 0.4f});
+            if (variant == 2) { s.key = i % 12; s.metre = 3; }
+            Composer original(77 + variant);
+            original.set(s);
+            for (int mode : {FirstPiece, FullIntro, SkippedIntro}) {
+                if (mode == SkippedIntro) { original.next(); original.skip(); }
+                BarOut bar = original.next();
+                const Info start = bar.info;
+                CHECK(start.startMode == mode && start.startBpm > 0 && start.pieceBar == 0 && start.pieceBars > 0, "%s: chybný nástup %d", id, mode);
+                Composer fresh(42), playing(5);
+                playing.set(mixOf({{"techno", 1}}));
+                for (int k = 0; k < 9; k++) playing.next();
+                for (Composer* c : {&fresh, &playing}) {
+                    c->set(s);
+                    c->replay(start.seed, start.home, start.startMode, start.startBpm);
+                }
+                for (int k = 0; k < start.pieceBars; k++) {
+                    if (k) bar = original.next();
+                    bool ok = bar.info.startMode == mode && bar.info.startBpm == start.startBpm &&
+                              sameMusic(bar, fresh.next()) && sameMusic(bar, playing.next());
+                    CHECK(ok, "%s: varianta %d, nástup %d, jiná hudba v taktu %d/%d", id, variant, mode, k + 1, start.pieceBars);
+                    if (!ok) return;
+                }
+            }
+        }
+    });
+    replayTimeline();
 }
 
 static void live() {

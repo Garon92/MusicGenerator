@@ -2,7 +2,7 @@ package cz.garon.musicgenerator.model
 
 import org.json.JSONArray
 import org.json.JSONObject
-import kotlin.math.roundToInt
+import kotlin.math.abs
 
 /** Sliders from 0 to 1. The order is the one the engine expects. */
 enum class Dial {
@@ -87,11 +87,12 @@ data class Tuning(
         floatArrayOf(morph.toFloat(), key.toFloat(), mode.toFloat(), metre.toFloat(), families.toFloat())
 
     fun toJson(): JSONObject = JSONObject().apply {
-        put("mix", JSONArray().also { a -> mix.forEach { a.put(JSONObject().put("s", it.style).put("w", (it.weight * 1000).roundToInt())) } })
+        // Keep v1's units, but scale in Double without rounding. Even a small change can alter the notes.
+        put("mix", JSONArray().also { a -> mix.forEach { a.put(JSONObject().put("s", it.style).put("w", it.weight * SCALE)) } })
         if (bpm > 0) put("bpm", bpm)
         if (mood >= 0) put("mood", mood)
         if (rhythm >= 0) put("rhythm", rhythm)
-        if (dials.isNotEmpty()) put("dials", JSONObject().also { o -> dials.forEach { (d, x) -> o.put(d.name, (x * 1000).roundToInt()) } })
+        if (dials.isNotEmpty()) put("dials", JSONObject().also { o -> dials.forEach { (d, x) -> o.put(d.name, x * SCALE) } })
         if (morph > 0) put("morph", morph)
         if (key >= 0) put("key", key)
         if (mode >= 0) put("mode", mode)
@@ -100,6 +101,7 @@ data class Tuning(
     }
 
     companion object {
+        private const val SCALE = 1000.0
         const val AUTO = -1
         const val MAX_STYLES = 5
         const val MIN_SHARE = 0.05f
@@ -108,21 +110,28 @@ data class Tuning(
 
         fun of(vararg styles: Pair<String, Int>) = Tuning(normal(styles.map { Share(it.first, it.second.toFloat()) }))
 
+        private fun JSONObject.scaled(name: String) = (optDouble(name, Double.NaN) / SCALE).toFloat().takeIf { it.isFinite() }
+
         /** Null when nothing usable is in it, e.g. after styles were removed in an update. */
         fun from(o: JSONObject, known: (String) -> Boolean = { true }): Tuning? {
             val list = o.optJSONArray("mix") ?: return null
-            val mix = (0 until list.length()).mapNotNull { i ->
+            val mix = (0 until list.length()).asSequence().mapNotNull { i ->
                 val x = list.optJSONObject(i) ?: return@mapNotNull null
-                Share(x.optString("s"), x.optInt("w") / 1000f).takeIf { known(it.style) && it.weight > 0 }
-            }.distinctBy { it.style }.take(MAX_STYLES)
+                val weight = x.scaled("w") ?: return@mapNotNull null
+                Share(x.optString("s"), weight).takeIf { it.style.isNotBlank() && known(it.style) && weight > 0f && weight <= 1f }
+            }.distinctBy { it.style }.take(MAX_STYLES).toList()
             if (mix.isEmpty()) return null
+            // Normalising twice can move a valid share by one float step. Repair only incomplete or invalid mixes.
+            val balanced = abs(mix.sumOf { it.weight.toDouble() } - 1.0) < 1e-4 && mix.all { it.weight >= MIN_SHARE * 0.999f }
             val dials = o.optJSONObject("dials")
             return Tuning(
-                mix = normal(mix),
+                mix = if (balanced) mix else normal(mix),
                 bpm = o.optInt("bpm", 0).let { if (it == 0) 0 else it.coerceIn(MIN_BPM, MAX_BPM) },
                 mood = o.optInt("mood", AUTO).coerceIn(AUTO, 7),
                 rhythm = o.optInt("rhythm", AUTO).coerceIn(AUTO, 3),
-                dials = Dial.entries.filter { dials?.has(it.name) == true }.associateWith { (dials!!.optInt(it.name) / 1000f).coerceIn(0f, 1f) },
+                dials = buildMap {
+                    for (dial in Dial.entries) dials?.scaled(dial.name)?.let { put(dial, it.coerceIn(0f, 1f)) }
+                },
                 morph = o.optInt("morph", 0).coerceIn(0, 32),
                 key = o.optInt("key", AUTO).coerceIn(AUTO, 11),
                 mode = o.optInt("mode", AUTO).coerceIn(AUTO, 11),

@@ -233,7 +233,7 @@ private fun NowPlaying(playback: Playback, pulse: Pulse, phase: Phase) {
     val favourites by playback.library.favourites.collectAsState()
     val res = LocalResources.current
     val facts = pulse.facts
-    val liked = piece?.let { p -> favourites.any { it.seed == p.seed } } == true
+    val liked = piece?.let { p -> favourites.any { it.sameVersion(p) } } == true
     val accent = MaterialTheme.colorScheme.primary
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {

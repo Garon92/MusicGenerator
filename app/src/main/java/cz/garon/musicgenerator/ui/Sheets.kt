@@ -202,6 +202,7 @@ fun TuneSheet(playback: Playback, tuning: Tuning, onClose: () -> Unit) {
                 Choice(stringResource(R.string.key), res.getStringArray(R.array.keys_major).toList(), tuning.key) { playback.tune(tuning.copy(key = it)) }
                 Choice(stringResource(R.string.mode), MODES.map { stringResource(it) }, tuning.mode) { playback.tune(tuning.copy(mode = it)) }
                 Choice(stringResource(R.string.metre), METRES.map { it.second }, METRES.indexOfFirst { it.first == tuning.metre }) { playback.tune(tuning.copy(metre = METRES.getOrNull(it)?.first ?: Tuning.AUTO)) }
+                Hint(stringResource(R.string.metre_next))
                 SectionTitle(stringResource(R.string.instruments))
                 Hint(stringResource(R.string.instruments_hint))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -266,8 +267,8 @@ fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, o
                 val list = if (tab == 1) favourites else history
                 if (list.isEmpty()) Hint(stringResource(if (tab == 1) R.string.favourites_empty else R.string.history_empty))
                 list.forEach { p ->
-                    val liked = favourites.any { it.seed == p.seed }
-                    Item(playback, Words.title(res, p), p.tuning, playing?.seed == p.seed, {
+                    val liked = favourites.any { it.sameVersion(p) }
+                    Item(playback, Words.title(res, p), p.tuning, playing?.sameVersion(p) == true, {
                         playback.replay(p)
                         onClose()
                     }, listOf(
@@ -278,7 +279,7 @@ fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, o
                             }
                         },
                         Triple(if (liked) Icons.HeartFull else Icons.Heart, if (liked) R.string.favourite_remove else R.string.favourite_add) { playback.library.toggleFavourite(p) },
-                    ))
+                    ), piece = p)
                 }
             }
         }
@@ -290,7 +291,7 @@ fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, o
 }
 
 @Composable
-private fun Item(playback: Playback, title: String, t: Tuning, current: Boolean, onClick: () -> Unit, actions: List<Triple<ImageVector, Int, () -> Unit>> = emptyList()) {
+private fun Item(playback: Playback, title: String, t: Tuning, current: Boolean, onClick: () -> Unit, actions: List<Triple<ImageVector, Int, () -> Unit>> = emptyList(), piece: Piece? = null) {
     val res = LocalResources.current
     val colors = t.mix.map { playback.catalog.color(it.style) to it.weight }
     Row(
@@ -300,8 +301,16 @@ private fun Item(playback: Playback, title: String, t: Tuning, current: Boolean,
         Strip(colors, Modifier.size(width = 6.dp, height = 40.dp))
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val mood = if (t.mood >= 0) " · " + stringResource(MOODS[t.mood]).lowercase() else ""
-            Text(Words.mix(res, playback.catalog, t) + mood, style = MaterialTheme.typography.bodySmall, color = Ink.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            fun description(x: Tuning): String = buildList {
+                add(Words.mix(res, playback.catalog, x))
+                if (x.bpm > 0) add("${x.bpm} BPM")
+                if (x.mood >= 0) add(res.getString(MOODS[x.mood]).lowercase())
+            }.joinToString(" · ")
+            Text(description(t), style = MaterialTheme.typography.bodySmall, color = Ink.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (piece != null && piece.changes.isNotEmpty()) {
+                val destination = stringResource(R.string.change_from_bar, piece.changes.last().bar + 1, description(piece.finalTuning))
+                Text(destination, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
         }
         actions.forEach { (icon, label, run) -> RoundButton(icon, stringResource(label), run, size = 44.dp, tint = Ink.quiet) }
     }

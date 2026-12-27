@@ -38,6 +38,21 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
   a pak pokračuje, po odpojení sluchátek se zastaví. Má časovač spánku.
 - Čeština a angličtina, na výšku i na šířku, na telefonu i tabletu.
 
+## Jak si uložit vlastní verzi skladby
+
+Spusť hudbu a počkej na místo, kde chceš změnit styl, tempo nebo náladu. Třeba uprostřed
+klavírní skladby přidej house a postupně zrychli. Až změnu uslyšíš, klepni na srdce.
+V **Knihovně → Oblíbené** najdeš skladbu i s proměnami. Při dalším přehrání i při uložení
+do M4A se zopakují od stejných taktů. V seznamu uvidíš počáteční mix a takt poslední změny.
+
+Jakmile hudbu znovu upravíš, můžeš dalším klepnutím na srdce uložit novou variantu.
+Původní oblíbená ti zůstane. Když během přehrávání uložené verze zasáhneš do hudby,
+od daného taktu ji řídíš ty a pozdější naplánované změny se přeskočí.
+V **Knihovně → Naposledy** najdeš vždy poslední hranou variantu každé skladby.
+
+Tahle funkce je dostupná od verze 1.1. Starší oblíbené zůstávají v knihovně.
+Původní aplikace u nich uložila jen jedno nastavení, takže dřívější proměny už nelze obnovit.
+
 ## Ukázky
 
 **[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
@@ -87,7 +102,9 @@ a automatickými bubeníky. Mixuje je v reálném čase s kompresí, dozvukem, o
 **Přehrávání** nikdy nečeká na skladatele. Se zapnutým displejem je připravené asi 0,3 s zvuku dopředu,
 se zhasnutým 2 s, aby si procesor mohl odpočinout. Nástroje se načítají předem a nová hudba nastoupí, až když je má.
 
-Skladba je určená náhodným číslem a nastavením, proto se dá oblíbená kdykoli zahrát znovu.
+U každé skladby se ukládá náhodné číslo, tónina, způsob nástupu, výchozí tempo
+a nastavení včetně taktů, kdy je skladatel skutečně použil. Telefon tak může skladbu zahrát
+znovu i bez ukládání zvukové nahrávky. Dozvuk předchozí skladby a stav mixu se při exportu mohou lišit.
 Neuronový model v aplikaci není. Skladatel s pravidly se dá za běhu plynule řídit, stačí mu zlomek výkonu telefonu
 a nepotřebuje stovky megabajtů navíc.
 
@@ -115,7 +132,9 @@ Vydání vzniká samo: po nahrání změny do `main` ji GitHub otestuje, sestav�
 Skladatel a zvuk se zkouší na počítači: všechny styly, 1 176 dvojic stylů, 1 200 náhodných nastavení, tři hodiny
 hudby v každém stylu bez opakované skladby, proměny mezi vzdálenými styly bez ticha a bez skoku tempa, špičky,
 hlasitost a rychlost. Aplikace má testy předvoleb, ukládání, ověření nové verze a na Androidu i přehrávání, přerušení hovorem,
-časovače, rychlých změn a uložení skladby.
+časovače, rychlých změn a uložení skladby. Test `again` porovnává každý takt první skladby,
+skladby po přeskočení i po přirozeném dohrání. U ukázky se dvěma změnami navíc porovnává
+zvuk po jednotlivých vzorcích. Na Androidu lze celou sadu spustit příkazem `./gradlew :app:connectedDebugAndroidTest`.
 
 ## Licence
 
@@ -128,6 +147,8 @@ Kód je pod licencí [MIT](LICENSE). Nahrané nástroje jsou upravené z volnýc
 70 % electro and 30 % jazz, and your phone starts composing and playing. It works entirely offline: no account and
 no ads. It goes online only when you ask it to look for a new version. 49 styles, real blending instead of switching,
 smooth changes while it plays, favourites, presets, a sleep timer and saving of pieces to a file.
+Since 1.1, favourites and M4A exports preserve live changes at their original bars. Tap the heart
+after a change takes effect to keep a new version alongside your earlier favourite.
 
 **[Download the APK](https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk)** (Android 8+),
 open it and allow installing from that source. The app follows the language of your phone (Czech or English).

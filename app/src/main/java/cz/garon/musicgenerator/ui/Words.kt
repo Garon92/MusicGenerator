@@ -54,7 +54,7 @@ object Words {
 
     fun metadata(context: Context, playback: Playback, piece: Piece?): MediaMetadata {
         val r = context.resources
-        val t = piece?.tuning ?: playback.library.tuning.value
+        val t = if (piece == null) playback.library.tuning.value else playback.audible.value
         return MediaMetadata.Builder()
             .setTitle(piece?.let { title(r, it) } ?: r.getString(R.string.app_name))
             .setArtist(mix(r, playback.catalog, t))

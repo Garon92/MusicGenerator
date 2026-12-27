@@ -49,6 +49,9 @@ class Playback private constructor(private val context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val catalog = Catalog.load(context)
     val library = Library(File(context.filesDir, "library.json"), scope) { catalog.index(it) >= 0 }
+    private val recording = Recording(catalog)
+    private val _audible = MutableStateFlow(library.tuning.value)
+    val audible: StateFlow<Tuning> = _audible
 
     private val _phase = MutableStateFlow(Phase.Stopped)
     private val _piece = MutableStateFlow<Piece?>(null)
@@ -66,6 +69,9 @@ class Playback private constructor(private val context: Context) {
     private val native: Long
     private val wakeLock = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MusicGenerator:play").apply { setReferenceCounted(false) }
     private var applying: Job? = null
+    private var revision = 0
+    private var earlier: List<Piece>? = null
+    private var navigatingTo: Long? = null
     private val probe = Now()
     @Volatile private var timerVolume = 1f
 
@@ -114,6 +120,7 @@ class Playback private constructor(private val context: Context) {
 
     fun play() {
         if (_phase.value == Phase.Playing || _phase.value == Phase.Loading) return
+        flush()
         (_timer.value as? SleepTimer.At)?.let { if (it.time - SystemClock.elapsedRealtime() < FADE_MS) sleep(null) }
         when (focus.ask()) {
             Focus.Answer.Granted -> sound()
@@ -147,15 +154,13 @@ class Playback private constructor(private val context: Context) {
         applying = scope.launch {
             delay(120)             // a finger on a slider makes many steps
             send(t)
-            _piece.value?.let { p ->         // the piece plays on in the new clothes, and that is how it is remembered
-                _piece.value = p.copy(tuning = t)
-                library.played(p.copy(tuning = t))
-            }
         }
     }
 
     /** Another piece with the same settings. */
     fun next() {
+        earlier = null
+        navigatingTo = null
         flush()
         Native.skip(native)
         play()
@@ -163,20 +168,37 @@ class Playback private constructor(private val context: Context) {
 
     /** The piece before this one, or one from the favourites. */
     fun replay(p: Piece) {
+        earlier = null
+        navigatingTo = null
+        startRecording(p)
+    }
+
+    private fun startRecording(p: Piece) {
+        applying?.cancel()
         library.set(p.tuning)
-        flush()
-        send(p.tuning)
-        Native.replay(native, p.seed, p.key)
+        recording.play(native, p, nextRevision())
         play()
     }
 
     fun previous() {
-        val list = library.history.value
-        val at = list.indexOfFirst { it.seed == _piece.value?.seed }
-        (list.getOrNull(at + 1) ?: _piece.value)?.let { replay(it) }
+        // The Recent tab moves every replay to the top. Walk a snapshot so
+        // repeated Previous commands still move backwards through A, B, C.
+        val list = earlier ?: library.history.value.filterNot { it.seed == _piece.value?.seed }
+        val target = list.firstOrNull() ?: _piece.value ?: return
+        earlier = list.drop(1)
+        navigatingTo = target.seed
+        startRecording(target)
     }
 
-    fun favourite(): Boolean = _piece.value?.let { library.toggleFavourite(it.copy(at = System.currentTimeMillis())) } ?: false
+    fun favourite(): Boolean {
+        // A transition can reach the listener between two speaker ticks. Take
+        // the snapshot now so the previous favourite is not toggled by mistake.
+        val frame = speaker.heard()
+        val now = Now()
+        if (!Native.now(native, frame, now.v)) return false
+        val heard = recording.read(native, frame, now, System.currentTimeMillis()) ?: return false
+        return library.toggleFavourite(heard)
+    }
 
     fun sleep(t: SleepTimer?) {
         _timer.value = t
@@ -224,12 +246,17 @@ class Playback private constructor(private val context: Context) {
         }
     }
 
-    private fun send(t: Tuning) = Native.set(native, catalog.indices(t), t.weights(), t.params())
+    // Revisions travel in Now's float array. Keep them exactly representable.
+    private fun nextRevision(): Int {
+        revision = (revision + 1) and 0xffffff
+        return revision
+    }
+
+    private fun send(t: Tuning) = Native.set(native, catalog.indices(t), t.weights(), t.params(), nextRevision())
 
     private fun tickOnSpeaker() {
         val frame = speaker.heard()
         if (!Native.now(native, frame, probe.v)) return
-        val seed = Native.seedAt(native, frame)
         val timer = _timer.value
         if (timer is SleepTimer.At) {
             val left = timer.time - SystemClock.elapsedRealtime()
@@ -241,15 +268,32 @@ class Playback private constructor(private val context: Context) {
                 }
             }
         }
-        if (seed != _piece.value?.seed || probe.piece != lastPiece) {
+        if (probe.piece != lastPiece || probe.cue != lastCue || probe.revision != lastRevision) {
+            val newPiece = probe.piece != lastPiece
+            val newScore = newPiece || probe.revision != lastRevision
             lastPiece = probe.piece
-            val p = Piece(seed, probe.home, probe.valence, probe.liveliness, library.tuning.value, System.currentTimeMillis())
+            lastCue = probe.cue
+            lastRevision = probe.revision
+            val heard = Now(probe.v.copyOf())
             scope.launch(Dispatchers.Main) {
-                val had = _piece.value != null
-                _piece.value = p
+                val old = _piece.value
+                val time = if (newPiece || old == null) System.currentTimeMillis() else old.at
+                val p = if (newScore || old == null) recording.read(native, frame, heard, time) ?: return@launch else old
+                val active = p.changes.getOrNull(heard.cue - 1)?.tuning ?: p.tuning
+                _audible.value = active
+                // A change written ahead of the speaker must never undo a newer drag.
+                if (heard.revision == revision && applying?.isActive != true && library.tuning.value != active) library.set(active)
+                if (newScore) {
+                    _piece.value = p
+                    library.played(p)
+                }
+                if (!newPiece) return@launch
+                if (heard.revision == revision) {
+                    if (navigatingTo != p.seed) earlier = null
+                    navigatingTo = null
+                }
                 _number.value++
-                library.played(p)
-                if (had && _timer.value == SleepTimer.EndOfPiece) {
+                if (old != null && _timer.value == SleepTimer.EndOfPiece) {
                     _timer.value = null
                     pause()
                 }
@@ -258,6 +302,8 @@ class Playback private constructor(private val context: Context) {
     }
 
     private var lastPiece = -1
+    private var lastCue = -1
+    private var lastRevision = -1
 
     companion object {
         const val FADE_MS = 20_000L

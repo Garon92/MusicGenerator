@@ -181,7 +181,7 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     }
     if (patch >= 0 && !bank.empty() && ready && !ready(bank)) { if (s.on) return; }  // keep the old instrument until the new one is loaded
     s.on = patch >= 0;
-    if (!s.on) { s.patch = -1; return; }
+    if (!s.on) { s.patch = -1; s.bank.clear(); return; }       // a previous kit must not affect clap routing
     s.side ^= 1;
     s.gain = gainDb;
     s.patch = patch;

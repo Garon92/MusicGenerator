@@ -13,16 +13,28 @@ namespace mg {
 float patchTrim(int patch);
 
 struct Meter { int64_t frame = 0; float chan[ChanCount]{}; float low = 0, mid = 0, high = 0; };
-struct Mark { int64_t frame = 0; double bpm = 120; float beats = 4; Info info; };
+// Bar zero holds the original settings. Later entries are actual changes on the
+// composer's clock, independent of slider events, load times and audio buffering.
+struct Cue { int bar; Settings settings; };
+using Timeline = std::vector<Cue>;
+struct Mark {
+    int64_t frame = 0;
+    double bpm = 120;
+    float beats = 4;
+    Info info;
+    std::shared_ptr<const Timeline> timeline;
+    int cue = 0, startKey = 0, revision = 0;
+};
 
 class Engine {
 public:
     Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders = 3, size_t budget = 190u << 20);
 
     // May be called from any thread.
-    void set(const Settings& s);
+    void set(const Settings& s, int revision = 0);
     void skip();
-    void replay(uint64_t pieceSeed, int key = -1);       // a piece from before, in its key
+    void replay(uint64_t pieceSeed, int key = -1, int startMode = FullIntro, double startBpm = 0,
+                Timeline score = {}, int revision = 0);
     void prepare();                                      // loads the instruments of the coming piece in the background
     bool prepared();
     bool busy();                                         // a wish that has not reached the music yet
@@ -72,7 +84,12 @@ private:
     bool hasPending = false;
     bool wantSkip = false;
     uint64_t wantReplay = 0;
-    int replayKey = -1;
+    int replayKey = -1, replayMode = FullIntro;
+    double replayBpm = 0;
+    std::shared_ptr<const Timeline> requested, timeline;
+    uint64_t playingSeed = 0;
+    int nextPieceBar = 0, cue = 0, startKey = 0;
+    int pendingRevision = 0, revision = 0;
     std::vector<std::string> wanted();
     void ask();                         // for the instruments of the coming music
     std::vector<std::string> ahead;     // those of the next piece, asked for before this one ends                   // instruments of what will play next

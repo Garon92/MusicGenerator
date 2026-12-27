@@ -31,12 +31,16 @@ enum class AutoKind : uint8_t { Cut, Gain, Wobble };
 struct Auto { float beat; int chan; AutoKind kind; float value, beats; };   // chan = part, both slots follow
 struct MixState { float v[MixCount]{}; float delayBeats = 0.75f; };
 
+enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
+
 struct Info {
     int piece = 0, bar = 0, bars = 0, pieceBar = 0, pieceBars = 0, key = 0, mode = 0, metre = 4, home = 0;   // key = of this section, home = of the piece
     char section = 'i';
     float energy = 0, morph = 1;
     float valence = 0.5f, liveliness = 0.5f;                   // of the whole piece; its title is made of them
     uint64_t seed = 0;
+    int startMode = FullIntro;
+    double startBpm = 0;                                       // before the first bar's tempo glide and rubato
     std::string title, chord;
     int patch[ChanCount]{};                                    // -1 = silent in this bar
     int source[RoleCount]{};                                   // which style each part comes from
@@ -70,7 +74,7 @@ public:
     const Settings& settings() const { return want; }
     BarOut next();
     void skip() { wantSkip = true; }                           // a new idea from the next bar
-    void replay(uint64_t pieceSeed, int inKey = -1) { forced = pieceSeed; forcedKey = inKey; wantSkip = true; }
+    void replay(uint64_t pieceSeed, int inKey = -1, int startMode = FullIntro, double startBpm = 0);
     static Spec preview(const Settings& s);                    // what "automatic" means for these styles
     static std::vector<std::string> banks(const Settings& s, uint64_t pieceSeed);  // recorded instruments a piece may use
     uint64_t seedOf(int piece) const { return combine(root, (uint64_t)piece + 1); }
@@ -118,6 +122,8 @@ private:
     uint64_t root;
     uint64_t forced = 0;
     int forcedKey = -1;
+    int forcedMode = FullIntro, startMode = FullIntro;
+    double forcedBpm = 0, startBpm = 0;
     float mood_[2]{0.5f, 0.5f};
     Settings want, have;
     std::vector<float> from, now, to;                           // style weights: before, current, target

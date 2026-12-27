@@ -23,9 +23,7 @@ object Export {
     suspend fun save(context: Context, catalog: Catalog, piece: Piece, to: Uri, progress: (Float) -> Unit) = withContext(Dispatchers.Default) {
         val handle = Native.create(context.assets, RATE, piece.seed, 3, 170, true)
         try {
-            val t = piece.tuning
-            Native.set(handle, catalog.indices(t), FloatArray(t.mix.size) { t.mix[it].weight }, t.params())
-            Native.replay(handle, piece.seed, piece.key)
+            Recording(catalog).play(handle, piece)
             context.contentResolver.openFileDescriptor(to, "rwt")!!.use { file ->
                 val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, RATE, 2).apply {
                     setInteger(MediaFormat.KEY_BIT_RATE, 256_000)

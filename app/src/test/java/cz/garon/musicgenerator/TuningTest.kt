@@ -64,6 +64,28 @@ class TuningTest {
     }
 
     @Test
+    fun savesEveryBitOfTheWeightsAndDials() {
+        val random = Random(31)
+        var t = duo.toggle("house").toggle("folk").toggle("piano")
+        repeat(100) {
+            t = t.withShare(t.mix.random(random).style, random.nextFloat())
+                .copy(dials = Dial.entries.associateWith { random.nextFloat() })
+            val restored = Tuning.from(JSONObject(t.toJson().toString()))!!
+            assertEquals(t.mix.map { it.weight.toBits() }, restored.mix.map { it.weight.toBits() })
+            assertEquals(t.params().map { it.toBits() }, restored.params().map { it.toBits() })
+        }
+    }
+
+    @Test
+    fun skipsNonFiniteControlsAndRepairsRemainingShares() {
+        val json = JSONObject(
+            """{"mix":[{"s":"a","w":"NaN"},{"s":"b","w":"Infinity"},{"s":"c","w":200}],
+                "dials":{"Energy":"NaN","Dance":"Infinity","Swing":400}}""",
+        )
+        assertEquals(Tuning.of("c" to 1).with(Dial.Swing, 0.4f), Tuning.from(json))
+    }
+
+    @Test
     fun forgetsStylesThatAreGone() {
         assertEquals(1f, Tuning.from(duo.toJson()) { it == "swing" }!!.share("swing"), 1e-4f)
         assertNull(Tuning.from(duo.toJson()) { false })

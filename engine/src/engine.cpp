@@ -42,15 +42,23 @@ Engine::Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders, size_t
 std::vector<std::string> Engine::wanted() {
     const Settings& s = hasPending ? pending : composer.settings();
     int piece = composer.pieceIndex();
-    return Composer::banks(s, wantReplay ? wantReplay : composer.seedOf(piece < 0 || wantSkip ? piece + 1 : piece));
+    uint64_t seed = piece < 0 || wantSkip ? composer.seedOf(piece + 1) : playingSeed;
+    return Composer::banks(s, wantReplay ? wantReplay : seed);
 }
 void Engine::ask() {
     auto w = wanted();
     w.insert(w.end(), ahead.begin(), ahead.end());
+    // Keep at most the next transition warm, even for long recordings.
+    if (!hasPending && !wantSkip && !wantReplay && timeline && cue + 1 < (int)timeline->size()) {
+        auto next = Composer::banks((*timeline)[cue + 1].settings, playingSeed);
+        w.insert(w.end(), next.begin(), next.end());
+    }
     store.need(w);
 }
-void Engine::set(const Settings& s) {
+void Engine::set(const Settings& s, int id) {
     std::lock_guard l(m);
+    requested.reset();
+    pendingRevision = id;
     pending = s;
     hasPending = true;
     waited = 0;
@@ -58,14 +66,26 @@ void Engine::set(const Settings& s) {
 }
 void Engine::skip() {
     std::lock_guard l(m);
+    wantReplay = 0;
+    requested.reset();
     wantSkip = true;
     waited = 0;
     ask();
 }
-void Engine::replay(uint64_t pieceSeed, int key) {
+void Engine::replay(uint64_t pieceSeed, int key, int mode, double tempo, Timeline score, int id) {
+    auto plan = score.empty() ? nullptr : std::make_shared<const Timeline>(std::move(score));
     std::lock_guard l(m);
+    wantSkip = false;
     wantReplay = pieceSeed;
     replayKey = key;
+    replayMode = mode;
+    replayBpm = tempo;
+    requested = std::move(plan);
+    if (requested) {
+        pending = requested->front().settings;
+        pendingRevision = id;
+        hasPending = true;
+    }
     waited = 0;
     ask();
 }
@@ -125,29 +145,59 @@ void Engine::configure(Channel& c, const ChannelSet& s) {
 }
 
 void Engine::compose() {
+    BarOut b;
     {
         std::lock_guard l(m);
+        bool edited = false, replaying = false;
         if (hasPending || wantReplay || wantSkip) {
             // Start turning only when the new instruments are in memory, but never keep anyone waiting for long.
             bool all = true;
             if (composed && slack) for (auto& b : wanted()) if (!store.settled(b)) all = false;
             if (all || waited > 2) {
-                if (hasPending) composer.set(pending);
-                if (wantReplay) composer.replay(wantReplay, replayKey);
+                if (hasPending) {
+                    composer.set(pending);
+                    revision = pendingRevision;
+                    edited = true;
+                }
+                if (wantReplay) {
+                    composer.replay(wantReplay, replayKey, replayMode, replayBpm);
+                    timeline = std::move(requested);
+                    replaying = true;
+                }
                 else if (wantSkip) composer.skip();
+                if (wantSkip || replaying) nextPieceBar = 0;
                 hasPending = wantSkip = false;
                 wantReplay = 0;
                 waited = 0;
             } else waited += 1;
         }
-    }
-    BarOut b;
-    {
-        std::lock_guard l(m);
+        bool scheduled = false;
+        if (nextPieceBar > 0) {
+            if (edited) {
+                // A manual edit takes over from here. Older marks keep the original
+                // score until the speaker actually reaches the new bar.
+                auto branch = std::make_shared<Timeline>(timeline->begin(), timeline->begin() + cue + 1);
+                branch->push_back({nextPieceBar, composer.settings()});
+                timeline = std::move(branch);
+                ++cue;
+            } else if (cue + 1 < (int)timeline->size() && (*timeline)[cue + 1].bar == nextPieceBar) {
+                composer.set((*timeline)[++cue].settings);
+                scheduled = true;
+            }
+        }
         b = composer.next();
+        playingSeed = b.info.seed;
+        if (b.info.pieceBar == 0) {
+            startKey = b.info.home;
+            cue = 0;
+            if (!replaying || !timeline) timeline = std::make_shared<const Timeline>(Timeline{{0, composer.settings()}});
+            ahead.clear();
+        }
         int left = b.info.pieceBars - b.info.pieceBar;
-        if (left == 12 || left == 4) ahead = Composer::banks(composer.settings(), composer.seedOf(composer.pieceIndex() + 1)), ask();
-        else if (b.info.pieceBar == 0 && !ahead.empty()) ahead.clear(), ask();
+        nextPieceBar = left == 1 ? 0 : b.info.pieceBar + 1;
+        bool preload = left == 12 || left == 4 || ((scheduled || edited) && left < 12);
+        if (preload) ahead = Composer::banks(composer.settings(), composer.seedOf(composer.pieceIndex() + 1));
+        if (preload || scheduled || edited || b.info.pieceBar == 0) ask();
     }
     composed = true;
     double bf = 60.0 / b.bpm * sr;
@@ -171,7 +221,7 @@ void Engine::compose() {
     tempi.push_back({at, {bf, 0}});
     {
         std::lock_guard l(mm);
-        marks.push_back({at, b.bpm, b.beats, b.info});
+        marks.push_back({at, b.bpm, b.beats, b.info, timeline, cue, startKey, revision});
         while (marks.size() > 64) marks.pop_front();
     }
     if (onBar) onBar(b, at);

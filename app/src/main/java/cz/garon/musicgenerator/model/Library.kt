@@ -16,8 +16,27 @@ import java.nio.file.StandardCopyOption
 /** Settings saved under a name. */
 data class Preset(val name: String, val tuning: Tuning, val at: Long = 0)
 
-/** One piece of music: from the seed, the key and the settings the engine writes it again. */
-data class Piece(val seed: Long, val key: Int, val valence: Float, val energy: Float, val tuning: Tuning, val at: Long = 0)
+/** Settings applied at a bar boundary, counting from the start of this piece. */
+data class TuningChange(val bar: Int, val tuning: Tuning)
+
+/** The initial settings and the changes heard during the piece. */
+data class Piece(
+    val seed: Long,
+    val key: Int,
+    val valence: Float,
+    val energy: Float,
+    val tuning: Tuning,
+    val at: Long = 0,
+    val startMode: Int = 0, // 0 full intro, 1 first piece, 2 after skipping
+    val startBpm: Double = 0.0,
+    val changes: List<TuningChange> = emptyList(),
+) {
+    val finalTuning: Tuning get() = changes.lastOrNull()?.tuning ?: tuning
+
+    /** A replay can start in a different context, and older libraries lack the intro details. */
+    fun sameVersion(other: Piece): Boolean =
+        seed == other.seed && key == other.key && tuning == other.tuning && changes == other.changes
+}
 
 /** What the listener keeps in the phone: the last settings, own presets, favourites and what has played. */
 class Library(private val file: File, private val scope: CoroutineScope, private val known: (String) -> Boolean = { true }) {
@@ -51,11 +70,12 @@ class Library(private val file: File, private val scope: CoroutineScope, private
     }
 
     fun isFavourite(seed: Long) = _favourites.value.any { it.seed == seed }
+    fun isFavourite(p: Piece) = _favourites.value.any { it.sameVersion(p) }
 
     /** Adds the piece or takes it away; true = it is a favourite now. */
     fun toggleFavourite(p: Piece): Boolean {
-        val was = isFavourite(p.seed)
-        _favourites.value = if (was) _favourites.value.filter { it.seed != p.seed } else listOf(p) + _favourites.value
+        val was = isFavourite(p)
+        _favourites.value = if (was) _favourites.value.filterNot { it.sameVersion(p) } else listOf(p) + _favourites.value
         save()
         return !was
     }
@@ -76,7 +96,7 @@ class Library(private val file: File, private val scope: CoroutineScope, private
     /** Right now, e.g. when the app goes away. */
     @Synchronized
     fun write() {
-        val o = JSONObject().put("version", 1).put("tuning", _tuning.value.toJson())
+        val o = JSONObject().put("version", 2).put("tuning", _tuning.value.toJson())
             .put("presets", JSONArray().also { a -> _presets.value.forEach { a.put(JSONObject().put("name", it.name).put("at", it.at).put("tuning", it.tuning.toJson())) } })
             .put("favourites", pieces(_favourites.value))
             .put("history", pieces(_history.value))
@@ -95,27 +115,55 @@ class Library(private val file: File, private val scope: CoroutineScope, private
             Preset(p.optString("name"), t, p.optLong("at"))
         }
         _favourites.value = pieces(o.optJSONArray("favourites"))
-        _history.value = pieces(o.optJSONArray("history"))
+        _history.value = pieces(o.optJSONArray("history")).take(HISTORY)
     }
 
     private fun pieces(list: List<Piece>) = JSONArray().also { a ->
-        list.forEach {
-            a.put(
-                JSONObject().put("seed", it.seed.toString()).put("key", it.key).put("valence", it.valence.toDouble())
-                    .put("energy", it.energy.toDouble()).put("at", it.at).put("tuning", it.tuning.toJson()),
-            )
+        list.forEach { p ->
+            val item = JSONObject().put("seed", p.seed.toString()).put("key", p.key).put("valence", p.valence.toDouble())
+                .put("energy", p.energy.toDouble()).put("at", p.at).put("tuning", p.tuning.toJson())
+            if (p.startMode != 0) item.put("startMode", p.startMode)
+            if (p.startBpm > 0 && p.startBpm.isFinite()) item.put("startBpm", p.startBpm)
+            if (p.changes.isNotEmpty()) {
+                val changes = JSONArray()
+                p.changes.forEach { change ->
+                    changes.put(JSONObject().put("bar", change.bar).put("tuning", change.tuning.toJson()))
+                }
+                item.put("changes", changes)
+            }
+            a.put(item)
         }
     }
 
     private fun pieces(a: JSONArray?) = a.objects().mapNotNull { p ->
         val t = p.optJSONObject("tuning")?.let { Tuning.from(it, known) } ?: return@mapNotNull null
         val seed = p.optString("seed").toLongOrNull() ?: return@mapNotNull null
-        Piece(seed, p.optInt("key"), p.optDouble("valence", 0.5).toFloat(), p.optDouble("energy", 0.5).toFloat(), t, p.optLong("at"))
+        fun trait(name: String) = p.optDouble(name, 0.5).toFloat().takeIf { it in 0f..1f } ?: 0.5f
+        Piece(
+            seed, p.optInt("key").coerceIn(0, 11), trait("valence"), trait("energy"), t, p.optLong("at"),
+            startMode = p.optString("startMode").toIntOrNull()?.takeIf { it in 0..2 } ?: 0,
+            startBpm = p.optDouble("startBpm", 0.0).takeIf { it in 20.0..400.0 } ?: 0.0,
+            changes = changes(p.optJSONArray("changes")),
+        )
+    }
+
+    private fun changes(a: JSONArray?): List<TuningChange> {
+        if (a == null) return emptyList()
+        // A single setting per bar. If a bar occurs twice, keep its last valid setting.
+        val byBar = sortedMapOf<Int, Tuning>()
+        for (i in 0 until minOf(a.length(), MAX_BARS)) {
+            val change = a.optJSONObject(i) ?: continue
+            val bar = change.optString("bar").toIntOrNull()?.takeIf { it in 1..MAX_BARS } ?: continue
+            val tuning = change.optJSONObject("tuning")?.let { Tuning.from(it, known) } ?: continue
+            byBar[bar] = tuning
+        }
+        return byBar.map { (bar, tuning) -> TuningChange(bar, tuning) }
     }
 
     private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 
     companion object {
+        private const val MAX_BARS = 4096
         const val HISTORY = 40
         val FIRST = Tuning.of("synthwave" to 60, "deephouse" to 40)
     }

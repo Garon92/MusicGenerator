@@ -1,8 +1,10 @@
 package cz.garon.musicgenerator
 
+import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Library
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Tuning
+import cz.garon.musicgenerator.model.TuningChange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,6 +36,86 @@ class LibraryTest {
         assertEquals(3L, b.history.value.single().seed)
         assertTrue(b.isFavourite(-9_000_000_000_000_000_001L))
         assertFalse(b.toggleFavourite(piece(-9_000_000_000_000_000_001L)))
+    }
+
+    @Test
+    fun keepsIntroTempoAndEveryAppliedChange() {
+        val initial = Tuning.of("dub" to 3, "folk" to 1).withShare("dub", 0.71123457f)
+        val slower = initial.copy(bpm = 85)
+        val last = slower.with(Dial.Energy, 0.12345678f)
+        val p = piece(42).copy(
+            tuning = initial, startMode = 2, startBpm = 101.23456789012345,
+            changes = listOf(TuningChange(1, slower), TuningChange(29, last)),
+        )
+        val a = open()
+        a.played(p)
+        a.toggleFavourite(p)
+        a.write()
+        val b = open()
+        assertEquals(p, b.history.value.single())
+        assertEquals(p, b.favourites.value.single())
+        assertEquals(last, b.history.value.single().finalTuning)
+    }
+
+    @Test
+    fun variantsOfOnePieceCanBeKeptAndRemovedSeparately() {
+        val original = piece(42)
+        val variation = original.copy(changes = listOf(TuningChange(8, original.tuning.copy(bpm = 85))))
+        assertFalse(original.sameVersion(variation))
+        assertFalse(original.sameVersion(original.copy(key = 2)))
+        assertFalse(original.sameVersion(original.copy(tuning = variation.finalTuning)))
+        val a = open()
+        assertTrue(a.toggleFavourite(original))
+        assertFalse(a.isFavourite(variation))
+        assertTrue(a.toggleFavourite(variation))
+        a.played(original)
+        a.played(variation)
+        a.write()
+        val b = open()
+        assertEquals(listOf(variation, original), b.favourites.value)
+        assertEquals(listOf(variation), b.history.value)
+        val replay = original.copy(at = 99, valence = 0.6f, energy = 0.9f, startMode = 1, startBpm = 100.5)
+        assertTrue(b.isFavourite(replay))
+        assertFalse(b.toggleFavourite(replay))
+        assertEquals(listOf(variation), b.favourites.value)
+    }
+
+    @Test
+    fun readsAndResavesVersionOne() {
+        val old = """{"mix":[{"s":"folk","w":700},{"s":"dub","w":300}],"dials":{"Energy":350}}"""
+        val song = """{"seed":"-8","key":4,"valence":0.3,"energy":0.8,"tuning":$old,"at":5}"""
+        folder.root.resolve("library.json").writeText(
+            """{"version":1,"tuning":$old,"presets":[{"name":"old","tuning":$old}],"favourites":[$song],"history":[$song]}""",
+        )
+        val t = Tuning.of("folk" to 70, "dub" to 30).with(Dial.Energy, 0.35f)
+        val expected = piece(-8).copy(tuning = t)
+        val a = open()
+        assertEquals(t, a.favourites.value.single().finalTuning)
+        a.write()
+        val b = open()
+        assertEquals(t, b.tuning.value)
+        assertEquals(t, b.presets.value.single().tuning)
+        assertEquals(expected, b.favourites.value.single())
+        assertEquals(expected, b.history.value.single())
+    }
+
+    @Test
+    fun damagedChangesDoNotLoseThePiece() {
+        val t = piece(42).tuning
+        val json = t.toJson()
+        val faster = t.copy(bpm = 180)
+        val changes = listOf(-1, 0, 1.5, 4294967297L, 4097, 4096, 1).joinToString { """{"bar":$it,"tuning":$json}""" }
+        folder.root.resolve("library.json").writeText(
+            """{"favourites":[{"seed":"42","tuning":$json,"startMode":9,"startBpm":"Infinity",
+                "energy":"NaN","valence":"-Infinity","changes":[$changes, null,
+                {"bar":1,"tuning":${faster.toJson()}},{"bar":2,"tuning":{}},{"bar":1}]}]}""",
+        )
+        val p = open().favourites.value.single()
+        assertEquals(0, p.startMode)
+        assertEquals(0.0, p.startBpm, 0.0)
+        assertEquals(0.5f, p.valence)
+        assertEquals(0.5f, p.energy)
+        assertEquals(listOf(TuningChange(1, faster), TuningChange(4096, t)), p.changes)
     }
 
     @Test

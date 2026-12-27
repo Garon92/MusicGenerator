@@ -12,9 +12,12 @@ import cz.garon.musicgenerator.engine.Catalog
 import cz.garon.musicgenerator.engine.Export
 import cz.garon.musicgenerator.engine.Native
 import cz.garon.musicgenerator.engine.Now
+import cz.garon.musicgenerator.engine.Recording
+import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.READY_MADE
 import cz.garon.musicgenerator.model.Tuning
+import cz.garon.musicgenerator.model.TuningChange
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -100,9 +103,54 @@ class EngineTest {
     }
 
     @Test
+    fun recordingKeepsTheIntroAndChangesSampleForSample() {
+        val recording = Recording(catalog)
+        val t = Tuning.of("synthwave" to 60, "deephouse" to 40).copy(bpm = 135, metre = 4)
+        val target = Tuning.of("swing" to 30, "house" to 70).withShare("house", 0.7012345f).copy(
+            mood = 2, rhythm = 1, key = 7, mode = 5, morph = 4, families = 19,
+            dials = Dial.entries.associateWith { (it.ordinal + 1) / 15f },
+        )
+        val rate = 48000
+        val frames = rate * 12
+        val live = Native.create(context.assets, rate, 42, 3, 170, true)
+        val saved = Native.create(context.assets, rate, 5, 3, 170, true)
+        try {
+            val now = Now()
+            val before = ByteBuffer.allocateDirect(frames * 8)
+            val after = ByteBuffer.allocateDirect(frames * 8)
+            Native.set(live, catalog.indices(t), t.mix.map { it.weight }.toFloatArray(), t.params(), 9)
+            Native.render(live, before, rate * 2, 0f)
+            Native.set(live, catalog.indices(target), target.mix.map { it.weight }.toFloatArray(), target.params(), 10)
+            before.position(rate * 2 * 8)
+            Native.render(live, before.slice(), frames - rate * 2, 0f)
+            before.rewind()
+            val frame = frames - 1L
+            assertTrue(Native.now(live, frame, now.v))
+            val piece = checkNotNull(recording.read(live, frame, now, 0))
+            assertEquals(1, piece.startMode)
+            assertEquals(135.0, piece.startBpm, 0.0)
+            assertEquals(t, piece.tuning)
+            assertEquals(listOf(TuningChange(2, target)), piece.changes)
+            recording.play(saved, piece, 11)
+            Native.render(saved, after, frames, 0f)
+            assertTrue(Native.now(saved, 0, now.v))
+            assertEquals(11, now.revision)
+            assertEquals(0, now.cue)
+            assertEquals(piece, recording.read(saved, 0, now, 0))
+            assertTrue(Native.now(saved, frame, now.v))
+            assertEquals(1, now.cue)
+            assertTrue("PCM differs after replay", before == after)
+        } finally {
+            Native.destroy(live)
+            Native.destroy(saved)
+        }
+    }
+
+    @Test
     fun savesAWholePiece() = runBlocking {
         val file = File(context.cacheDir, "piece.m4a").apply { createNewFile() }
-        val piece = Piece(123456789, 4, 0.5f, 0.5f, Tuning.of("punk" to 1))
+        val piece = Piece(123456789, 4, 0.5f, 0.5f, Tuning.of("punk" to 1),
+            changes = listOf(TuningChange(4, Tuning.of("rock" to 1).copy(bpm = 150))))
         var last = 0f
         val from = SystemClock.elapsedRealtime()
         Export.save(context, catalog, piece, Uri.fromFile(file)) { last = it }

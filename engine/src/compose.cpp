@@ -41,13 +41,21 @@ void Composer::set(const Settings& s) {
     morphLeft = morphTotal;
 }
 
+void Composer::replay(uint64_t seed, int inKey, int mode, double tempo) {
+    forced = seed;
+    forcedKey = inKey;
+    forcedMode = mode == FirstPiece || mode == SkippedIntro ? mode : FullIntro;
+    forcedBpm = tempo;
+    wantSkip = true;
+}
+
 void Composer::newPiece() {
-    bool first = !started, skipped = wantSkip;
+    bool first = !started, again = forced != 0;
+    startMode = again ? forcedMode : (wantSkip ? SkippedIntro : (first ? FirstPiece : FullIntro));
     started = true;
     wantSkip = false;
     pieceNo++;
     pieceSeed = forced ? forced : seedOf(pieceNo);
-    bool again = forced != 0;                                    // a piece from before comes whole, with its intro
     int wantKey = again ? forcedKey : -1;
     forced = 0;
     now = to;
@@ -73,8 +81,13 @@ void Composer::newPiece() {
     beats = metre == 6 || metre == 3 ? 3.f : (metre == 7 ? 3.5f : (float)metre);
 
     if (have.key >= 0) key = have.key;
+    else if (startMode == FirstPiece) {
+        // The first automatic key consumes a draw from the form's RNG, even when the key was saved.
+        key = r.i(12);
+        if (wantKey >= 0) key = mod(wantKey, 12);
+    }
     else if (wantKey >= 0) key = mod(wantKey, 12);
-    else if (prevKey < 0) key = r.i(12);
+    else if (prevKey < 0) key = Rng(r).i(12);                  // skipped before play: keep the skipped form's RNG position
     else {
         static const int step[] = {0, 5, 7, 2, 10, 3, 9, 1, 8};
         static const float w[] = {0.5f, 2, 2, 1.2f, 1.2f, 1, 1, 0.5f, 0.6f};
@@ -103,7 +116,10 @@ void Composer::newPiece() {
     }
     if (minutes() < 2.0f) { auto copy = form; size_t from2 = 1; form.insert(form.end() - 1, copy.begin() + (long)from2, copy.end() - 1); }
     while (minutes() > 6.f) { bool any = false; for (auto& s : form) if (s.bars >= 16) { s.bars /= 2; any = true; } if (!any) break; }
-    if ((first || skipped) && !again && form[0].letter == 'i') { if (skipped && form.size() > 1) form.erase(form.begin()); else form[0].bars = std::min(form[0].bars, 4.f * beats * 60.f / spec.bpm > 9.f ? 2 : 4); }
+    if (startMode != FullIntro && form[0].letter == 'i') {
+        if (startMode == SkippedIntro && form.size() > 1) form.erase(form.begin());
+        else form[0].bars = std::min(form[0].bars, 4.f * beats * 60.f / spec.bpm > 9.f ? 2 : 4);
+    }
     pieceBars = 0;
     std::map<char, int> total;
     for (auto& s : form) total[s.letter]++;
@@ -153,11 +169,13 @@ void Composer::newPiece() {
     lastBass = 36;
     lastCounter = 62;
     for (auto& v : lastVoicing) v.clear();
-    if (first) bpm = spec.bpm;
+    if (again && forcedBpm > 0 && std::isfinite(forcedBpm)) bpm = forcedBpm;
+    else if (first || again) bpm = spec.bpm; // v1 favourites had no saved start tempo. Match a fresh export.
     else {
         double ratio = spec.bpm / bpm;
         if (ringing || ratio > 1.3 || ratio < 0.77) bpm = spec.bpm;          // after a real ending, or too far to glide
     }
+    startBpm = bpm;
     ringing = false;
 }
 
@@ -436,6 +454,7 @@ BarOut Composer::next() {
     Info& I = o.info;
     I.piece = pieceNo; I.bar = bar; I.bars = S.bars; I.pieceBar = pieceBar; I.pieceBars = pieceBars; I.key = tonic; I.home = key; I.valence = mood_[0]; I.liveliness = mood_[1]; I.mode = M.mode; I.metre = metre;
     I.section = L; I.energy = intensity; I.seed = pieceSeed; I.title = title;
+    I.startMode = startMode; I.startBpm = startBpm;
     I.morph = morphTotal > 0 ? 1.f - (float)morphLeft / (float)morphTotal : 1.f;
     I.chord = chordsAt(bar)[0].second.name(sharpKey(tonic, M.mode));
     for (int& p : I.patch) p = -1;
