@@ -44,7 +44,8 @@ enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
 
 // Saved pieces keep the composer they were written with. Fresh pieces always use the current one.
 inline constexpr int ClassicGeneration = 1, PhraseGeneration = 2, DrumGeneration = 3, FormGeneration = 4;
-inline constexpr int CurrentGeneration = FormGeneration;
+inline constexpr int EnsembleGeneration = 5;
+inline constexpr int CurrentGeneration = EnsembleGeneration;
 
 struct ChordChange {
     float phase;                     // position within the sounding bar, including swing
@@ -155,6 +156,8 @@ private:
     void lead(BarOut& o);
     void stab(BarOut& o);
     void effects(BarOut& o);
+    void arrangeBacking();
+    void fitEnsemble(BarOut& o);
     bool playing(Role r) const;
     float warp(float beat) const;
     const Pattern& pickPattern(const std::vector<Pattern>& v, uint64_t seed, float dens) const;

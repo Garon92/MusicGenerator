@@ -52,6 +52,7 @@ static void testForm() {
         c.set(pop);
         int bars = 1, choruses = 0;
         bool lead = false, bass = false, full = false, hook = false;
+        std::vector<float> call, reprise;
         for (int k = 0; k < bars; ++k) {
             auto out = c.next();
             auto& i = out.info;
@@ -64,6 +65,12 @@ static void testForm() {
                 hook = true;
                 CHECK(i.bars == 8, "pop: příliš dlouhé uvedení refrénu");
                 for (auto& n : out.notes) {
+                    if (n.ch / 2 == CLead) {
+                        if (i.bar == 0) call.push_back(n.beat);
+                        if (i.bar == 4) reprise.push_back(n.beat);
+                        if (i.bar % 4 == 3)
+                            CHECK(n.beat + n.dur <= out.beats - 0.49f, "pop: chybí nádech před další frází, zrno %d", seed);
+                    }
                     if (i.bar < 4) {
                         lead |= n.ch / 2 == CLead;
                         CHECK(n.ch / 2 != CBass && n.ch / 2 != CHats, "pop: předčasný nástup basy nebo hi-hat");
@@ -73,6 +80,7 @@ static void testForm() {
         }
         if (hook) {
             ++hooks;
+            CHECK(!call.empty() && call == reprise, "pop: po čtyřech taktech se ztratil rytmus motivu, zrno %d", seed);
             CHECK(lead && bass && full, "pop: chybí melodie, přidání basy či návrat kapely, zrno %d", seed);
         }
     }

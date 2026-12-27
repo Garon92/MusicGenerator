@@ -441,6 +441,34 @@ class EngineTest {
     }
 
     @Test
+    fun seekingToTheFinalChordKeepsTheTonicAfterAModeChange() {
+        val recording = Recording(catalog)
+        val opening = Tuning.of("rock" to 1).copy(bpm = 120, metre = 4, mode = 0)
+        val piece = Piece(1, 4, 0.5f, 0.5f, opening, startMode = 1)
+        val map = checkNotNull(recording.map(piece))
+        val ending = map.bars.indexOfFirst { it.section == 'e' }
+        assertTrue(ending > 0)
+        val minor = opening.copy(mode = 5, morph = 1).withPart(BandPart.Harmony, "soul")
+        val saved = piece.copy(changes = listOf(TuningChange(ending, minor)))
+        val chart = checkNotNull(recording.chords(saved))
+        val attack = map.bars.size - 2
+        assertEquals(listOf("Em", "Em"), chart.bars.takeLast(2).map { it.single().name })
+        val h = Native.create(context.assets, 48000, 13, 3, 170, true)
+        try {
+            recording.play(h, saved, 29, attack)
+            Native.render(h, ByteBuffer.allocateDirect(4800 * 8).order(ByteOrder.nativeOrder()), 4800, 0f)
+            val now = Now()
+            assertTrue(Native.now(h, 0, now.v))
+            assertEquals(attack, now.pieceBar)
+            assertEquals(piece.key, now.key)
+            assertEquals(minor.mode, now.mode)
+            assertEquals("Em", Native.chordAt(h, 0))
+        } finally {
+            Native.destroy(h)
+        }
+    }
+
+    @Test
     fun chordAtChangesOnTheCorrectSampleAfterSeeking() {
         val recording = Recording(catalog)
         val rate = 48000
@@ -539,6 +567,9 @@ class EngineTest {
 
     @Test
     fun savesAGenerationThreePiece() = checkExport(3)
+
+    @Test
+    fun savesAGenerationFourPiece() = checkExport(4)
 
     private fun checkExport(generation: Int, mix: ListeningMix = ListeningMix()) = runBlocking {
         val file = File(context.cacheDir, "piece-$generation.m4a").apply { createNewFile() }

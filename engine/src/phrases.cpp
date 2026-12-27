@@ -13,6 +13,7 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
     std::vector<Step> path(notes.size());
     const int transposeBy = mod(m.key - m.themeKey + 6, 12) - 6;
     uint16_t scale = scaleMask(m.key, m.mode);
+    const bool ensemble = generation >= EnsembleGeneration;
     int priorTarget = 0;
     for (size_t i = 0; i < notes.size(); i++) {
         const auto& n = notes[i];
@@ -22,6 +23,7 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
         uint16_t mask = chordScale(scale, c);
         bool landing = cadence && i + 1 == notes.size();
         bool strong = n.strong || n.dur >= 0.95f || landing;
+        if (ensemble && i == 0 && n.dur >= 0.45f) strong = true;
         int target = n.pitch + transposeBy;
         // A third above or below the call, easing back as the answer comes to rest.
         if (shift) {
@@ -38,6 +40,14 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
         for (int k = std::max(patch.lo, centre - 9); k <= std::min(patch.hi, centre + 9); k++) {
             if (!(allowed >> mod(k, 12) & 1)) continue;
             int local = (k - target) * (k - target) * 3;
+            if (ensemble) {
+                // Reserve the most exposed accents for stable notes. A short
+                // offbeat can rub against the chord if it resolves by step.
+                if (!c.has(k)) {
+                    if (c.has(k - 1)) local += n.dur >= 0.45f ? 16 : 6;
+                    if (std::fmod(n.pos, metre == 6 ? 1.5f : 1.f) < 0.01f) local += 6;
+                } else if (strong && mod(k - c.root, 12) > c.fifth) local += 5;
+            }
             if (landing) {
                 int degree = mod(k - c.root, 12);
                 if (degree != 0 && degree != c.third && degree != c.fifth) local += 16;
@@ -58,6 +68,8 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
                     int interval = k - from.pitch;
                     int jump = std::max(0, std::abs(interval) - 6);
                     int cost = from.cost + local + 2 * std::abs(interval - delta) + 3 * jump * jump;
+                    if (ensemble && !c.has(k) && std::abs(interval) > 2) cost += 9;
+                    if (ensemble && !c.has(from.pitch) && std::abs(interval) > 2) cost += 9;
                     if (interval == 0) {
                         if (delta != 0) cost += 21;
                         if (i > 1 && path[i - 2].choices[(size_t)from.parent].pitch == k) cost += 40;
@@ -147,6 +159,18 @@ void Composer::phrase(Material& m, const Style& style, const Patch& patch) {
                 line.erase(line.begin() + (long)i);
                 break;
             }
+        }
+    }
+    if (generation >= EnsembleGeneration && answer && !solo &&
+        (style.kind == LeadKind::Hook || style.kind == LeadKind::Theme)) {
+        // A singer needs a breath before the next four bars. Let the last
+        // stressed note carry the phrase instead of filling the last upbeat.
+        const float stop = end - 0.5f;
+        while (line.size() > 2 && line.back().pos > stop - 0.35f) line.pop_back();
+        auto& last = line.back();
+        if (last.pos < stop && last.pos + 1.5f >= stop) {
+            last.dur = stop - last.pos;
+            last.strong = true;
         }
     }
     fitPhrase(line, m, patch, first, previous, shift, cadence);

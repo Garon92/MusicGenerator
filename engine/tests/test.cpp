@@ -117,7 +117,7 @@ static void phraseBoundaries() {
     }
     CHECK(downbeats > 0, "chybí nástupy melodie na první dobu v 7/8");
 
-    // Punk's four-bar ending has one plain triad per bar. Recover their
+    // In saved 1.7–1.9 pieces, punk's ending has a triad per bar. Recover their
     // pitch classes from the public chord names, independently of the lead.
     Settings punk = mixOf({{"punk", 1}});
     punk.key = 0; punk.metre = 4; punk.traits[Harmony] = 0;
@@ -130,6 +130,7 @@ static void phraseBoundaries() {
     for (int seed = 1; seed <= 24; seed++) {
         Composer c(seed);
         c.set(punk);
+        c.replay(c.seedOf(0), punk.key, FirstPiece, 0, FormGeneration);
         BarOut a = c.next();
         while (a.info.pieceBar + 2 < a.info.pieceBars) a = c.next();
         BarOut b = c.next();
@@ -201,11 +202,15 @@ static void phrases() {
 
 #include "groove.h"
 #include "form.h"
+#include "bass.h"
+#include "ensemble.h"
 
 static void theory() {
     testGroove();
     testForm();
     phrases();
+    testBass();
+    testEnsemble();
     std::atomic<long> strong{0}, good{0}, chordNotes{0}, inScale{0}, notes{0};
     spread((int)styles().size() * 3, [&](int job) {
         int i = job / 3;

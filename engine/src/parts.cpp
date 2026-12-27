@@ -88,8 +88,11 @@ void Composer::personal(std::vector<Ev>& ev, Role role, char letter) const {
         float inBeat = std::fmod(e.pos, 1.f);
         bool strong = e.pos < 0.01f || (inBeat < 0.01f && e.c == 'X');
         float before = i ? e.pos - ev[i - 1].pos : e.pos, after = (i + 1 < ev.size() ? ev[i + 1].pos : beats) - e.pos;
-        if (isdigit(e.c)) { if (e.c >= '1' && e.c <= '4') e.c = (char)('0' + swapOf[e.c - '0']); }
-        else if (!strong && ev.size() > 2) {
+        if (isdigit(e.c)) {
+            // Bass digits name chord degrees, not positions in an arpeggio.
+            if ((role != RBass || generation < EnsembleGeneration) && e.c >= '1' && e.c <= '4')
+                e.c = (char)('0' + swapOf[e.c - '0']);
+        } else if (!strong && ev.size() > 2) {
             if (r.chance(amount * 0.45f)) { if (!out.empty() && r.chance(0.5f)) out.back().dur += e.dur; continue; }                // leave it out
             if (inBeat < 0.01f && before > 0.45f && r.chance(amount * 0.5f)) { e.pos -= before >= 0.99f && spec.s16 < 0.05f ? 0.5f : 0.25f; e.dur += 0.25f; if (!out.empty()) out.back().dur = std::min(out.back().dur, e.pos - out.back().pos); }  // come early
         }
@@ -310,15 +313,36 @@ void Composer::bass(BarOut& o) {
     const BarChords& now_ = chordsAt(bar);
     BarChords nxt = chordsAfter();
     Rng r(combine(combine(pieceSeed, 5000 + (uint64_t)sec), (uint64_t)bar));
+    const bool ensemble = generation >= EnsembleGeneration;
     int lo = std::max(p.lo, 28);
+    // Keep pitch classes intact, even on a sub bass with only 20 playable notes.
+    auto fit = [&](int k) {
+        while (k > p.hi) k -= 12;
+        while (k < p.lo) k += 12;
+        if (k > lastBass + 12 && k - 12 >= p.lo) k -= 12;
+        if (k < lastBass - 12 && k + 12 <= p.hi) k += 12;
+        return k;
+    };
     auto low = [&](int pc) {                                    // the octave nearest to where the line is, but low
         int a = lo + mod(pc - lo, 12);
         if (a + 12 - lastBass < lastBass - a && a + 12 <= std::min(p.hi, 45)) a += 12;
         return a;
     };
     float v0 = 0.62f + 0.22f * intensity;
-    if (L == 'e' && bar >= S.bars - 2) { if (bar == S.bars - 2) note(o, CBass, 0, beats * 1.8f, (float)low(now_[0].second.root), v0); return; }
+    if (L == 'e' && bar >= S.bars - 2) {
+        const auto& c = now_[0].second;
+        if (bar == S.bars - 2) note(o, CBass, 0, beats * 1.8f, (float)low(ensemble ? c.bass : c.root), v0);
+        return;
+    }
     uint16_t km = keyMask(material(L).mode);
+    auto approach = [&](bool chromatic) {
+        const auto& to = nxt[0].second;
+        int target = low(to.bass);
+        uint16_t scale = chromatic ? 0xFFF : chordScale(km, to);
+        int below = stepInMask(target, scale, -1), above = stepInMask(target, scale, 1);
+        if (below < p.lo || (above <= p.hi && std::abs(above - lastBass) < std::abs(below - lastBass))) return above;
+        return below;
+    };
 
     if (s.acid > 0 && std::string_view(p.id) == "bass_acid") {   // sixteen steps with slides, new for every section letter
         Rng a(combine(combine(pieceSeed, (uint64_t)L), 77));
@@ -327,9 +351,16 @@ void Composer::bass(BarOut& o) {
             bool on = a.chance(i % 4 == 0 ? 0.55f : 0.72f), acc = a.chance(0.3f), sl = a.chance(0.25f);
             int iv = a.chance(0.55f) ? 0 : (a.chance(0.5f) ? 12 : (int)std::array<int, 5>{3, 7, 10, 1, 5}[(size_t)a.i(5)]);
             if (!on) { prev = -1; continue; }
-            Chord c = chordAt(now_, (float)i * 0.25f);
+            float at = (float)i * 0.25f;
+            Chord c = chordAt(now_, at);
             int k = nearestInMask(low(c.root) + iv, iv == 1 ? 0xFFF : chordScale(km, c));
-            note(o, CBass, (float)i * 0.25f, sl ? 0.3f : 0.17f, (float)k, acc ? 0.95f : 0.6f);
+            if (ensemble) {
+                if (at == 0 || at == now_.back().first) k = low(c.bass);
+                else if (acc || i % 4 == 0) k = nearestInMask(k, c.mask());
+                k = fit(k);
+                lastBass = k;
+            }
+            note(o, CBass, at, sl ? 0.3f : 0.17f, (float)k, acc ? 0.95f : 0.6f);
             if (prev >= 0 && sl) { o.notes.back().slide = (float)(prev - k); o.notes.back().slideTime = 0.07f; }
             prev = k;
         }
@@ -339,15 +370,17 @@ void Composer::bass(BarOut& o) {
     if (pat.raw.rfind("walk", 0) == 0) {
         float step = pat.raw == "walk8" ? 0.5f : 1.f;
         int n = (int)(beats / step);
-        Chord c0 = now_[0].second;
         int k = lastBass, target = low(nxt[0].second.bass), hi = std::min(p.hi, 50);
         for (int i = 0; i < n; i++) {
             float at = (float)i * step;
             Chord c = chordAt(now_, at);
             bool fresh = i == 0;
-            for (auto& [b, x] : now_) if (std::fabs(b - at) < 0.01f) fresh = true;
+            for (auto& [b, x] : now_) {
+                if (ensemble ? (b > at - step && b <= at) : std::fabs(b - at) < 0.01f) fresh = true;
+            }
             uint16_t sc = chordScale(km, c);
             if (fresh) k = low(c.bass);
+            else if (ensemble && i == n - 1) k = approach(r.chance(0.55f));
             else if (i == n - 1) {
                 int below = target - 1, above = target + 1;
                 k = r.chance(0.55f) ? (std::abs(below - k) < std::abs(above - k) ? below : above) : stepInMask(target, chordScale(km, nxt[0].second), k > target ? 1 : -1);
@@ -358,42 +391,73 @@ void Composer::bass(BarOut& o) {
                 if (i % 2 == 0 && r.chance(0.65f)) { k = nearestInMask(k + dir * (2 + r.i(3)), c.mask(), dir); }
                 else k = stepInMask(k, sc, dir);
             }
-            k = (int)clampf((float)k, (float)lo - 1, (float)hi + 1);
+            k = ensemble ? fit(k) : (int)clampf((float)k, (float)lo - 1, (float)hi + 1);
             note(o, CBass, at, step * 0.94f, (float)k, v0 * (i % 2 ? 1.f : 0.93f));
-            if (step == 1.f && r.chance(0.10f + 0.12f * spec.variety)) note(o, CBass, at + 0.5f, 0.3f, (float)k, v0 * 0.62f);
+            if (step == 1.f && r.chance(0.10f + 0.12f * spec.variety)) {
+                if (ensemble && now_.back().first == at + 0.5f) k = low(now_.back().second.bass);
+                note(o, CBass, at + 0.5f, 0.3f, (float)k, v0 * 0.62f);
+            }
             lastBass = k;
         }
-        (void)c0;
         return;
     }
-    int root_ = low(now_[0].second.bass);
     auto ev = events(pat, bar, spec.stretch[RBass]);
     if (s.antic <= 0) personal(ev, RBass, L == 'd' ? 'b' : L);
     bool vary = bar % 4 == 3 && r.chance(0.6f * spec.variety * 1.6f);
+    int anchor = 0;
+    bool octaves = pat.raw.find('O') != std::string::npos;
     for (size_t i = 0; i < ev.size(); i++) {
         auto& e = ev[i];
         Chord c = chordAt(now_, e.pos);
         bool push = s.antic > 0 && e.pos >= beats - 1.01f;       // Latin bass is always one step ahead of the bar
         if (push) c = nxt[0].second;
-        int rt = low(c.bass);
+        bool fresh = i == 0 || (ev[i - 1].pos < now_.back().first && now_.back().first <= e.pos);
+        if (ensemble && (fresh || push)) {
+            anchor = low(c.bass);
+            // Leave room for the written octave. Returning to R must then
+            // return to this register, even if the last note was high.
+            if (octaves && anchor + 12 > p.hi && anchor - 12 >= p.lo) anchor -= 12;
+        }
+        int rt = ensemble ? anchor : low(c.bass);
+        int root = ensemble ? rt + mod(c.root - c.bass + 6, 12) - 6 : rt;
         int k = rt;
         float v = v0, d = e.dur * 0.93f;
         switch (e.c) {
             case 'R': break;
             case 'r': d = std::min(d, 0.2f); v *= 0.88f; break;
             case 'O': k = rt + 12; break;
-            case '5': k = rt + c.fifth; if (k > lo + 14) k -= 12; break;
-            case '3': k = rt + (c.third < 0 ? 12 : c.third); break;
-            case '7': k = rt + (c.seventh > 0 ? c.seventh : (km >> mod(c.root + 10, 12) & 1 ? 10 : 9)); if (k > lo + 14) k -= 12; break;
-            case '6': k = rt + 9; break;
-            case '2': k = rt + 2; break;
-            case 'a': { int t = low(nxt[0].second.bass); k = r.chance(0.5f) ? t - 1 : stepInMask(t, chordScale(km, nxt[0].second), lastBass > t ? 1 : -1); break; }
+            case '5': k = root + c.fifth; if (k > lo + 14) k -= 12; break;
+            case '3': k = root + (c.third < 0 ? 12 : c.third); break;
+            case '7': k = root + (c.seventh > 0 ? c.seventh : (km >> mod(c.root + 10, 12) & 1 ? 10 : 9)); if (k > lo + 14) k -= 12; break;
+            case '6': k = root + 9; break;
+            case '2': k = root + 2; break;
+            case 'a': {
+                if (ensemble) break;
+                int t = low(nxt[0].second.bass);
+                k = r.chance(0.5f) ? t - 1 : stepInMask(t, chordScale(km, nxt[0].second), lastBass > t ? 1 : -1);
+                break;
+            }
             case 's': k = stepInMask(lastBass, chordScale(km, c), 1); break;
             case 'g': k = lastBass; d = 0.06f; v *= 0.4f; break;
             default: continue;
         }
-        if (vary && i + 1 == ev.size() && ev.size() > 2) { int t = low(nxt[0].second.bass); k = stepInMask(t, chordScale(km, nxt[0].second), r.chance(0.5f) ? 1 : -1); }
-        k = (int)clampf((float)k, (float)lo - 2, (float)p.hi);
+        bool fill = vary && i + 1 == ev.size() && ev.size() > 2;
+        if (ensemble) {
+            // Introduce each harmony on its bass note. Reserve chromatic approaches
+            // for the last upbeat. Salsa already anticipates the coming harmony.
+            if (fresh && s.antic <= 0) k = rt;
+            else if (!push && (fill || e.c == 'a') && e.c != 'g' && i + 1 == ev.size() && e.pos >= beats - 0.51f)
+                k = approach(e.c == 'a' && r.chance(0.5f));
+            else if (isdigit(e.c) || e.c == 's') {
+                bool passing = d < 0.5f && std::fmod(e.pos, 1.f) > 0.01f;
+                k = nearestInMask(k, passing ? chordScale(km, c) : c.mask());
+                k = nearestInMask(lastBass, 1u << mod(k, 12));
+            }
+            k = fit(k);
+        } else {
+            if (fill) { int t = low(nxt[0].second.bass); k = stepInMask(t, chordScale(km, nxt[0].second), r.chance(0.5f) ? 1 : -1); }
+            k = (int)clampf((float)k, (float)lo - 2, (float)p.hi);
+        }
         if (std::fabs(e.pos) < 0.01f) v += 0.07f;
         note(o, CBass, e.pos, d, (float)k, v);
         if (e.c != 'g') {
@@ -401,7 +465,6 @@ void Composer::bass(BarOut& o) {
             lastBass = k;
         }
     }
-    (void)root_;
     if (s.wob > 0 && std::string_view(p.id) == "bass_wobble") {
         static const float rates[] = {0.5f, 0.3333f, 0.25f, 1.f, 0.6667f, 0.25f};
         Rng w(combine(combine(pieceSeed, (uint64_t)L), (uint64_t)(bar % 4)));
@@ -459,7 +522,9 @@ void Composer::chords(BarOut& o, Role role, int chan) {
         auto& e = ev[i];
         Chord c = chordAt(ch, e.pos);
         bool push = e.pos >= beats - 0.51f && !isdigit(e.c) && e.c != 'm' && e.c != 'B' && e.c != 'F' && i + 1 == ev.size() && std::fmod(e.pos, 1.f) > 0.1f;
-        if (push) c = nxt[0].second;                                // a chord just before the bar line belongs to the next bar
+        // Anticipate only when the rhythm section actually plays that figure.
+        if (generation >= EnsembleGeneration && s.antic <= 0) push = false;
+        if (push) c = nxt[0].second;
         if (!have_ || !(c == cur)) {
             cur = c;
             have_ = true;
@@ -480,7 +545,16 @@ void Composer::chords(BarOut& o, Role role, int chan) {
             float ring = p.s <= 0.01f || p.kind == Kind::Sample ? std::max(d, 0.9f) : d * 0.85f;
             if (p.bank && std::string_view(p.bank).rfind("strings_spic", 0) == 0) ring = 0.4f;
             vel *= std::fmod(e.pos, 1.f) < 0.01f ? 1.05f : 0.88f;
-            if (r.chance(0.04f * spec.variety)) key_ = std::min(p.hi, key_ + 12);
+            if (r.chance(0.04f * spec.variety)) {
+                if (generation < EnsembleGeneration) key_ = std::min(p.hi, key_ + 12);
+                else if (key_ + 12 <= p.hi && !layer[RLead]) key_ += 12;
+            }
+            if (generation >= EnsembleGeneration) {
+                // Keep broken chords below the tune, especially the left hand of a solo piano.
+                int ceiling = p.hi;
+                if (layer[RLead]) ceiling = std::min(ceiling, role == RComp ? 69 : 76);
+                while (key_ > ceiling && key_ - 12 >= p.lo) key_ -= 12;
+            }
             note(o, chan, e.pos, ring, (float)key_, vel);
             continue;
         }
@@ -488,7 +562,16 @@ void Composer::chords(BarOut& o, Role role, int chan) {
             case 'X': vel *= 1.13f; break;
             case 'x': break;
             case 'o': vel *= 0.66f; break;
-            case 'm': if (p.fam != std::string_view("guitar") && std::string_view(p.id) != "clav") continue; for (int k = 0; k < 2; k++) note(o, chan, e.pos, 0.05f, 58.f + 7.f * (float)k, 0.30f, (float)k * 4); continue;
+            case 'm': {
+                if (p.fam != std::string_view("guitar") && std::string_view(p.id) != "clav") continue;
+                for (int k = 0; k < 2; k++) {
+                    int pitch = 58 + 7 * k;
+                    if (generation >= EnsembleGeneration) pitch = nearestInMask(pitch, c.mask());
+                    note(o, chan, e.pos, 0.05f, (float)pitch, 0.30f, (float)k * 4);
+                    if (generation >= EnsembleGeneration) o.notes.back().mute = 1;
+                }
+                continue;
+            }
             case 'B': case 'F': {
                 if (layer[RBass] > 0 && chan == CComp && p.fam != std::string_view("guitar")) { note(o, chan, e.pos, 0.9f, (float)(48 + mod(c.root - 48, 12)), vel * 0.8f); continue; }
                 int k = 36 + mod((e.c == 'B' ? c.bass : mod(c.root + c.fifth, 12)) - 36, 12);
@@ -545,7 +628,9 @@ void Composer::pad(BarOut& o) {
         if (L == 'e') more = bar == S.bars - 2 ? 1 : 0;
         auto v = voiceChord(c, p.voicing, p.size, lo, hi, lastVoicing[CPad]);
         lastVoicing[CPad] = v;
-        for (int k : v) { note(o, CPad, at, d + (float)more * beats + 0.12f, (float)k, v0, 0); if (more == 0 && d > 2 && spec.traits[Energy] < 0.5f) o.notes.back().swell = 0.35f; }
+        // Slow releases used to start only after the next chord had attacked.
+        float tail = generation >= EnsembleGeneration ? -std::min(0.3f, p.r * (float)o.bpm / 240.f) : 0.12f;
+        for (int k : v) { note(o, CPad, at, d + (float)more * beats + tail, (float)k, v0, 0); if (more == 0 && d > 2 && spec.traits[Energy] < 0.5f) o.notes.back().swell = 0.35f; }
         held = c;
         heldBars = more;
     }
@@ -751,11 +836,18 @@ std::vector<Composer::Mel> Composer::makeTheme(const std::vector<BarChords>& ch,
         else if (c == 'B' && B.n.empty()) { u = makeUnit(ch, b0, ub, r, clamp01(dens * 1.12f), leap, lo, hi, centre + up, cells, stretch, prev, r.i(6), false, mode); B = u; }
         else if (c == 'B' || c == 'b') u = varyUnit(B, ch, b0, c == 'b' ? 1 : 0, lo, hi, false, r, mode);
         else u = makeUnit(ch, b0, ub, r, dens * 0.85f, leap, lo, hi, centre, cells, stretch, prev, r.chance(0.6f) ? 2 : 0, true, mode);
+        if (generation >= EnsembleGeneration && kind == LeadKind::Hook && letter == 'b' &&
+            bars == 8 && i == 2 && !A.n.empty()) {
+            // The fifth bar recalls the start of the chorus. Keep the
+            // second bar of the new idea and refit both to the current chords.
+            auto split = [&](const Mel& n) { return n.pos >= beats - 0.001f; };
+            u.n.erase(u.n.begin(), std::find_if(u.n.begin(), u.n.end(), split));
+            u.n.insert(u.n.begin(), A.n.begin(), std::find_if(A.n.begin(), A.n.end(), split));
+        }
         made[(size_t)i] = u;
         if (!u.n.empty()) prev = u.n.back().pitch;
         for (auto n : u.n) { n.pos += (float)b0 * beats; out.push_back(n); }
     }
-    (void)letter;
     return out;
 }
 
@@ -786,6 +878,8 @@ void Composer::lead(BarOut& o) {
     };
     float dens = spec.traits[Density];
     bool wantCounter = (L == 'b' || L == 'd' || L == 'c' || L == 'p') && S.turn + (bar >= S.bars / 2) >= 1 && dens * 0.7f + intensity * 0.5f > 0.62f && Rng(combine(pieceSeed, (uint64_t)L * 3)).chance(0.7f);
+    if (generation >= EnsembleGeneration && layer[RLead] && (bar % 4 < 2 || layer[RComp2] || layer[RArp]))
+        wantCounter = false;
     if (spec.src[RLead] < 0) { counter(wantCounter); return; }
     const Style& s = styles()[(size_t)spec.src[RLead]];
 

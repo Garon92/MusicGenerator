@@ -104,6 +104,16 @@ klaviatura. Ukazuje harmonii podle zápisu i ve chvílích, kdy hrají třeba je
 
 ## Jak si pohrát s melodií
 
+Od verze 1.10 má melodie v nových skladbách víc místa. V popovém refrénu se po čtyřech taktech
+vrátí začátek motivu. Druhý doprovod a rozložené akordy se v odpovědích střídají. Basa se při
+změně akordu opře o jeho basový tón. V salse přitom dál může přijít o dobu dřív.
+Oblíbené a historie si při přehrávání i exportu zachovají původní znění.
+
+V [ukázce Souhra](https://garon.cz/musicgenerator/#souhra)
+uslyšíš vždy čtyři takty ve verzi 1.9 a hned poté stejné místo v 1.10. Zkus se zaposlouchat
+do melodie nad klávesami v popu s funkem od **0:08**, do kytar v indie od **0:24**
+a do poměru bicích a syntezátoru ve výchozím mixu od **0:40**.
+
 V ukázce [Návrat motivu](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a)
 nastoupí melodie v čase **0:08**. V **0:24** se vrátí. První dva takty poznáš, od **0:28**
 se melodie vydá jinudy. Takové obměny skládá telefon od verze 1.3 automaticky.
@@ -216,6 +226,7 @@ Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 
 **[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
 
+- [Souhra (tři skladby před úpravou a po ní, verze 1.9 a 1.10)](https://garon.cz/musicgenerator/ukazky/16-souhra.m4a)
 - [Kosmické léto (synthwave se šesti nastaveními mixéru, verze 1.8)](https://garon.cz/musicgenerator/ukazky/15-mixer.m4a)
 - [Hravé ticho (pop s krátkým refrénem po úvodu, verze 1.7)](https://garon.cz/musicgenerator/ukazky/13-hrave-ticho.m4a)
 - [Modrá stanice (pop s delší první slokou, verze 1.7)](https://garon.cz/musicgenerator/ukazky/14-modra-stanice.m4a)
@@ -341,7 +352,7 @@ Test `theory` hlídá i obměny motivů, délku bluesového tématu po přeskoč
 swing v taktu 7/8 a soulad drženého závěrečného tónu s posledním akordem.
 
 Testy mapy porovnávají hudbu po skoku na vybraný takt s přehráváním od začátku
-u všech čtyř generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
+u všech pěti generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
 Na Androidu kontrolují pořadí rychlých skoků, pauzu při jejich přípravě, časovač a zachování původní
 oblíbené verze při úpravách. Neaktivní hlasy po doznění uvolní své odkazy na banky nástrojů.
 Aktivní nástroje a přednačítání při přechodu dál mohou překročit cílovou velikost mezipaměti.
@@ -350,6 +361,19 @@ režimech rádia. V logu `MusicTest` vypíše rozmanitost a rozdíly mezi cílov
 před jejich plynulým vyrovnáním. Test `again` ověřuje načasování změn i po přeskočení skladby,
 při zpoždění aplikace a při opětovném přehrání.
 Celou sadu testů pro Android lze spustit příkazem `./gradlew :app:connectedDebugAndroidTest`.
+
+### Jak měříme souhru
+
+V testu [ensemble.h](engine/tests/ensemble.h) skládají verze 1.9 a 1.10 ze stejných čísel
+392 skladeb. Pro každý styl vzniknou čtyři samostatné ukázky a čtyři směsi s dalším stylem.
+V obou verzích zní hlavní melodie ve 30 326 porovnávaných taktech. Taktů, v nichž se její tón
+alespoň 0,18 doby překrývá s doprovodem nebo protihlasem vzdáleným o půltón, ubylo z 10 938
+na 1 130. Půltón může být záměrný, třeba v jazzu. Počet překryvů proto doplňuje poslech.
+
+Pro zopakování ukázky **Souhra** spusť `mgen` z obou verzí při 120 BPM ve 4/4.
+Pop s funkem v poměru 60 ku 40 má `--seed 8` a úsek 24–32 s, indie `--seed 41` a 56–64 s,
+synthwave s deep house v poměru 60 ku 40 má `--seed 15` a 16–24 s.
+Každý úsek má krátký náběh a doznívání a hlasitost upravenou na −17 LUFS.
 
 ### Jak měříme návraty motivu
 
@@ -451,6 +475,10 @@ Listen at **0:08** and **0:24** in [this pop and funk example](https://garon.cz/
 Adjust **Variation** and **Improvisation** in **Tune → Advanced** to change how freely the tune develops.
 Older favourites and recent pieces keep their original composing rules for playback, edits and export.
 
+In 1.10 the backing parts take turns, the bass follows chord changes more closely and the melody
+has room to breathe. [Compare three excerpts](https://garon.cz/musicgenerator/#souhra).
+Each pair starts with 1.9. The 1.10 versions begin at **0:08**, **0:24** and **0:40**.
+
 ### Play along with the band
 
 Open **Band → Mixer** and solo the melody to learn it. Tap Solo again, mute the melody using
@@ -520,7 +548,7 @@ Each line represents a bar. Colours show sections, heights reflect the energy an
 instruments, and white dots mark saved changes. During playback the jump happens at a bar boundary
 once the instruments are ready. Held notes sound again on entry. M4A export includes the whole piece.
 
-Tests compare the map and playback from a selected bar with a full playthrough under all three sets
+Tests compare the map and playback from a selected bar with a full playthrough under all five sets
 of composing rules. They also cover searches across changes and local dates in the history. Android tests
 check that the sleep timer stays active after a jump and that edits preserve the original favourite.
 

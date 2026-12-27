@@ -71,10 +71,16 @@ section { padding-block: clamp(44px, 7vw, 84px) }
 .mapa button:hover, .mapa button:focus-visible { background: var(--zved); border-radius: 5px }
 .mapa [aria-current] { background: var(--zved); border-radius: 5px }
 .mapa .ted { fill: white }
-#mixer { scroll-margin-block: 20vh; padding-block: 6px }
+#mixer, #souhra { scroll-margin-block: 20vh; padding-block: 6px }
 #mixer .mapa button { height: 66px; padding: 4px; flex: 1; flex-direction: column; justify-content: center; gap: 4px; font-size: 12px; color: var(--tise); font-variant-numeric: tabular-nums }
 #mixer .mapa [aria-current] { color: var(--papir); box-shadow: inset 0 -2px var(--papir) }
 #mixer .mapa i { width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--b) var(--d), #343542 var(--d)) }
+#souhra .mapa { gap: clamp(4px, 1vw, 14px); margin-block: 8px; text-align: center; font-size: 13px }
+#souhra .mapa div { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; color: var(--barva) }
+#souhra .mapa span { grid-column: 1 / -1; white-space: nowrap }
+#souhra .mapa button { height: 44px; justify-content: center; border-radius: 7px; color: var(--tise); background: var(--plocha); font-weight: 650 }
+#souhra .mapa button:hover, #souhra .mapa button:focus-visible { box-shadow: inset 0 0 0 1px var(--barva) }
+#souhra .mapa [aria-current] { background: var(--barva); color: var(--noc) }
 .refren { color: #ff83c2 }
 .akordy { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; margin: 4px 4px 14px; padding: 14px 20px; background: var(--zved); border-radius: 18px; pointer-events: none }
 .akordy[hidden] { display: none }
@@ -355,6 +361,40 @@ function mixer(li, b, soubor, styly) {
     titulek();
   };
 }
+// Čtyři takty při 120 BPM. Obě verze používají stejné nastavení a vyrovnanou hlasitost.
+function souhra(li, b, soubor, styly) {
+  li.classList.add("useky");
+  li.id = "souhra";
+  const radek = document.createElement("div"), popis = b.querySelector("small");
+  radek.className = "mapa";
+  const tlacitka = [];
+  for (const [styl, barva] of [["Pop + funk", barvy.pop], ["Indie", barvy.indie], ["Synth + house", "#c9a3ff"]]) {
+    const dvojice = document.createElement("div");
+    dvojice.style.setProperty("--barva", barva);
+    dvojice.innerHTML = `<span>${styl}</span>`;
+    for (const [text, verze] of [["Před", "1.9"], ["Po", "1.10"]]) {
+      const tl = document.createElement("button"), od = tlacitka.length * 8;
+      tl.type = "button";
+      tl.textContent = text;
+      tl.title = styl + " · " + verze;
+      tl.setAttribute("aria-label", text + " · " + styl + " · verze " + verze + " · " + cas(od));
+      tl.onclick = () => spust(b, soubor, od);
+      tlacitka.push(tl);
+      dvojice.append(tl);
+    }
+    radek.append(dvojice);
+  }
+  li.append(radek);
+  let ted;
+  b.prubeh = t => {
+    const dalsi = t == null ? null : tlacitka[Math.min(Math.floor(t / 8), tlacitka.length - 1)];
+    if (ted === dalsi) return;
+    ted?.removeAttribute("aria-current");
+    ted = dalsi;
+    ted?.setAttribute("aria-current", "time");
+    popis.textContent = ted?.title ?? styly;
+  };
+}
 // Sekundy, značka a tóny z mgen --chords pro tři nahrávky. U mixéru začíná výřez v 8. sekundě.
 const harmonie = {
   "13-hrave-ticho": [
@@ -444,6 +484,7 @@ const ukazky = [
   ["13-hrave-ticho", "Hravé ticho", "První refrén v 0:08", { pop: 100 }, 208],
   ["14-modra-stanice", "Modrá stanice", "První refrén v 0:56", { pop: 100 }, 224],
   ["15-mixer", "Kosmické léto · Mixér", "Synthwave od bicích po sólo", { synthwave: 100 }, 48],
+  ["16-souhra", "Souhra · Před a po", "Verze 1.9 a 1.10", {}, 48],
   ["12-bici", "Dva rytmy · Rock", "bicí a celá kapela při 120 BPM", { rock: 100 }, 32],
   ["11-radio", "Mlžná noc · Rádio", "trance, techno, drum &amp; bass a filmová hudba", radio[0], 80, radio],
   ["10-navrat-motivu", "Návrat motivu", "pop a funk, motiv od 0:08 a návrat od 0:24", { pop: 55, funk: 45 }, 40],
@@ -486,6 +527,7 @@ for (const [soubor, nazev, styly, pomer, delka, zmeny] of ukazky) {
   };
   li.append(b);
   if (soubor === "15-mixer") mixer(li, b, soubor, styly);
+  if (soubor === "16-souhra") souhra(li, b, soubor, styly);
   if (mapy[soubor]) mapa(li, b, soubor, nazev, styly);
   if (harmonie[soubor]) akordy(li, b, harmonie[soubor]);
   seznam.append(li);

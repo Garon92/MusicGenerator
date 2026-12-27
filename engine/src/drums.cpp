@@ -9,6 +9,10 @@ std::vector<Composer::Ev> Composer::drumPhrase(const Style& s, const DrumLine& l
     const Section& section = form[sec];
     bool kick = role == RKick, hats = role == RHats;
     float stretch = spec.stretch[role];
+    // A mixed kit still has one pulse. Keep half-time hats independent.
+    if (generation >= EnsembleGeneration && spec.src[RKick] >= 0 &&
+        spec.src[role] != spec.src[RKick] && !(hats && have.rhythm == HalfTime))
+        stretch = spec.stretch[RKick];
     bool straight = have.rhythm == Steady;
     float variety = spec.variety * (straight ? 0.45f : 1.f);
     uint64_t seed = combine(combine(pieceSeed, hashStr(s.id)), (uint64_t)role);

@@ -194,6 +194,12 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     Slot& s = slots[chan];
     s.planned = patch;  // the score is independent of how fast the sample bank becomes available
     gainDb += kTweak[chan];
+    if (generation >= EnsembleGeneration) {
+        // A loud backbeat can bury the tune, especially over electronic kits.
+        float drive = clamp01((spec.traits[Energy] + spec.traits[Dance] - 0.8f) * 1.4f);
+        if (chan == CKick || chan == CSnare) gainDb -= 2.5f * drive;
+        if (chan == CLead) gainDb += 1.5f * drive + (bank.empty() && patch == patchIndex("voice_ooh") ? 1.5f : 0.f);
+    }
     if (patch >= 0 && s.on && s.patch == patch && s.bank == bank) {
         if (std::fabs(gainDb - s.gain) > 0.6f) { s.gain = gainDb; o.autos.push_back({0, chan, AutoKind::Gain, gainDb, 4}); }
         return;

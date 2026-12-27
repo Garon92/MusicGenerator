@@ -266,9 +266,12 @@ void Composer::planHarmony(Material& m, char letter) {
     const Progression& p = *c[(size_t)std::max(0, lot.winner)];
     m.mode = p.mode;
     if (have.mode >= 0) m.mode = (Mode)have.mode;
-    // From major to minor and back the music goes to the relative key, as songs do, not to the parallel one.
+    // Switch to the relative key between sections, but keep the tonic
+    // for the ending even if the player just requested a different mode.
+    const bool cadence = generation >= EnsembleGeneration && letter == 'e';
     m.key = key;
-    if (base && !p.section && have.key < 0 && isMinor(m.mode) != isMinor(base->mode)) m.key = mod(key + (isMinor(m.mode) ? -3 : 3), 12);
+    if (base && !cadence && (!p.section || generation >= EnsembleGeneration) && have.key < 0 && isMinor(m.mode) != isMinor(base->mode))
+        m.key = mod(key + (isMinor(m.mode) ? -3 : 3), 12);
     int key = m.key;
     uint16_t km = scaleMask(key, parentMode(m.mode));
     float ha = spec.traits[Harmony];
@@ -314,6 +317,24 @@ void Composer::planHarmony(Material& m, char letter) {
         Chord v = transpose(parseRoman(isMinor(m.mode) ? (m.mode == Aeolian || m.mode == Dorian ? "bVII" : "V") : "V"), key);
         if (ha > 0.4f) v.seventh = 10;
         out.back() = {{0.f, v}};
+    }
+    if (cadence) {
+        // All players hold the penultimate attack for two bars. Write that
+        // cadence into the chart too, in the home key established by the theme.
+        if (base && base->harmSrc == hs && (have.mode < 0 || have.mode == base->mode)) {
+            m.mode = base->mode;
+            m.key = base->key;
+            out = base->chords;
+        }
+        const int length = form.back().bars, cycle = (int)out.size();
+        out.resize(length);
+        for (int i = cycle; i < length - 3; ++i) out[i] = out[i % cycle];
+        bool blues = m.mode == Blues;
+        const char* approach = m.mode == Phrygian || m.mode == PhrygianDominant ? "bII" :
+                               m.mode == Mixolydian || m.mode == Dorian ? "bVII" : ha > 0.3f ? "V7" : "V";
+        const char* home = blues ? "I7" : isMinor(m.mode) ? "i" : "I";
+        out[length - 3] = {{0, transpose(parseRoman(approach), m.key)}};
+        out[length - 2] = out[length - 1] = {{0, transpose(parseRoman(home), m.key)}};
     }
     m.chords = out;
 }
@@ -483,6 +504,7 @@ BarOut Composer::next() {
     if (S.openingHook && bar < 4 && layer[RLead] && (layer[RComp] || layer[RArp] || layer[RPad])) {
         for (auto k : {RBass, RComp2, RStab, RPerc, RHats}) layer[k] = 0;
     }
+    if (generation >= EnsembleGeneration) arrangeBacking();
     pickInstruments(o, bar == 0);
 
     static const int chanOf[RoleCount] = {CKick, CSnare, CHats, CPerc, CBass, CComp, CComp2, CPad, CArp, CLead, CStab, CTex, -1, -1};
@@ -503,6 +525,10 @@ BarOut Composer::next() {
             if (slots[CPad].on) pad(o);
             if (heard() < beats * 0.45f) for (auto [r, c] : {std::pair<Role, int>{RComp, CComp}, {RArp, CArp}, {RComp2, CComp2}}) if (spec.src[r] >= 0 && slots[c].on && heard() < beats * 0.45f) chords(o, r, c);
             if (heard() < beats * 0.45f && slots[CBass].on && spec.src[RBass] >= 0) bass(o);
+            e = heard();
+        }
+        if (generation >= EnsembleGeneration) {
+            fitEnsemble(o);
             e = heard();
         }
         sounding = std::max(sounding - beats, e - beats);
