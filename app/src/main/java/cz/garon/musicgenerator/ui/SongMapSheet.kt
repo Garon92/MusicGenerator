@@ -31,6 +31,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -80,14 +81,24 @@ internal fun SongMapSheet(
 ) {
     var map by remember(piece) { mutableStateOf<SongMap?>(null) }
     var failed by remember(piece) { mutableStateOf(false) }
+    var showChords by rememberSaveable(piece.seed) { mutableStateOf(false) }
+    var picked by rememberSaveable(piece.seed, initialBar) { mutableStateOf(initialBar ?: if (fromLibrary) 0 else null) }
     LaunchedEffect(piece) {
         map = playback.map(piece)
         failed = map == null
     }
     SheetFrame(onClose, whole = true) {
+        if (showChords) {
+            ChordPanel(playback, piece, picked, { showChords = false }, onClose)
+            return@SheetFrame
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (fromLibrary) RoundButton(Icons.Back, stringResource(R.string.map_back), onClose, size = 48.dp)
             Text(stringResource(R.string.map_title), Modifier.weight(1f).padding(start = if (fromLibrary) 0.dp else 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            TextButton({ showChords = true }) {
+                Icon(Icons.Piano, null, Modifier.size(21.dp))
+                Text(stringResource(R.string.chords), Modifier.padding(start = 6.dp))
+            }
             if (!fromLibrary) RoundButton(Icons.Close, stringResource(R.string.map_close), onClose, size = 48.dp)
         }
         val score = map
@@ -95,11 +106,11 @@ internal fun SongMapSheet(
             Box(Modifier.fillMaxWidth().fillMaxHeight(), contentAlignment = Alignment.Center) {
                 if (failed) Hint(stringResource(R.string.map_failed)) else CircularProgressIndicator()
             }
-        } else MapPanel(playback, piece, score, initialBar, fromLibrary, onPlay)
+        } else MapPanel(playback, piece, score, initialBar, picked, { picked = it }, onPlay)
     }
 }
 
-private fun sectionColor(section: Char) = when (section) {
+internal fun sectionColor(section: Char) = when (section) {
     'a' -> Color(0xFF70AEFF)
     'b', 'd' -> Color(0xFFFF5FAF)
     'p', 'u' -> Color(0xFFAE91FF)
@@ -109,7 +120,7 @@ private fun sectionColor(section: Char) = when (section) {
 }
 
 @Composable
-private fun MapPanel(playback: Playback, piece: Piece, map: SongMap, initial: Int?, library: Boolean, play: (Int) -> Unit) {
+private fun MapPanel(playback: Playback, piece: Piece, map: SongMap, initial: Int?, picked: Int?, pick: (Int) -> Unit, play: (Int) -> Unit) {
     val res = LocalResources.current
     val current by playback.piece.collectAsState()
     val same = current?.sameVersion(piece) == true
@@ -117,7 +128,6 @@ private fun MapPanel(playback: Playback, piece: Piece, map: SongMap, initial: In
         val now = Now()
         mutableIntStateOf(if (same && playback.now(now)) now.pieceBar else 0)
     }
-    var picked by rememberSaveable(piece.seed, initial) { mutableStateOf(initial ?: if (library) 0 else null) }
     var changes by rememberSaveable(piece.seed, initial) { mutableStateOf(initial != null && piece.changes.isNotEmpty()) }
     LaunchedEffect(same, picked == null) {
         val now = Now()
@@ -138,14 +148,14 @@ private fun MapPanel(playback: Playback, piece: Piece, map: SongMap, initial: In
                 Text(Words.title(res, piece), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(Words.duration(map.durationMs), color = Ink.quiet, style = MaterialTheme.typography.bodyMedium)
             }
-            ScoreChart(map, selected, cues.map { it.bar }, "$position · $section · $at") { picked = it }
+            ScoreChart(map, selected, cues.map { it.bar }, "$position · $section · $at", pick)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                RoundButton(Icons.Minus, stringResource(R.string.map_previous), { picked = (selected - 1).coerceAtLeast(0) }, size = 48.dp, fill = Ink.raised)
+                RoundButton(Icons.Minus, stringResource(R.string.map_previous), { pick((selected - 1).coerceAtLeast(0)) }, size = 48.dp, fill = Ink.raised)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(section, color = sectionColor(bar.section), style = MaterialTheme.typography.titleMedium)
                     Text("$position · ${bar.bpm.roundToInt()} BPM", color = Ink.quiet, style = MaterialTheme.typography.bodySmall)
                 }
-                RoundButton(Icons.Plus, stringResource(R.string.map_next), { picked = (selected + 1).coerceAtMost(map.bars.lastIndex) }, size = 48.dp, fill = Ink.raised)
+                RoundButton(Icons.Plus, stringResource(R.string.map_next), { pick((selected + 1).coerceAtMost(map.bars.lastIndex)) }, size = 48.dp, fill = Ink.raised)
             }
             Action(stringResource(R.string.map_play, at), { play(selected) }, Modifier.fillMaxWidth().padding(top = 14.dp), Icons.Play, strong = true)
             if (showHint) Text(stringResource(R.string.map_hint), Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.bodySmall, color = Ink.quiet)

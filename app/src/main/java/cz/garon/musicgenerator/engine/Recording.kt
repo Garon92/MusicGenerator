@@ -1,6 +1,7 @@
 package cz.garon.musicgenerator.engine
 
 import cz.garon.musicgenerator.model.BandPart
+import cz.garon.musicgenerator.model.ChordChart
 import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Share
@@ -17,6 +18,8 @@ class Recording(private val catalog: Catalog) {
     }
 
     fun map(piece: Piece) = SongMap.from(Native.songMap(piece.seed, piece.key, piece.startMode, piece.startBpm, rows(piece), piece.generation))
+
+    fun chords(piece: Piece) = ChordChart.from(Native.chordChart(piece.seed, piece.key, piece.startMode, piece.startBpm, rows(piece), piece.generation))
 
     fun play(handle: Long, piece: Piece, revision: Int = 0, fromBar: Int = 0, ticket: Long = 0) {
         Native.replay(handle, piece.seed, piece.key, piece.startMode, piece.startBpm, rows(piece), revision, piece.generation, fromBar, ticket)

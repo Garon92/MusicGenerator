@@ -29,6 +29,7 @@ object Native {
     external fun reserveJump(handle: Long): Long
     external fun replay(handle: Long, seed: Long, key: Int, startMode: Int, startBpm: Double, rows: Array<FloatArray>, revision: Int, generation: Int, fromBar: Int, ticket: Long)
     external fun songMap(seed: Long, key: Int, startMode: Int, startBpm: Double, rows: Array<FloatArray>, generation: Int): DoubleArray
+    external fun chordChart(seed: Long, key: Int, startMode: Int, startBpm: Double, rows: Array<FloatArray>, generation: Int): Array<String>
     external fun prepare(handle: Long)
     external fun prepared(handle: Long): Boolean
     external fun busy(handle: Long): Boolean

@@ -427,6 +427,7 @@ static Sound listen(const std::vector<float>& x, int sr, size_t from = 0) {
 }
 
 #include "mixer.h"
+#include "charts.h"
 
 static void sound() {
     // Every style as sound: level, no clicks, no holes, no overload.
@@ -775,7 +776,7 @@ static void little() {
 int main(int argc, char** argv) {
     gBank = argc > 1 ? argv[1] : "app/src/main/assets/bank";
     std::string only = argc > 2 ? argv[2] : "";
-    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"morphs", morphs}, {"again", again}, {"live", live}, {"little", little}};
+    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"live", live}, {"little", little}};
     bool ran = false;
     for (auto& [name, f] : all) {
         if (!only.empty() && only != name) continue;

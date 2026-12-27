@@ -48,6 +48,7 @@ import cz.garon.musicgenerator.engine.Phase
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.engine.Style
 import cz.garon.musicgenerator.model.BandPart
+import cz.garon.musicgenerator.model.ChordCue
 import cz.garon.musicgenerator.model.Inspiration
 import cz.garon.musicgenerator.model.Tuning
 
@@ -157,7 +158,7 @@ private fun BandRow(part: BandPart, catalog: Catalog, tuning: Tuning, pulse: Pul
         !playing || live == null -> ""
         locked != null && locked !in assigned -> if (heard.isEmpty()) stringResource(R.string.band_pending)
             else stringResource(R.string.band_heard, stringResource(heard.first().title))
-        part == BandPart.Harmony -> live.chord
+        part == BandPart.Harmony -> ChordCue.label(live.chord, res.getBoolean(R.bool.english_titles))
         heard.isEmpty() || info.channels.none { live.patches[it] >= 0 } -> stringResource(R.string.band_rest)
         else -> instruments.joinToString(", ") { res.getString(it) }
     }

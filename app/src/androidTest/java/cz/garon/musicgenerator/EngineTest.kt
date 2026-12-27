@@ -410,6 +410,100 @@ class EngineTest {
     }
 
     @Test
+    fun chordChartsMatchRecordedMapsAcrossTheCatalog() {
+        val recording = Recording(catalog)
+        val metres = listOf(3, 4, 6, 7)
+        // Cover every generation/metre pair while scoring each style just once per JNI path.
+        for ((i, style) in catalog.styles.withIndex()) {
+            val metre = metres[i % metres.size]
+            val generation = 1 + (i / metres.size) % CURRENT_GENERATION
+            val opening = Tuning.of(style.id to 1).copy(metre = metre)
+            val middle = opening.copy(key = 10, bpm = 133).withPart(BandPart.Harmony, "jazzballad")
+            val saved = Piece(
+                8100L + i, 5, 0.5f, 0.5f, opening, startMode = i % 3, startBpm = 121.25,
+                changes = listOf(TuningChange(4, middle), TuningChange(12, opening)), generation = generation,
+            )
+            val label = "${style.id}, generation $generation, metre $metre"
+            val map = checkNotNull(recording.map(saved)) { label }
+            val chart = checkNotNull(recording.chords(saved)) { label }
+            assertEquals(label, map.bars.size, chart.bars.size)
+            for ((bar, changes) in chart.bars.withIndex()) {
+                assertEquals(label, 0f, changes.first().phase, 0f)
+                for (cue in changes) {
+                    assertEquals(label, metre, cue.metre)
+                    assertEquals(label, cue, chart.at(bar, cue.phase))
+                    val tones = cue.tones(english = true)
+                    assertTrue(label, cue.name.startsWith(tones.first()))
+                    if (cue.root != cue.bass) assertTrue(label, cue.name.substringAfterLast('/') in tones)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun chordAtChangesOnTheCorrectSampleAfterSeeking() {
+        val recording = Recording(catalog)
+        val rate = 48000
+        val target = 7
+        // Same D to A change as in engine/tests/charts.h. The placement depends on swing and generation.
+        for (generation in 1..CURRENT_GENERATION) for (metre in listOf(6, 7)) {
+            val swing = if (generation == 2) 0f else 1f
+            val opening = Tuning.of("ambient" to 1).copy(key = 2, mode = 0, metre = metre, bpm = 120)
+                .with(Dial.Swing, swing).with(Dial.Energy, 1f).with(Dial.Density, 1f)
+                .with(Dial.Surprise, 1f).with(Dial.Harmony, 0f).withPart(BandPart.Harmony, "chiptune")
+            val later = opening.copy(key = 5, mode = 5, bpm = 155, morph = 4)
+                .with(Dial.Harmony, 0.8f).withPart(BandPart.Harmony, "jazzballad")
+            val saved = Piece(
+                1, 2, 0.5f, 0.5f, opening, startMode = 2, startBpm = 118.25,
+                changes = listOf(TuningChange(9, later)), generation = generation,
+            )
+            val label = "generation $generation, $metre/8"
+            val map = checkNotNull(recording.map(saved)) { label }
+            val chart = checkNotNull(recording.chords(saved)) { label }
+            val cues = chart.bars[target]
+            assertEquals(label, listOf("D", "A"), cues.map { it.name })
+            val split = when {
+                metre == 7 -> 4f / 7
+                generation == 1 -> 2f / 3
+                else -> (1.5f + swing / 6) / 3
+            }
+            assertEquals(label, split, cues[1].phase, 0.000001f)
+
+            // The first sample at or beyond the stored float phase belongs to the new chord.
+            val length = (if (metre == 6) 3.0 else 3.5) * 60 / map.bars[target].bpm * rate
+            val estimate = (length * cues[1].phase).toLong()
+            val boundary = (estimate - 1..estimate + 2).first { (it / length).toFloat() >= cues[1].phase }
+            val editFrame = (map.time(9) - map.time(target)) * 48
+            val frames = editFrame.toInt() + 2400
+            val buffer = ByteBuffer.allocateDirect(frames * 8).order(ByteOrder.nativeOrder())
+            val h = Native.create(context.assets, rate, 13, 3, 170, true)
+            try {
+                recording.play(h, saved, 29, target)
+                Native.render(h, buffer, frames, 0f)
+                val samples = buffer.asFloatBuffer()
+                assertTrue(label, (0 until samples.limit()).any { abs(samples.get(it)) > 0.001f })
+                fun chord(frame: Long, bar: Int): String {
+                    val now = Now()
+                    assertTrue(label, Native.now(h, frame, now.v))
+                    assertEquals(label, generation, now.generation)
+                    assertEquals(label, bar, now.pieceBar)
+                    assertEquals(label, if (bar < 9) 0 else 1, now.cue)
+                    val name = Native.chordAt(h, frame)
+                    assertEquals(label, chart.at(bar, now.phase).name, name)
+                    return name
+                }
+                assertEquals(label, "D", chord(0, target))
+                assertEquals(label, "D", chord(boundary - 1, target))
+                assertEquals(label, "A", chord(boundary, target))
+                chord(editFrame - 480, 8)
+                chord(editFrame + 480, 9)
+            } finally {
+                Native.destroy(h)
+            }
+        }
+    }
+
+    @Test
     fun silentExportLeavesTheDestinationIntact() = runBlocking {
         val file = File.createTempFile("mix", ".m4a", context.cacheDir)
         try {

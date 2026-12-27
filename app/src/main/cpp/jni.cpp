@@ -1,6 +1,7 @@
 // The thin bridge between the app and the engine.
 #include <android/asset_manager.h>
 #include <android/asset_manager_jni.h>
+#include <charconv>
 #include <jni.h>
 #include "engine.h"
 
@@ -14,6 +15,11 @@ struct Handle {
     std::unique_ptr<Engine> engine;
 };
 Handle* of(jlong h) { return reinterpret_cast<Handle*>(h); }
+
+float barPhase(const Mark& m, jlong frame, int rate) {
+    double length = m.beats * 60.0 / m.bpm * rate;
+    return clampf((float)((double)(frame - m.frame) / length), 0, 1);
+}
 
 // The order is the one of Tuning.params() in Kotlin.
 void readParams(Settings& s, const jfloat* p, size_t count) {
@@ -109,6 +115,36 @@ NATIVE(jdoubleArray, songMap)(JNIEnv* env, jobject, jlong seed, jint key, jint m
     if (!data.empty()) env->SetDoubleArrayRegion(out, 0, (jsize)data.size(), data.data());
     return out;
 }
+NATIVE(jobjectArray, chordChart)(JNIEnv* env, jobject, jlong seed, jint key, jint mode, jdouble tempo, jobjectArray rows, jint generation) {
+    auto chart = Engine::chordChart((uint64_t)seed, key, mode, tempo, readScore(env, rows), generation);
+    jsize count = 0;
+    for (const auto& bar : chart) count += (jsize)bar.changes.size();
+    auto strings = env->FindClass("java/lang/String");
+    if (!strings) return nullptr;
+    auto out = env->NewObjectArray(count, strings, nullptr);
+    if (!out) return nullptr;
+    std::string row;
+    // Locale-independent, with enough digits to recover the exact float phase.
+    auto field = [&](auto value) {
+        char text[32];
+        auto end = std::to_chars(text, text + sizeof text, value).ptr;
+        row.append(text, end);
+        row += '\t';
+    };
+    jsize n = 0;
+    for (size_t i = 0; i < chart.size(); ++i) for (const auto& c : chart[i].changes) {
+        row.clear();
+        field(i); field(chart[i].metre); field(c.phase);
+        field(c.root); field(c.bass); field(c.mask); field((int)c.sharps);
+        row += c.name;
+        auto value = env->NewStringUTF(row.c_str());
+        if (!value) return nullptr;
+        env->SetObjectArrayElement(out, n++, value);
+        env->DeleteLocalRef(value);
+        if (env->ExceptionCheck()) return nullptr;
+    }
+    return out;
+}
 NATIVE(void, prepare)(JNIEnv*, jobject, jlong h) { of(h)->engine->prepare(); }
 NATIVE(jboolean, busy)(JNIEnv*, jobject, jlong h) { return of(h)->engine->busy(); }
 NATIVE(jboolean, prepared)(JNIEnv*, jobject, jlong h) { return of(h)->engine->prepared(); }
@@ -131,11 +167,10 @@ NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray ou
     float v[73 + RoleCount]; int n = 0;
     for (float x : q.chan) v[n++] = x;
     v[n++] = q.low; v[n++] = q.mid;
-    double len = m.beats * 60.0 / m.bpm * of(h)->engine->rate();
-    v[n++] = clampf((float)((double)(frame - m.frame) / len), 0, 1);
+    v[n++] = barPhase(m, frame, of(h)->engine->rate());
     v[n++] = (float)m.bpm; v[n++] = m.beats; v[n++] = m.info.energy;
     for (int x : {m.info.bar, m.info.bars, m.info.pieceBar, m.info.pieceBars, m.info.key, m.info.home, m.info.mode, m.info.metre, (int)m.info.section}) v[n++] = (float)x;
-    v[n++] = m.info.morph; v[n++] = (float)m.info.piece; v[n++] = (float)(len / of(h)->engine->rate());
+    v[n++] = m.info.morph; v[n++] = (float)m.info.piece; v[n++] = (float)(m.beats * 60.0 / m.bpm);
     for (int x : m.info.patch) v[n++] = (float)x;
     for (int x : m.info.source) v[n++] = (float)x;
     v[n++] = m.info.valence; v[n++] = m.info.liveliness;
@@ -168,7 +203,13 @@ NATIVE(jobjectArray, timelineAt)(JNIEnv* env, jobject, jlong h, jlong frame) {
     }
     return rows;
 }
-NATIVE(jstring, chordAt)(JNIEnv* env, jobject, jlong h, jlong frame) { Mark m; return env->NewStringUTF(of(h)->engine->at(frame, &m, nullptr) ? m.info.chord.c_str() : ""); }
+NATIVE(jstring, chordAt)(JNIEnv* env, jobject, jlong h, jlong frame) {
+    Mark m;
+    auto& engine = *of(h)->engine;
+    if (!engine.at(frame, &m, nullptr)) return env->NewStringUTF("");
+    const auto& chord = m.info.harmony->at(barPhase(m, frame, engine.rate()));
+    return env->NewStringUTF(chord.name.c_str());
+}
 NATIVE(jstring, title)(JNIEnv* env, jobject, jlong seed, jfloat valence, jfloat energy, jboolean english) { return env->NewStringUTF(makeTitle((uint64_t)seed, valence, energy, english).c_str()); }
 NATIVE(jstring, styles)(JNIEnv* env, jobject) {
     std::string s;

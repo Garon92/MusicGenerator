@@ -181,9 +181,24 @@ int main(int argc, char** argv) {
         while (at < t.size()) { size_t x = t.find(';', at); std::string q = t.substr(at, x == t.npos ? x : x - at); size_t c = q.find('='); plan.push_back({std::stod(q.substr(0, c)), parseSettings(q.substr(c + 1), {})}); if (x == t.npos) break; at = x + 1; }
     }
     FILE* ev = a.count("events") ? fopen(a["events"].c_str(), "w") : nullptr;
+    std::ofstream harmony;
+    if (a.count("chords")) {
+        harmony.open(a["chords"]);
+        if (!harmony) return 2;
+        harmony << "seconds\tpiece\tbar\tmetre\tphase\tname\troot\tbass\tmask\tsharps\n";
+        harmony.precision(12);
+    }
     bool verbose = a.count("v") > 0;
     int lastPiece = -1; char lastSec = 0;
     e.onBar = [&](const BarOut& b, int64_t at) {
+        if (harmony.is_open()) {
+            for (const auto& ch : b.info.harmony->changes) {
+                const double t = (double)at / sr + ch.phase * b.beats * 60.0 / b.bpm;
+                harmony << t << '\t' << b.info.piece << '\t' << b.info.pieceBar << '\t' << b.info.metre
+                        << '\t' << ch.phase << '\t' << ch.name << '\t' << ch.root << '\t' << ch.bass
+                        << '\t' << ch.mask << '\t' << ch.sharps << '\n';
+            }
+        }
         if (ev) {
             fprintf(ev, "bar\t%.3f\t%d\t%c\t%d\t%.1f\t%.1f\t%s\t%d\t%s\t%.2f\n", (double)at / sr, b.info.piece, b.info.section, b.info.bar, b.bpm, b.beats, b.info.chord.c_str(), b.info.key, modeName((Mode)b.info.mode), b.info.energy);
             for (auto& n : b.notes) fprintf(ev, "note\t%d\t%.3f\t%.3f\t%.0f\t%.2f\t%s\n", n.ch / 2, n.beat, n.dur, n.key, n.vel, b.info.patch[n.ch / 2] >= 0 ? patches()[(size_t)b.info.patch[n.ch / 2]].id : "?");

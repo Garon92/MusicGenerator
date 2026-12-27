@@ -3,6 +3,7 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <memory>
 #include "style.h"
 
 namespace mg {
@@ -45,6 +46,20 @@ enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
 inline constexpr int ClassicGeneration = 1, PhraseGeneration = 2, DrumGeneration = 3, FormGeneration = 4;
 inline constexpr int CurrentGeneration = FormGeneration;
 
+struct ChordChange {
+    float phase;                     // position within the sounding bar, including swing
+    int root, bass;                  // absolute pitch classes, C = 0
+    uint16_t mask;
+    bool sharps;
+    std::string name;
+};
+
+struct ChordBar {
+    int metre;
+    std::vector<ChordChange> changes; // always starts at phase zero
+    const ChordChange& at(float phase) const;
+};
+
 struct Info {
     int piece = 0, bar = 0, bars = 0, pieceBar = 0, pieceBars = 0, key = 0, mode = 0, metre = 4, home = 0;   // key = of this section, home = of the piece
     char section = 'i';
@@ -55,6 +70,7 @@ struct Info {
     int generation = CurrentGeneration;
     double startBpm = 0;                                       // before the first bar's tempo glide and rubato
     std::string title, chord;
+    std::shared_ptr<const ChordBar> harmony; // share the full bar across playback cursor reads
     int patch[ChanCount]{};                                    // -1 = silent in this bar
     int source[RoleCount]{};                                   // which style each part comes from
     int assigned[RoleCount]{};                                 // includes parts resting in this bar

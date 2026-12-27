@@ -51,6 +51,7 @@ public:
     void replay(uint64_t pieceSeed, int key = -1, int startMode = FullIntro, double startBpm = 0,
                 Timeline score = {}, int revision = 0, int generation = CurrentGeneration, int fromBar = 0, uint64_t ticket = 0);
     static std::vector<BarInfo> map(uint64_t seed, int key, int mode, double tempo, const Timeline& score, int generation);
+    static std::vector<ChordBar> chordChart(uint64_t seed, int key, int mode, double tempo, const Timeline& score, int generation);
     void prepare();                                      // loads the instruments of the coming piece in the background
     bool prepared();
     bool busy();                                         // a wish that has not reached the music yet

@@ -265,6 +265,8 @@ class Playback private constructor(private val context: Context) {
 
     suspend fun map(p: Piece) = withContext(Dispatchers.Default) { recording.map(p) }
 
+    suspend fun chords(p: Piece) = withContext(Dispatchers.Default) { recording.chords(p) }
+
     private fun startRecording(p: Piece, fromBar: Int = 0) {
         clearRadio()
         applying?.cancel()

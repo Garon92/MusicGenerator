@@ -16,4 +16,20 @@
     <string name="map_range">Takty %1$d–%2$d</string>
     <string name="map_change">Takt %1$d</string>
     <string name="map_hint">Klepni do grafu nebo táhni prstem a vyber takt.</string>
+    <string name="chords">Akordy</string>
+    <string name="chords_back">Zpět na mapu</string>
+    <string name="chords_live">Teď</string>
+    <string name="chords_next">Potom</string>
+    <string name="chords_preview">Náhled</string>
+    <string name="chords_follow">K přehrávání</string>
+    <string name="chords_jump">Hrát od taktu %1$d</string>
+    <string name="chords_wait">Čekám na přechod…</string>
+    <string name="chords_time">%1$s · %2$s · %3$d BPM</string>
+    <string name="chords_pick">Prohlédnout akord %1$s v taktu %2$d</string>
+    <string name="chords_hint">Klepni na akord a prohlédni si jeho tóny. Hudba hraje dál.</string>
+    <string name="chords_mute">Bez melodie</string>
+    <string name="chords_restore">Zapnout melodii</string>
+    <string name="chords_unsolo">Zrušit sólo</string>
+    <string name="chords_unmute">Zapnout zvuk</string>
+    <string name="chords_unavailable">Akordy se nepodařilo načíst.</string>
 </resources>

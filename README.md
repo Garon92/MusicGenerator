@@ -29,6 +29,7 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
 - **Vlastní kapela.** Vyber zvlášť styl bicích, basy, doprovodu, melodie a harmonie. U každého partu
   uvidíš, který styl ho právě hraje. Zámkem si jeho styl podržíš i při hodu kostkou.
 - **Živý mixér.** Zesil basu, poslechni si bicí zvlášť nebo si ulož doprovod bez melodie a zahraj si s kapelou.
+- **Akordy.** Na klaviatuře sleduj tóny aktuálního akordu, podívej se, co přijde potom, a vrať se k libovolnému taktu.
 - **Plynulé proměny.** Změníš styl, tempo nebo náladu a hudba, která hraje, se během pár taktů promění.
   Bez ticha a bez střihu.
 - **Melodie, které poznáš při návratu.** Sloka nebo refrén se můžou vrátit se známým začátkem
@@ -82,6 +83,24 @@ Při sólu ztlumeného partu se dočasně ozve jeho uložená hlasitost, při nu
 V [ukázce Kosmické léto](https://garon.cz/musicgenerator/#mixer) klepni na čas pod barevnými pruhy.
 Začínají samotné bicí. Každých osm sekund se přidá další part. V **0:32** zůstane samotná melodie
 a v **0:40** se vrátí celá kapela. Délka pruhu ukazuje nastavení hlasitosti.
+
+## Jak sledovat akordy
+
+<img src="docs/obrazky/akordy.png" width="245" alt="Vzdálená stanice v osmém taktu, tóny akordu Es dur a následující F7">
+
+1. Klepni na název právě hrané skladby a v mapě vyber **Akordy**. Barevné klávesy ukazují tóny
+   zapsaného akordu v jedné oktávě. Větší tečka označuje základní tón. Pod klávesami jsou názvy tónů.
+   V češtině je **H** anglické B a **B** odpovídá anglickému B♭.
+2. Nahoře vidíš postup taktem, aktuální akord a následující odlišný akord. V jednom taktu může být
+   víc změn. Tlačítkem **Bez melodie** můžeš uvolnit místo vlastnímu hraní. Změna se projeví i v mixéru.
+3. Klepni na libovolný akord v přehledu. Hudba pokračuje a klaviatura ukáže vybraný akord.
+   Můžeš zahrát celý takt od začátku nebo se vrátit **K přehrávání**. Při posouvání seznamu se
+   automatický posun pozastaví. Během hraní s otevřenými akordy zůstane displej rozsvícený.
+4. V knihovně otevři mapu oblíbené skladby a zvol **Akordy**. Můžeš si tak v klidu projít doprovod
+   před přehráním. Skladba se spustí zvolením **Hrát od taktu**.
+
+V [prvních třech webových ukázkách](https://garon.cz/musicgenerator/#poslech) se při přehrávání objeví
+klaviatura. Ukazuje harmonii podle zápisu i ve chvílích, kdy hrají třeba jen bicí.
 
 ## Jak si pohrát s melodií
 
@@ -292,6 +311,9 @@ done
 # Obě celé skladby z verze 1.7 před úpravou hlasitosti, ztišením konce a převodem do M4A
 build-engine/mgen --styles pop --bpm 120 --metre 4 --seed 1793 --sec 208 --events ticho.tsv --out ticho.wav
 build-engine/mgen --styles pop --bpm 120 --metre 4 --seed 1756 --sec 224 --events stanice.tsv --out stanice.wav
+# --chords od 1.9 vypíše čas nástupu, skladbu a takt od nuly, metrum, polohu v taktu,
+# mezinárodní značku akordu, základní tón, basu, bitovou masku tónů (C = bit 0) a volbu posuvek
+build-engine/mgen --styles pop --bpm 120 --metre 4 --seed 1793 --sec 208 --chords akordy.tsv
 # Kosmické léto z verze 1.8. Webová ukázka používá sekundy 8–56, poslední dvě zvolna ztiší.
 # --levels přijímá čas v sekundách a procenta pro bicí, basu, doprovod a melodii.
 build-engine/mgen --styles synthwave --seed 42 --metre 4 --bpm 120 --energy 0.76 --melody 0.87 --sec 56 \
@@ -313,6 +335,8 @@ změnu v pauze, návrat na Auto a shodu zvuku po uložení a přehrání.
 Test `mixer` ověřuje zařazení všech 17 kanálů do čtyř skupin, plynulou změnu úrovní během 40 ms,
 úplné ztišení i návrat zvuku. Výchozí úrovně musejí zachovat každý vzorek. Android navíc kontroluje
 hlasitost po dekódování exportu a ochranu souboru, když v něm vybraný part nemá jedinou notu.
+Test `charts` kontroluje ve všech generacích přesný okamžik druhého akordu v 6/8 a 7/8 včetně
+swingu. Porovnává harmonii s tóny basy a doprovodu i po změně tóniny a skoku do skladby.
 Test `theory` hlídá i obměny motivů, délku bluesového tématu po přeskočení úvodu,
 swing v taktu 7/8 a soulad drženého závěrečného tónu s posledním akordem.
 
@@ -438,6 +462,15 @@ When saving audio from the library, **Custom mix** uses the displayed levels for
 including solo. **Original mix** exports the full band. If the selected parts have no notes,
 only the original mix is available. Hear the difference between solo and full band at **0:32**
 and **0:40** in [Kosmické léto](https://garon.cz/musicgenerator/#mixer).
+
+### Follow the chords
+
+Tap the playing song and open **Chords**. The piano highlights chord tones in one octave and marks
+the root with a larger dot. The next distinct chord appears alongside the current one. Tap any chord
+to study it, play from the start of its bar, or choose **Follow music** to return to the playhead.
+Use **Mute melody** to play along. The chord view keeps the screen awake during playback.
+You can also open a saved song from its library map and look through its chords before playing.
+Try the [first three interactive examples](https://garon.cz/musicgenerator/#poslech) with Czech chord names.
 
 ### Vary the beat
 

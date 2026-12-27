@@ -38,6 +38,16 @@ std::vector<BarInfo> Engine::map(uint64_t seed, int key, int mode, double tempo,
     return out;
 }
 
+std::vector<ChordBar> Engine::chordChart(uint64_t seed, int key, int mode, double tempo, const Timeline& score, int generation) {
+    Composer composer(0);
+    std::vector<ChordBar> out;
+    walk(composer, seed, key, mode, tempo, score, generation, -1, [&](BarOut& b, int, bool) {
+        if (out.empty()) out.reserve((size_t)b.info.pieceBars);
+        out.push_back(*b.info.harmony);
+    });
+    return out;
+}
+
 Engine::Jump::Jump(uint64_t seed, int key, int mode, double tempo, const Timeline& timeline, int generation, int target) {
     ChannelSet active[ChanCount]{};
     std::vector<NoteOut> held;

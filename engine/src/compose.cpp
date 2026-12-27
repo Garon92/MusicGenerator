@@ -3,6 +3,12 @@
 
 namespace mg {
 
+const ChordChange& ChordBar::at(float phase) const {
+    for (size_t i = 1; i < changes.size(); ++i)
+        if (phase < changes[i].phase) return changes[i - 1];
+    return changes.back();
+}
+
 static float modeBrightness(Mode m) {
     switch (m) {
         case Lydian: return 0.80f; case Ionian: return 0.85f; case MajorPenta: return 0.85f; case Mixolydian: return 0.70f;
@@ -513,7 +519,18 @@ BarOut Composer::next() {
     I.startMode = startMode; I.startBpm = startBpm;
     I.generation = generation;
     I.morph = morphTotal > 0 ? 1.f - (float)morphLeft / (float)morphTotal : 1.f;
-    I.chord = chordsAt(bar)[0].second.name(sharpKey(tonic, M.mode));
+    const auto& written = chordsAt(bar);
+    auto harmony = std::make_shared<ChordBar>();
+    harmony->metre = metre;
+    harmony->changes.reserve(written.size());
+    bool sharps = sharpKey(tonic, M.mode);
+    for (const auto& [at, chord] : written) {
+        float phase = warp(at) / o.beats;
+        if (phase >= 1) break;
+        harmony->changes.push_back({phase, chord.root, chord.bass, chord.mask(), sharps, chord.name(sharps)});
+    }
+    I.chord = harmony->changes.front().name;
+    I.harmony = std::move(harmony);
     for (int& p : I.patch) p = -1;
     for (auto& n : o.notes) I.patch[n.ch / 2] = slots[n.ch / 2].patch;
     for (int k = 0; k < RoleCount; k++) {
