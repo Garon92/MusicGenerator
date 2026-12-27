@@ -2,28 +2,34 @@
 #include "compose.h"
 
 namespace mg {
-std::string makeTitle(uint64_t seed, float valence, float energy) {
+namespace {
+struct Noun { const char* cs; int g; const char* en; };          // 0 masculine, 1 feminine, 2 neuter
+struct Adj { const char* cs; bool soft; const char* en; };       // soft ones have the same ending in every gender
+const Noun kNouns[] = {
+    {"déšť", 0, "rain"}, {"vlak", 0, "train"}, {"kompas", 0, "compass"}, {"ostrov", 0, "island"}, {"horizont", 0, "horizon"}, {"signál", 0, "signal"}, {"stín", 0, "shadow"}, {"oheň", 0, "fire"}, {"kruh", 0, "circle"},
+    {"přístav", 0, "harbour"}, {"příběh", 0, "story"}, {"pohyb", 0, "motion"}, {"motýl", 0, "butterfly"}, {"dopis", 0, "letter"}, {"let", 0, "flight"}, {"kout", 0, "corner"}, {"maják", 0, "lighthouse"}, {"oblak", 0, "cloud"},
+    {"tramvaj", 1, "tram"}, {"ulice", 1, "street"}, {"vlna", 1, "wave"}, {"zahrada", 1, "garden"}, {"řeka", 1, "river"}, {"hvězda", 1, "star"}, {"cesta", 1, "road"}, {"mlha", 1, "mist"}, {"obloha", 1, "sky"}, {"střecha", 1, "rooftop"},
+    {"noc", 1, "night"}, {"galerie", 1, "gallery"}, {"stanice", 1, "station"}, {"vzpomínka", 1, "memory"}, {"křižovatka", 1, "crossroads"}, {"laguna", 1, "lagoon"}, {"kometa", 1, "comet"}, {"půlnoc", 1, "midnight"},
+    {"ráno", 2, "morning"}, {"město", 2, "city"}, {"světlo", 2, "light"}, {"okno", 2, "window"}, {"moře", 2, "sea"}, {"ticho", 2, "silence"}, {"údolí", 2, "valley"}, {"zrcadlo", 2, "mirror"}, {"léto", 2, "summer"}, {"nebe", 2, "heaven"},
+    {"pouto", 2, "bond"}, {"nábřeží", 2, "riverside"}, {"tajemství", 2, "secret"}, {"jezero", 2, "lake"}};
+const Adj kBright[] = {{"slunečn", false, "Sunny"}, {"zlat", false, "Golden"}, {"modr", false, "Blue"}, {"jasn", false, "Bright"}, {"tepl", false, "Warm"}, {"medov", false, "Honey"}, {"zelen", false, "Green"}, {"voln", false, "Open"}, {"bíl", false, "White"}, {"průzračn", false, "Clear"}, {"barevn", false, "Colourful"}, {"hrav", false, "Playful"}};
+const Adj kCalm[] = {{"tich", false, "Quiet"}, {"vzdálen", false, "Distant"}, {"pomal", false, "Slow"}, {"měkk", false, "Soft"}, {"skleněn", false, "Glass"}, {"stříbrn", false, "Silver"}, {"mlžn", false, "Misty"}, {"zasněn", false, "Dreamy"}, {"vlah", false, "Mild"}, {"ranní", true, "Early"}, {"podzimní", true, "Autumn"}, {"večerní", true, "Evening"}};
+const Adj kDark[] = {{"noční", true, "Night"}, {"temn", false, "Dark"}, {"čern", false, "Black"}, {"ocelov", false, "Steel"}, {"ztracen", false, "Lost"}, {"opuštěn", false, "Abandoned"}, {"ledov", false, "Icy"}, {"hlubok", false, "Deep"}, {"neznám", false, "Unknown"}, {"zimní", true, "Winter"}, {"půlnoční", true, "Midnight"}, {"prázdn", false, "Empty"}};
+const Adj kWild[] = {{"neonov", false, "Neon"}, {"elektrick", false, "Electric"}, {"divok", false, "Wild"}, {"rychl", false, "Fast"}, {"žhav", false, "Burning"}, {"rozjet", false, "Runaway"}, {"nekonečn", false, "Endless"}, {"magnetick", false, "Magnetic"}, {"ohniv", false, "Fiery"}, {"rubínov", false, "Ruby"}, {"zběsil", false, "Frantic"}, {"kosmick", false, "Cosmic"}};
+}  // namespace
+
+std::string makeTitle(uint64_t seed, float valence, float energy, bool english) {
     Rng r(combine(seed, 77));
-    struct Noun { const char* w; int g; };  // 0 masculine, 1 feminine, 2 neuter
-    static const Noun nouns[] = {{"déšť", 0}, {"vlak", 0}, {"kompas", 0}, {"ostrov", 0}, {"horizont", 0}, {"signál", 0}, {"stín", 0}, {"oheň", 0}, {"kruh", 0}, {"přístav", 0}, {"příběh", 0}, {"pohyb", 0}, {"motýl", 0}, {"dopis", 0}, {"let", 0}, {"kout", 0}, {"maják", 0}, {"oblak", 0},
-                                 {"tramvaj", 1}, {"ulice", 1}, {"vlna", 1}, {"zahrada", 1}, {"řeka", 1}, {"hvězda", 1}, {"cesta", 1}, {"mlha", 1}, {"obloha", 1}, {"střecha", 1}, {"noc", 1}, {"galerie", 1}, {"stanice", 1}, {"vzpomínka", 1}, {"křižovatka", 1}, {"laguna", 1}, {"kometa", 1}, {"půlnoc", 1},
-                                 {"ráno", 2}, {"město", 2}, {"světlo", 2}, {"okno", 2}, {"moře", 2}, {"ticho", 2}, {"údolí", 2}, {"zrcadlo", 2}, {"léto", 2}, {"nebe", 2}, {"pouto", 2}, {"nábřeží", 2}, {"tajemství", 2}, {"jezero", 2}};
-    static const char* bright[] = {"slunečn", "zlat", "modr", "jasn", "tepl", "medov", "zelen", "voln", "bíl", "průzračn", "barevn", "hrav"};
-    static const char* calm[] = {"tich", "vzdálen", "pomal", "měkk", "skleněn", "stříbrn", "mlžn", "zasněn", "vlahé", "ranní", "podzimní", "večerní"};
-    static const char* dark[] = {"noční", "temn", "čern", "ocelov", "ztracen", "opuštěn", "ledov", "hlubok", "neznám", "zimní", "půlnoční", "prázdn"};
-    static const char* wild[] = {"neonov", "elektrick", "divok", "rychl", "žhav", "rozjet", "nekonečn", "magnetick", "ohniv", "rubínov", "zběsil", "kosmick"};
-    const char* const* set = valence < 0.38f ? dark : (energy > 0.66f && r.chance(0.6f) ? wild : (valence > 0.6f ? bright : calm));
-    if (r.chance(0.2f)) set = calm;
-    const Noun& n = nouns[r.i((int)std::size(nouns))];
-    std::string a = set[r.i(12)];
-    auto ends = [&](const char* s) { std::string t = s; return a.size() >= t.size() && a.compare(a.size() - t.size(), t.size(), t) == 0; };
-    if (!ends("ní") || ends("hlubok")) {
-        if (ends("é")) a = a.substr(0, a.size() - 2);
-        a += n.g == 0 ? "ý" : (n.g == 1 ? "á" : "é");
-    }
+    const Adj* set = valence < 0.38f ? kDark : (energy > 0.66f && r.chance(0.6f) ? kWild : (valence > 0.6f ? kBright : kCalm));
+    if (r.chance(0.2f)) set = kCalm;
+    const Noun& n = kNouns[r.i((int)std::size(kNouns))];
+    const Adj& a = set[r.i(12)];
+    if (english) return std::string(a.en) + " " + n.en;
+    std::string s = a.cs;
+    if (!a.soft) s += n.g == 0 ? "ý" : (n.g == 1 ? "á" : "é");
     static const std::pair<const char*, const char*> up[] = {{"č", "Č"}, {"ž", "Ž"}, {"š", "Š"}, {"ř", "Ř"}};
-    for (auto& [lo, hi] : up) if (a.rfind(lo, 0) == 0) return hi + a.substr(2) + " " + n.w;
-    if (a[0] >= 'a' && a[0] <= 'z') a[0] = (char)(a[0] - 32);
-    return a + " " + n.w;
+    for (auto& [lo, hi] : up) if (s.rfind(lo, 0) == 0) return hi + s.substr(2) + " " + n.cs;
+    if (s[0] >= 'a' && s[0] <= 'z') s[0] = (char)(s[0] - 32);
+    return s + " " + n.cs;
 }
 }  // namespace mg

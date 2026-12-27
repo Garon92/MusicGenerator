@@ -1,0 +1,139 @@
+package cz.garon.musicgenerator.model
+
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlin.math.roundToInt
+
+/** Sliders from 0 to 1. The order is the one the engine expects. */
+enum class Dial {
+    Energy, Dance, Acoustic, Harmony, Melody, Density, Brightness, Improvisation, Variety, Surprise, Reverb, Bass, Swing
+}
+
+data class Share(val style: String, val weight: Float)
+
+/**
+ * Everything the listener can set. Whatever is not set is automatic: the engine picks it to fit the styles.
+ */
+data class Tuning(
+    val mix: List<Share>,
+    val bpm: Int = 0,
+    val mood: Int = AUTO,
+    val rhythm: Int = AUTO,
+    val dials: Map<Dial, Float> = emptyMap(),
+    val morph: Int = 0,
+    val key: Int = AUTO,
+    val mode: Int = AUTO,
+    val metre: Int = AUTO,
+    val families: Int = 0,
+) {
+    init {
+        require(mix.isNotEmpty())
+    }
+
+    fun has(style: String) = mix.any { it.style == style }
+
+    fun share(style: String) = mix.firstOrNull { it.style == style }?.weight ?: 0f
+
+    /** Adds a style with a fair share, or takes it away. The last one stays. */
+    fun toggle(style: String): Tuning = when {
+        has(style) -> if (mix.size == 1) this else copy(mix = normal(mix.filter { it.style != style }))
+        mix.size >= MAX_STYLES -> this
+        else -> {
+            val part = 1f / (mix.size + 1)
+            copy(mix = normal(mix.map { it.copy(weight = it.weight * (1 - part)) } + Share(style, part)))
+        }
+    }
+
+    /** Sets the share of one style; the others keep their proportions. */
+    fun withShare(style: String, share: Float): Tuning {
+        if (mix.size < 2 || !has(style)) return this
+        val part = share.coerceIn(MIN_SHARE, 1 - MIN_SHARE * (mix.size - 1))
+        val rest = mix.filter { it.style != style }.sumOf { it.weight.toDouble() }.toFloat().coerceAtLeast(1e-4f)
+        return copy(mix = normal(mix.map { if (it.style == style) it.copy(weight = part) else it.copy(weight = it.weight / rest * (1 - part)) }))
+    }
+
+    /** Moves the border between two neighbours; the rest of the mix does not change. */
+    fun moveBorder(index: Int, by: Float): Tuning {
+        if (index < 0 || index + 1 >= mix.size) return this
+        val a = mix[index]
+        val b = mix[index + 1]
+        val sum = a.weight + b.weight
+        val left = (a.weight + by).coerceIn(minOf(MIN_SHARE, sum / 2), maxOf(sum - MIN_SHARE, sum / 2))
+        return copy(mix = mix.toMutableList().also {
+            it[index] = a.copy(weight = left)
+            it[index + 1] = b.copy(weight = sum - left)
+        })
+    }
+
+    /** Whole percents that add up to a hundred. */
+    fun percents(): List<Int> {
+        val raw = mix.map { it.weight * 100 }
+        val whole = raw.map { it.toInt() }.toMutableList()
+        raw.indices.sortedByDescending { raw[it] - whole[it] }.take((100 - whole.sum()).coerceAtLeast(0)).forEach { whole[it]++ }
+        return whole
+    }
+
+    fun with(dial: Dial, value: Float?) = copy(dials = if (value == null) dials - dial else dials + (dial to value.coerceIn(0f, 1f)))
+
+    /** How many things besides the styles are set by hand. */
+    val handmade: Int
+        get() = dials.size + listOf(bpm > 0, mood >= 0, rhythm >= 0, morph > 0, key >= 0, mode >= 0, metre >= 0, families != 0).count { it }
+
+    /** Only the styles stay, the rest is automatic again. */
+    fun automatic() = Tuning(mix)
+
+    fun params(): FloatArray = floatArrayOf(bpm.toFloat(), mood.toFloat(), rhythm.toFloat()) +
+        Dial.entries.map { dials[it] ?: -1f } +
+        floatArrayOf(morph.toFloat(), key.toFloat(), mode.toFloat(), metre.toFloat(), families.toFloat())
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("mix", JSONArray().also { a -> mix.forEach { a.put(JSONObject().put("s", it.style).put("w", (it.weight * 1000).roundToInt())) } })
+        if (bpm > 0) put("bpm", bpm)
+        if (mood >= 0) put("mood", mood)
+        if (rhythm >= 0) put("rhythm", rhythm)
+        if (dials.isNotEmpty()) put("dials", JSONObject().also { o -> dials.forEach { (d, x) -> o.put(d.name, (x * 1000).roundToInt()) } })
+        if (morph > 0) put("morph", morph)
+        if (key >= 0) put("key", key)
+        if (mode >= 0) put("mode", mode)
+        if (metre >= 0) put("metre", metre)
+        if (families != 0) put("families", families)
+    }
+
+    companion object {
+        const val AUTO = -1
+        const val MAX_STYLES = 5
+        const val MIN_SHARE = 0.05f
+        const val MIN_BPM = 50
+        const val MAX_BPM = 200
+
+        fun of(vararg styles: Pair<String, Int>) = Tuning(normal(styles.map { Share(it.first, it.second.toFloat()) }))
+
+        /** Null when nothing usable is in it, e.g. after styles were removed in an update. */
+        fun from(o: JSONObject, known: (String) -> Boolean = { true }): Tuning? {
+            val list = o.optJSONArray("mix") ?: return null
+            val mix = (0 until list.length()).mapNotNull { i ->
+                val x = list.optJSONObject(i) ?: return@mapNotNull null
+                Share(x.optString("s"), x.optInt("w") / 1000f).takeIf { known(it.style) && it.weight > 0 }
+            }.distinctBy { it.style }.take(MAX_STYLES)
+            if (mix.isEmpty()) return null
+            val dials = o.optJSONObject("dials")
+            return Tuning(
+                mix = normal(mix),
+                bpm = o.optInt("bpm", 0).let { if (it == 0) 0 else it.coerceIn(MIN_BPM, MAX_BPM) },
+                mood = o.optInt("mood", AUTO).coerceIn(AUTO, 7),
+                rhythm = o.optInt("rhythm", AUTO).coerceIn(AUTO, 3),
+                dials = Dial.entries.filter { dials?.has(it.name) == true }.associateWith { (dials!!.optInt(it.name) / 1000f).coerceIn(0f, 1f) },
+                morph = o.optInt("morph", 0).coerceIn(0, 32),
+                key = o.optInt("key", AUTO).coerceIn(AUTO, 11),
+                mode = o.optInt("mode", AUTO).coerceIn(AUTO, 11),
+                metre = o.optInt("metre", AUTO).takeIf { it in listOf(3, 4, 6, 7) } ?: AUTO,
+                families = o.optInt("families", 0).coerceAtLeast(0),
+            )
+        }
+
+        private fun normal(mix: List<Share>): List<Share> {
+            val sum = mix.sumOf { it.weight.toDouble() }.toFloat()
+            return if (sum <= 0) mix.map { it.copy(weight = 1f / mix.size) } else mix.map { it.copy(weight = it.weight / sum) }
+        }
+    }
+}

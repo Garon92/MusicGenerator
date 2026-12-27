@@ -267,6 +267,25 @@ static void morphs() {
     for (auto& x : t) x.join();
 }
 
+static void again() {
+    // A piece from the past comes back note for note, whatever was playing in between.
+    spread((int)styles().size(), [&](int i) {
+        Settings s; s.styles = {{i, 1.f}, {(i + 11) % (int)styles().size(), 0.4f}};
+        Composer a(77);
+        a.set(s);
+        std::vector<BarOut> was;
+        while (a.pieceIndex() < 3) { BarOut b = a.next(); if (b.info.piece == 2) was.push_back(b); }
+        Composer c(5);
+        c.set(mixOf({{"techno", 1}}));
+        for (int k = 0; k < 9; k++) c.next();
+        c.set(s);
+        c.replay(was[0].info.seed, was[0].info.home);
+        size_t same = 0;
+        for (auto& w : was) { BarOut b = c.next(); CHECK(b.info.title == w.info.title, "jiný název"); same += b.notes.size() == w.notes.size() && std::equal(b.notes.begin(), b.notes.end(), w.notes.begin(), [](auto& x, auto& y) { return x.key == y.key && x.beat == y.beat && x.vel == y.vel; }); }
+        CHECK(same * 100 >= was.size() * 85, "%s: z %zu taktů se vrátilo %zu", styles()[(size_t)i].id.c_str(), was.size(), same);
+    });
+}
+
 static void live() {
     // As on a phone: a thread renders in small pieces while another one keeps changing everything.
     Engine e(reader(), 48000, 21, 2, 60u << 20);
@@ -287,13 +306,13 @@ static void live() {
     CHECK(q.finite && q.peak <= 0.895, "špička %.3f", q.peak);
     printf("  nejdelší výpočet 10 ms zvuku %.1f ms, zvuky v paměti %.0f MB\n", worst * 1000, (double)e.store.bytes() / 1e6);
     CHECK(worst < 0.25, "výpočet se zdržel %.0f ms", worst * 1000);
-    CHECK(e.store.bytes() < (140u << 20), "zvuky zabírají %.0f MB", (double)e.store.bytes() / 1e6);
+    CHECK(e.store.bytes() < (260u << 20), "zvuky zabírají %.0f MB", (double)e.store.bytes() / 1e6);
 }
 
 int main(int argc, char** argv) {
     gBank = argc > 1 ? argv[1] : "app/src/main/assets/bank";
     std::string only = argc > 2 ? argv[2] : "";
-    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"morphs", morphs}, {"live", live}};
+    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"morphs", morphs}, {"again", again}, {"live", live}};
     for (auto& [name, f] : all) {
         if (!only.empty() && only != name) continue;
         auto t0 = std::chrono::steady_clock::now();

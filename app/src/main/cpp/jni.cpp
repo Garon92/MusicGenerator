@@ -1,0 +1,122 @@
+// The thin bridge between the app and the engine.
+#include <android/asset_manager.h>
+#include <android/asset_manager_jni.h>
+#include <jni.h>
+#include "engine.h"
+
+using namespace mg;
+
+namespace {
+struct Handle {
+    AAssetManager* assets;
+    jobject keep;                                   // the Java object must live as long as the pointer above
+    std::atomic<double> slack{0};
+    std::unique_ptr<Engine> engine;
+};
+Handle* of(jlong h) { return reinterpret_cast<Handle*>(h); }
+
+// The order is the one of Tuning.toArray() in Kotlin.
+Settings settingsOf(JNIEnv* env, jintArray styles_, jfloatArray weights_, jfloatArray params_) {
+    Settings s;
+    jsize n = env->GetArrayLength(styles_);
+    std::vector<jint> id((size_t)n);
+    std::vector<jfloat> w((size_t)n), p((size_t)env->GetArrayLength(params_));
+    env->GetIntArrayRegion(styles_, 0, n, id.data());
+    env->GetFloatArrayRegion(weights_, 0, n, w.data());
+    env->GetFloatArrayRegion(params_, 0, (jsize)p.size(), p.data());
+    for (jsize i = 0; i < n; i++) s.styles.push_back({id[(size_t)i], w[(size_t)i]});
+    size_t k = 0;
+    auto next = [&] { return k < p.size() ? p[k++] : -1.f; };
+    s.bpm = std::max(0.f, next());
+    s.mood = (int)next();
+    s.rhythm = (int)next();
+    for (float& t : s.traits) t = next();
+    s.variety = next(); s.surprise = next(); s.reverb = next(); s.bass = next(); s.swing = next();
+    s.morphBars = std::max(0, (int)next());
+    s.key = (int)next(); s.mode = (int)next(); s.metre = (int)next();
+    s.families = (uint32_t)std::max(0.f, next());
+    return s;
+}
+}  // namespace
+
+#define NATIVE(ret, name) extern "C" JNIEXPORT ret JNICALL Java_cz_garon_musicgenerator_engine_Native_##name
+
+NATIVE(jlong, create)(JNIEnv* env, jobject, jobject assets, jint sampleRate, jlong seed, jint loaders, jint megabytes, jboolean offline) {
+    auto* h = new Handle;
+    h->keep = env->NewGlobalRef(assets);
+    h->assets = AAssetManager_fromJava(env, assets);
+    ReadFile read = [am = h->assets](const std::string& name) {
+        std::vector<uint8_t> v;
+        AAsset* a = AAssetManager_open(am, ("bank/" + name).c_str(), AASSET_MODE_STREAMING);
+        if (!a) return v;
+        v.resize((size_t)AAsset_getLength64(a));
+        size_t got = 0;
+        while (got < v.size()) { int n = AAsset_read(a, v.data() + got, v.size() - got); if (n <= 0) break; got += (size_t)n; }
+        v.resize(got);
+        AAsset_close(a);
+        return v;
+    };
+    h->engine = std::make_unique<Engine>(read, sampleRate, (uint64_t)seed, loaders, (size_t)megabytes << 20);
+    if (!offline) h->engine->slack = [h] { return h->slack.load(); };   // offline it may wait for its instruments
+    return reinterpret_cast<jlong>(h);
+}
+NATIVE(void, destroy)(JNIEnv* env, jobject, jlong h) { jobject k = of(h)->keep; delete of(h); env->DeleteGlobalRef(k); }
+NATIVE(void, set)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p) { of(h)->engine->set(settingsOf(env, s, w, p)); }
+NATIVE(void, skip)(JNIEnv*, jobject, jlong h) { of(h)->engine->skip(); }
+NATIVE(void, replay)(JNIEnv*, jobject, jlong h, jlong seed, jint key) { of(h)->engine->replay((uint64_t)seed, key); }
+NATIVE(void, prepare)(JNIEnv*, jobject, jlong h) { of(h)->engine->prepare(); }
+NATIVE(jboolean, busy)(JNIEnv*, jobject, jlong h) { return of(h)->engine->busy(); }
+NATIVE(jboolean, prepared)(JNIEnv*, jobject, jlong h) { return of(h)->engine->prepared(); }
+NATIVE(jlong, position)(JNIEnv*, jobject, jlong h) { return of(h)->engine->position(); }
+
+NATIVE(void, render)(JNIEnv* env, jobject, jlong h, jobject buffer, jint frames, jfloat slack) {
+#if defined(__aarch64__)
+    // Numbers near zero are slow on some processors and nobody can hear them.
+    static thread_local bool flush = [] { uint64_t v; asm volatile("mrs %0, fpcr" : "=r"(v)); asm volatile("msr fpcr, %0" : : "r"(v | (1u << 24))); return true; }();
+    (void)flush;
+#endif
+    of(h)->slack = slack;
+    of(h)->engine->render((float*)env->GetDirectBufferAddress(buffer), frames);
+}
+
+// levels of the 17 parts, low, middle | bar phase, bpm, beats, energy, bar, bars, bar of the piece, bars of the piece, key, home, mode, metre, section, change done, piece, seconds of the bar | 17 patches | 14 styles | brightness and liveliness of the piece
+NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray out) {
+    Mark m; Meter q;
+    if (!of(h)->engine->at(frame, &m, &q)) return false;
+    float v[80]; int n = 0;
+    for (float x : q.chan) v[n++] = x;
+    v[n++] = q.low; v[n++] = q.mid;
+    double len = m.beats * 60.0 / m.bpm * of(h)->engine->rate();
+    v[n++] = clampf((float)((double)(frame - m.frame) / len), 0, 1);
+    v[n++] = (float)m.bpm; v[n++] = m.beats; v[n++] = m.info.energy;
+    for (int x : {m.info.bar, m.info.bars, m.info.pieceBar, m.info.pieceBars, m.info.key, m.info.home, m.info.mode, m.info.metre, (int)m.info.section}) v[n++] = (float)x;
+    v[n++] = m.info.morph; v[n++] = (float)m.info.piece; v[n++] = (float)(len / of(h)->engine->rate());
+    for (int x : m.info.patch) v[n++] = (float)x;
+    for (int x : m.info.source) v[n++] = (float)x;
+    v[n++] = m.info.valence; v[n++] = m.info.liveliness;
+    env->SetFloatArrayRegion(out, 0, std::min(n, (int)env->GetArrayLength(out)), v);
+    return true;
+}
+NATIVE(jlong, seedAt)(JNIEnv*, jobject, jlong h, jlong frame) { Mark m; return of(h)->engine->at(frame, &m, nullptr) ? (jlong)m.info.seed : 0; }
+NATIVE(jstring, chordAt)(JNIEnv* env, jobject, jlong h, jlong frame) { Mark m; return env->NewStringUTF(of(h)->engine->at(frame, &m, nullptr) ? m.info.chord.c_str() : ""); }
+NATIVE(jstring, title)(JNIEnv* env, jobject, jlong seed, jfloat valence, jfloat energy, jboolean english) { return env->NewStringUTF(makeTitle((uint64_t)seed, valence, energy, english).c_str()); }
+NATIVE(jstring, styles)(JNIEnv* env, jobject) {
+    std::string s;
+    for (auto& x : styles()) s += x.id + "\t" + x.family + "\n";
+    return env->NewStringUTF(s.c_str());
+}
+NATIVE(jstring, patches)(JNIEnv* env, jobject) {
+    std::string s;
+    for (auto& x : patches()) s += std::string(x.id) + "\t" + x.fam + "\n";
+    return env->NewStringUTF(s.c_str());
+}
+// What "Auto" means for these styles: tempo, the eight traits, variety, surprise, reverb, bass, swing.
+NATIVE(jfloatArray, automatic)(JNIEnv* env, jobject, jintArray s, jfloatArray w, jfloatArray p) {
+    Spec x = Composer::preview(settingsOf(env, s, w, p));
+    std::vector<float> v{x.bpm};
+    for (float t : x.traits) v.push_back(t);
+    for (float t : {x.variety, x.surprise, x.mix[MRev], clamp01(x.mix[MBass] - 0.5f), std::max(x.s8, x.s16)}) v.push_back(t);
+    jfloatArray r = env->NewFloatArray((jsize)v.size());
+    env->SetFloatArrayRegion(r, 0, (jsize)v.size(), v.data());
+    return r;
+}

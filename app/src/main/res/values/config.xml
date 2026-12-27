@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The engine names the pieces in Czech or in English. -->
+    <bool name="english_titles">false</bool>
+</resources>

@@ -47,6 +47,8 @@ void Composer::newPiece() {
     wantSkip = false;
     pieceNo++;
     pieceSeed = forced ? forced : seedOf(pieceNo);
+    bool again = forced != 0;                                    // a piece from before comes whole, with its intro
+    int wantKey = again ? forcedKey : -1;
     forced = 0;
     now = to;
     morphLeft = 0;
@@ -71,6 +73,7 @@ void Composer::newPiece() {
     beats = metre == 6 || metre == 3 ? 3.f : (metre == 7 ? 3.5f : (float)metre);
 
     if (have.key >= 0) key = have.key;
+    else if (wantKey >= 0) key = mod(wantKey, 12);
     else if (prevKey < 0) key = r.i(12);
     else {
         static const int step[] = {0, 5, 7, 2, 10, 3, 9, 1, 8};
@@ -100,7 +103,7 @@ void Composer::newPiece() {
     }
     if (minutes() < 2.0f) { auto copy = form; size_t from2 = 1; form.insert(form.end() - 1, copy.begin() + (long)from2, copy.end() - 1); }
     while (minutes() > 6.f) { bool any = false; for (auto& s : form) if (s.bars >= 16) { s.bars /= 2; any = true; } if (!any) break; }
-    if ((first || skipped) && form[0].letter == 'i') { if (skipped && form.size() > 1) form.erase(form.begin()); else form[0].bars = std::min(form[0].bars, 4.f * beats * 60.f / spec.bpm > 9.f ? 2 : 4); }
+    if ((first || skipped) && !again && form[0].letter == 'i') { if (skipped && form.size() > 1) form.erase(form.begin()); else form[0].bars = std::min(form[0].bars, 4.f * beats * 60.f / spec.bpm > 9.f ? 2 : 4); }
     pieceBars = 0;
     std::map<char, int> total;
     for (auto& s : form) total[s.letter]++;
@@ -139,11 +142,17 @@ void Composer::newPiece() {
     auto out = [&](std::initializer_list<std::pair<int, float>> v) { for (auto [k, x] : v) outroAt[k] = x; };
     out({{RLead, 0.25f}, {RStab, 0}, {RComp2, 0.25f}, {RArp, 0.75f}, {RComp, dance ? 0.75f : 2.f}, {RPad, 2.f}, {RBass, 0.75f}, {RSnare, 0.5f}, {RHats, dance ? 2.f : 0.6f}, {RKick, dance ? 2.f : 0.5f}, {RPerc, 0.75f}, {RTex, 2.f}});
 
-    title = makeTitle(pieceSeed, spec.traits[Valence], spec.traits[Energy]);
+    mood_[0] = spec.traits[Valence];
+    mood_[1] = spec.traits[Energy];
+    title = makeTitle(pieceSeed, mood_[0], mood_[1]);
     sec = 0;
     bar = pieceBar = 0;
     sounding = 0;
-    heldBars = 0;
+    heldBars = 0;                                                // nothing of the piece before decides how this one is played
+    held = Chord{};
+    lastBass = 36;
+    lastCounter = 62;
+    for (auto& v : lastVoicing) v.clear();
     if (first) bpm = spec.bpm;
     else {
         double ratio = spec.bpm / bpm;
@@ -425,7 +434,7 @@ BarOut Composer::next() {
     o.mix.delayBeats = beatSec > 0.62f ? 0.5f : (metre == 4 ? 0.75f : 0.5f);
 
     Info& I = o.info;
-    I.piece = pieceNo; I.bar = bar; I.bars = S.bars; I.pieceBar = pieceBar; I.pieceBars = pieceBars; I.key = tonic; I.mode = M.mode; I.metre = metre;
+    I.piece = pieceNo; I.bar = bar; I.bars = S.bars; I.pieceBar = pieceBar; I.pieceBars = pieceBars; I.key = tonic; I.home = key; I.valence = mood_[0]; I.liveliness = mood_[1]; I.mode = M.mode; I.metre = metre;
     I.section = L; I.energy = intensity; I.seed = pieceSeed; I.title = title;
     I.morph = morphTotal > 0 ? 1.f - (float)morphLeft / (float)morphTotal : 1.f;
     I.chord = chordsAt(bar)[0].second.name(sharpKey(tonic, M.mode));

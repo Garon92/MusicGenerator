@@ -21,15 +21,17 @@ public:
 
     // May be called from any thread.
     void set(const Settings& s);
-    void skip() { wantSkip = true; }
-    void replay(uint64_t pieceSeed) { wantReplay = pieceSeed; }
+    void skip();
+    void replay(uint64_t pieceSeed, int key = -1);       // a piece from before, in its key
     void prepare();                                      // loads the instruments of the coming piece in the background
     bool prepared();
+    bool busy();                                         // a wish that has not reached the music yet
     bool at(int64_t frame, Mark* mark, Meter* meter);    // what is heard at this frame of the output
 
     // Render thread only.
     void render(float* interleaved, int frames);
     int64_t position() const { return pos; }
+    int rate() const { return sr; }
     std::function<double()> slack;                       // seconds of sound still waiting in the output buffer; empty = no hurry
 
     BankStore store;
@@ -50,6 +52,7 @@ private:
         float wobRate = 0, wobDepth = 0;
         float level = 0;
         int quiet = 1 << 20;
+        bool old = false;                                // its part already plays on the other slot
         uint32_t turn = 0;
         std::string bank;
         std::shared_ptr<Bank> data;
@@ -67,12 +70,14 @@ private:
     std::mutex m;
     Settings pending;
     bool hasPending = false;
-    std::atomic<bool> wantSkip{false};
-    std::atomic<uint64_t> wantReplay{0};
+    bool wantSkip = false;
+    uint64_t wantReplay = 0;
+    int replayKey = -1;
+    std::vector<std::string> wanted();                   // instruments of what will play next
     double waited = 0;
     bool composed = false;
 
-    int64_t pos = 0;
+    std::atomic<int64_t> pos{0};
     uint32_t solo_ = 0;
     double nextBar = 0;
     uint64_t order = 0;

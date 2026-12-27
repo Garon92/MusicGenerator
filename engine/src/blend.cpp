@@ -26,7 +26,13 @@ static const MoodShape kMoods[MoodCount] = {
 
 static float fold(float r) { return r > 1.42f ? 0.5f : (r < 0.70f ? 2.f : 1.f); }
 
-Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t seed) {
+Spec Composer::preview(const Settings& s) {
+    std::vector<float> w(styles().size(), 0.f);
+    for (auto& [i, x] : s.styles) if (i >= 0 && i < (int)w.size()) w[(size_t)i] += x;
+    return resolve(s, w, 1, true);
+}
+
+Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, bool plain) {
     auto& st = styles();
     Spec o;
     float sum = 0;
@@ -50,7 +56,7 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
     float lg = 0;
     std::vector<float> rate(w.size(), 1.f);
     for (size_t i = 0; i < w.size(); i++) if (w[i] > 0) { rate[i] = fold(st[i].bpm / lead.bpm); lg += w[i] / sum * std::log2(st[i].bpm * rate[i]); }
-    float u = tr.gauss() * 0.33f;
+    float u = plain ? 0.f : tr.gauss() * 0.33f;
     o.bpm = std::exp2(lg);
     float span = u > 0 ? lead.bpmHi / lead.bpm : lead.bpm / lead.bpmLo;
     o.bpm *= std::pow(span, clampf(u, -1, 1) * 0.85f);
@@ -191,7 +197,7 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
 
 // Loudness of the parts against each other; the instruments themselves are levelled by their trim.
 float kTweak[ChanCount]{};                                   // tools only: tries another balance
-static const float kLevel[ChanCount] = {-3.0f, -4.5f, -12.5f, -12.0f, -13.0f, -6.0f, -8.0f, -11.5f, -13.0f, -12.0f, -5.5f, -13.0f, -9.0f, -30.0f, -13.0f, -9.0f, -9.0f};
+static const float kLevel[ChanCount] = {-3.0f, -4.5f, -12.5f, -12.0f, -12.0f, -7.0f, -7.5f, -11.0f, -13.0f, -12.0f, -5.0f, -13.0f, -9.0f, -30.0f, -13.0f, -9.0f, -9.0f};
 
 void Composer::pickInstruments(BarOut& o, bool all) {
     (void)all;

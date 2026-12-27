@@ -39,24 +39,43 @@ Engine::Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders, size_t
     };
 }
 
+std::vector<std::string> Engine::wanted() {
+    const Settings& s = hasPending ? pending : composer.settings();
+    int piece = composer.pieceIndex();
+    return Composer::banks(s, wantReplay ? wantReplay : composer.seedOf(piece < 0 || wantSkip ? piece + 1 : piece));
+}
 void Engine::set(const Settings& s) {
     std::lock_guard l(m);
     pending = s;
     hasPending = true;
     waited = 0;
-    uint64_t seed = composer.seedOf(std::max(0, composer.pieceIndex()));
-    for (auto& b : Composer::banks(s, seed)) store.request(b);
+    for (auto& b : wanted()) store.request(b);
+}
+void Engine::skip() {
+    std::lock_guard l(m);
+    wantSkip = true;
+    waited = 0;
+    for (auto& b : wanted()) store.request(b);
+}
+void Engine::replay(uint64_t pieceSeed, int key) {
+    std::lock_guard l(m);
+    wantReplay = pieceSeed;
+    replayKey = key;
+    waited = 0;
+    for (auto& b : wanted()) store.request(b);
 }
 void Engine::prepare() {
     std::lock_guard l(m);
-    const Settings& s = hasPending ? pending : composer.settings();
-    for (auto& b : Composer::banks(s, wantReplay ? wantReplay.load() : composer.seedOf(composer.pieceIndex() + 1))) store.request(b);
+    for (auto& b : wanted()) store.request(b);
 }
 bool Engine::prepared() {
     std::lock_guard l(m);
-    const Settings& s = hasPending ? pending : composer.settings();
-    for (auto& b : Composer::banks(s, wantReplay ? wantReplay.load() : composer.seedOf(composer.pieceIndex() + 1))) if (!store.get(b)) return false;
+    for (auto& b : wanted()) if (!store.get(b)) return false;
     return true;
+}
+bool Engine::busy() {
+    std::lock_guard l(m);
+    return hasPending || wantSkip || wantReplay;
 }
 
 bool Engine::at(int64_t frame, Mark* mark, Meter* meter) {
@@ -101,20 +120,22 @@ void Engine::configure(Channel& c, const ChannelSet& s) {
 }
 
 void Engine::compose() {
-    bool allowed = true;
     {
         std::lock_guard l(m);
-        if (hasPending) {
+        if (hasPending || wantReplay || wantSkip) {
             // Start turning only when the new instruments are in memory, but never keep anyone waiting for long.
             bool all = true;
-            if (composed && slack) for (auto& b : Composer::banks(pending, composer.seedOf(std::max(0, composer.pieceIndex())))) if (!store.get(b)) all = false;
-            if (all || waited > 2) { composer.set(pending); hasPending = false; }
-            else waited += 1;
+            if (composed && slack) for (auto& b : wanted()) if (!store.get(b)) all = false;
+            if (all || waited > 2) {
+                if (hasPending) composer.set(pending);
+                if (wantReplay) composer.replay(wantReplay, replayKey);
+                else if (wantSkip) composer.skip();
+                hasPending = wantSkip = false;
+                wantReplay = 0;
+                waited = 0;
+            } else waited += 1;
         }
-        if (uint64_t s = wantReplay.exchange(0)) composer.replay(s);
-        else if (wantSkip.exchange(false)) composer.skip();
     }
-    (void)allowed;
     BarOut b;
     {
         std::lock_guard l(m);
@@ -125,7 +146,7 @@ void Engine::compose() {
     composed = true;
     double bf = 60.0 / b.bpm * sr;
     int64_t at = (int64_t)std::llround(nextBar);
-    for (auto& s : b.sets) configure(ch[s.ch], s);
+    for (auto& s : b.sets) { configure(ch[s.ch], s); ch[s.ch].old = false; ch[s.ch ^ 1].old = true; }
     for (auto& a : b.autos) for (int k = 0; k < 2; k++) changes.push_back({at + (int64_t)(a.beat * bf), a.chan * 2 + k, a.kind, a.kind == AutoKind::Wobble && a.value > 0 ? (float)(1.0 / (a.value * bf)) : a.value, a.kind == AutoKind::Wobble ? a.beats : a.beats * (float)bf});
     for (auto& n : b.notes) {
         Channel& c = ch[n.ch];
@@ -135,7 +156,7 @@ void Engine::compose() {
         if (c.p->kind != Kind::Sample && c.p->a > 0.05f && n.ch / 2 != CTex) ms -= std::min(0.12f, c.p->a * 0.3f) * 1000.0;
         int64_t f = at + (int64_t)std::llround(n.beat * bf + ms * 0.001 * sr);
         Note v;
-        v.start = std::max(pos, f);
+        v.start = std::max(pos.load(), f);
         v.gate = std::max<int64_t>((int64_t)(n.dur * bf), 200);
         v.channel = n.ch; v.key = n.key; v.vel = n.vel; v.slide = n.slide; v.slideTime = n.slideTime; v.swell = n.swell; v.pan = n.pan; v.mute = n.mute;
         queue.push({v.start, order++, v});
@@ -254,7 +275,7 @@ void Engine::block() {
         if (!c.p) continue;
         if (solo_ && !(solo_ >> (i / 2) & 1)) { c.quiet = 0; continue; }
         if (on[i]) c.quiet = 0;
-        else { if (++c.quiet > 400) continue; std::memset(cb[i], 0, sizeof cb[i]); }
+        else { if (++c.quiet > 400) { if (c.old && c.quiet > 1500) { c.data.reset(); c.p = nullptr; } continue; } std::memset(cb[i], 0, sizeof cb[i]); }
         float* L = cb[i][0];
         float* R = cb[i][1];
         const Patch& p = *c.p;

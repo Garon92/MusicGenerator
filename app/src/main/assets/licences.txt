@@ -1,0 +1,11 @@
+Music Generator, © Garon. Zdrojový kód je na GitHubu pod licencí MIT.
+
+Nahrané nástroje jsou upravené (sestříhané, doladěné, vyrovnané hlasitostí a zmenšené) z těchto sad:
+
+Salamander Grand Piano (klavír): Alexander Holm, CC BY 3.0. https://creativecommons.org/licenses/by/3.0/
+
+jRhodes3 (elektrické piano Rhodes): Jeffrey Learman, CC BY 4.0. https://github.com/sfzinstruments/jlearman.jRhodes3d, https://creativecommons.org/licenses/by/4.0/
+
+E-Pianos, Wurlitzer (elektrické piano): Greg Sullivan, CC BY 3.0. https://creativecommons.org/licenses/by/3.0/
+
+MTG Solo Saxophones (saxofony): Music Technology Group, Universitat Pompeu Fabra, úprava kinwie, CC BY 4.0. https://creativecommons.org/licenses/by/4.0/

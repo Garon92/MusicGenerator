@@ -1,0 +1,81 @@
+package cz.garon.musicgenerator.engine
+
+import android.content.res.AssetManager
+import java.nio.ByteBuffer
+
+/** The composer and the instruments, written in C++ (folder engine). */
+object Native {
+    init {
+        System.loadLibrary("musicgenerator")
+    }
+
+    /** [offline] = nobody is listening, so it may wait until every instrument is loaded. */
+    external fun create(assets: AssetManager, sampleRate: Int, seed: Long, loaders: Int, megabytes: Int, offline: Boolean): Long
+    external fun destroy(handle: Long)
+
+    external fun set(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray)
+    external fun skip(handle: Long)
+    external fun replay(handle: Long, seed: Long, key: Int)
+    external fun prepare(handle: Long)
+    external fun prepared(handle: Long): Boolean
+    external fun busy(handle: Long): Boolean
+
+    /** Stereo floats into a direct buffer. [slack] = seconds of sound still waiting to be played. */
+    external fun render(handle: Long, buffer: ByteBuffer, frames: Int, slack: Float)
+    external fun position(handle: Long): Long
+
+    /** What is heard at a frame, see [Now]. */
+    external fun now(handle: Long, frame: Long, out: FloatArray): Boolean
+    external fun seedAt(handle: Long, frame: Long): Long
+    external fun chordAt(handle: Long, frame: Long): String
+
+    external fun title(seed: Long, valence: Float, energy: Float, english: Boolean): String
+    external fun styles(): String
+    external fun patches(): String
+    external fun automatic(styles: IntArray, weights: FloatArray, params: FloatArray): FloatArray
+}
+
+/** A readable view of the numbers from [Native.now]. */
+class Now(val v: FloatArray = FloatArray(SIZE)) {
+    val low get() = v[PARTS]
+    val mid get() = v[PARTS + 1]
+    val phase get() = v[19]
+    val bpm get() = v[20]
+    val beats get() = v[21]
+    val energy get() = v[22]
+    val bar get() = v[23].toInt()
+    val bars get() = v[24].toInt()
+    val pieceBar get() = v[25].toInt()
+    val pieceBars get() = v[26].toInt()
+    val key get() = v[27].toInt()
+    val home get() = v[28].toInt()
+    val mode get() = v[29].toInt()
+    val metre get() = v[30].toInt()
+    val section get() = v[31].toInt().toChar()
+    val morph get() = v[32]
+    val piece get() = v[33].toInt()
+    val barSeconds get() = v[34]
+    val valence get() = v[66]
+    val liveliness get() = v[67]
+
+    fun level(part: Int) = v[part]
+    fun patch(part: Int) = v[35 + part].toInt()
+
+    companion object {
+        const val PARTS = 17
+        const val SIZE = 80
+        const val KICK = 0
+        const val SNARE = 1
+        const val HATS = 2
+        const val PERC = 4
+        const val BASS = 5
+        const val COMP = 6
+        const val COMP2 = 7
+        const val PAD = 8
+        const val ARP = 9
+        const val LEAD = 10
+        const val COUNTER = 11
+        const val STAB = 12
+        const val TIMPANI = 16
+    }
+}

@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.22)
+project(musicgenerator LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 20)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../../../engine engine)
+add_library(musicgenerator SHARED jni.cpp)
+target_compile_features(musicgenerator PRIVATE cxx_std_20)
+target_link_libraries(musicgenerator engine android log)
+target_link_options(musicgenerator PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL)
