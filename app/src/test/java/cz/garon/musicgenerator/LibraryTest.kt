@@ -1,6 +1,7 @@
 package cz.garon.musicgenerator
 
 import cz.garon.musicgenerator.model.BandPart
+import cz.garon.musicgenerator.model.CURRENT_GENERATION
 import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Library
 import cz.garon.musicgenerator.model.Piece
@@ -146,7 +147,7 @@ class LibraryTest {
             """{"version":1,"tuning":$old,"presets":[{"name":"old","tuning":$old}],"favourites":[$song],"history":[$song]}""",
         )
         val t = Tuning.of("folk" to 70, "dub" to 30).with(Dial.Energy, 0.35f)
-        val expected = piece(-8).copy(tuning = t)
+        val expected = piece(-8).copy(tuning = t, generation = 1)
         val a = open()
         assertEquals(t, a.favourites.value.single().finalTuning)
         a.write()
@@ -158,17 +159,45 @@ class LibraryTest {
     }
 
     @Test
+    fun olderRecordingsKeepTheirComposerAlongsideNewOnes() {
+        val target = Tuning.of("folk" to 1).withPart(BandPart.Lead, "swing")
+        val fresh = piece(42).copy(startMode = 2, startBpm = 145.25, changes = listOf(TuningChange(8, target)))
+        assertEquals(2, fresh.generation)
+        val old = fresh.copy(generation = 1)
+        val song = """{"seed":"42","key":4,"valence":0.3,"energy":0.8,"at":5,"tuning":${old.tuning.toJson()},
+            "startMode":2,"startBpm":145.25,"changes":[{"bar":8,"tuning":${target.toJson()}}]}"""
+        folder.root.resolve("library.json").writeText("""{"version":2,"favourites":[$song],"history":[$song]}""")
+        val a = open()
+        assertEquals(old, a.history.value.single())
+        assertTrue(a.isFavourite(old))
+        assertFalse(a.isFavourite(fresh))
+        assertFalse(old.sameVersion(fresh))
+        assertTrue(a.toggleFavourite(fresh))
+        val another = fresh.copy(seed = 99)
+        a.played(another)
+        a.write()
+
+        val b = open()
+        assertEquals(listOf(another, old), b.history.value)
+        assertEquals(listOf(fresh, old), b.favourites.value)
+        assertFalse(b.toggleFavourite(old.copy(at = 50)))
+        assertEquals(fresh, b.favourites.value.single())
+        assertEquals(CURRENT_GENERATION, b.favourites.value.single().generation)
+    }
+
+    @Test
     fun damagedChangesDoNotLoseThePiece() {
         val t = piece(42).tuning
         val json = t.toJson()
         val faster = t.copy(bpm = 180)
         val changes = listOf(-1, 0, 1.5, 4294967297L, 4097, 4096, 1).joinToString { """{"bar":$it,"tuning":$json}""" }
         folder.root.resolve("library.json").writeText(
-            """{"favourites":[{"seed":"42","tuning":$json,"startMode":9,"startBpm":"Infinity",
+            """{"favourites":[{"seed":"42","tuning":$json,"startMode":9,"startBpm":"Infinity","generation":-1,
                 "energy":"NaN","valence":"-Infinity","changes":[$changes, null,
                 {"bar":1,"tuning":${faster.toJson()}},{"bar":2,"tuning":{}},{"bar":1}]}]}""",
         )
         val p = open().favourites.value.single()
+        assertEquals(1, p.generation)
         assertEquals(0, p.startMode)
         assertEquals(0.0, p.startBpm, 0.0)
         assertEquals(0.5f, p.valence)

@@ -15,7 +15,7 @@ object Native {
 
     external fun set(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray, revision: Int = 0)
     external fun skip(handle: Long)
-    external fun replay(handle: Long, seed: Long, key: Int, startMode: Int, startBpm: Double, rows: Array<FloatArray>, revision: Int)
+    external fun replay(handle: Long, seed: Long, key: Int, startMode: Int, startBpm: Double, rows: Array<FloatArray>, revision: Int, generation: Int)
     external fun prepare(handle: Long)
     external fun prepared(handle: Long): Boolean
     external fun busy(handle: Long): Boolean
@@ -63,6 +63,7 @@ class Now(val v: FloatArray = FloatArray(SIZE)) {
     val startKey get() = v[69].toInt()
     val cue get() = v[70].toInt()
     val revision get() = v[71].toInt()
+    val generation get() = v[72 + ROLES].toInt()
 
     fun level(part: Int) = v[part]
     fun patch(part: Int) = v[35 + part].toInt()
@@ -72,7 +73,7 @@ class Now(val v: FloatArray = FloatArray(SIZE)) {
     companion object {
         const val PARTS = 17
         const val ROLES = 14
-        const val SIZE = 72 + ROLES
+        const val SIZE = 72 + ROLES + 1
         const val KICK = 0
         const val SNARE = 1
         const val HATS = 2

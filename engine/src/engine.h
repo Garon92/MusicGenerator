@@ -34,7 +34,7 @@ public:
     void set(const Settings& s, int revision = 0);
     void skip();
     void replay(uint64_t pieceSeed, int key = -1, int startMode = FullIntro, double startBpm = 0,
-                Timeline score = {}, int revision = 0);
+                Timeline score = {}, int revision = 0, int generation = CurrentGeneration);
     void prepare();                                      // loads the instruments of the coming piece in the background
     bool prepared();
     bool busy();                                         // a wish that has not reached the music yet
@@ -85,6 +85,7 @@ private:
     bool wantSkip = false;
     uint64_t wantReplay = 0;
     int replayKey = -1, replayMode = FullIntro;
+    int replayGeneration = CurrentGeneration;
     double replayBpm = 0;
     std::shared_ptr<const Timeline> requested, timeline;
     uint64_t playingSeed = 0;

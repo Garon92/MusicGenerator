@@ -72,7 +72,7 @@ void Engine::skip() {
     waited = 0;
     ask();
 }
-void Engine::replay(uint64_t pieceSeed, int key, int mode, double tempo, Timeline score, int id) {
+void Engine::replay(uint64_t pieceSeed, int key, int mode, double tempo, Timeline score, int id, int generation) {
     auto plan = score.empty() ? nullptr : std::make_shared<const Timeline>(std::move(score));
     std::lock_guard l(m);
     wantSkip = false;
@@ -80,6 +80,7 @@ void Engine::replay(uint64_t pieceSeed, int key, int mode, double tempo, Timelin
     replayKey = key;
     replayMode = mode;
     replayBpm = tempo;
+    replayGeneration = generation;
     requested = std::move(plan);
     if (requested) {
         pending = requested->front().settings;
@@ -160,7 +161,7 @@ void Engine::compose() {
                     edited = true;
                 }
                 if (wantReplay) {
-                    composer.replay(wantReplay, replayKey, replayMode, replayBpm);
+                    composer.replay(wantReplay, replayKey, replayMode, replayBpm, replayGeneration);
                     timeline = std::move(requested);
                     replaying = true;
                 }

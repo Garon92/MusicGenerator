@@ -14,6 +14,7 @@ import cz.garon.musicgenerator.engine.Native
 import cz.garon.musicgenerator.engine.Now
 import cz.garon.musicgenerator.engine.Recording
 import cz.garon.musicgenerator.model.BandPart
+import cz.garon.musicgenerator.model.CURRENT_GENERATION
 import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.READY_MADE
@@ -159,6 +160,7 @@ class EngineTest {
             val frame = frames - 1L
             assertTrue(Native.now(live, frame, now.v))
             val piece = checkNotNull(recording.read(live, frame, now, 0))
+            assertEquals(CURRENT_GENERATION, piece.generation)
             assertEquals(1, piece.startMode)
             assertEquals(135.0, piece.startBpm, 0.0)
             assertEquals(t, piece.tuning)
@@ -179,10 +181,47 @@ class EngineTest {
     }
 
     @Test
-    fun savesAWholePiece() = runBlocking {
-        val file = File(context.cacheDir, "piece.m4a").apply { createNewFile() }
-        val piece = Piece(123456789, 4, 0.5f, 0.5f, Tuning.of("punk" to 1),
-            changes = listOf(TuningChange(4, Tuning.of("rock" to 1).copy(bpm = 150).withPart(BandPart.Bass, "funk"))))
+    fun replayKeepsEachGenerationAcrossRecordedChanges() {
+        val recording = Recording(catalog)
+        val t = Tuning.of("chiptune" to 1).copy(bpm = 180, metre = 4)
+        val piece = Piece(42, 4, 0.5f, 0.5f, t, changes = listOf(TuningChange(2, t.copy(mood = 2))))
+        val frames = 48000 * 5
+        val buffer = ByteBuffer.allocateDirect(frames * 8)
+        for (generation in listOf(1, CURRENT_GENERATION)) {
+            val saved = piece.copy(generation = generation)
+            val h = Native.create(context.assets, 48000, 13, 3, 170, true)
+            try {
+                recording.play(h, saved, 17)
+                Native.render(h, buffer, frames, 0f)
+                for ((cue, frame) in listOf(0L, frames - 1L).withIndex()) {
+                    val now = Now()
+                    assertTrue(Native.now(h, frame, now.v))
+                    assertEquals(17, now.revision)
+                    assertEquals(cue, now.cue)
+                    assertEquals(generation, now.generation)
+                    val heard = checkNotNull(recording.read(h, frame, now, 0))
+                    assertEquals(generation, heard.generation)
+                    assertTrue(saved.sameVersion(heard))
+                }
+            } finally {
+                Native.destroy(h)
+            }
+        }
+    }
+
+    @Test
+    fun savesAWholePiece() = checkExport(CURRENT_GENERATION)
+
+    @Test
+    fun savesALegacyPiece() = checkExport(1)
+
+    private fun checkExport(generation: Int) = runBlocking {
+        val file = File(context.cacheDir, "piece-$generation.m4a").apply { createNewFile() }
+        val piece = Piece(
+            123456789, 4, 0.5f, 0.5f, Tuning.of("punk" to 1),
+            changes = listOf(TuningChange(4, Tuning.of("rock" to 1).copy(bpm = 150).withPart(BandPart.Bass, "funk"))),
+            generation = generation,
+        )
         var last = 0f
         val from = SystemClock.elapsedRealtime()
         Export.save(context, catalog, piece, Uri.fromFile(file)) { last = it }

@@ -69,7 +69,7 @@ NATIVE(void, destroy)(JNIEnv* env, jobject, jlong h) { jobject k = of(h)->keep; 
 NATIVE(void, set)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision) { of(h)->engine->set(settingsOf(env, s, w, p), revision); }
 NATIVE(void, skip)(JNIEnv*, jobject, jlong h) { of(h)->engine->skip(); }
 // One row per change: bar, style count, (index, weight) pairs, Tuning.params().
-NATIVE(void, replay)(JNIEnv* env, jobject, jlong h, jlong seed, jint key, jint mode, jdouble tempo, jobjectArray rows, jint revision) {
+NATIVE(void, replay)(JNIEnv* env, jobject, jlong h, jlong seed, jint key, jint mode, jdouble tempo, jobjectArray rows, jint revision, jint generation) {
     Timeline timeline;
     for (int i = 0, count = env->GetArrayLength(rows); i < count; ++i) {
         auto row = (jfloatArray)env->GetObjectArrayElement(rows, i);
@@ -85,7 +85,7 @@ NATIVE(void, replay)(JNIEnv* env, jobject, jlong h, jlong seed, jint key, jint m
         readParams(s, data.data() + offset, data.size() - offset);
         timeline.push_back({(int)data[0], std::move(s)});
     }
-    of(h)->engine->replay((uint64_t)seed, key, mode, tempo, std::move(timeline), revision);
+    of(h)->engine->replay((uint64_t)seed, key, mode, tempo, std::move(timeline), revision, generation);
 }
 NATIVE(void, prepare)(JNIEnv*, jobject, jlong h) { of(h)->engine->prepare(); }
 NATIVE(jboolean, busy)(JNIEnv*, jobject, jlong h) { return of(h)->engine->busy(); }
@@ -106,7 +106,7 @@ NATIVE(void, render)(JNIEnv* env, jobject, jlong h, jobject buffer, jint frames,
 NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray out) {
     Mark m; Meter q;
     if (!of(h)->engine->at(frame, &m, &q)) return false;
-    float v[72 + RoleCount]; int n = 0;
+    float v[73 + RoleCount]; int n = 0;
     for (float x : q.chan) v[n++] = x;
     v[n++] = q.low; v[n++] = q.mid;
     double len = m.beats * 60.0 / m.bpm * of(h)->engine->rate();
@@ -119,6 +119,7 @@ NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray ou
     v[n++] = m.info.valence; v[n++] = m.info.liveliness;
     v[n++] = (float)m.info.startMode; v[n++] = (float)m.startKey; v[n++] = (float)m.cue; v[n++] = (float)m.revision;
     for (int x : m.info.assigned) v[n++] = (float)x;
+    v[n++] = (float)m.info.generation;
     env->SetFloatArrayRegion(out, 0, std::min(n, (int)env->GetArrayLength(out)), v);
     return true;
 }

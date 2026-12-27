@@ -96,7 +96,7 @@ footer a { padding-block: 6px }
   <section aria-labelledby="poslech">
     <div class="hlava">
       <h2 id="poslech">Poslechni si, jak hraje</h2>
-      <p>Vybrané ukázky. Složil je stejný program, jaký běží v telefonu, jen konec je ztlumený.</p>
+      <p>V první ukázce se zaposlouchej do melodie od osmé sekundy. Až se vrátí, poznáš začátek, ale uslyšíš jiný konec. Další ukázky vznikly ve starších verzích.</p>
     </div>
     <ul class="ukazky" id="ukazky"></ul>
     <noscript><p>Přehrávání potřebuje JavaScript. Ukázky jsou i <a href="https://github.com/Garon92/MusicGenerator/tree/main/docs/ukazky">na GitHubu</a>.</p></noscript>
@@ -107,7 +107,7 @@ footer a { padding-block: 6px }
     <dl class="umi">
       <div><dt>Vlastní kapela ze 49 stylů</dt><dd>Dej rocku funkovou basu a jazzovou melodii. Zamkni si oblíbené party a hodem kostky změň zbytek kapely.</dd></div>
       <div><dt>Mění se za jízdy</dt><dd>Přidáš styl, zrychlíš nebo změníš náladu a hudba, která hraje, se během pár taktů promění. Bez ticha a bez střihu.</dd></div>
-      <div><dt>Skladby, ne smyčky</dt><dd>Každá má vlastní melodii, sloky, refrény, stupňování i závěr. Oblíbenou si pustíš znovu nebo uložíš do souboru.</dd></div>
+      <div><dt>Známý motiv, nový závěr</dt><dd>Melodie se ve slokách a refrénech vracejí v obměnách. Oblíbenou si pustíš znovu nebo uložíš do souboru.</dd></div>
       <div><dt>Hraje i v kapse</dt><dd>Se zhasnutým displejem, bez internetu, s ovládáním na zamykací obrazovce a sluchátkách. Večer se umí sama vypnout.</dd></div>
     </dl>
     <div class="obrazky">
@@ -140,8 +140,9 @@ footer a { padding-block: 6px }
 </footer>
 <audio id="zvuk" preload="none"></audio>
 <script>
-const barvy = { synthwave: "#FF3FA8", techno: "#8B6CFF", ambient: "#72E0D0", bossa: "#66D19E", jazzballad: "#7F9BE0", lofi: "#DDAE80", swing: "#EBC06B", house: "#FF9F45", film: "#7590F0", postrock: "#98A4F2", baroque: "#DDB84A", funk: "#FF7A3D", soul: "#F0646C", disco: "#FFC93C", piano: "#E9E7F2", rock: "#FF5A4D", indie: "#93D1DA" };
+const barvy = { pop: "#FF79BB", synthwave: "#FF3FA8", techno: "#8B6CFF", ambient: "#72E0D0", bossa: "#66D19E", jazzballad: "#7F9BE0", lofi: "#DDAE80", swing: "#EBC06B", house: "#FF9F45", film: "#7590F0", postrock: "#98A4F2", baroque: "#DDB84A", funk: "#FF7A3D", soul: "#F0646C", disco: "#FFC93C", piano: "#E9E7F2", rock: "#FF5A4D", indie: "#93D1DA" };
 const ukazky = [
+  ["10-navrat-motivu", "Návrat motivu", "pop a funk, motiv od 0:08 a návrat od 0:24", { pop: 55, funk: 45 }, 40],
   ["01-noc-synthwave-techno-ambient", "Noční jízda", "synthwave, techno a ambient", { synthwave: 65, techno: 20, ambient: 15 }, 90],
   ["02-kavarna-bossa-jazz-lofi", "Kavárna", "bossa nova, jazzová balada a lo-fi", { bossa: 50, jazzballad: 30, lofi: 20 }, 90],
   ["03-elektroswing", "Elektroswing", "jazz a house", { swing: 55, house: 45 }, 90],

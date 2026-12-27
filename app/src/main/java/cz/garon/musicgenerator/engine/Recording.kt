@@ -15,7 +15,7 @@ class Recording(private val catalog: Catalog) {
             if (i == 0) row(0, piece.tuning)
             else piece.changes[i - 1].let { row(it.bar, it.tuning) }
         }
-        Native.replay(handle, piece.seed, piece.key, piece.startMode, piece.startBpm, rows, revision)
+        Native.replay(handle, piece.seed, piece.key, piece.startMode, piece.startBpm, rows, revision, piece.generation)
     }
 
     fun read(handle: Long, frame: Long, now: Now, timestamp: Long): Piece? {
@@ -25,6 +25,7 @@ class Recording(private val catalog: Catalog) {
             Native.seedAt(handle, frame), now.startKey, now.valence, now.liveliness, tuning(rows.first()), timestamp,
             now.startMode, Native.startBpmAt(handle, frame),
             rows.drop(1).map { TuningChange(it[0].toInt(), tuning(it)) },
+            generation = now.generation,
         )
     }
 

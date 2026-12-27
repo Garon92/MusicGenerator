@@ -16,6 +16,7 @@ import cz.garon.musicgenerator.engine.Phase
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.engine.SleepTimer
 import cz.garon.musicgenerator.model.BandPart
+import cz.garon.musicgenerator.model.CURRENT_GENERATION
 import cz.garon.musicgenerator.model.Inspiration
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Tuning
@@ -251,6 +252,40 @@ class PlayerTest {
             assertTrue(playback.library.isFavourite(initial))
             assertTrue(!playback.library.isFavourite(saved))
             playback.library.toggleFavourite(initial)
+        }
+    }
+
+    @Test
+    fun editingALegacyReplayKeepsItsGenerationUntilSkip() {
+        val current = freshPiece()
+        assertEquals(CURRENT_GENERATION, current.generation)
+        val legacy = current.copy(generation = 1)
+        val now = Now()
+        main { playback.replay(legacy) }
+        until("legacy replay reaches the speaker", 20) {
+            playback.now(now) && now.generation == 1 && playback.piece.value?.sameVersion(legacy) == true
+        }
+        val target = legacy.tuning.copy(mood = 3)
+        main { playback.tune(target) }
+        until("live edit recorded on the old piece") {
+            playback.audible.value == target && playback.piece.value?.changes?.singleOrNull()?.tuning == target
+        }
+        val edited = main { playback.piece.value!! }
+        assertEquals(legacy.seed, edited.seed)
+        assertEquals(1, edited.generation)
+        assertEquals(1, heard().generation)
+        main {
+            assertTrue(playback.library.history.value.first().sameVersion(edited))
+            assertTrue(playback.favourite())
+            assertTrue(playback.library.isFavourite(edited))
+            assertTrue(!playback.library.isFavourite(edited.copy(generation = CURRENT_GENERATION)))
+            playback.library.toggleFavourite(edited)
+            playback.next()
+        }
+        until("next piece uses the current composer", 20) {
+            val next = playback.piece.value
+            next != null && next.seed != legacy.seed && next.generation == CURRENT_GENERATION &&
+                next.tuning == target && next.changes.isEmpty() && playback.now(now) && now.generation == CURRENT_GENERATION
         }
     }
 

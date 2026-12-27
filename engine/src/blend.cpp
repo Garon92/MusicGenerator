@@ -192,6 +192,7 @@ static std::string chooseKit(const Settings& s, int style, uint64_t seed, const 
 
 void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, float gainDb) {
     Slot& s = slots[chan];
+    s.planned = patch;  // the score is independent of how fast the sample bank becomes available
     gainDb += kTweak[chan];
     if (patch >= 0 && s.on && s.patch == patch && s.bank == bank) {
         if (std::fabs(gainDb - s.gain) > 0.6f) { s.gain = gainDb; o.autos.push_back({0, chan, AutoKind::Gain, gainDb, 4}); }

@@ -30,7 +30,8 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
   uvidíš, který styl ho právě hraje. Zámkem si jeho styl podržíš i při hodu kostkou.
 - **Plynulé proměny.** Změníš styl, tempo nebo náladu a hudba, která hraje, se během pár taktů promění.
   Bez ticha a bez střihu.
-- **Skladby, ne smyčky.** Každá má vlastní motivy, sloky, refrény, mezihru, stupňování i závěr.
+- **Melodie, které poznáš při návratu.** Sloka nebo refrén se můžou vrátit se známým začátkem
+  a pokračovat jinak. Někdy zazní kratší ozvěna motivu, jindy melodie zamíří výš nebo podrží poslední tón.
 - **Všechno je na Auto**, dokud to nechceš jinak: tempo, nálada, energie, tanečnost, akustický nebo elektronický zvuk,
   hustota, melodie, rytmus a rychlost proměn. V pokročilých i tónina, stupnice, takt, swing, prostor a výběr nástrojů.
 - **Kostka** namíchá něco nečekaného a jde vrátit zpět.
@@ -55,6 +56,16 @@ u více stylů tlačítko **+** nabídne výběr. Ukazatele sledují hlasitost n
 vidíš první akord právě hraného taktu. Změny v pauze uslyšíš po obnovení přehrávání.
 Vlastní sestavu můžeš uložit jako předvolbu v knihovně.
 
+## Jak si pohrát s melodií
+
+V ukázce [Návrat motivu](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a)
+nastoupí melodie v čase **0:08**. V **0:24** se vrátí. První dva takty poznáš, od **0:28**
+se melodie vydá jinudy. Takové obměny skládá telefon od verze 1.3 automaticky.
+
+V **Naladit → Pokročilé** přidej **Proměnlivost**, pokud chceš slyšet víc obměn.
+**Improvizace** ovlivňuje i to, jak volně hráči melodii zdobí. Pro pravidelnější motiv
+stáhni oba posuvníky doleva. Na **Auto** se řídí zvolenými styly.
+
 ## Jak si uložit vlastní verzi skladby
 
 Spusť hudbu a počkej na místo, kde chceš změnit styl, tempo nebo náladu. Třeba uprostřed
@@ -69,11 +80,14 @@ V **Knihovně → Naposledy** najdeš vždy poslední hranou variantu každé sk
 
 Tahle funkce je dostupná od verze 1.1. Starší oblíbené zůstávají v knihovně.
 Původní aplikace u nich uložila jen jedno nastavení, takže dřívější proměny už nelze obnovit.
+Skladby uložené před verzí 1.3 se v oblíbených i v historii dál přehrávají a exportují podle
+původních pravidel. Platí to i při úpravě takové skladby. Další nová skladba už používá nová pravidla.
 
 ## Ukázky
 
 **[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
 
+- [Návrat motivu (pop a funk, verze 1.3)](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/10-navrat-motivu.m4a)
 - [Synthwave, techno a ambient](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/01-noc-synthwave-techno-ambient.m4a)
 - [Bossa nova, jazzová balada a lo-fi](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/02-kavarna-bossa-jazz-lofi.m4a)
 - [Elektroswing (jazz a house)](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/03-elektroswing.m4a)
@@ -84,7 +98,7 @@ Původní aplikace u nich uložila jen jedno nastavení, takže dřívější pr
 - [Rock a indie rock](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/08-indie-rock.m4a)
 - [Sólový klavír](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/07-klavir.m4a)
 
-Jsou vybrané z více pokusů. Složil je stejný program, jaký běží v telefonu, jen konec je ztlumený.
+Ukázky jsou vybrané z více pokusů a mají ztlumený konec. První pochází z verze 1.3, ostatní ze starších verzí.
 
 ## Instalace
 
@@ -113,13 +127,18 @@ rozsahy a zvuk ([`engine/data/styles.inc`](engine/data/styles.inc)). Z poměru s
 kapely, vymyslí motivy a píše takt po taktu dopředu. Změna nastavení posouvá cíl a skladatel k němu dojde po taktech:
 tempo se mění pozvolna, nástroje se střídají postupně a nová část přechází do příbuzné tóniny.
 
+Původní melodie zůstává v paměti. Při návratu tématu skladatel plánuje vždy dva takty dohromady.
+Pro hlavní tóny vybírá z právě znějícího akordu, u ostatních má větší volnost. Hledá cestu,
+která zachová tvar melodie v rozsahu nástroje a omezí velké skoky mezi sousedními tóny.
+Při změně tóniny vychází z původního motivu, takže se po několika změnách neztratí.
+
 **Zvuk** kombinuje 45 nahraných nástrojů (klavír, kytary, basy, smyčce, dechy, bicí) s vlastními syntezátory
 a automatickými bubeníky. Mixuje je v reálném čase s kompresí, dozvukem, ozvěnou a limiterem na výstupu.
 
 **Přehrávání** nikdy nečeká na skladatele. Se zapnutým displejem je připravené asi 0,3 s zvuku dopředu,
 se zhasnutým 2 s, aby si procesor mohl odpočinout. Nástroje se načítají předem a nová hudba nastoupí, až když je má.
 
-U každé skladby se ukládá náhodné číslo, tónina, způsob nástupu, výchozí tempo
+U každé skladby se ukládá verze skladatele, náhodné číslo, tónina, způsob nástupu, výchozí tempo
 a nastavení včetně taktů, kdy je skladatel skutečně použil. Telefon tak může skladbu zahrát
 znovu i bez ukládání zvukové nahrávky. Dozvuk předchozí skladby a stav mixu se při exportu mohou lišit.
 Neuronový model v aplikaci není. Skladatel s pravidly se dá za běhu plynule řídit, stačí mu zlomek výkonu telefonu
@@ -139,6 +158,8 @@ Hudba bez telefonu, testy a ukázka do souboru WAV:
 cmake -S engine -B build-engine && cmake --build build-engine --parallel
 build-engine/mgtest app/src/main/assets/bank
 build-engine/mgen --styles techno:60,swing:40 --sec 60 --seed 5 --out ukazka.wav
+# Návrat motivu z verze 1.3 před ztišením konce a převodem do M4A
+build-engine/mgen --styles pop:55,funk:45 --bpm 120 --metre 4 --melody 0.8 --variety 0.75 --seed 130 --sec 40 --out navrat.wav
 ```
 
 Vydání vzniká samo: po nahrání změny do `main` ji GitHub otestuje, sestaví, podepíše a zveřejní.
@@ -153,7 +174,32 @@ hlasitost a rychlost. Aplikace má testy předvoleb, ukládání, ověření nov
 skladby po přeskočení i po přirozeném dohrání. U ukázky se dvěma změnami navíc porovnává
 zvuk po jednotlivých vzorcích. Testy Kapely kontrolují zdroje partů i skutečně zahrané nástroje,
 změnu v pauze, návrat na Auto a shodu zvuku po uložení a přehrání.
+Test `theory` hlídá i obměny motivů, délku bluesového tématu po přeskočení úvodu,
+swing v taktu 7/8 a soulad drženého závěrečného tónu s posledním akordem.
 Na Androidu lze celou sadu spustit příkazem `./gradlew :app:connectedDebugAndroidTest`.
+
+### Jak měříme návraty motivu
+
+Po překladu podle návodu výše lze na počítači porovnat obě verze skladatele.
+
+```bash
+c++ -O2 -std=c++20 -pthread -Iengine/src tools/listen/motifs.cpp build-engine/libengine.a -o build-engine/motifs
+build-engine/motifs
+```
+
+Pro každý ze 49 stylů nástroj složí 24 skladeb se stejnými počátečními čísly v obou verzích.
+Porovná hlavní melodii po osmi taktech na stejném místě ve dvou po sobě jdoucích výskytech
+téže části skladby. Každý úsek musí mít aspoň osm nástupů ve čtyřech nebo více taktech.
+Za shodu se počítá stejná výška a čas nástupu zaokrouhlený na 1/96 doby.
+
+| Pravidla skladatele | Počet dvojic | Podíl dvojic se shodou alespoň 90 % v osmi taktech | Průměrná shoda v prvních dvou taktech |
+|---|---:|---:|---:|
+| 1.2 (classic) | 5 609 | 52,74 % | 86,85 % |
+| 1.3 (phrase) | 5 593 | 8,62 % | 94,08 % |
+
+Shoda je dvojnásobek počtu společných not dělený součtem počtů not. Průměr za první dva takty
+zahrnuje jen dvojice, kde v nich melodie zazní v obou úsecích. Čísla popisují míru opakování
+v notách. Jak obměny znějí, si můžeš poslechnout v [ukázce](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a).
 
 ## Licence
 
@@ -171,6 +217,11 @@ even from outside the mix. Roll the dice to change the mix while keeping locked 
 The notes still evolve with the piece. Tap a closed lock to return that part to Auto.
 Since 1.1, favourites and M4A exports preserve live changes at their original bars. Tap the heart
 after a change takes effect to keep a new version alongside your earlier favourite.
+
+From 1.3, a melody can return with the same opening and a different ending.
+Listen at **0:08** and **0:24** in [this pop and funk example](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a).
+Adjust **Variation** and **Improvisation** in **Tune → Advanced** to change how freely the tune develops.
+Older favourites and recent pieces keep their original composing rules for playback, edits and export.
 
 **[Download the APK](https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk)** (Android 8+),
 open it and allow installing from that source. The app follows the language of your phone (Czech or English).

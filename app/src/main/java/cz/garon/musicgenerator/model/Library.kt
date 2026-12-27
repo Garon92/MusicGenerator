@@ -19,6 +19,9 @@ data class Preset(val name: String, val tuning: Tuning, val at: Long = 0)
 /** Settings applied at a bar boundary, counting from the start of this piece. */
 data class TuningChange(val bar: Int, val tuning: Tuning)
 
+/** Composing rules for new pieces. Versions up to and including 1.2 used generation 1. */
+const val CURRENT_GENERATION = 2
+
 /** The initial settings and the changes heard during the piece. */
 data class Piece(
     val seed: Long,
@@ -30,12 +33,13 @@ data class Piece(
     val startMode: Int = 0, // 0 full intro, 1 first piece, 2 after skipping
     val startBpm: Double = 0.0,
     val changes: List<TuningChange> = emptyList(),
+    val generation: Int = CURRENT_GENERATION,
 ) {
     val finalTuning: Tuning get() = changes.lastOrNull()?.tuning ?: tuning
 
     /** A replay can start in a different context, and older libraries lack the intro details. */
     fun sameVersion(other: Piece): Boolean =
-        seed == other.seed && key == other.key && tuning == other.tuning && changes == other.changes
+        seed == other.seed && generation == other.generation && key == other.key && tuning == other.tuning && changes == other.changes
 }
 
 /** What the listener keeps in the phone: the last settings, own presets, favourites and what has played. */
@@ -114,7 +118,7 @@ class Library(
     /** Right now, e.g. when the app goes away. */
     @Synchronized
     fun write() {
-        val o = JSONObject().put("version", 2).put("tuning", _tuning.value.toJson())
+        val o = JSONObject().put("version", 3).put("tuning", _tuning.value.toJson())
             .put("presets", JSONArray().also { a -> _presets.value.forEach { a.put(JSONObject().put("name", it.name).put("at", it.at).put("tuning", it.tuning.toJson())) } })
             .put("favourites", pieces(_favourites.value))
             .put("history", pieces(_history.value))
@@ -145,7 +149,7 @@ class Library(
     private fun pieces(list: List<Piece>) = JSONArray().also { a ->
         list.forEach { p ->
             val item = JSONObject().put("seed", p.seed.toString()).put("key", p.key).put("valence", p.valence.toDouble())
-                .put("energy", p.energy.toDouble()).put("at", p.at).put("tuning", p.tuning.toJson())
+                .put("energy", p.energy.toDouble()).put("at", p.at).put("tuning", p.tuning.toJson()).put("generation", p.generation)
             if (p.startMode != 0) item.put("startMode", p.startMode)
             if (p.startBpm > 0 && p.startBpm.isFinite()) item.put("startBpm", p.startBpm)
             if (p.changes.isNotEmpty()) {
@@ -168,6 +172,7 @@ class Library(
             startMode = p.optString("startMode").toIntOrNull()?.takeIf { it in 0..2 } ?: 0,
             startBpm = p.optDouble("startBpm", 0.0).takeIf { it in 20.0..400.0 } ?: 0.0,
             changes = changes(p.optJSONArray("changes")),
+            generation = p.optString("generation").toIntOrNull()?.takeIf { it in 1..CURRENT_GENERATION } ?: 1,
         )
     }
 

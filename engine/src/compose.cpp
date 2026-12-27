@@ -13,6 +13,14 @@ static float modeBrightness(Mode m) {
 
 float Composer::warp(float b) const {
     // Swing moves the off-beats later; patterns are always written straight.
+    // In 7/8 the final eighth has no partner. Restart the pairs at the barline,
+    // even for the release of a note that lasts into the next bar.
+    float offset = 0;
+    if (generation >= PhraseGeneration && metre == 7 && spec.s8 > 0.01f) {
+        offset = std::floor(b / beats) * beats;
+        if (b - offset >= beats - 0.5f) return b;
+        b -= offset;
+    }
     float whole = std::floor(b), x = b - whole;
     if (spec.s8 > 0.01f) {
         float mid = 0.5f + spec.s8 / 6.f;
@@ -22,7 +30,7 @@ float Composer::warp(float b) const {
         y = y < 0.5f ? y * mid / 0.5f : mid + (y - 0.5f) * (1 - mid) / 0.5f;
         x = half + y * 0.5f;
     }
-    return whole + x;
+    return offset + whole + x;
 }
 
 void Composer::set(const Settings& s) {
@@ -41,16 +49,18 @@ void Composer::set(const Settings& s) {
     morphLeft = morphTotal;
 }
 
-void Composer::replay(uint64_t seed, int inKey, int mode, double tempo) {
+void Composer::replay(uint64_t seed, int inKey, int mode, double tempo, int version) {
     forced = seed;
     forcedKey = inKey;
     forcedMode = mode == FirstPiece || mode == SkippedIntro ? mode : FullIntro;
     forcedBpm = tempo;
+    forcedGeneration = version == ClassicGeneration ? ClassicGeneration : CurrentGeneration;
     wantSkip = true;
 }
 
 void Composer::newPiece() {
     bool first = !started, again = forced != 0;
+    generation = again ? forcedGeneration : CurrentGeneration;
     startMode = again ? forcedMode : (wantSkip ? SkippedIntro : (first ? FirstPiece : FullIntro));
     started = true;
     wantSkip = false;
@@ -123,7 +133,10 @@ void Composer::newPiece() {
     pieceBars = 0;
     std::map<char, int> total;
     for (auto& s : form) total[s.letter]++;
+    seen.clear();
     for (auto& s : form) {
+        // Shortening, copying or reordering a form can change which chorus is the last one.
+        if (generation >= PhraseGeneration) s.turn = seen[s.letter]++;
         float e = 0.55f;
         switch (s.letter) {
             case 'i': e = 0.36f; break; case 'a': e = 0.56f; break; case 'p': e = 0.66f; break; case 'b': e = 0.82f; break; case 'c': e = 0.52f; break;
@@ -187,6 +200,7 @@ Composer::Material& Composer::material(char letter) {
     if (k == 'b' && !hasB) k = 'a';
     if (letter == 's') k = 's';
     Material& m = mats[k];
+    m.letter = k;
     if (m.chords.empty()) planHarmony(m, k);
     return m;
 }
@@ -269,7 +283,7 @@ void Composer::planHarmony(Material& m, char letter) {
         if (ha < 0.15f) v.seventh = -1;
         if (ha > 0.7f && r.chance(0.4f)) { v = transpose(parseRoman("bII7"), home.root); v.ninth = 14; }
         if (m.mode != Phrygian && m.mode != PhrygianDominant && m.mode != Lydian) {
-            float at = beats == 4 ? 2.f : std::ceil(beats / 2);
+            float at = generation >= PhraseGeneration && metre == 6 ? 1.5f : std::ceil(beats / 2);
             if (!(last.back().second.root == v.root)) { if (last.size() > 1) last.back().second = v; else last.push_back({at, v}); }
         }
     }
@@ -364,7 +378,8 @@ BarOut Composer::next() {
             m.key = mod(m.key + d, 12);
             for (auto& b : m.chords) for (auto& [at, c] : b) c = transpose(c, d);
             int up = d > 6 ? d - 12 : (d < -6 ? d + 12 : d);
-            for (auto& n : m.theme) n.pitch += up;
+            if (generation == ClassicGeneration) for (auto& n : m.theme) n.pitch += up;
+            m.phraseStart = -1;
         }
     }
 
@@ -375,19 +390,17 @@ BarOut Composer::next() {
     int hs = spec.src[RHarm] >= 0 ? spec.src[RHarm] : spec.lead;
     if ((M.harmSrc != hs || (have.mode >= 0 && M.mode != have.mode)) &&
         ((bar % 4 == 0 && L != 's') || changedHarmony || ((spec.locked[BandHarmony] || M.lockedHarmony) && M.harmSrc != hs))) {
-        auto old = M.theme;
-        bool themed = M.themed;
-        planHarmony(M, L == 'd' || L == 'k' || L == 'u' ? 'b' : (L == 'i' || L == 'o' ? 'a' : L));
+        char letter = L == 'd' || L == 'k' || L == 'u' ? 'b' : (L == 'i' || L == 'o' ? 'a' : L);
+        planHarmony(M, generation >= PhraseGeneration ? M.letter : letter);
         tonic = M.key;
-        if (themed) {
-            for (auto& n : old) {
+        M.phraseStart = -1;
+        if (M.themed && generation == ClassicGeneration) {
+            for (auto& n : M.theme) {
                 int bi = (int)(n.pos / beats);
                 auto& bc = M.chords[(size_t)bi % M.chords.size()];
                 Chord c = chordAt(bc, n.pos - (float)bi * beats);
                 n.pitch = nearestInMask(n.pitch, n.strong ? c.mask() : chordScale(keyMask(M.mode), c));
             }
-            M.theme = old;
-            M.themed = true;
         }
     }
 
@@ -481,6 +494,7 @@ BarOut Composer::next() {
     I.piece = pieceNo; I.bar = bar; I.bars = S.bars; I.pieceBar = pieceBar; I.pieceBars = pieceBars; I.key = tonic; I.home = key; I.valence = mood_[0]; I.liveliness = mood_[1]; I.mode = M.mode; I.metre = metre;
     I.section = L; I.energy = intensity; I.seed = pieceSeed; I.title = title;
     I.startMode = startMode; I.startBpm = startBpm;
+    I.generation = generation;
     I.morph = morphTotal > 0 ? 1.f - (float)morphLeft / (float)morphTotal : 1.f;
     I.chord = chordsAt(bar)[0].second.name(sharpKey(tonic, M.mode));
     for (int& p : I.patch) p = -1;

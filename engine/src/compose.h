@@ -41,6 +41,9 @@ struct MixState { float v[MixCount]{}; float delayBeats = 0.75f; };
 
 enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
 
+// Saved pieces keep the composer they were written with. Fresh pieces always use the current one.
+inline constexpr int ClassicGeneration = 1, PhraseGeneration = 2, CurrentGeneration = PhraseGeneration;
+
 struct Info {
     int piece = 0, bar = 0, bars = 0, pieceBar = 0, pieceBars = 0, key = 0, mode = 0, metre = 4, home = 0;   // key = of this section, home = of the piece
     char section = 'i';
@@ -48,6 +51,7 @@ struct Info {
     float valence = 0.5f, liveliness = 0.5f;                   // of the whole piece; its title is made of them
     uint64_t seed = 0;
     int startMode = FullIntro;
+    int generation = CurrentGeneration;
     double startBpm = 0;                                       // before the first bar's tempo glide and rubato
     std::string title, chord;
     int patch[ChanCount]{};                                    // -1 = silent in this bar
@@ -83,8 +87,9 @@ public:
     void set(const Settings& s);                               // music turns into it from the next bar on
     const Settings& settings() const { return want; }
     BarOut next();
-    void skip() { wantSkip = true; }                           // a new idea from the next bar
-    void replay(uint64_t pieceSeed, int inKey = -1, int startMode = FullIntro, double startBpm = 0);
+    void skip() { forced = 0; wantSkip = true; }               // a new idea from the next bar
+    void replay(uint64_t pieceSeed, int inKey = -1, int startMode = FullIntro, double startBpm = 0,
+                int generation = CurrentGeneration);
     static Spec preview(const Settings& s);                    // what "automatic" means for these styles
     static std::vector<std::string> banks(const Settings& s, uint64_t pieceSeed);  // recorded instruments a piece may use
     uint64_t seedOf(int piece) const { return combine(root, (uint64_t)piece + 1); }
@@ -95,8 +100,17 @@ private:
     struct Section { char letter; int bars; float energy; int turn; };
     using BarChords = std::vector<std::pair<float, Chord>>;
     struct Mel { float pos, dur; int pitch; float vel; float slide = 0; bool strong = false; };
-    struct Material { std::vector<BarChords> chords; Mode mode = Ionian; int key = 0; std::vector<Mel> theme; int themeBars = 8; int leadSrc = -1, harmSrc = -1; int leadPatch = -1; bool themed = false, lockedHarmony = false; };
-    struct Slot { int patch = -1; std::string bank; int side = 0; bool on = false;  float gain = 0; };
+    struct Material {
+        std::vector<BarChords> chords;
+        Mode mode = Ionian;
+        int key = 0;
+        char letter = 'a';
+        std::vector<Mel> theme, phrase;
+        int themeBars = 8, themeKey = 0, phraseStart = -1;
+        int leadSrc = -1, harmSrc = -1, leadPatch = -1;
+        bool themed = false, lockedHarmony = false;
+    };
+    struct Slot { int patch = -1, planned = -1; std::string bank; int side = 0; bool on = false; float gain = 0; };
     struct Unit { std::vector<Mel> n; };
 
     static Spec resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, bool plain = false);
@@ -112,6 +126,8 @@ private:
     std::vector<Mel> makeTheme(const std::vector<BarChords>& ch, uint64_t seed, char letter, int bars, float dens, float leap, int lo, int hi, float centre, LeadKind kind, const std::vector<Pattern>& cells, float stretch, Mode mode);
     Unit makeUnit(const std::vector<BarChords>& ch, int bar0, int bars, Rng& r, float dens, float leap, int lo, int hi, float centre, const std::vector<Pattern>& cells, float stretch, int start, int contour, bool cadence, Mode mode);
     Unit varyUnit(const Unit& u, const std::vector<BarChords>& ch, int bar0, int shift, int lo, int hi, bool cadence, Rng& r, Mode mode);
+    void phrase(Material& m, const Style& style, const Patch& patch);
+    void fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch& patch, int start, int previous, int shift, bool cadence);
 
     void drums(BarOut& o);
     void bass(BarOut& o);
@@ -133,6 +149,7 @@ private:
     uint64_t forced = 0;
     int forcedKey = -1;
     int forcedMode = FullIntro, startMode = FullIntro;
+    int forcedGeneration = CurrentGeneration, generation = CurrentGeneration;
     double forcedBpm = 0, startBpm = 0;
     float mood_[2]{0.5f, 0.5f};
     Settings want, have;

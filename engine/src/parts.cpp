@@ -562,7 +562,8 @@ Composer::Unit Composer::makeUnit(const std::vector<BarChords>& ch, int bar0, in
             float inBar = n.pos - std::floor(n.pos / beats + 0.001f) * beats;
             Chord c = chordAt(ch[(size_t)bi % ch.size()], inBar);
             uint16_t sc = chordScale(km, c), tones = c.mask();
-            bool strong = std::fmod(inBar, 2.f) < 0.01f || n.dur >= 0.95f || i + 1 == rn.size();
+            float pulse = generation >= PhraseGeneration && metre == 6 ? 1.5f : 2.f;
+            bool strong = std::fmod(inBar, pulse) < 0.01f || n.dur >= 0.95f || i + 1 == rn.size();
             float target = centre + shape(n.pos / end) - 2.f;
             int cand[24]; float w[24]; int m = 0; float top = -1e9f;
             for (int k = std::max(lo, prev - 12); k <= std::min(hi, prev + 12) && m < 24; k++) {
@@ -599,7 +600,8 @@ Composer::Unit Composer::makeUnit(const std::vector<BarChords>& ch, int bar0, in
             int k = cand[q];
             rep = k == prev ? rep + 1 : 0;
             prev2 = prev; prev = k;
-            float v = 0.60f + (n.acc ? 0.12f : 0.f) + (std::fmod(inBar, 1.f) < 0.01f ? 0.05f : 0.f) + 0.08f * std::sin(kPi * n.pos / end);
+            float accent = generation >= PhraseGeneration && metre == 6 ? 1.5f : 1.f;
+            float v = 0.60f + (n.acc ? 0.12f : 0.f) + (std::fmod(inBar, accent) < 0.01f ? 0.05f : 0.f) + 0.08f * std::sin(kPi * n.pos / end);
             u.n.push_back({n.pos, n.dur, k, v, 0, strong});
         }
         int mn = 200, mx = 0, atTop = 0;
@@ -703,16 +705,23 @@ std::vector<Composer::Mel> Composer::makeTheme(const std::vector<BarChords>& ch,
 void Composer::lead(BarOut& o) {
     Section& S = form[sec];
     char L = S.letter;
+    const bool develop = generation >= PhraseGeneration;
     // A second, slow voice under the richest parts.
     auto counter = [&](bool on) {
         if (!on || !slots[CCounter].on) return;
         const Patch& p = patches()[(size_t)slots[CCounter].patch];
-        for (auto& [at, c] : chordsAt(bar)) {
+        const auto& chords = chordsAt(bar);
+        for (size_t i = 0; i < chords.size(); i++) {
+            const auto& [at, c] = chords[i];
             uint16_t guide = 1u << mod(c.root + (c.third < 0 ? 7 : c.third), 12) | 1u << mod(c.root + (c.seventh > 0 ? c.seventh : 7), 12) | (c.ninth > 0 ? 1u << mod(c.root + 2, 12) : 0);
             int lo = std::max(p.lo, 53), k = nearestInMask(lastCounter, guide);
             while (k < lo) k += 12;
-            while (k > 74) k -= 12;
-            float len = chordsAt(bar).size() > 1 ? beats / 2 : beats;
+            while (k > (develop ? std::min(p.hi, 74) : 74)) k -= 12;
+            float len = chords.size() > 1 ? beats / 2 : beats;
+            if (develop) {
+                len = (i + 1 == chords.size() ? beats : chords[i + 1].first) - at;
+                if (len <= 0 || k < p.lo) continue;
+            }
             note(o, CCounter, at, len * 0.98f, (float)k, 0.42f + 0.22f * intensity);
             o.notes.back().swell = 0.3f;
             lastCounter = k;
@@ -724,26 +733,28 @@ void Composer::lead(BarOut& o) {
     const Style& s = styles()[(size_t)spec.src[RLead]];
 
     // Solos and middle parts may go to another instrument.
-    int want_ = slots[CLead].patch;
     if (L == 's' || L == 'c') {
         uint64_t who = combine(pieceSeed, L == 's' ? 300 + (uint64_t)sec * 2 + (uint64_t)(S.bars >= 24 && bar >= S.bars / 2) : 299);
         std::string b;
-        int p = choosePatch(have, spec, RLead, who, slots[CComp].patch, &b);
-        if (p >= 0 && Rng(combine(who, 1)).chance(0.35f + 0.6f * spec.variety)) { setSlot(o, CLead, p, b, slots[CLead].on ? -5.5f : -5.5f); want_ = slots[CLead].patch; }
+        int p = choosePatch(have, spec, RLead, who, develop ? slots[CComp].planned : slots[CComp].patch, &b);
+        if (p >= 0 && Rng(combine(who, 1)).chance(0.35f + 0.6f * spec.variety)) setSlot(o, CLead, p, b, -5.5f);
     }
-    (void)want_;
     if (layer[RLead] <= 0) { counter(wantCounter); return; }
     if (!slots[CLead].on) return;
-    const Patch& p = patches()[(size_t)slots[CLead].patch];
+    int leadPatch = develop ? slots[CLead].planned : slots[CLead].patch;
+    const Patch& p = patches()[(size_t)leadPatch];
     Material& M = material(L);
+    if (develop && (L == 'i' || L == 'o') && bar % 4 >= 2) return;
 
     if (!M.themed || (L == 's' && bar == 0) || (spec.locked[BandLead] && M.leadSrc != spec.src[RLead])) {
-        Rng r(combine(combine(pieceSeed, (uint64_t)L), 31 + (L == 's' ? (uint64_t)sec : 0)));
+        // Even when a short intro foreshadows it, write the whole verse or chorus.
+        char theme = develop ? M.letter : L;
+        Rng r(combine(combine(pieceSeed, (uint64_t)theme), 31 + (L == 's' ? (uint64_t)sec : 0)));
         std::vector<Pattern> cells = s.cells;
         if (metre == 3 || metre == 6) for (auto& c : metreCells(metre)) cells.push_back(c);
         float d = clamp01(s.dens * 0.6f + spec.traits[Melody] * 0.35f + (have.traits[Melody] >= 0 ? (have.traits[Melody] - 0.5f) * 0.5f : 0.f));
         float leap = clamp01(s.leap + (have.traits[Melody] >= 0 ? (have.traits[Melody] - 0.5f) * 0.4f : 0.f));
-        float centre = 0.5f * (float)(p.lo + p.hi) - 1 + (L == 'b' ? 2.f : (L == 'c' ? 0.f : -2.f));
+        float centre = 0.5f * (float)(p.lo + p.hi) - 1 + (theme == 'b' ? 2.f : (theme == 'c' ? 0.f : -2.f));
         centre = clampf(centre, 60, 78);
         if (p.hi < 74) centre = 0.5f * (float)(p.lo + p.hi);
         int lo = std::max(p.lo, (int)centre - 11), hi = std::min(p.hi, (int)centre + 13);
@@ -761,40 +772,55 @@ void Composer::lead(BarOut& o) {
                 for (auto n : t) { n.pos += (float)b * beats; M.theme.push_back(n); }
             }
         } else {
-            M.themeBars = std::max(8, (int)M.chords.size() > 8 ? (int)M.chords.size() : 8);
-            if (M.chords.size() == 12) M.themeBars = 12;
-            if (S.bars < 8) M.themeBars = 4;
+            M.themeBars = std::max(8, (int)M.chords.size());
+            if (S.bars < 8 && (!develop || (theme != 'a' && theme != 'b'))) M.themeBars = 4;
             std::vector<BarChords> part;
             for (int k = 0; k < M.themeBars; k++) part.push_back(M.chords[(size_t)k % M.chords.size()]);
-            M.theme = makeTheme(part, r.next(), L, M.themeBars, d, leap, lo, hi, centre, s.kind, cells, st, M.mode);
+            M.theme = makeTheme(part, r.next(), theme, M.themeBars, d, leap, lo, hi, centre, s.kind, cells, st, M.mode);
         }
         M.leadSrc = spec.src[RLead];
+        M.themeKey = tonic;
+        M.phraseStart = -1;
         M.themed = true;
     }
 
     if (L == 'e') {
         if (bar < S.bars - 2 || bar == S.bars - 1) return;
-        int k = nearestInMask((int)(0.5f * (float)(p.lo + p.hi)), chordsAt(bar)[0].second.mask());
-        note(o, CLead, 0, beats * 1.6f, (float)k, 0.55f);
+        float length = beats * 1.6f;
+        uint16_t tones = chordsAt(bar)[0].second.mask();
+        if (develop) {
+            // Hold a common tone through the cadence or release before the change.
+            for (int j = 0; j < 2; j++) for (auto& [pos, chord] : chordsAt(bar + j)) {
+                float at = (float)j * beats + pos;
+                if (at >= length) break;
+                uint16_t common = tones & chord.mask();
+                if (!common) { length = at * 0.97f; break; }
+                tones = common;
+            }
+        }
+        int k = nearestInMask((int)(0.5f * (float)(p.lo + p.hi)), tones);
+        note(o, CLead, 0, length, (float)k, 0.55f);
         o.notes.back().swell = -0.5f;
         return;
     }
-    int tb = bar % M.themeBars;
+    if (develop) phrase(M, s, p);
+    const auto& melody = develop ? M.phrase : M.theme;
+    int tb = develop ? bar % 2 : bar % M.themeBars;
     float from2 = (float)tb * beats, to2 = from2 + beats;
     Rng r(combine(combine(pieceSeed, 7000 + (uint64_t)sec), (uint64_t)bar));
-    float improv = spec.traits[Improv], change = (float)std::min(3, S.turn + bar / M.themeBars) * (0.05f + 0.18f * improv * spec.variety * 2);
+    float improv = spec.traits[Improv], change = develop ? 0.f : (float)std::min(3, S.turn + bar / M.themeBars) * (0.05f + 0.18f * improv * spec.variety * 2);
     float orn = s.orn * (0.5f + 0.6f * improv), loud = (0.84f + 0.2f * intensity) * (L == 'k' || L == 'i' || L == 'o' ? 0.86f : 1.f);
     uint16_t km = keyMask(M.mode);
     bool harmony = s.harm > 0 && (L == 'b' || L == 'c') && S.turn + (bar >= 8) > 0 && Rng(combine(pieceSeed, 311)).chance(s.harm);
     if ((L == 'i' || L == 'o') && tb % 4 >= 2) return;
-    int range = p.hi;
-    for (size_t i = 0; i < M.theme.size(); i++) {
-        const Mel& n = M.theme[i];
+    const Patch& playingPatch = patches()[(size_t)slots[CLead].patch];
+    int range = playingPatch.hi;
+    for (const Mel& n : melody) {
         if (n.pos < from2 - 0.001f || n.pos >= to2 - 0.001f) continue;
         float at = n.pos - from2, d = n.dur, v = n.vel * loud;
         int k = n.pitch;
         while (k > range) k -= 12;
-        while (k < p.lo) k += 12;
+        while (k < playingPatch.lo) k += 12;
         Chord c = chordAt(chordsAt(bar), at);
         uint16_t sc = chordScale(km, c);
         if (!n.strong && r.chance(change * 0.35f)) continue;                                        // leave a note out
@@ -806,8 +832,10 @@ void Composer::lead(BarOut& o) {
             note(o, CLead, at + d * 0.75f, d * 0.25f, (float)k, v * 0.88f);
             continue;
         }
-        if (s.kind == LeadKind::Tune && d >= 0.45f && r.chance(orn * 0.35f)) {                       // a quick cut, as fiddlers do
-            note(o, CLead, at, 0.12f, (float)stepInMask(k, sc, 1), v * 0.7f);
+        if (s.kind == LeadKind::Tune && d >= 0.45f && (!develop || (&n != &melody.back() && at + 0.12f < beats)) && r.chance(orn * 0.35f)) {
+            int cut = stepInMask(k, sc, 1);
+            if (develop && cut > range) cut = stepInMask(k, sc, -1);
+            note(o, CLead, at, 0.12f, (float)cut, v * 0.7f);
             note(o, CLead, at + 0.12f, d - 0.12f, (float)k, v);
             continue;
         }
@@ -818,6 +846,13 @@ void Composer::lead(BarOut& o) {
         if (harmony && d >= 0.2f) {
             int h = nearestInMask(stepInMask(k, sc, -2), n.strong ? c.mask() : sc, -1);
             const Slot& cs = slots[CCounter];
+            if (develop && cs.on) {
+                const Patch& second = patches()[(size_t)cs.patch];
+                while (h > second.hi) h -= 12;
+                if (h < second.lo) continue;
+                for (auto& [pos, chord] : chordsAt(bar)) if (pos > at && !chord.has(h)) d = std::min(d, pos - at);
+                d = std::min(d, beats - at);
+            }
             if (cs.on && h < k) note(o, CCounter, at, d, (float)h, v * 0.8f);
         }
     }
