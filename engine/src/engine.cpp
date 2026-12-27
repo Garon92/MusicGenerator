@@ -1,4 +1,5 @@
 #include "engine.h"
+#include <limits>
 
 namespace mg {
 
@@ -36,6 +37,55 @@ Engine::Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders, size_t
     };
 }
 
+void Engine::planRadio(const Settings& s, int id, int bars) {
+    std::lock_guard l(m);
+    if (lastRadio >= 0 && id == revision) return; // already composed, possibly still in the output buffer
+    // The player can report a revision several bars later. Its successor
+    // still belongs to the phrase counted from the actual change.
+    int64_t base = lastRadio >= 0 ? lastRadio : std::max<int64_t>(0, streamBar - 1);
+    radio = Radio{s, id, bars > 0 ? base + bars : streamBar, bars <= 0};
+    ask();
+}
+
+void Engine::resetRadio() {
+    radio.reset();
+    lastRadio = -1;
+}
+
+bool Engine::cancelRadio() {
+    std::lock_guard l(m);
+    bool cancelled = radio.has_value();
+    bool warm = radio && !radio->banks.empty();
+    resetRadio();
+    if (warm) ask();
+    return cancelled;
+}
+
+int64_t Engine::radioTarget() const {
+    if (radio->immediate) return streamBar;
+    int64_t target = std::max(streamBar, radio->due);
+    // The forms have four-bar phrases except for shortened intros. Forecast
+    // from the next section boundary, then recheck on its own local clock.
+    int64_t boundary = streamBar + (wantSkip || wantReplay || !nextPieceBar ? 0 : sectionLeft);
+    if (target >= boundary) return target + (4 - (target - boundary) % 4) % 4;
+    int offset = (int)(target - streamBar);
+    return target + std::min(mod(-sectionBar - offset, 4), sectionLeft - offset);
+}
+
+int Engine::radioLeft() {
+    std::lock_guard l(m);
+    if (!radio) return -1;
+    if (radio->immediate || radio->waiting) return 0;
+    int64_t remaining = radioTarget() - std::max<int64_t>(0, streamBar - 1);
+    return (int)std::min<int64_t>(remaining, std::numeric_limits<int>::max());
+}
+
+uint64_t Engine::radioSeed() const {
+    if (wantReplay) return wantReplay;
+    if (wantSkip || radioTarget() >= streamBar + pieceLeft) return composer.seedOf(composer.pieceIndex() + 1);
+    return playingSeed;
+}
+
 std::vector<std::string> Engine::wanted() {
     const Settings& s = jump ? jump->score.settings() : hasPending ? pending : composer.settings();
     int piece = composer.pieceIndex();
@@ -48,6 +98,11 @@ std::vector<std::string> Engine::wanted() {
 void Engine::ask() {
     auto w = wanted();
     w.insert(w.end(), ahead.begin(), ahead.end());
+    if (warmRadio()) {
+        radio->seed = radioSeed();
+        radio->banks = Composer::banks(radio->settings, radio->seed);
+        w.insert(w.end(), radio->banks.begin(), radio->banks.end());
+    }
     // Keep at most the next transition warm, even for long recordings.
     if (!hasPending && !wantSkip && !wantReplay && timeline && cue + 1 < (int)timeline->size()) {
         auto next = Composer::banks((*timeline)[cue + 1].settings, playingSeed);
@@ -58,6 +113,7 @@ void Engine::ask() {
 void Engine::set(const Settings& s, int id) {
     std::lock_guard l(m);
     ++command;
+    resetRadio();
     // An edit made before the jump reaches the next bar belongs to the
     // destination. Enter on the original score and branch on the next bar.
     if (jump) jump->editAfter = true;
@@ -91,6 +147,7 @@ void Engine::replay(uint64_t pieceSeed, int key, int mode, double tempo, Timelin
     std::lock_guard l(m);
     if (ticket && ticket != command) return;
     ++command;
+    resetRadio();
     jump = std::move(entry);
     if (jump) jump->revision = id;
     wantSkip = false;
@@ -203,6 +260,19 @@ void Engine::compose() {
                 waited = 0;
             } else waited += 1;
         }
+        // A skip may land on the planned boundary. A replay or a pending
+        // manual edit, on the other hand, must enter on its own settings.
+        if (radio && !edited && !replaying && !hasPending && !wantSkip && !wantReplay && radioTarget() == streamBar) {
+            radio->waiting = slack && std::any_of(radio->banks.begin(), radio->banks.end(),
+                [&](const std::string& bank) { return !store.settled(bank); });
+            if (!radio->waiting) {
+                composer.set(radio->settings);
+                revision = radio->revision;
+                edited = true;
+                lastRadio = streamBar;
+                radio.reset();
+            }
+        }
         bool scheduled = false;
         if (nextPieceBar > 0) {
             if (edited) {
@@ -227,9 +297,14 @@ void Engine::compose() {
         }
         int left = b.info.pieceBars - b.info.pieceBar;
         nextPieceBar = left == 1 ? 0 : b.info.pieceBar + 1;
+        ++streamBar;
+        pieceLeft = left - 1;
+        sectionLeft = b.info.bars - b.info.bar - 1;
+        sectionBar = sectionLeft ? b.info.bar + 1 : 0;
+        bool warm = warmRadio() && (radio->banks.empty() || radio->seed != radioSeed());
         bool preload = left == 12 || left == 4 || ((scheduled || edited) && left < 12);
         if (preload) ahead = Composer::banks(composer.settings(), composer.seedOf(composer.pieceIndex() + 1));
-        if (preload || scheduled || edited || b.info.pieceBar == 0) ask();
+        if (warm || preload || scheduled || edited || b.info.pieceBar == 0) ask();
     }
     composed = true;
     double bf = 60.0 / b.bpm * sr;

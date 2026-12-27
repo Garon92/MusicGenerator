@@ -67,6 +67,11 @@ NATIVE(jlong, create)(JNIEnv* env, jobject, jobject assets, jint sampleRate, jlo
 }
 NATIVE(void, destroy)(JNIEnv* env, jobject, jlong h) { jobject k = of(h)->keep; delete of(h); env->DeleteGlobalRef(k); }
 NATIVE(void, set)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision) { of(h)->engine->set(settingsOf(env, s, w, p), revision); }
+NATIVE(void, planRadio)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision, jint bars) {
+    of(h)->engine->planRadio(settingsOf(env, s, w, p), revision, bars);
+}
+NATIVE(jboolean, cancelRadio)(JNIEnv*, jobject, jlong h) { return of(h)->engine->cancelRadio(); }
+NATIVE(jint, radioLeft)(JNIEnv*, jobject, jlong h) { return of(h)->engine->radioLeft(); }
 NATIVE(void, skip)(JNIEnv*, jobject, jlong h) { of(h)->engine->skip(); }
 NATIVE(jlong, reserveJump)(JNIEnv*, jobject, jlong h) { return (jlong)of(h)->engine->reserveJump(); }
 // One row per change: bar, style count, (index, weight) pairs, Tuning.params().

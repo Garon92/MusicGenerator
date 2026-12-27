@@ -3,6 +3,7 @@
 #include <atomic>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <queue>
 #include "bank.h"
 #include "compose.h"
@@ -33,6 +34,9 @@ public:
 
     // May be called from any thread.
     void set(const Settings& s, int revision = 0);
+    void planRadio(const Settings& s, int id, int bars); // one edit on a phrase boundary, 0 for the next ready bar
+    bool cancelRadio();                                  // true if the edit was still cancellable
+    int radioLeft();                                     // composer's bars until the edit, -1 if none queued
     void skip();
     uint64_t reserveJump();                              // before preparing a jump in the background
     void replay(uint64_t pieceSeed, int key = -1, int startMode = FullIntro, double startBpm = 0,
@@ -104,6 +108,22 @@ private:
     uint64_t playingSeed = 0;
     int nextPieceBar = 0, cue = 0, startKey = 0;
     int pendingRevision = 0, revision = 0;
+    struct Radio {
+        Settings settings;
+        int revision;
+        int64_t due;
+        bool immediate;
+        bool waiting = false;
+        uint64_t seed = 0;
+        std::vector<std::string> banks;
+    };
+    std::optional<Radio> radio;
+    int64_t streamBar = 0, lastRadio = -1; // index of the next bar across pieces, and the last actual radio edit
+    int sectionBar = 0, sectionLeft = 0, pieceLeft = 0;
+    int64_t radioTarget() const;
+    uint64_t radioSeed() const;
+    bool warmRadio() const { return radio && radio->due <= streamBar + 3; } // four bars ahead
+    void resetRadio();
     std::vector<std::string> wanted();
     void ask();                         // for the instruments of the coming music
     std::vector<std::string> ahead;     // those of the next piece, asked for before this one ends                   // instruments of what will play next

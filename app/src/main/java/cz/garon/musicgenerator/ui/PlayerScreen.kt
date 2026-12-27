@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -82,7 +83,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-enum class Sheet { Styles, Tune, Band, Library, Timer, About, Map }
+enum class Sheet { Styles, Tune, Band, Library, Timer, About, Map, Radio }
 
 @Composable
 fun PlayerScreen(playback: Playback, still: Boolean) {
@@ -119,7 +120,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
             val low = !wide && maxHeight < 620.dp
             Aura(pulse, tuning, { role -> if (pulse.alive) catalog.styles.getOrNull(pulse.now.source(role))?.color else null }, colors, center, radius, Modifier.fillMaxSize())
             val hero: @Composable (Modifier) -> Unit = { m ->
-                Hero(tuning, playback, pulse, phase, onStyles = { sheet = Sheet.Styles }, onPlace = { c, r ->
+                Hero(tuning, playback, pulse, phase, onStyles = { sheet = Sheet.Styles }, onRadio = { sheet = Sheet.Radio }, onPlace = { c, r ->
                     center = c
                     radius = r
                 }, modifier = m)
@@ -158,6 +159,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
             Sheet.Styles -> StylesSheet(playback, tuning) { sheet = null }
             Sheet.Tune -> TuneSheet(playback, tuning, onBand = { sheet = Sheet.Band }) { sheet = null }
             Sheet.Band -> BandSheet(playback, tuning, pulse, phase) { sheet = null }
+            Sheet.Radio -> RadioSheet(playback) { sheet = null }
             Sheet.Map -> {
                 // Keep the selected score open even if the player reaches the next song.
                 val target = remember { playback.piece.value }
@@ -177,19 +179,39 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
 @Composable
 private fun TopBar(playback: Playback, locked: Boolean, open: (Sheet) -> Unit) {
     val timer by playback.timer.collectAsState()
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Music Generator", Modifier.weight(1f).semantics { heading() }, color = Ink.paper, fontFamily = Loud, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2)
-        RoundButton(Icons.Band, stringResource(R.string.band), { open(Sheet.Band) }, size = 48.dp, tint = if (locked) MaterialTheme.colorScheme.primary else Ink.paper, badge = locked)
-        RoundButton(Icons.Moon, stringResource(R.string.timer), { open(Sheet.Timer) }, size = 48.dp, tint = if (timer != null) MaterialTheme.colorScheme.primary else Ink.paper, badge = timer != null)
-        RoundButton(Icons.Library, stringResource(R.string.library), { open(Sheet.Library) }, size = 48.dp)
-        RoundButton(Icons.Info, stringResource(R.string.more), { open(Sheet.About) }, size = 48.dp)
+    val radio by playback.radio.collectAsState()
+    val mode = radio?.mode
+    val accent = MaterialTheme.colorScheme.primary
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        val side = minOf(48.dp, maxWidth / 5)
+        val room = maxWidth - side * 5
+        val scale = LocalDensity.current.fontScale
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            if (room >= 28.dp * scale) {
+                val title = stringResource(R.string.app_name)
+                BasicText(
+                    if (room < 78.dp * scale) "MG" else title,
+                    Modifier.weight(1f).semantics { heading(); contentDescription = title },
+                    style = TextStyle(color = Ink.paper, fontFamily = Loud, fontWeight = FontWeight.Medium, lineHeight = 16.sp),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+                    maxLines = 2,
+                )
+            }
+            val label = if (mode == null) stringResource(R.string.radio) else stringResource(R.string.radio_active, stringResource(mode.title))
+            RoundButton(Icons.Radio, label, { open(Sheet.Radio) }, size = side, tint = if (mode != null) accent else Ink.paper, badge = mode != null)
+            RoundButton(Icons.Band, stringResource(R.string.band), { open(Sheet.Band) }, size = side, tint = if (locked) accent else Ink.paper, badge = locked)
+            RoundButton(Icons.Moon, stringResource(R.string.timer), { open(Sheet.Timer) }, size = side, tint = if (timer != null) accent else Ink.paper, badge = timer != null)
+            RoundButton(Icons.Library, stringResource(R.string.library), { open(Sheet.Library) }, size = side)
+            RoundButton(Icons.Info, stringResource(R.string.more), { open(Sheet.About) }, size = side)
+        }
     }
 }
 
 /** The names of the styles, each as big as its share, inside the wreath. */
 @Composable
-private fun Hero(tuning: Tuning, playback: Playback, pulse: Pulse, phase: Phase, onStyles: () -> Unit, onPlace: (Offset, Float) -> Unit, modifier: Modifier) {
+private fun Hero(tuning: Tuning, playback: Playback, pulse: Pulse, phase: Phase, onStyles: () -> Unit, onRadio: () -> Unit, onPlace: (Offset, Float) -> Unit, modifier: Modifier) {
     val catalog = playback.catalog
+    val radio by playback.radio.collectAsState()
     val label = stringResource(R.string.styles_change)
     BoxWithConstraints(
         modifier.onGloballyPositioned {
@@ -229,8 +251,18 @@ private fun Hero(tuning: Tuning, playback: Playback, pulse: Pulse, phase: Phase,
             Box(Modifier.padding(top = 8.dp).height(20.dp), contentAlignment = Alignment.Center) {
                 AnimatedContent(note, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "note") {
                     if (it != 0) Text(stringResource(it), color = Ink.paper, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = 1)
-                    else Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.styles_change), color = Ink.quiet, style = MaterialTheme.typography.bodySmall)
+                    else Row(
+                        modifier = if (radio != null) Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.radio), onClick = onRadio) else Modifier,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val mode = radio?.mode
+                        BasicText(
+                            if (mode == null) label else stringResource(R.string.radio_active, stringResource(mode.title)),
+                            Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.bodySmall.copy(color = Ink.quiet),
+                            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
                         Icon(Icons.Down, null, Modifier.padding(start = 4.dp).size(14.dp), tint = Ink.quiet)
                     }
                 }

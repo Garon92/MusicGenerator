@@ -5,7 +5,7 @@ import kotlin.random.Random
 /** Mixtures out of the blue: mostly good neighbours, now and then a bold pair. */
 object Inspiration {
     // Styles that like each other.
-    private val circles = listOf(
+    internal val circles = listOf(
         listOf("house", "deephouse", "disco", "funk", "garage", "soul"),
         listOf("techno", "trance", "electro", "minimal", "ambient", "dub"),
         listOf("synthwave", "synthpop", "electro", "chiptune", "pop", "indie"),

@@ -37,6 +37,7 @@ object Icons {
     val Save = icon("save", line = "M12 4.5v10.5M7.6 11L12 15.4 16.4 11M5 19.5h14")
     val Refresh = icon("refresh", line = "M18.6 9.2A7.4 7.4 0 1 0 19.4 12.6M19 4.8v4.6h-4.6")
     val Down = icon("down", line = "M6 9.5l6 6 6-6")
+    val Radio = icon("radio", line = "M5 5a10 10 0 0 0 0 14M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M19 5a10 10 0 0 1 0 14", fill = dot(12f, 12f, 2.25f))
     val Band = icon("band", line = "M3 10v4M7.5 6v12M12 3v18M16.5 8v8M21 10v4")
     val Map = icon("songMap", line = "M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13M15 7v13")
     val Back = icon("back", line = "M20 12H4M11 5l-7 7 7 7")

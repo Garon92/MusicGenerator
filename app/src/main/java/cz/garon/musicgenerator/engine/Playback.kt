@@ -6,7 +6,11 @@ import android.os.PowerManager
 import android.os.SystemClock
 import cz.garon.musicgenerator.model.Library
 import cz.garon.musicgenerator.model.Piece
+import cz.garon.musicgenerator.model.RadioMode
+import cz.garon.musicgenerator.model.RadioPlanner
+import cz.garon.musicgenerator.model.RadioSession
 import cz.garon.musicgenerator.model.Tuning
+import cz.garon.musicgenerator.model.canFocus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -70,13 +74,18 @@ class Playback private constructor(private val context: Context) {
     /** Grows with every new piece. */
     val number: StateFlow<Int> = _number
     val timer: StateFlow<SleepTimer?> = _timer
+    private val planner = RadioPlanner(catalog.styles.map { it.id }, ::automatic)
+    private val _radio = MutableStateFlow<RadioSession?>(null)
+    val radio: StateFlow<RadioSession?> = _radio
 
     private val native: Long
     private val wakeLock = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MusicGenerator:play").apply { setReferenceCounted(false) }
     private var applying: Job? = null
     private var seeking: Job? = null
     private var playOnSeek = false
+    private var issued = 0
     private var revision = 0
+    private var radioRevision: Int? = null
     private var earlier: List<Piece>? = null
     private var navigatingTo: Long? = null
     private val probe = Now()
@@ -154,6 +163,7 @@ class Playback private constructor(private val context: Context) {
     fun stop() {
         playOnSeek = false
         hush()
+        stopRadio(restore = true)
         _phase.value = Phase.Stopped
         _timer.value = null
         focus.leave()
@@ -163,6 +173,7 @@ class Playback private constructor(private val context: Context) {
     /** New settings; the music turns into them within a few bars. */
     fun tune(t: Tuning) {
         if (t == library.tuning.value) return
+        clearRadio()
         library.set(t)
         applying?.cancel()
         applying = scope.launch {
@@ -170,6 +181,52 @@ class Playback private constructor(private val context: Context) {
             seeking?.join()
             send(t)
         }
+    }
+
+    /** Radio runs on the composer's clock. No wall-clock wakeups or changes during a pause. */
+    fun startRadio(mode: RadioMode, bars: Int) {
+        val old = _radio.value
+        val home = old?.home ?: library.tuning.value
+        if (mode == RadioMode.Focus && !home.canFocus) return
+        flush()
+        if (clearRadio()) send(library.tuning.value)
+        val session = if (old?.mode == mode) old.copy(bars = bars) else planner.start(home, mode, bars, library.tuning.value)
+        _radio.value = session
+        if (seeking?.isActive != true) plan(session)
+        if (old == null) play()
+    }
+
+    fun radioLeft() = Native.radioLeft(native)
+
+    fun advanceRadio() {
+        val session = _radio.value ?: return
+        val id = radioRevision ?: return
+        if (radioLeft() >= 0) plan(session, id, 0)
+        play()
+    }
+
+    fun stopRadio(restore: Boolean) {
+        val session = _radio.value ?: return
+        val current = library.tuning.value
+        val keep = if (restore) session.home else current
+        val buffered = clearRadio()
+        library.set(keep)
+        if (buffered || current != keep) send(keep)
+    }
+
+    /** True if a new setting has already been rendered into the audio buffer. */
+    private fun clearRadio(): Boolean {
+        if (_radio.value == null) return false
+        val buffered = !Native.cancelRadio(native) && radioRevision != null
+        radioRevision = null
+        _radio.value = null
+        return buffered
+    }
+
+    private fun plan(session: RadioSession, id: Int = reserveRevision(), bars: Int = session.bars) {
+        val t = session.upcoming.first()
+        radioRevision = id
+        Native.planRadio(native, catalog.indices(t), t.weights(), t.params(catalog::index), id, bars)
     }
 
     /** Another piece with the same settings. */
@@ -180,6 +237,7 @@ class Playback private constructor(private val context: Context) {
             seeking?.cancel()
             applying?.cancel()
             send(library.tuning.value)
+            _radio.value?.let { plan(it) }
         } else flush()
         Native.skip(native)
         play()
@@ -195,6 +253,7 @@ class Playback private constructor(private val context: Context) {
     suspend fun map(p: Piece) = withContext(Dispatchers.Default) { recording.map(p) }
 
     private fun startRecording(p: Piece, fromBar: Int = 0) {
+        clearRadio()
         applying?.cancel()
         seeking?.cancel()
         library.set(p.changes.lastOrNull { it.bar <= fromBar }?.tuning ?: p.tuning)
@@ -211,6 +270,7 @@ class Playback private constructor(private val context: Context) {
         seeking = scope.launch {
             withContext(Dispatchers.Default) { recording.play(native, p, id, fromBar, ticket) }
             seeking = null
+            _radio.value?.let { plan(it) }
             if (playOnSeek) play()
         }
     }
@@ -282,10 +342,12 @@ class Playback private constructor(private val context: Context) {
     }
 
     // Revisions travel in Now's float array. Keep them exactly representable.
-    private fun nextRevision(): Int {
-        revision = (revision + 1) and 0xffffff
-        return revision
+    private fun reserveRevision(): Int {
+        issued = (issued + 1) and 0xffffff
+        return issued
     }
+
+    private fun nextRevision(): Int = reserveRevision().also { revision = it }
 
     private fun send(t: Tuning) = Native.set(native, catalog.indices(t), t.weights(), t.params(catalog::index), nextRevision())
 
@@ -316,8 +378,19 @@ class Playback private constructor(private val context: Context) {
                 val p = if (newScore || old == null) recording.read(native, frame, heard, time) ?: return@launch else old
                 val active = p.changes.getOrNull(heard.cue - 1)?.tuning ?: p.tuning
                 _audible.value = active
+                // Advance only after the listener actually hears the planned
+                // revision. Old ticks cannot bring a cancelled station back.
+                val station = _radio.value
+                if (station != null && heard.revision == radioRevision) {
+                    revision = heard.revision
+                    val next = planner.advance(station)
+                    _radio.value = next
+                    plan(next)
+                }
                 // A change written ahead of the speaker must never undo a newer drag.
-                if (heard.revision == revision && applying?.isActive != true && library.tuning.value != active) library.set(active)
+                if (heard.revision == revision && applying?.isActive != true && library.tuning.value != active) {
+                    library.set(active, persist = station == null)
+                }
                 if (newScore) {
                     _piece.value = p
                     library.played(p)

@@ -35,6 +35,7 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
 - **Všechno je na Auto**, dokud to nechceš jinak: tempo, nálada, energie, tanečnost, akustický nebo elektronický zvuk,
   hustota, melodie, rytmus a rychlost proměn. V pokročilých i tónina, stupnice, takt, swing, prostor a výběr nástrojů.
 - **Kostka** namíchá něco nečekaného a jde vrátit zpět.
+- **Rádio** samo rozvíjí mix během poslechu. Drž se oblíbeného stylu, objevuj nové nebo si pusť klidnější hudbu na práci.
 - **Mapa skladby.** Vrať se k refrénu, vyber libovolný takt nebo skoč přímo na místo, kde jsi změnil tempo či kapelu.
 - **Knihovna:** 20 hotových předvoleb, vlastní předvolby, oblíbené a naposledy hrané skladby. Oblíbenou si pustíš
   kdykoli znovu nebo ji uložíš jako zvukový soubor (M4A).
@@ -84,6 +85,29 @@ Původní aplikace u nich uložila jen jedno nastavení, takže dřívější pr
 Skladby uložené před verzí 1.3 se v oblíbených i v historii dál přehrávají a exportují podle
 původních pravidel. Platí to i při úpravě takové skladby. Další nová skladba už používá nová pravidla.
 
+## Jak si pustit rádio bez internetu
+
+Od verze 1.5 si můžeš v přehrávači otevřít **Rádio** vedle Kapely. Vyber, co se má dít s tvým mixem.
+
+- **Blízké styly** podrží hlavní styl, přimíchají příbuzné a zase se vrátí k výchozímu mixu.
+- **Objevování** dá novému stylu nejprve menší podíl. V dalším kroku převezme vedení.
+- **Soustředění** nechá styly na místě. Zjemní melodii, ubere překvapení a pozvolna mění energii
+  a hustotu aranžmá. Zasahuje jen do voleb na **Auto**.
+
+Zvol 8, 16, 32 nebo 64 taktů a klepni na **Spustit rádio**. Změny počkají na začátek čtyřtaktové
+fráze nebo nové části. Při pauze se odpočet zastaví. Klepnutím na název režimu uvidíš tři chystané
+změny a tlačítkem **Další mix teď** tu první přivoláš už na nejbližší připravený takt.
+
+Zámky v Kapele i ručně nastavené tempo zůstávají. Rádio pokračuje i po přeskočení na další skladbu.
+Ruční úprava mixu nebo ladění, návrat na předchozí skladbu či přehrání z knihovny nebo mapy ho vypne.
+Při vypínání v panelu si můžeš **ponechat současný mix** nebo **vrátit původní mix**.
+Po novém spuštění aplikace je rádio vypnuté. Oblíbené a export zachovají změny, které už zazněly.
+
+<p>
+  <img src="docs/obrazky/rezimy.png" width="240" alt="Tři režimy rádia a délka intervalu v taktech">
+  <img src="docs/obrazky/radio.png" width="240" alt="Odpočet a náhled tří dalších změn mixu">
+</p>
+
 ## Jak najít skladbu a pustit si ji od konkrétního taktu
 
 1. V **Knihovně → Naposledy** najdeš až 40 skladeb podle dne a času přehrání.
@@ -109,6 +133,7 @@ Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 
 **[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
 
+- [Mlžná noc (Rádio, režim Objevování, verze 1.5)](https://garon.cz/musicgenerator/ukazky/11-radio.m4a)
 - [Návrat motivu (pop a funk, verze 1.3)](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/10-navrat-motivu.m4a)
 - [Synthwave, techno a ambient](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/01-noc-synthwave-techno-ambient.m4a)
 - [Bossa nova, jazzová balada a lo-fi](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/02-kavarna-bossa-jazz-lofi.m4a)
@@ -120,7 +145,9 @@ Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 - [Rock a indie rock](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/08-indie-rock.m4a)
 - [Sólový klavír](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/07-klavir.m4a)
 
-Ukázky jsou vybrané z více pokusů a mají ztlumený konec. První pochází z verze 1.3, ostatní ze starších verzí.
+Ukázky jsou vybrané z více pokusů a mají ztlumený konec. V Mlžné noci uslyšíš prvních 80 sekund
+exportu z aplikace. Každých osm taktů se změní cílový mix. Na webu jeho vývoj ukazuje barevný pruh.
+Ukázky od Noční jízdy dál pocházejí z verzí před 1.3.
 
 ## Instalace
 
@@ -204,6 +231,10 @@ u obou verzí skladatele. Ověřují i hledání v průběžných změnách a se
 Na Androidu kontrolují pořadí rychlých skoků, pauzu při jejich přípravě, časovač a zachování původní
 oblíbené verze při úpravách. Neaktivní hlasy po doznění uvolní své odkazy na banky nástrojů.
 Aktivní nástroje a přednačítání při přechodu dál mohou překročit cílovou velikost mezipaměti.
+Test `RadioPlannerTest` od verze 1.5 projde pro každý ze 49 výchozích stylů 48 změn ve všech třech
+režimech rádia. V logu `MusicTest` vypíše rozmanitost a rozdíly mezi cílovými tempy na Auto
+před jejich plynulým vyrovnáním. Test `again` ověřuje načasování změn i po přeskočení skladby,
+při zpoždění aplikace a při opětovném přehrání.
 Celou sadu testů pro Android lze spustit příkazem `./gradlew :app:connectedDebugAndroidTest`.
 
 ### Jak měříme návraty motivu
@@ -250,6 +281,19 @@ From 1.3, a melody can return with the same opening and a different ending.
 Listen at **0:08** and **0:24** in [this pop and funk example](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a).
 Adjust **Variation** and **Improvisation** in **Tune → Advanced** to change how freely the tune develops.
 Older favourites and recent pieces keep their original composing rules for playback, edits and export.
+
+### Listen to offline radio
+
+Since 1.5, open **Radio** next to **Band**. **Nearby** brings related styles into your mix and back
+out again. **Explore** introduces a new style, then lets it take the lead. **Focus** keeps your styles,
+softens the melody and varies the energy and arrangement using only controls set to Auto.
+
+Choose 8, 16, 32 or 64 bars and tap **Start radio**. Changes wait for a four-bar phrase or a new section.
+Tap the mode name to preview three changes or choose **Next mix now**. Pausing freezes the countdown.
+Radio keeps band locks and manual settings across songs, even when you skip ahead.
+Manual edits, going back or playing from the library or song map turn it off.
+You can keep the current mix or restore the original when switching radio off. Radio starts off
+when you relaunch the app. Favourites and exports preserve changes you already heard.
 
 ### Find a piece and play from a specific bar
 

@@ -607,10 +607,12 @@ static void replayTimeline() {
 
 #include "seek.h"
 #include "transitions.h"
+#include "radio.h"
 
 static void again() {
     seekTests();
     transitionTests();
+    radioTests();
     // Older favourites have neither an intro flag nor a saved tempo. Starting
     // playback while another track is playing must still match a fresh export.
     Settings legacy = mixOf({{"chiptune", 1}});

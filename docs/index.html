@@ -78,6 +78,9 @@ footer a { padding-block: 6px }
   .pomer { grid-column: 2; grid-row: 2; height: 8px }
   .cas { grid-column: 3; grid-row: 1 / span 2 }
 }
+@media (max-width: 580px) {
+  .ukazky [data-radio] small { min-height: 3.1em }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .hraj { transition: none } }
 </style>
 </head>
@@ -97,7 +100,7 @@ footer a { padding-block: 6px }
   <section aria-labelledby="poslech">
     <div class="hlava">
       <h2 id="poslech">Poslechni si, jak hraje</h2>
-      <p>V první ukázce se zaposlouchej do melodie od osmé sekundy. Až se vrátí, poznáš začátek, ale uslyšíš jiný konec. Další ukázky vznikly ve starších verzích.</p>
+      <p>V Mlžné noci přidá Rádio v 0:11 drum &amp; bass a v 0:32 filmovou hudbu. Barevný pruh ukazuje, kam mix míří. V druhé ukázce porovnej melodii v 0:08 a 0:24. Poznáš, kde se změní?</p>
     </div>
     <ul class="ukazky" id="ukazky"></ul>
     <noscript><p>Přehrávání potřebuje JavaScript. Ukázky jsou i <a href="https://github.com/Garon92/MusicGenerator/tree/main/docs/ukazky">na GitHubu</a>.</p></noscript>
@@ -107,14 +110,14 @@ footer a { padding-block: 6px }
     <h2 id="umi">Co umí</h2>
     <dl class="umi">
       <div><dt>Vlastní kapela ze 49 stylů</dt><dd>Dej rocku funkovou basu a jazzovou melodii. Zamkni si oblíbené party a hodem kostky změň zbytek kapely.</dd></div>
-      <div><dt>Mění se za jízdy</dt><dd>Přidáš styl, zrychlíš nebo změníš náladu a hudba, která hraje, se během pár taktů promění. Bez ticha a bez střihu.</dd></div>
+      <div><dt>Rádio bez internetu</dt><dd>Nech si k oblíbenému stylu přimíchat příbuzné, objevuj nové nebo si zapni Soustředění. Další tři proměny uvidíš dopředu.</dd></div>
       <div><dt>Známý motiv, nový závěr</dt><dd>Melodie se ve slokách a refrénech vracejí v obměnách. Oblíbenou si pustíš znovu nebo uložíš do souboru.</dd></div>
       <div><dt>Rovnou na refrén</dt><dd>Klepni na název skladby a otevře se mapa. Vyber si část, konkrétní takt nebo místo, kde se změnila kapela.</dd></div>
       <div><dt>Co hrálo včera večer?</dt><dd>V historii najdeš skladby podle času. Zkus vyhledat třeba funkovou basu. Stačí napsat „basa funk“, i když zněla jen pár taktů.</dd></div>
       <div><dt>Hraje i v kapse</dt><dd>Se zhasnutým displejem, bez internetu, s ovládáním na zamykací obrazovce a sluchátkách. Večer se umí sama vypnout.</dd></div>
     </dl>
     <div class="obrazky">
-      <img loading="lazy" src="obrazky/styly.png" width="540" height="1200" alt="Výběr stylů po skupinách a posuvníky poměru">
+      <img loading="lazy" src="obrazky/radio.png" width="540" height="1200" alt="Rádio s odpočtem a náhledem tří dalších změn mixu">
       <img loading="lazy" src="obrazky/kapela.png" width="540" height="1200" alt="Kapela se zamčenými techno bicími, funkovou basou a jazzovou melodií">
       <img loading="lazy" src="obrazky/historie.png" width="540" height="1200" alt="Hledání v historii, čas přehrání a změna basy v desátém taktu">
       <img loading="lazy" src="obrazky/mapa.png" width="540" height="1200" alt="První refrén skladby Ranní pouto vybraný na barevné mapě">
@@ -144,8 +147,19 @@ footer a { padding-block: 6px }
 </footer>
 <audio id="zvuk" preload="none"></audio>
 <script>
-const barvy = { pop: "#FF79BB", synthwave: "#FF3FA8", techno: "#8B6CFF", ambient: "#72E0D0", bossa: "#66D19E", jazzballad: "#7F9BE0", lofi: "#DDAE80", swing: "#EBC06B", house: "#FF9F45", film: "#7590F0", postrock: "#98A4F2", baroque: "#DDB84A", funk: "#FF7A3D", soul: "#F0646C", disco: "#FFC93C", piano: "#E9E7F2", rock: "#FF5A4D", indie: "#93D1DA" };
+const barvy = { trance: "#35D4FF", dnb: "#FF4770", pop: "#FF79BB", synthwave: "#FF3FA8", techno: "#8B6CFF", ambient: "#72E0D0", bossa: "#66D19E", jazzballad: "#7F9BE0", lofi: "#DDAE80", swing: "#EBC06B", house: "#FF9F45", film: "#7590F0", postrock: "#98A4F2", baroque: "#DDB84A", funk: "#FF7A3D", soul: "#F0646C", disco: "#FFC93C", piano: "#E9E7F2", rock: "#FF5A4D", indie: "#93D1DA" };
+// Cílové poměry z historie přehrávání. Osm taktů ve 4/4 při 180 BPM.
+const radio = [
+  { trance: 65, techno: 35 },
+  { trance: 44, techno: 24, dnb: 32 },
+  { dnb: 65, trance: 35 },
+  { dnb: 44, trance: 24, film: 32 },
+  { film: 65, dnb: 35 }
+];
+const nazvy = { dnb: "drum & bass", film: "filmová hudba" };
+const pruh = pomer => Object.entries(pomer).map(([k, v]) => `<i style="--b:${barvy[k]};--d:${v}"></i>`).join("");
 const ukazky = [
+  ["11-radio", "Mlžná noc · Rádio", "trance, techno, drum &amp; bass a filmová hudba", radio[0], 80, radio],
   ["10-navrat-motivu", "Návrat motivu", "pop a funk, motiv od 0:08 a návrat od 0:24", { pop: 55, funk: 45 }, 40],
   ["01-noc-synthwave-techno-ambient", "Noční jízda", "synthwave, techno a ambient", { synthwave: 65, techno: 20, ambient: 15 }, 90],
   ["02-kavarna-bossa-jazz-lofi", "Kavárna", "bossa nova, jazzová balada a lo-fi", { bossa: 50, jazzballad: 30, lofi: 20 }, 90],
@@ -160,26 +174,43 @@ const ukazky = [
 const zvuk = document.getElementById("zvuk"), seznam = document.getElementById("ukazky");
 const cas = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 let hraje = null;
-for (const [soubor, nazev, styly, pomer, delka] of ukazky) {
+for (const [soubor, nazev, styly, pomer, delka, zmeny] of ukazky) {
   const li = document.createElement("li"), b = document.createElement("button");
   b.type = "button"; b.setAttribute("aria-pressed", "false"); b.dataset.delka = delka;
   b.innerHTML = `<span class="hraj" aria-hidden="true"><svg class="jdi" viewBox="0 0 24 24"><path d="M8 5.1v13.8a1 1 0 0 0 1.5.8l10.9-6.9a1 1 0 0 0 0-1.6L9.5 4.3A1 1 0 0 0 8 5.1z"/></svg><svg class="stop" viewBox="0 0 24 24"><path d="M6.5 5h3.6v14H6.5zM13.9 5h3.6v14h-3.6z"/></svg></span>
-<span class="jmeno">${nazev}<small>${styly}</small></span><span class="pomer" aria-hidden="true">${Object.entries(pomer).map(([k, v]) => `<i style="--b:${barvy[k]};--d:${v}"></i>`).join("")}</span><span class="cas">${cas(delka)}</span><span class="kde" aria-hidden="true"></span>`;
+<span class="jmeno">${nazev}<small>${styly}</small></span><span class="pomer" aria-hidden="true">${pruh(pomer)}</span><span class="cas">${cas(delka)}</span><span class="kde" aria-hidden="true"></span>`;
+  if (zmeny) {
+    b.dataset.radio = "";
+    const interval = 8 * 4 * 60 / 180;
+    let krok = -1;
+    b.zobrazMix = sekundy => {
+      const i = sekundy == null ? -1 : Math.min(zmeny.length - 1, Math.floor(sekundy / interval));
+      if (i === krok) return;
+      krok = i;
+      b.querySelector(".pomer").innerHTML = pruh(zmeny[i] || pomer);
+      const popis = b.querySelector(".jmeno small");
+      if (i < 0) popis.innerHTML = styly;
+      else popis.textContent = Object.entries(zmeny[i]).map(([k,v]) => `${nazvy[k] || k} ${v} %`).join(" · ");
+    };
+  }
   b.onclick = () => {
     if (hraje === b) return zvuk.paused ? zvuk.play() : zvuk.pause();
     if (hraje) uklid(hraje);
-    hraje = b; zvuk.src = "ukazky/" + soubor + ".m4a"; zvuk.play().catch(() => uklid(b));
+    hraje = b; b.zobrazMix?.(0); zvuk.src = "ukazky/" + soubor + ".m4a";
+    zvuk.play().catch(() => { if (hraje === b) { uklid(b); hraje = null; } });
   };
   li.append(b); seznam.append(li);
 }
 function uklid(b) {
+  b.zobrazMix?.(null);
   b.setAttribute("aria-pressed", "false"); b.querySelector(".kde").style.transform = ""; b.querySelector(".cas").textContent = cas(b.dataset.delka);
 }
 zvuk.onplay = () => hraje?.setAttribute("aria-pressed", "true");
 zvuk.onpause = () => hraje?.setAttribute("aria-pressed", "false");
-zvuk.onended = () => { uklid(hraje); hraje = null; };
+zvuk.onended = () => { if (hraje) uklid(hraje); hraje = null; };
 zvuk.ontimeupdate = () => {
   if (!hraje || !zvuk.duration) return;
+  hraje.zobrazMix?.(zvuk.currentTime);
   hraje.querySelector(".kde").style.transform = `scaleX(${zvuk.currentTime / zvuk.duration})`;
   hraje.querySelector(".cas").textContent = cas(zvuk.duration - zvuk.currentTime);
 };

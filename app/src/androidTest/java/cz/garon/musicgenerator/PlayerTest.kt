@@ -19,6 +19,7 @@ import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.CURRENT_GENERATION
 import cz.garon.musicgenerator.model.Inspiration
 import cz.garon.musicgenerator.model.Piece
+import cz.garon.musicgenerator.model.RadioMode
 import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.model.TuningChange
 import org.junit.After
@@ -342,6 +343,93 @@ class PlayerTest {
         val played = main { playback.piece.value!! }
         assertEquals(original.seed, played.seed)
         assertEquals(listOf(TuningChange(4, middle), TuningChange(11, edited)), played.changes)
+    }
+
+    @Test
+    fun backgroundRadioPlaysItsPreviewAndRecordsEachChangeAtTheSpeaker() {
+        val initial = freshPiece()
+        val first = main {
+            playback.looking(false)
+            playback.sleep(SleepTimer.EndOfPiece)
+            playback.startRadio(RadioMode.Explore, 8)
+            playback.radio.value!!
+        }
+        try {
+            assertEquals(initial.tuning, first.home)
+            assertTrue(main { playback.piece.value!!.changes.isEmpty() })
+            assertTrue(main { !playback.busy() })
+            main { playback.pause() }
+            until("radio paused") { !controller.isPlaying }
+            SystemClock.sleep(500)
+            val left = main { playback.radioLeft() }
+            SystemClock.sleep(1600)
+            assertEquals(left, main { playback.radioLeft() })
+            main { playback.play() }
+            until("first automatic transition in the background", 25) {
+                playback.radio.value?.steps == 1 && playback.audible.value == first.upcoming[0] &&
+                    playback.library.tuning.value == first.upcoming[0]
+            }
+            val a = main { playback.piece.value!! }
+            assertEquals(initial.seed, a.seed)
+            assertEquals(first.upcoming.first(), a.changes.single().tuning)
+            assertTrue(a.changes.single().bar in 8..12)
+            assertEquals(first.upcoming[1], main { playback.radio.value!!.upcoming.first() })
+            main {
+                val planned = playback.radio.value!!.upcoming
+                playback.startRadio(RadioMode.Explore, 32)
+                assertEquals(planned, playback.radio.value!!.upcoming)
+                assertTrue(playback.radioLeft() >= 32)
+            }
+            main { playback.advanceRadio() }
+            until("next preview plays early", 15) {
+                playback.radio.value?.steps == 2 && playback.audible.value == first.upcoming[1]
+            }
+            val saved = main { playback.piece.value!! }
+            assertEquals(first.upcoming.take(2), saved.changes.map { it.tuning })
+            assertTrue(saved.changes[1].bar - saved.changes[0].bar in 1..7)
+            assertEquals(SleepTimer.EndOfPiece, main { playback.timer.value })
+            main {
+                playback.stopRadio(restore = true)
+                assertEquals(first.home, playback.library.tuning.value)
+                assertEquals(-1, playback.radioLeft())
+            }
+            until("home mix reaches the speaker") { playback.audible.value == initial.tuning }
+            main {
+                playback.sleep(null)
+                playback.startRadio(RadioMode.Nearby, 16)
+                playback.replay(saved, saved.changes.last().bar)
+                assertEquals(null, playback.radio.value)
+            }
+            until("recording of the radio can be replayed") {
+                playback.piece.value?.sameVersion(saved) == true && playback.audible.value == first.upcoming[1]
+            }
+        } finally {
+            main { playback.sleep(null); playback.looking(true) }
+        }
+    }
+
+    @Test
+    fun radioFollowsSkipsAndGivesWayToManualEdits() {
+        val home = freshPiece()
+        val next = main {
+            playback.startRadio(RadioMode.Focus, 32)
+            playback.next()
+            playback.radio.value!!.upcoming.first()
+        }
+        until("radio stays on after skip") {
+            playback.piece.value?.seed != home.seed && playback.radio.value?.steps == 0 && playback.radioLeft() > 0
+        }
+        main { playback.advanceRadio() }
+        until("focused music") { playback.audible.value == next && playback.radio.value?.steps == 1 }
+        main {
+            playback.stopRadio(restore = false)
+            assertEquals(next, playback.library.tuning.value)
+            playback.startRadio(RadioMode.Explore, 16)
+            playback.tune(next.copy(bpm = 172))
+            assertEquals(null, playback.radio.value)
+            assertEquals(-1, playback.radioLeft())
+        }
+        until("manual edit replaces radio") { playback.audible.value == next.copy(bpm = 172) }
     }
 
     @Test

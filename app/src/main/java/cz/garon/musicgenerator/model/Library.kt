@@ -50,6 +50,9 @@ class Library(
     private val known: (String) -> Boolean = { true },
 ) {
     private val _tuning = MutableStateFlow(FIRST)
+    // Radio follows the live mix on screen. A restart always returns to
+    // the listener's chosen starting point unless they kept a new mix.
+    @Volatile private var savedTuning = FIRST
     private val _presets = MutableStateFlow(emptyList<Preset>())
     private val _favourites = MutableStateFlow(emptyList<Piece>())
     private val _history = MutableStateFlow(emptyList<Piece>())
@@ -61,11 +64,13 @@ class Library(
 
     init {
         runCatching { read(JSONObject(file.readText())) }
+        savedTuning = _tuning.value
     }
 
-    fun set(t: Tuning) {
+    fun set(t: Tuning, persist: Boolean = true) {
+        if (persist) savedTuning = t
         _tuning.value = t
-        save()
+        if (persist) save()
     }
 
     /** Two arrangements of the same mix should start with distinct names in the save dialog. */
@@ -118,7 +123,7 @@ class Library(
     /** Right now, e.g. when the app goes away. */
     @Synchronized
     fun write() {
-        val o = JSONObject().put("version", 3).put("tuning", _tuning.value.toJson())
+        val o = JSONObject().put("version", 3).put("tuning", savedTuning.toJson())
             .put("presets", JSONArray().also { a -> _presets.value.forEach { a.put(JSONObject().put("name", it.name).put("at", it.at).put("tuning", it.tuning.toJson())) } })
             .put("favourites", pieces(_favourites.value))
             .put("history", pieces(_history.value))
