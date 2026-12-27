@@ -146,7 +146,96 @@ static void variety() {
     });
 }
 
+static void bandParts() {
+    const int piano = styleIndex("piano"), swing = styleIndex("swing"), chip = styleIndex("chiptune");
+    const int metal = styleIndex("metal"), film = styleIndex("film"), celtic = styleIndex("celtic");
+    Settings base = mixOf({{"film", 1}});
+    base.metre = 4;
+    base.traits[Melody] = 1;
+    base.morphBars = 4;
+    Settings pinned = base;
+    pinned.band[BandDrums] = metal;
+    pinned.band[BandBass] = swing;
+    pinned.band[BandBacking] = chip;
+    pinned.band[BandLead] = piano;
+    pinned.band[BandHarmony] = swing;
+    Spec autoMix = Composer::preview(base), chosen = Composer::preview(pinned);
+    CHECK(chosen.lead == film && chosen.src[RForm] == film && chosen.bpm == autoMix.bpm, "host změnil hlavní styl nebo tempo");
+    CHECK(chosen.stretch[RKick] == 0.5f && chosen.stretch[RBass] == 0.5f, "hosté se nepřizpůsobili tempu");
+    Settings half = pinned; half.rhythm = HalfTime;
+    CHECK(Composer::preview(half).stretch[RKick] == 1.f, "půlený rytmus se nepromítl do zamčených bicích");
+    CHECK(!supportsBandPart(styles()[(size_t)piano], BandDrums) && !supportsBandPart(styles()[(size_t)piano], BandBass) &&
+          supportsBandPart(styles()[(size_t)celtic], BandDrums), "chybná nabídka partů");
+
+    // Unknown styles and styles without that part must sound just like Auto.
+    Settings invalid = base;
+    invalid.band[BandBass] = invalid.band[BandDrums] = piano;
+    invalid.band[BandLead] = (int)styles().size();
+    invalid.band[BandBacking] = -2;
+    Composer plain(39), ignored(39), band(39);
+    plain.set(base); ignored.set(invalid); band.set(pinned);
+    auto banks = Composer::banks(pinned, band.seedOf(0));
+    for (auto name : {"kit_rock", "bass_upright", "piano"}) CHECK(std::find(banks.begin(), banks.end(), name) != banks.end(), "chybí nástroj hosta %s", name);
+    CHECK(std::find(banks.begin(), banks.end(), "timpani") == banks.end(), "po výměně bicích zůstaly tympány");
+    bool kick = false, bass = false, backing = false, lead = false, harmony = false, resting = false;
+    for (int k = 0; k < 64; k++) {
+        BarOut a = plain.next(), b = band.next();
+        CHECK(sameBar(a, ignored.next()), "neplatná volba změnila takt %d", k);
+        const Info& info = b.info;
+        for (int r = 0; r < RoleCount; r++) CHECK(info.assigned[r] == chosen.src[r], "chybný zdroj role %d v taktu %d", r, k);
+        resting |= info.source[RLead] < 0 && info.assigned[RLead] == piano;
+        harmony |= info.chord != a.info.chord;
+        for (auto& n : b.notes) {
+            int ch = n.ch / 2;
+            kick |= ch == CKick;
+            bass |= ch == CBass && info.patch[ch] == patchIndex("bass_upright");
+            backing |= ch == CComp && info.patch[ch] == patchIndex("chip_arp");
+            lead |= ch == CLead && info.patch[ch] == patchIndex("piano");
+            CHECK(ch != CComp2 && ch != CPad && ch != CStab && ch != CTimp, "cizí nástroj v zamčeném partu %d", ch);
+        }
+    }
+    CHECK(kick && bass && backing && lead && harmony && resting, "některý z hostů se neprojevil nebo chybí při pauze");
+
+    // Switch live to percussion only. The drum kit changes together, including its missing roles.
+    pinned.band[BandDrums] = celtic;
+    band.set(pinned);
+    bool perc = false;
+    for (int k = 0; k < 20; k++) {
+        BarOut b = band.next();
+        auto& src = b.info.assigned;
+        bool old = src[RKick] == metal && src[RSnare] == metal && src[RHats] == metal && src[RPerc] == -1;
+        bool changed = src[RKick] == -1 && src[RSnare] == -1 && src[RHats] == -1 && src[RPerc] == celtic;
+        CHECK(changed || (k < pinned.morphBars - 1 && old), "smíšená sada bicích po změně v taktu %d", k);
+        if (changed) for (auto& n : b.notes) {
+            int ch = n.ch / 2;
+            perc |= ch == CPerc;
+            CHECK(ch >= CPerc && ch != CTimp, "po výměně zůstaly původní bicí %d", ch);
+        }
+    }
+    CHECK(perc, "samotné perkuse nebyly slyšet");
+    band.set(base);
+    for (int k = 1; k < base.morphBars; k++) band.next();
+    auto unlocked = band.next();
+    CHECK(std::equal(autoMix.src, autoMix.src + RoleCount, unlocked.info.assigned), "po odemčení se nevrátilo Auto");
+
+    // A long solo borrows chords from its theme. Unlocking must release that cached harmony too.
+    Settings jazz = mixOf({{"swing", 1}});
+    jazz.key = 2; jazz.metre = 4; jazz.morphBars = 1;
+    Settings heavy = jazz; heavy.band[BandHarmony] = metal;
+    Composer solo(3), reference(3);
+    solo.set(heavy); reference.set(heavy);
+    bool released = false, newChords = false;
+    for (int k = 0; k < 80; k++) {
+        auto x = solo.next(), y = reference.next();
+        if (x.info.section != 's') continue;
+        if (released) newChords |= x.info.assigned[RHarm] == swing && x.info.chord != y.info.chord;
+        else if (x.info.bar == 1) { solo.set(jazz); released = true; }
+    }
+    CHECK(newChords, "po odemčení uprostřed sóla zůstala stará harmonie");
+}
+
 static void blends() {
+    bandParts();
     // Every pair of styles plays, and both of them are really heard in it.
     int n = (int)styles().size();
     std::vector<std::pair<int, int>> pairs;
@@ -274,7 +363,8 @@ static bool sameMusic(const BarOut& a, const BarOut& b) {
         x.section != y.section || x.bar != y.bar || x.bars != y.bars || x.pieceBar != y.pieceBar || x.pieceBars != y.pieceBars ||
         x.key != y.key || x.home != y.home || x.mode != y.mode || x.metre != y.metre || x.chord != y.chord ||
         x.energy != y.energy || x.startMode != y.startMode || x.startBpm != y.startBpm ||
-        !std::equal(x.patch, x.patch + ChanCount, y.patch) || !std::equal(x.source, x.source + RoleCount, y.source)) return false;
+        !std::equal(x.patch, x.patch + ChanCount, y.patch) || !std::equal(x.source, x.source + RoleCount, y.source) ||
+        !std::equal(x.assigned, x.assigned + RoleCount, y.assigned)) return false;
     // The mixer's two slots per part may swap depending on what was ringing before the piece.
     return std::equal(a.notes.begin(), a.notes.end(), b.notes.begin(), b.notes.end(), [](const NoteOut& p, const NoteOut& q) {
         return p.ch / 2 == q.ch / 2 && p.beat == q.beat && p.dur == q.dur && p.key == q.key && p.vel == q.vel &&
@@ -287,6 +377,8 @@ static void replayTimeline() {
     a.key = 3; b.key = 7; c.key = 1;
     a.bpm = 160; b.bpm = 140; c.bpm = 150;
     a.metre = 4;
+    b.band[BandLead] = styleIndex("chiptune");
+    c.band[BandDrums] = styleIndex("rock");
     constexpr int frames = 48000 * 24;
     std::vector<float> live(frames * 2), saved(frames * 2);
     std::vector<BarOut> bars;

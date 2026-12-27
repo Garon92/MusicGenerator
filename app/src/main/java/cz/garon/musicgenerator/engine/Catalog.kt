@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import cz.garon.musicgenerator.R
+import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.Tuning
 
 enum class Family(@param:StringRes val title: Int) {
@@ -16,7 +17,9 @@ enum class Family(@param:StringRes val title: Int) {
     Orchestral(R.string.family_orchestral),
 }
 
-class Style(val id: String, val index: Int, val family: Family, @param:StringRes val title: Int, val color: Color)
+class Style(val id: String, val index: Int, val family: Family, @param:StringRes val title: Int, val color: Color, private val parts: Int) {
+    fun supports(part: BandPart) = parts and (1 shl part.ordinal) != 0
+}
 
 /** The styles and instruments of the engine with names and colours for people. */
 class Catalog(val styles: List<Style>, private val instruments: List<Int>) {
@@ -35,9 +38,9 @@ class Catalog(val styles: List<Style>, private val instruments: List<Int>) {
         fun load(context: Context): Catalog {
             check(context.packageName.isNotEmpty())
             val styles = Native.styles().trim().lines().mapIndexed { i, line ->
-                val (id, family) = line.split('\t')
+                val (id, family, parts) = line.split('\t')
                 val look = LOOKS[id] ?: error("style $id has no name")
-                Style(id, i, Family.entries.first { it.name.equals(family, ignoreCase = true) }, look.first, Color(look.second))
+                Style(id, i, Family.entries.first { it.name.equals(family, ignoreCase = true) }, look.first, Color(look.second), parts.toInt())
             }
             return Catalog(styles, Native.patches().trim().lines().map { NAMES[it.substringBefore('\t')] ?: 0 })
         }

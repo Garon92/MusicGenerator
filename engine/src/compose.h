@@ -9,6 +9,13 @@ namespace mg {
 
 enum Mood : int { MoodAuto = -1, Cheerful, Warm, Melancholic, Dark, Dreamy, Epic, Calm, Tense, MoodCount };
 enum RhythmChar : int { RhythmAuto = -1, Steady, Syncopated, Swinging, HalfTime, RhythmCount };
+enum BandPart : int { BandDrums, BandBass, BandBacking, BandLead, BandHarmony, BandCount };
+// Texture and song form always come from the mix.
+inline constexpr BandPart roleBand[RoleCount] = {
+    BandDrums, BandDrums, BandDrums, BandDrums, BandBass, BandBacking, BandBacking,
+    BandBacking, BandBacking, BandLead, BandBacking, BandCount, BandHarmony, BandCount
+};
+bool supportsBandPart(const Style& style, BandPart part);
 
 struct Settings {
     std::vector<std::pair<int, float>> styles;                 // style index and weight
@@ -19,6 +26,7 @@ struct Settings {
     int morphBars = 0;                                         // 0 = automatic
     int key = -1, mode = -1, metre = -1;
     uint32_t families = 0;                                     // allowed instrument families, 0 = all
+    int band[BandCount]{-1, -1, -1, -1, -1};                   // pinned style indices, -1 = automatic
 };
 const std::vector<const char*>& familyNames();                 // order of the bits in Settings::families
 
@@ -44,6 +52,7 @@ struct Info {
     std::string title, chord;
     int patch[ChanCount]{};                                    // -1 = silent in this bar
     int source[RoleCount]{};                                   // which style each part comes from
+    int assigned[RoleCount]{};                                 // includes parts resting in this bar
 };
 
 struct BarOut {
@@ -58,6 +67,7 @@ struct BarOut {
 
 struct Spec {   // the settings with everything automatic filled in
     int src[RoleCount]{};
+    bool locked[BandCount]{};
     float traits[TraitCount]{}, mix[MixCount]{};
     float s8 = 0, s16 = 0, hum = 0.2f, lay = 0, bpm = 120, variety = 0.4f, surprise = 0.3f;
     float crash = 0.5f, rise = 0, vinyl = 0, air = 0, bright = 0;
@@ -85,7 +95,7 @@ private:
     struct Section { char letter; int bars; float energy; int turn; };
     using BarChords = std::vector<std::pair<float, Chord>>;
     struct Mel { float pos, dur; int pitch; float vel; float slide = 0; bool strong = false; };
-    struct Material { std::vector<BarChords> chords; Mode mode = Ionian; int key = 0; std::vector<Mel> theme; int themeBars = 8; int leadSrc = -1, harmSrc = -1; int leadPatch = -1; bool themed = false; };
+    struct Material { std::vector<BarChords> chords; Mode mode = Ionian; int key = 0; std::vector<Mel> theme; int themeBars = 8; int leadSrc = -1, harmSrc = -1; int leadPatch = -1; bool themed = false, lockedHarmony = false; };
     struct Slot { int patch = -1; std::string bank; int side = 0; bool on = false;  float gain = 0; };
     struct Unit { std::vector<Mel> n; };
 

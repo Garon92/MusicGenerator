@@ -66,10 +66,13 @@ class Now(val v: FloatArray = FloatArray(SIZE)) {
 
     fun level(part: Int) = v[part]
     fun patch(part: Int) = v[35 + part].toInt()
+    fun source(role: Int) = v[52 + role].toInt()
+    fun assigned(role: Int) = v[72 + role].toInt()
 
     companion object {
         const val PARTS = 17
-        const val SIZE = 80
+        const val ROLES = 14
+        const val SIZE = 72 + ROLES
         const val KICK = 0
         const val SNARE = 1
         const val HATS = 2

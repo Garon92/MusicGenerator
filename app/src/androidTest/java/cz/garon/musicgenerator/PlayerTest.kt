@@ -15,6 +15,7 @@ import cz.garon.musicgenerator.engine.Now
 import cz.garon.musicgenerator.engine.Phase
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.engine.SleepTimer
+import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.Inspiration
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Tuning
@@ -138,6 +139,56 @@ class PlayerTest {
             playback.number.value > before && p != null && p.tuning == tuning && p.changes.isEmpty() && !playback.busy()
         }
         return main { playback.piece.value!! }
+    }
+
+    @Test
+    fun bassLockedWhilePausedIsRecordedOnResumeAndCanReturnToAuto() {
+        val initial = freshPiece()
+        val locked = initial.tuning.withPart(BandPart.Bass, "funk")
+        val auto = locked.withPart(BandPart.Bass, null)
+        val techno = playback.catalog.index("techno")
+        val funk = playback.catalog.index("funk")
+        val now = Now()
+        assertTrue(!locked.has("funk") && funk >= 0 && techno >= 0)
+        main { controller.pause() }
+        // The speaker fades out briefly after the session reports Paused.
+        var position = -1f
+        until("speaker stops moving") {
+            if (controller.isPlaying || playback.phase.value != Phase.Paused || !playback.now(now)) return@until false
+            val previous = position
+            position = now.pieceBar + now.phase
+            position == previous
+        }
+        main { playback.tune(locked) }
+        // Stay paused through the slider debounce, with the old score still at the speaker.
+        val checkUntil = SystemClock.elapsedRealtime() + 250
+        until("bass selection stays silent") {
+            assertTrue(!controller.isPlaying && playback.phase.value == Phase.Paused)
+            assertTrue(playback.now(now))
+            assertEquals(position, now.pieceBar + now.phase, 0f)
+            assertEquals(techno, now.assigned(4))
+            assertEquals(locked, playback.library.tuning.value)
+            assertEquals(initial, playback.piece.value)
+            SystemClock.elapsedRealtime() >= checkUntil
+        }
+        main { controller.play() }
+        until("funk bass reaches the speaker and the recording") {
+            controller.isPlaying && playback.now(now) && now.assigned(4) == funk && now.cue == 1 &&
+                playback.audible.value == locked && playback.piece.value?.changes?.singleOrNull()?.tuning == locked
+        }
+        main {
+            playback.tune(auto)
+            playback.tune(locked)
+            playback.tune(auto)
+        }
+        until("Auto restores the bass from the mix") {
+            controller.isPlaying && playback.now(now) && now.assigned(4) == techno && now.cue == 2 &&
+                playback.audible.value == initial.tuning && playback.piece.value?.changes?.lastOrNull()?.tuning == initial.tuning
+        }
+        val recorded = main { playback.piece.value!! }
+        assertEquals(initial.seed, recorded.seed)
+        assertEquals(initial.tuning, recorded.tuning)
+        assertEquals(listOf(locked, initial.tuning), recorded.changes.map { it.tuning })
     }
 
     @Test

@@ -39,7 +39,12 @@ data class Piece(
 }
 
 /** What the listener keeps in the phone: the last settings, own presets, favourites and what has played. */
-class Library(private val file: File, private val scope: CoroutineScope, private val known: (String) -> Boolean = { true }) {
+class Library(
+    private val file: File,
+    private val scope: CoroutineScope,
+    private val hasPart: (BandPart, String) -> Boolean = { _, _ -> true },
+    private val known: (String) -> Boolean = { true },
+) {
     private val _tuning = MutableStateFlow(FIRST)
     private val _presets = MutableStateFlow(emptyList<Preset>())
     private val _favourites = MutableStateFlow(emptyList<Piece>())
@@ -57,6 +62,19 @@ class Library(private val file: File, private val scope: CoroutineScope, private
     fun set(t: Tuning) {
         _tuning.value = t
         save()
+    }
+
+    /** Two arrangements of the same mix should start with distinct names in the save dialog. */
+    fun suggestPresetName(base: String): String {
+        val used = _presets.value.mapTo(hashSetOf()) { it.name }
+        val stem = base.trim().ifEmpty { "Mix" }
+        var number = 1
+        while (true) {
+            val suffix = if (number == 1) "" else " ($number)"
+            val name = stem.take(60 - suffix.length).dropLastWhile { it.isHighSurrogate() }.trimEnd() + suffix
+            if (name !in used) return name
+            number++
+        }
     }
 
     fun savePreset(name: String, t: Tuning, at: Long) {
@@ -108,10 +126,16 @@ class Library(private val file: File, private val scope: CoroutineScope, private
         }
     }
 
+    private fun JSONObject.readTuning(): Tuning? {
+        val t = Tuning.from(optJSONObject("tuning") ?: return null, known) ?: return null
+        if (t.band.isEmpty()) return t
+        return t.copy(band = t.band.filter { (part, style) -> hasPart(part, style) })
+    }
+
     private fun read(o: JSONObject) {
-        o.optJSONObject("tuning")?.let { Tuning.from(it, known) }?.let { _tuning.value = it }
+        o.readTuning()?.let { _tuning.value = it }
         _presets.value = o.optJSONArray("presets").objects().mapNotNull { p ->
-            val t = p.optJSONObject("tuning")?.let { Tuning.from(it, known) } ?: return@mapNotNull null
+            val t = p.readTuning() ?: return@mapNotNull null
             Preset(p.optString("name"), t, p.optLong("at"))
         }
         _favourites.value = pieces(o.optJSONArray("favourites"))
@@ -136,7 +160,7 @@ class Library(private val file: File, private val scope: CoroutineScope, private
     }
 
     private fun pieces(a: JSONArray?) = a.objects().mapNotNull { p ->
-        val t = p.optJSONObject("tuning")?.let { Tuning.from(it, known) } ?: return@mapNotNull null
+        val t = p.readTuning() ?: return@mapNotNull null
         val seed = p.optString("seed").toLongOrNull() ?: return@mapNotNull null
         fun trait(name: String) = p.optDouble(name, 0.5).toFloat().takeIf { it in 0f..1f } ?: 0.5f
         Piece(
@@ -154,7 +178,7 @@ class Library(private val file: File, private val scope: CoroutineScope, private
         for (i in 0 until minOf(a.length(), MAX_BARS)) {
             val change = a.optJSONObject(i) ?: continue
             val bar = change.optString("bar").toIntOrNull()?.takeIf { it in 1..MAX_BARS } ?: continue
-            val tuning = change.optJSONObject("tuning")?.let { Tuning.from(it, known) } ?: continue
+            val tuning = change.readTuning() ?: continue
             byBar[bar] = tuning
         }
         return byBar.map { (bar, tuning) -> TuningChange(bar, tuning) }

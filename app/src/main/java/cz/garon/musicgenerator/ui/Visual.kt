@@ -47,12 +47,15 @@ class Pulse {
     var bpm by mutableFloatStateOf(0f)
     var progress by mutableFloatStateOf(0f)
     var facts by mutableStateOf(Facts())
+    var band by mutableStateOf<Band?>(null)
+        private set
+    data class Band(val sources: List<Int>, val assigned: List<Int>, val patches: List<Int>, val chord: String)
     private var last = 0L
     private var told = 0L
 
     data class Facts(val section: Char = ' ', val key: Int = 0, val mode: Int = 0, val patches: List<Int> = emptyList(), val morph: Float = 1f, val busy: Boolean = false, val metre: Int = 4)
 
-    fun step(time: Long, playback: Playback, playing: Boolean) {
+    fun step(time: Long, playback: Playback, playing: Boolean, inspectBand: Boolean) {
         val dt = if (last == 0L) 0.016f else ((time - last) / 1e9f).coerceIn(0f, 0.1f)
         last = time
         val has = playback.now(now)
@@ -75,17 +78,20 @@ class Pulse {
                 progress = ((now.pieceBar + now.phase) / now.pieceBars.coerceAtLeast(1)).coerceIn(0f, 1f)
                 facts = Facts(now.section, now.key, now.mode, List(Now.PARTS) { now.patch(it) }, now.morph, playback.busy(), now.metre)
             }
+            band = if (inspectBand && has) {
+                Band(List(Now.ROLES, now::source), List(Now.ROLES, now::assigned), facts.patches, playback.chord())
+            } else null
         }
         frame = time
     }
 }
 
 @Composable
-fun rememberPulse(playback: Playback, playing: Boolean, still: Boolean): Pulse {
+fun rememberPulse(playback: Playback, playing: Boolean, still: Boolean, inspectBand: Boolean): Pulse {
     val pulse = remember { Pulse() }
-    LaunchedEffect(playing, still) {
+    LaunchedEffect(playing, still, inspectBand) {
         while (true) {
-            withFrameNanos { pulse.step(it, playback, playing) }
+            withFrameNanos { pulse.step(it, playback, playing, inspectBand) }
             // Nothing moves much while the music is quiet; the phone may rest between the pictures.
             if (still) kotlinx.coroutines.delay(500) else if (!playing) kotlinx.coroutines.delay(30)
         }

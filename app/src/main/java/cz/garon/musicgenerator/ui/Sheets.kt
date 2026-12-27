@@ -3,6 +3,7 @@ package cz.garon.musicgenerator.ui
 import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -40,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -112,18 +114,22 @@ private val DIALS = mapOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Panel(title: String, onClose: () -> Unit, trailing: @Composable () -> Unit = {}, whole: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+internal fun Panel(title: String, onClose: () -> Unit, trailing: @Composable () -> Unit = {}, whole: Boolean = false, back: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = whole), containerColor = Ink.sheet, contentColor = Ink.paper, scrimColor = Ink.night.copy(alpha = 0.55f)) {
+        BackHandler(enabled = back != null) { back?.invoke() }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (back != null) RoundButton(Icons.Back, stringResource(R.string.back_to_band), back, size = 48.dp)
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             trailing()
         }
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 24.dp), content = content)
+        key(back != null) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 24.dp), content = content)
+        }
     }
 }
 
 @Composable
-private fun Hint(text: String) = Text(text, Modifier.padding(top = 2.dp, bottom = 6.dp), color = Ink.quiet, style = MaterialTheme.typography.bodyMedium)
+internal fun Hint(text: String) = Text(text, Modifier.padding(top = 2.dp, bottom = 6.dp), color = Ink.quiet, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
 fun StylesSheet(playback: Playback, tuning: Tuning, onClose: () -> Unit) {
@@ -166,8 +172,8 @@ private fun Choice(title: String, options: List<String>, chosen: Int, onChange: 
 }
 
 @Composable
-fun TuneSheet(playback: Playback, tuning: Tuning, onClose: () -> Unit) {
-    val auto = remember(tuning.mix, tuning.mood, tuning.rhythm) { playback.automatic(tuning) }
+fun TuneSheet(playback: Playback, tuning: Tuning, onBand: () -> Unit, onClose: () -> Unit) {
+    val auto = remember(tuning.mix, tuning.mood, tuning.rhythm, tuning.band) { playback.automatic(tuning) }
     var advanced by rememberSaveable { mutableStateOf(false) }
 
     @Composable
@@ -179,6 +185,7 @@ fun TuneSheet(playback: Playback, tuning: Tuning, onClose: () -> Unit) {
         if (tuning.handmade > 0) TextButton({ playback.tune(tuning.automatic()) }) { Text(stringResource(R.string.tune_reset), color = MaterialTheme.colorScheme.primary) }
     }) {
         Hint(stringResource(R.string.tune_hint))
+        Action(stringResource(R.string.band_edit), onBand, Modifier.padding(top = 8.dp).fillMaxWidth(), Icons.Band)
         Choice(stringResource(R.string.mood), MOODS.map { stringResource(it) }, tuning.mood) { playback.tune(tuning.copy(mood = it)) }
         Spacer(Modifier.height(8.dp))
         listOf(Dial.Energy, Dial.Dance, Dial.Acoustic, Dial.Density, Dial.Melody).forEach { dial(it) }
@@ -284,9 +291,12 @@ fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, o
             }
         }
     }
-    if (naming) NameDialog(Words.mix(res, playback.catalog, tuning, percents = false), { naming = false }) {
-        playback.library.savePreset(it, tuning, System.currentTimeMillis())
-        naming = false
+    if (naming) {
+        val name = playback.library.suggestPresetName(Words.mix(res, playback.catalog, tuning, percents = false))
+        NameDialog(name, { candidate -> presets.any { it.name == candidate } }, { naming = false }) {
+            playback.library.savePreset(it, tuning, System.currentTimeMillis())
+            naming = false
+        }
     }
 }
 
@@ -305,11 +315,15 @@ private fun Item(playback: Playback, title: String, t: Tuning, current: Boolean,
                 add(Words.mix(res, playback.catalog, x))
                 if (x.bpm > 0) add("${x.bpm} BPM")
                 if (x.mood >= 0) add(res.getString(MOODS[x.mood]).lowercase())
+                for ((part, id) in x.band) {
+                    val style = playback.catalog.style(id) ?: continue
+                    add(res.getString(part.title) + " – " + res.getString(style.title))
+                }
             }.joinToString(" · ")
-            Text(description(t), style = MaterialTheme.typography.bodySmall, color = Ink.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(description(t), style = MaterialTheme.typography.bodySmall, color = Ink.quiet, maxLines = if (t.band.isEmpty()) 1 else 4, overflow = TextOverflow.Ellipsis)
             if (piece != null && piece.changes.isNotEmpty()) {
                 val destination = stringResource(R.string.change_from_bar, piece.changes.last().bar + 1, description(piece.finalTuning))
-                Text(destination, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(destination, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = if (piece.finalTuning.band.isEmpty()) 2 else 4, overflow = TextOverflow.Ellipsis)
             }
         }
         actions.forEach { (icon, label, run) -> RoundButton(icon, stringResource(label), run, size = 44.dp, tint = Ink.quiet) }
@@ -317,11 +331,16 @@ private fun Item(playback: Playback, title: String, t: Tuning, current: Boolean,
 }
 
 @Composable
-private fun NameDialog(suggested: String, onClose: () -> Unit, onSave: (String) -> Unit) {
+private fun NameDialog(suggested: String, exists: (String) -> Boolean, onClose: () -> Unit, onSave: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf(suggested) }
+    val candidate = name.trim().take(60)
     AlertDialog(
         onClose,
-        confirmButton = { TextButton({ if (name.isNotBlank()) onSave(name.trim().take(60)) }) { Text(stringResource(R.string.save)) } },
+        confirmButton = {
+            TextButton({ onSave(candidate) }, enabled = candidate.isNotBlank()) {
+                Text(stringResource(if (exists(candidate)) R.string.preset_overwrite else R.string.save))
+            }
+        },
         dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel), color = Ink.quiet) } },
         title = { Text(stringResource(R.string.preset_save), style = MaterialTheme.typography.titleMedium) },
         text = { OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.preset_name)) }, singleLine = true) },

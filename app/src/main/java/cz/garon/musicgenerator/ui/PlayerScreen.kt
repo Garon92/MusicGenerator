@@ -82,7 +82,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-enum class Sheet { Styles, Tune, Library, Timer, About }
+enum class Sheet { Styles, Tune, Band, Library, Timer, About }
 
 @Composable
 fun PlayerScreen(playback: Playback, still: Boolean) {
@@ -91,8 +91,8 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
     val catalog = playback.catalog
     val colors = remember(tuning.mix) { tuning.mix.map { catalog.color(it.style) to it.weight } }
     val accent = colors.maxBy { it.second }.first
-    val pulse = rememberPulse(playback, phase == Phase.Playing, still)
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
+    val pulse = rememberPulse(playback, phase == Phase.Playing, still, sheet == Sheet.Band)
     var center by remember { mutableStateOf(Offset.Zero) }
     var radius by remember { mutableFloatStateOf(0f) }
     val snack = remember { SnackbarHostState() }
@@ -107,7 +107,9 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
         scope.launch {
             snack.currentSnackbarData?.dismiss()
             val mood = if (new.mood >= 0) " · " + res.getString(MOODS[new.mood]).lowercase() else ""
-            if (snack.showSnackbar(res.getString(R.string.inspired, Words.mix(res, catalog, new, percents = false) + mood), res.getString(R.string.undo), withDismissAction = false) == SnackbarResult.ActionPerformed) playback.tune(before)
+            if (snack.showSnackbar(res.getString(R.string.inspired, Words.mix(res, catalog, new, percents = false) + mood), res.getString(R.string.undo), withDismissAction = false) == SnackbarResult.ActionPerformed) {
+                if (playback.library.tuning.value == new) playback.tune(before)
+            }
         }
     }
 
@@ -115,7 +117,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Ink.night)) {
             val wide = maxWidth > maxHeight * 1.15f && maxWidth > 560.dp
             val low = !wide && maxHeight < 620.dp
-            Aura(pulse, tuning, { role -> if (pulse.alive) catalog.styles.getOrNull(pulse.now.v[52 + role].toInt())?.color else null }, colors, center, radius, Modifier.fillMaxSize())
+            Aura(pulse, tuning, { role -> if (pulse.alive) catalog.styles.getOrNull(pulse.now.source(role))?.color else null }, colors, center, radius, Modifier.fillMaxSize())
             val hero: @Composable (Modifier) -> Unit = { m ->
                 Hero(tuning, playback, pulse, phase, onStyles = { sheet = Sheet.Styles }, onPlace = { c, r ->
                     center = c
@@ -134,7 +136,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
             if (wide) {
                 Row(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        TopBar(playback) { sheet = it }
+                        TopBar(playback, tuning.band.isNotEmpty()) { sheet = it }
                         hero(Modifier.weight(1f).fillMaxWidth())
                     }
                     Spacer(Modifier.width(28.dp))
@@ -144,7 +146,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
                 Column(
                     Modifier.align(Alignment.TopCenter).widthIn(max = 600.dp).fillMaxSize().safeDrawingPadding().then(if (low) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = 20.dp),
                 ) {
-                    TopBar(playback) { sheet = it }
+                    TopBar(playback, tuning.band.isNotEmpty()) { sheet = it }
                     hero(if (low) Modifier.fillMaxWidth().height(250.dp) else Modifier.weight(1f).fillMaxWidth())
                     panel()
                     Spacer(Modifier.height(16.dp))
@@ -154,7 +156,8 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
         }
         when (sheet) {
             Sheet.Styles -> StylesSheet(playback, tuning) { sheet = null }
-            Sheet.Tune -> TuneSheet(playback, tuning) { sheet = null }
+            Sheet.Tune -> TuneSheet(playback, tuning, onBand = { sheet = Sheet.Band }) { sheet = null }
+            Sheet.Band -> BandSheet(playback, tuning, pulse, phase) { sheet = null }
             Sheet.Library -> LibrarySheet(playback, tuning, snack) { sheet = null }
             Sheet.Timer -> TimerSheet(playback) { sheet = null }
             Sheet.About -> AboutSheet { sheet = null }
@@ -164,10 +167,11 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
 }
 
 @Composable
-private fun TopBar(playback: Playback, open: (Sheet) -> Unit) {
+private fun TopBar(playback: Playback, locked: Boolean, open: (Sheet) -> Unit) {
     val timer by playback.timer.collectAsState()
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Music Generator", Modifier.weight(1f).semantics { heading() }, color = Ink.paper, fontFamily = Loud, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2)
+        RoundButton(Icons.Band, stringResource(R.string.band), { open(Sheet.Band) }, size = 48.dp, tint = if (locked) MaterialTheme.colorScheme.primary else Ink.paper, badge = locked)
         RoundButton(Icons.Moon, stringResource(R.string.timer), { open(Sheet.Timer) }, size = 48.dp, tint = if (timer != null) MaterialTheme.colorScheme.primary else Ink.paper, badge = timer != null)
         RoundButton(Icons.Library, stringResource(R.string.library), { open(Sheet.Library) }, size = 48.dp)
         RoundButton(Icons.Info, stringResource(R.string.more), { open(Sheet.About) }, size = 48.dp)

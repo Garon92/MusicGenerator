@@ -48,7 +48,11 @@ sealed interface SleepTimer {
 class Playback private constructor(private val context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val catalog = Catalog.load(context)
-    val library = Library(File(context.filesDir, "library.json"), scope) { catalog.index(it) >= 0 }
+    val library = Library(
+        File(context.filesDir, "library.json"), scope,
+        hasPart = { part, id -> catalog.style(id)?.supports(part) == true },
+        known = { catalog.index(it) >= 0 },
+    )
     private val recording = Recording(catalog)
     private val _audible = MutableStateFlow(library.tuning.value)
     val audible: StateFlow<Tuning> = _audible
@@ -218,7 +222,7 @@ class Playback private constructor(private val context: Context) {
 
     /** A wish on its way: the instruments for it are being loaded. */
     fun busy(): Boolean = Native.busy(native)
-    fun automatic(t: Tuning): FloatArray = Native.automatic(catalog.indices(t), t.weights(), t.automaticExcept().params())
+    fun automatic(t: Tuning): FloatArray = Native.automatic(catalog.indices(t), t.weights(), t.automaticExcept().params(catalog::index))
 
     val load get() = speaker.load
     val underruns get() = speaker.underruns
@@ -252,7 +256,7 @@ class Playback private constructor(private val context: Context) {
         return revision
     }
 
-    private fun send(t: Tuning) = Native.set(native, catalog.indices(t), t.weights(), t.params(), nextRevision())
+    private fun send(t: Tuning) = Native.set(native, catalog.indices(t), t.weights(), t.params(catalog::index), nextRevision())
 
     private fun tickOnSpeaker() {
         val frame = speaker.heard()
@@ -317,4 +321,4 @@ class Playback private constructor(private val context: Context) {
 private fun Tuning.weights() = FloatArray(mix.size) { mix[it].weight }
 
 /** For "Auto" labels: the mood counts, the values set by hand do not. */
-private fun Tuning.automaticExcept() = Tuning(mix, mood = mood, rhythm = rhythm)
+private fun Tuning.automaticExcept() = Tuning(mix, mood = mood, rhythm = rhythm, band = band)

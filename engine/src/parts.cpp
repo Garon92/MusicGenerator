@@ -181,7 +181,10 @@ void Composer::drums(BarOut& o) {
         }
     }
     int ts = -1;
-    for (int k : {RPerc, RForm, RHarm}) if (spec.src[k] >= 0 && st[(size_t)spec.src[k]].timp > 0) ts = spec.src[k];
+    for (int k : {RPerc, RForm, RHarm}) {
+        if (spec.locked[BandDrums] && k != RPerc) continue;
+        if (spec.src[k] >= 0 && st[(size_t)spec.src[k]].timp > 0) ts = spec.src[k];
+    }
     if (ts >= 0 && slots[CTimp].on && L != 'i' && L != 'k' && r.chance(st[(size_t)ts].timp * clampf(intensity * 1.3f - 0.25f, 0, 1))) {
         Chord c = chordsAt(bar)[0].second;
         int root_ = 30 + mod(c.root - 30, 12), fifth = 30 + mod(c.root + 7 - 30, 12);
@@ -734,7 +737,7 @@ void Composer::lead(BarOut& o) {
     const Patch& p = patches()[(size_t)slots[CLead].patch];
     Material& M = material(L);
 
-    if (!M.themed || (L == 's' && bar == 0)) {
+    if (!M.themed || (L == 's' && bar == 0) || (spec.locked[BandLead] && M.leadSrc != spec.src[RLead])) {
         Rng r(combine(combine(pieceSeed, (uint64_t)L), 31 + (L == 's' ? (uint64_t)sec : 0)));
         std::vector<Pattern> cells = s.cells;
         if (metre == 3 || metre == 6) for (auto& c : metreCells(metre)) cells.push_back(c);
@@ -745,6 +748,7 @@ void Composer::lead(BarOut& o) {
         if (p.hi < 74) centre = 0.5f * (float)(p.lo + p.hi);
         int lo = std::max(p.lo, (int)centre - 11), hi = std::min(p.hi, (int)centre + 13);
         float st = (bpm > 150 && s.s8 < 0.5f) || (bpm > 210) ? 2.f : 1.f;
+        if (spec.locked[BandLead] && spec.stretch[RLead] != 1.f) st = spec.stretch[RLead];
         if (L == 's') {
             M.theme.clear();
             M.themeBars = S.bars;
@@ -764,6 +768,7 @@ void Composer::lead(BarOut& o) {
             for (int k = 0; k < M.themeBars; k++) part.push_back(M.chords[(size_t)k % M.chords.size()]);
             M.theme = makeTheme(part, r.next(), L, M.themeBars, d, leap, lo, hi, centre, s.kind, cells, st, M.mode);
         }
+        M.leadSrc = spec.src[RLead];
         M.themed = true;
     }
 

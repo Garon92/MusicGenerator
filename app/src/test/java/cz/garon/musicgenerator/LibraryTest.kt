@@ -1,5 +1,6 @@
 package cz.garon.musicgenerator
 
+import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Library
 import cz.garon.musicgenerator.model.Piece
@@ -81,6 +82,63 @@ class LibraryTest {
     }
 
     @Test
+    fun keepsBandChoicesInPresetsFavouritesAndChanges() {
+        val original = piece(12)
+        val locked = original.tuning.withPart(BandPart.Bass, "funk")
+        val variant = original.copy(tuning = locked)
+        val lead = locked.withPart(BandPart.Lead, "folk")
+        val edited = variant.copy(changes = listOf(TuningChange(8, lead), TuningChange(12, locked)))
+        val a = open()
+        a.set(lead)
+        a.savePreset("Band", lead, 1)
+        assertTrue(a.toggleFavourite(original))
+        assertTrue(a.toggleFavourite(variant))
+        assertTrue(a.toggleFavourite(edited))
+        a.played(edited)
+        a.write()
+
+        val b = open()
+        assertEquals(lead, b.tuning.value)
+        assertEquals(lead, b.presets.value.single().tuning)
+        assertEquals(listOf(edited, variant, original), b.favourites.value)
+        assertEquals(edited, b.history.value.single())
+
+        // A style removed from the catalogue should free its part without discarding the song.
+        val limited = Library(folder.root.resolve("library.json"), scope) { it != "folk" }
+        assertEquals(locked, limited.tuning.value)
+        assertEquals(locked, limited.presets.value.single().tuning)
+        assertEquals(locked, limited.favourites.value.first().changes.first().tuning)
+        assertEquals(locked, limited.history.value.single().changes.first().tuning)
+    }
+
+    @Test
+    fun dropsUnsupportedPartsWithoutLosingTheirStyleOrOtherChanges() {
+        val valid = Tuning.of("dub" to 1).withPart(BandPart.Lead, "dub")
+        val outdated = valid.withPart(BandPart.Bass, "dub")
+        val other = valid.withPart(BandPart.Bass, "funk")
+        val saved = piece(42).copy(
+            tuning = outdated,
+            changes = listOf(TuningChange(8, other), TuningChange(12, outdated.copy(mood = 3))),
+        )
+        val a = open()
+        a.set(outdated)
+        a.savePreset("Band", outdated, 1)
+        a.toggleFavourite(saved)
+        a.played(saved)
+        a.write()
+
+        val b = Library(folder.root.resolve("library.json"), scope, hasPart = { part, id ->
+            part != BandPart.Bass || id != "dub"
+        })
+        val expected = saved.copy(tuning = valid, changes = listOf(TuningChange(8, other), TuningChange(12, valid.copy(mood = 3))))
+        assertEquals(valid, b.tuning.value)
+        assertEquals(valid, b.presets.value.single().tuning)
+        assertEquals(expected, b.favourites.value.single())
+        assertEquals(expected, b.history.value.single())
+        assertTrue(b.isFavourite(expected))
+    }
+
+    @Test
     fun readsAndResavesVersionOne() {
         val old = """{"mix":[{"s":"folk","w":700},{"s":"dub","w":300}],"dials":{"Energy":350}}"""
         val song = """{"seed":"-8","key":4,"valence":0.3,"energy":0.8,"tuning":$old,"at":5}"""
@@ -132,6 +190,36 @@ class LibraryTest {
         assertEquals(Library.HISTORY, a.history.value.size)
         assertEquals(70L, a.history.value.first().seed)
         assertEquals(1, a.history.value.count { it.seed == 70L })
+    }
+
+    @Test
+    fun suggestedNamesLeaveEarlierArrangementsAlone() {
+        val a = open()
+        val t = piece(1).tuning
+        assertEquals("Dub", a.suggestPresetName(" Dub "))
+        a.savePreset("Dub", t, 1)
+        val second = a.suggestPresetName("Dub")
+        assertEquals("Dub (2)", second)
+        a.savePreset(second, t.withPart(BandPart.Bass, "funk"), 2)
+        assertEquals("Dub (3)", a.suggestPresetName("Dub"))
+        assertEquals(t, a.presets.value.last().tuning)
+        a.delete(a.presets.value.first())
+        assertEquals(second, a.suggestPresetName("Dub"))
+    }
+
+    @Test
+    fun suggestedNamesAlwaysLeaveRoomForTheNumber() {
+        val a = open()
+        val base = "ž".repeat(75)
+        for (i in 1..11) {
+            val suffix = if (i == 1) "" else " ($i)"
+            val name = a.suggestPresetName(base)
+            assertEquals(base.take(60 - suffix.length) + suffix, name)
+            a.savePreset(name, Library.FIRST, i.toLong())
+        }
+        assertEquals(11, a.presets.value.size)
+        val prefix = "A".repeat(59)
+        assertEquals(prefix, a.suggestPresetName(prefix + "🎷"))
     }
 
     @Test

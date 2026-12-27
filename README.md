@@ -14,7 +14,7 @@ Všechno vzniká přímo v telefonu: nepotřebuje internet, účet ani reklamy.
 <p>
   <img src="docs/obrazky/prehravac.png" width="200" alt="Přehrávač: názvy stylů uvnitř věnce čar, pod nimi název skladby, poměr stylů, tempo a ovládání">
   <img src="docs/obrazky/styly.png" width="200" alt="Výběr stylů po skupinách a posuvníky poměru">
-  <img src="docs/obrazky/naladit.png" width="200" alt="Nálada, energie, tanečnost a další nastavení, všude s volbou Auto">
+  <img src="docs/obrazky/kapela.png" width="200" alt="Kapela se zamčenými techno bicími, funkovou basou a jazzovou melodií">
   <img src="docs/obrazky/knihovna.png" width="200" alt="Knihovna s hotovými předvolbami">
 </p>
 
@@ -23,9 +23,11 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
 ## Co umí
 
 - **49 stylů** od house, techna a drum & bassu přes funk, soul, hip-hop, jazz, blues, rock a metal po klasiku, film,
-  folk, reggae, salsu nebo polku. Najednou jich může hrát až pět.
+  folk, reggae, salsu nebo polku. Do základního mixu můžeš přidat až pět stylů.
 - **Opravdové míchání.** Styly se nestřídají. Ze dvou vznikne jedna kapela: rytmus může být z jednoho, harmonie
   z druhého a sólo hraje nástroj, který sedí oběma. Poměr měníš prstem.
+- **Vlastní kapela.** Vyber zvlášť styl bicích, basy, doprovodu, melodie a harmonie. U každého partu
+  uvidíš, který styl ho právě hraje. Zámkem si jeho styl podržíš i při hodu kostkou.
 - **Plynulé proměny.** Změníš styl, tempo nebo náladu a hudba, která hraje, se během pár taktů promění.
   Bez ticha a bez střihu.
 - **Skladby, ne smyčky.** Každá má vlastní motivy, sloky, refrény, mezihru, stupňování i závěr.
@@ -37,6 +39,21 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
 - **Hraje i se zhasnutým displejem,** s ovládáním na zamykací obrazovce, sluchátkách i hodinkách. Při hovoru ztichne
   a pak pokračuje, po odpojení sluchátek se zastaví. Má časovač spánku.
 - Čeština a angličtina, na výšku i na šířku, na telefonu i tabletu.
+
+## Jak si sestavit kapelu
+
+1. Pusť třeba rock a klepni nahoře na ikonu zvukové vlny. **Kapelu** najdeš i v nabídce **Naladit**.
+2. Klepni na **Basu** a vyber **Funk**. U **Melodie** zkus **Jazz**. Můžeš sáhnout i po stylech
+   mimo základní mix. Přehrávač nabídne jen ty, které daný part umějí zahrát.
+3. Hoď kostkou přímo v Kapele. Změní se základní mix, basa zůstane funková a melodie jazzová.
+   Zámek drží styl hry. Konkrétní tóny i nástroje se dál vyvíjejí se skladbou.
+4. Klepnutím na zavřený zámek vrátíš part na **Auto**. Tlačítko **Odemknout vše** uvolní celou kapelu
+   a ponechá tempo, náladu i ostatní nastavení.
+
+V režimu Auto může jeden part skládat víc stylů dohromady. Otevřený zámek podrží aktuální styl,
+u více stylů tlačítko **+** nabídne výběr. Ukazatele sledují hlasitost nástrojů a u harmonie
+vidíš první akord právě hraného taktu. Změny v pauze uslyšíš po obnovení přehrávání.
+Vlastní sestavu můžeš uložit jako předvolbu v knihovně.
 
 ## Jak si uložit vlastní verzi skladby
 
@@ -134,7 +151,9 @@ hudby v každém stylu bez opakované skladby, proměny mezi vzdálenými styly 
 hlasitost a rychlost. Aplikace má testy předvoleb, ukládání, ověření nové verze a na Androidu i přehrávání, přerušení hovorem,
 časovače, rychlých změn a uložení skladby. Test `again` porovnává každý takt první skladby,
 skladby po přeskočení i po přirozeném dohrání. U ukázky se dvěma změnami navíc porovnává
-zvuk po jednotlivých vzorcích. Na Androidu lze celou sadu spustit příkazem `./gradlew :app:connectedDebugAndroidTest`.
+zvuk po jednotlivých vzorcích. Testy Kapely kontrolují zdroje partů i skutečně zahrané nástroje,
+změnu v pauze, návrat na Auto a shodu zvuku po uložení a přehrání.
+Na Androidu lze celou sadu spustit příkazem `./gradlew :app:connectedDebugAndroidTest`.
 
 ## Licence
 
@@ -147,6 +166,9 @@ Kód je pod licencí [MIT](LICENSE). Nahrané nástroje jsou upravené z volnýc
 70 % electro and 30 % jazz, and your phone starts composing and playing. It works entirely offline: no account and
 no ads. It goes online only when you ask it to look for a new version. 49 styles, real blending instead of switching,
 smooth changes while it plays, favourites, presets, a sleep timer and saving of pieces to a file.
+Open **Band** using the waveform icon. Choose styles for drums, bass, backing, melody and harmony,
+even from outside the mix. Roll the dice to change the mix while keeping locked styles.
+The notes still evolve with the piece. Tap a closed lock to return that part to Auto.
 Since 1.1, favourites and M4A exports preserve live changes at their original bars. Tap the heart
 after a change takes effect to keep a new version alongside your earlier favourite.
 

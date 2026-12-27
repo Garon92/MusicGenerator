@@ -9,6 +9,11 @@ enum class Dial {
     Energy, Dance, Acoustic, Harmony, Melody, Density, Brightness, Improvisation, Variety, Surprise, Reverb, Bass, Swing
 }
 
+/** The engine uses this order. Saved tunings use the stable ids. */
+enum class BandPart(val id: String) {
+    Drums("drums"), Bass("bass"), Backing("backing"), Lead("lead"), Harmony("harmony")
+}
+
 data class Share(val style: String, val weight: Float)
 
 /**
@@ -25,6 +30,7 @@ data class Tuning(
     val mode: Int = AUTO,
     val metre: Int = AUTO,
     val families: Int = 0,
+    val band: Map<BandPart, String> = emptyMap(),
 ) {
     init {
         require(mix.isNotEmpty())
@@ -75,16 +81,21 @@ data class Tuning(
 
     fun with(dial: Dial, value: Float?) = copy(dials = if (value == null) dials - dial else dials + (dial to value.coerceIn(0f, 1f)))
 
+    /** A part can keep its own style even when that style leaves the mix. Null lets the composer choose. */
+    fun withPart(part: BandPart, style: String?): Tuning =
+        copy(band = if (style.isNullOrBlank()) band - part else band + (part to style))
+
     /** How many things besides the styles are set by hand. */
     val handmade: Int
-        get() = dials.size + listOf(bpm > 0, mood >= 0, rhythm >= 0, morph > 0, key >= 0, mode >= 0, metre >= 0, families != 0).count { it }
+        get() = dials.size + band.size + listOf(bpm > 0, mood >= 0, rhythm >= 0, morph > 0, key >= 0, mode >= 0, metre >= 0, families != 0).count { it }
 
     /** Only the styles stay, the rest is automatic again. */
     fun automatic() = Tuning(mix)
 
-    fun params(): FloatArray = floatArrayOf(bpm.toFloat(), mood.toFloat(), rhythm.toFloat()) +
+    fun params(indexOf: (String) -> Int): FloatArray = floatArrayOf(bpm.toFloat(), mood.toFloat(), rhythm.toFloat()) +
         Dial.entries.map { dials[it] ?: -1f } +
-        floatArrayOf(morph.toFloat(), key.toFloat(), mode.toFloat(), metre.toFloat(), families.toFloat())
+        floatArrayOf(morph.toFloat(), key.toFloat(), mode.toFloat(), metre.toFloat(), families.toFloat()) +
+        BandPart.entries.map { (band[it]?.let(indexOf)?.coerceAtLeast(AUTO) ?: AUTO).toFloat() }
 
     fun toJson(): JSONObject = JSONObject().apply {
         // Keep v1's units, but scale in Double without rounding. Even a small change can alter the notes.
@@ -98,6 +109,7 @@ data class Tuning(
         if (mode >= 0) put("mode", mode)
         if (metre >= 0) put("metre", metre)
         if (families != 0) put("families", families)
+        if (band.isNotEmpty()) put("band", JSONObject().also { o -> band.forEach { (part, style) -> o.put(part.id, style) } })
     }
 
     companion object {
@@ -124,6 +136,7 @@ data class Tuning(
             // Normalising twice can move a valid share by one float step. Repair only incomplete or invalid mixes.
             val balanced = abs(mix.sumOf { it.weight.toDouble() } - 1.0) < 1e-4 && mix.all { it.weight >= MIN_SHARE * 0.999f }
             val dials = o.optJSONObject("dials")
+            val band = o.optJSONObject("band")
             return Tuning(
                 mix = if (balanced) mix else normal(mix),
                 bpm = o.optInt("bpm", 0).let { if (it == 0) 0 else it.coerceIn(MIN_BPM, MAX_BPM) },
@@ -137,6 +150,12 @@ data class Tuning(
                 mode = o.optInt("mode", AUTO).coerceIn(AUTO, 11),
                 metre = o.optInt("metre", AUTO).takeIf { it in listOf(3, 4, 6, 7) } ?: AUTO,
                 families = o.optInt("families", 0).coerceAtLeast(0),
+                band = buildMap {
+                    for (part in BandPart.entries) {
+                        val style = band?.opt(part.id) as? String ?: continue
+                        if (style.isNotBlank() && known(style)) put(part, style)
+                    }
+                },
             )
         }
 

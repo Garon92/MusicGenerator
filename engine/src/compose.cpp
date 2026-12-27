@@ -195,10 +195,17 @@ void Composer::planHarmony(Material& m, char letter) {
     auto& st = styles();
     int hs = spec.src[RHarm] >= 0 ? spec.src[RHarm] : spec.lead;
     m.harmSrc = hs;
+    m.lockedHarmony = spec.locked[BandHarmony];
     const Style& s = st[(size_t)hs];
     Rng r(combine(combine(pieceSeed, (uint64_t)letter), 21));
     if (letter == 's') {                                         // solos go over the changes of the theme
-        Material& base = material(mats.count('b') || std::any_of(form.begin(), form.end(), [](auto& f) { return f.letter == 'b'; }) ? 'b' : 'a');
+        char theme = mats.count('b') || std::any_of(form.begin(), form.end(), [](auto& f) { return f.letter == 'b'; }) ? 'b' : 'a';
+        Material& base = material(theme);
+        if ((m.lockedHarmony || base.lockedHarmony) && base.harmSrc != hs) {
+            // Write the solo over the new harmony without changing the cached theme out of turn.
+            planHarmony(m, theme);
+            return;
+        }
         m.chords = base.chords;
         m.mode = base.mode;
         m.key = base.key;
@@ -310,6 +317,7 @@ BarOut Composer::next() {
         arrive = morphLeft == 0;
         if (arrive) now = to;
     }
+    bool changedHarmony = false;
     {
         Spec t = resolve(have, now, pieceSeed);
         auto slew = [](float& v, float x, float d) { v += clampf(x - v, -d, d); };
@@ -323,13 +331,30 @@ BarOut Composer::next() {
         static const int order[] = {RTex, RPad, RHats, RPerc, RStab, RComp2, RArp, RSnare, RBass, RKick, RComp, RHarm, RLead, RForm};
         int quota = morphTotal <= 2 ? 6 : 2;
         for (int r : order) {
-            if (spec.src[r] == t.src[r] && spec.stretch[r] == t.stretch[r]) continue;
+            BandPart part = roleBand[r];
+            bool grouped = part != BandCount && (t.locked[part] || spec.locked[part]);
+            if (spec.src[r] == t.src[r] && spec.stretch[r] == t.stretch[r] &&
+                (!grouped || t.locked[part] == spec.locked[part])) continue;
             bool phrase = bar % 4 == 0, half = bar % 2 == 0;
             if (r == RHarm && !phrase && !arrive) continue;
-            if ((r == RKick || r == RBass) && !half && !arrive) continue;
+            if ((r == RKick || r == RBass || (grouped && part == BandDrums)) && !half && !arrive) continue;
             if (quota-- <= 0 && !arrive) break;
-            spec.src[r] = t.src[r];
-            spec.stretch[r] = t.stretch[r];
+            if (grouped) {
+                // Change a pinned kit or accompaniment together, even with a one-part quota.
+                if (part == BandBacking && spec.src[RPad] != t.src[RPad]) heldBars = 0;
+                if (part == BandLead && spec.src[RLead] != t.src[RLead]) {
+                    for (auto& [letter, m] : mats) m.themed = false;
+                }
+                if (part == BandHarmony) changedHarmony = true;
+                spec.locked[part] = t.locked[part];
+                for (int k = 0; k < RoleCount; k++) if (roleBand[k] == part) {
+                    spec.src[k] = t.src[k];
+                    spec.stretch[k] = t.stretch[k];
+                }
+            } else {
+                spec.src[r] = t.src[r];
+                spec.stretch[r] = t.stretch[r];
+            }
         }
     }
     if (have.key >= 0 && have.key != key && bar % 4 == 0) {
@@ -348,7 +373,8 @@ BarOut Composer::next() {
     Material& M = material(L);
     tonic = M.key;
     int hs = spec.src[RHarm] >= 0 ? spec.src[RHarm] : spec.lead;
-    if ((M.harmSrc != hs || (have.mode >= 0 && M.mode != have.mode)) && bar % 4 == 0 && L != 's') {   // the harmony follows the new style, the melody stays recognisable
+    if ((M.harmSrc != hs || (have.mode >= 0 && M.mode != have.mode)) &&
+        ((bar % 4 == 0 && L != 's') || changedHarmony || ((spec.locked[BandHarmony] || M.lockedHarmony) && M.harmSrc != hs))) {
         auto old = M.theme;
         bool themed = M.themed;
         planHarmony(M, L == 'd' || L == 'k' || L == 'u' ? 'b' : (L == 'i' || L == 'o' ? 'a' : L));
@@ -459,7 +485,10 @@ BarOut Composer::next() {
     I.chord = chordsAt(bar)[0].second.name(sharpKey(tonic, M.mode));
     for (int& p : I.patch) p = -1;
     for (auto& n : o.notes) I.patch[n.ch / 2] = slots[n.ch / 2].patch;
-    for (int k = 0; k < RoleCount; k++) I.source[k] = (chanOf[k] < 0 || layer[k] > 0) ? spec.src[k] : -1;
+    for (int k = 0; k < RoleCount; k++) {
+        I.assigned[k] = spec.src[k];
+        I.source[k] = (chanOf[k] < 0 || layer[k] > 0) ? spec.src[k] : -1;
+    }
 
     bar++;
     pieceBar++;

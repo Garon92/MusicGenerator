@@ -26,6 +26,12 @@ static const MoodShape kMoods[MoodCount] = {
 
 static float fold(float r) { return r > 1.42f ? 0.5f : (r < 0.70f ? 2.f : 1.f); }
 
+bool supportsBandPart(const Style& style, BandPart part) {
+    if (part < 0 || part >= BandCount) return false;
+    for (int r = 0; r < RoleCount; r++) if (roleBand[r] == part && style.has((Role)r)) return true;
+    return false;
+}
+
 Spec Composer::preview(const Settings& s) {
     std::vector<float> w(styles().size(), 0.f);
     for (auto& [i, x] : s.styles) if (i >= 0 && i < (int)w.size()) w[(size_t)i] += x;
@@ -117,6 +123,18 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
     // Dance floors need a kick, everything needs harmony.
     if (o.src[RKick] < 0 && o.traits[Dance] > 0.45f) for (size_t i = 0; i < w.size(); i++) if (w[i] > 0 && st[i].has(RKick) && (o.src[RKick] < 0 || w[i] > w[(size_t)o.src[RKick]])) { o.src[RKick] = (int)i; o.stretch[RKick] = rate[i]; }
     if (o.src[RComp] < 0 && o.src[RPad] < 0 && o.src[RArp] < 0) for (int r : {RComp, RPad}) for (size_t i = 0; i < w.size(); i++) if (w[i] > 0 && st[i].has((Role)r)) { o.src[r] = (int)i; o.stretch[r] = rate[i]; }
+    // A guest style lends a whole part without voting on the mix, tempo or form.
+    // Missing layers stay silent, including those the automatic fallbacks filled.
+    for (int part = 0; part < BandCount; part++) {
+        int i = s.band[part];
+        if (i < 0 || i >= (int)st.size() || !supportsBandPart(st[(size_t)i], (BandPart)part)) continue;
+        const Style& guest = st[(size_t)i];
+        o.locked[part] = true;
+        for (int r = 0; r < RoleCount; r++) if (roleBand[r] == part) {
+            o.src[r] = guest.has((Role)r) ? i : -1;
+            o.stretch[r] = fold(guest.bpm / lead.bpm);
+        }
+    }
     if (s.rhythm == HalfTime) for (int r : {RKick, RSnare}) o.stretch[r] = std::min(2.f, o.stretch[r] * 2.f);
     return o;
 }
@@ -240,7 +258,10 @@ void Composer::pickInstruments(BarOut& o, bool all) {
     setSlot(o, CRiser, patchIndex("fx_riser"), "", kLevel[CRiser]);
     setSlot(o, CImpact, patchIndex("fx_impact"), "", kLevel[CImpact]);
     bool timp = false;
-    for (int r : {RPerc, RHarm, RForm, RBass}) if (spec.src[r] >= 0 && styles()[(size_t)spec.src[r]].timp > 0) timp = true;
+    for (int r : {RPerc, RHarm, RForm, RBass}) {
+        if (spec.locked[BandDrums] && r != RPerc) continue;
+        if (spec.src[r] >= 0 && styles()[(size_t)spec.src[r]].timp > 0) timp = true;
+    }
     setSlot(o, CTimp, timp ? patchIndex("timpani") : -1, "timpani", kLevel[CTimp]);
 }
 

@@ -1,5 +1,6 @@
 package cz.garon.musicgenerator.engine
 
+import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Share
@@ -28,7 +29,7 @@ class Recording(private val catalog: Catalog) {
     }
 
     private fun row(bar: Int, tuning: Tuning): FloatArray {
-        val params = tuning.params()
+        val params = tuning.params(catalog::index)
         val out = FloatArray(2 + 2 * tuning.mix.size + params.size)
         out[0] = bar.toFloat()
         out[1] = tuning.mix.size.toFloat()
@@ -53,6 +54,13 @@ class Recording(private val catalog: Catalog) {
                 if (value >= 0f) put(dial, value)
             }
         }
-        return Tuning(mix, bpm, mood, rhythm, dials, next(), next(), next(), next(), next())
+        val tuning = Tuning(mix, bpm, mood, rhythm, dials, next(), next(), next(), next(), next())
+        val band = buildMap {
+            for (part in BandPart.entries) {
+                if (index >= row.size) break
+                catalog.styles.getOrNull(next())?.takeIf { it.supports(part) }?.let { put(part, it.id) }
+            }
+        }
+        return tuning.copy(band = band)
     }
 }

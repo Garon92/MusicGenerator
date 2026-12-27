@@ -1,5 +1,6 @@
 package cz.garon.musicgenerator
 
+import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Inspiration
 import cz.garon.musicgenerator.model.READY_MADE
@@ -14,6 +15,7 @@ import kotlin.random.Random
 
 class TuningTest {
     private val duo = Tuning.of("techno" to 70, "swing" to 30)
+    private val catalog = listOf("dub", "folk", "techno", "swing", "film")
 
     private fun Tuning.sum() = mix.sumOf { it.weight.toDouble() }
 
@@ -57,10 +59,8 @@ class TuningTest {
     fun survivesSaving() {
         val t = duo.copy(bpm = 124, mood = 3, rhythm = 1, dials = mapOf(Dial.Energy to 0.8f, Dial.Swing to 0f), morph = 8, key = 9, mode = 5, metre = 7, families = 0b1010)
         val back = Tuning.from(JSONObject(t.toJson().toString()))!!
-        assertEquals(t.params().toList(), back.params().toList())
-        assertEquals(t.mix.map { it.style }, back.mix.map { it.style })
-        assertEquals(0.7f, back.share("techno"), 1e-3f)
-        assertEquals(duo.params().toList(), Tuning.from(duo.toJson())!!.params().toList())
+        assertEquals(t, back)
+        assertEquals(duo, Tuning.from(duo.toJson()))
     }
 
     @Test
@@ -72,7 +72,7 @@ class TuningTest {
                 .copy(dials = Dial.entries.associateWith { random.nextFloat() })
             val restored = Tuning.from(JSONObject(t.toJson().toString()))!!
             assertEquals(t.mix.map { it.weight.toBits() }, restored.mix.map { it.weight.toBits() })
-            assertEquals(t.params().map { it.toBits() }, restored.params().map { it.toBits() })
+            assertEquals(t.params(catalog::indexOf).map { it.toBits() }, restored.params(catalog::indexOf).map { it.toBits() })
         }
     }
 
@@ -103,33 +103,82 @@ class TuningTest {
 
     @Test
     fun parametersKeepTheOrderOfTheEngine() {
-        val p = duo.copy(bpm = 100, morph = 4, key = 1, mode = 2, metre = 3, families = 4, dials = mapOf(Dial.Improvisation to 0.5f)).params()
-        assertEquals(21, p.size)
+        val t = duo.copy(bpm = 100, morph = 4, key = 1, mode = 2, metre = 3, families = 4, dials = mapOf(Dial.Improvisation to 0.5f))
+            .withPart(BandPart.Harmony, "swing")
+            .withPart(BandPart.Bass, "dub")
+            .withPart(BandPart.Lead, "film")
+            .withPart(BandPart.Backing, "folk")
+            .withPart(BandPart.Drums, "techno")
+        val p = t.params(catalog::indexOf)
+        assertEquals(26, p.size)
         assertEquals(0.5f, p[10])
-        assertEquals(listOf(4f, 1f, 2f, 3f, 4f), p.takeLast(5))
+        assertEquals(listOf(4f, 1f, 2f, 3f, 4f), p.slice(16..20))
+        assertEquals(listOf(2f, 0f, 1f, 4f, 3f), p.takeLast(5))
+        assertEquals(List(5) { -1f }, duo.params(catalog::indexOf).takeLast(5))
+        val partial = duo.withPart(BandPart.Lead, "gone").withPart(BandPart.Bass, "dub")
+        assertEquals(listOf(-1f, 0f, -1f, -1f, -1f), partial.params(catalog::indexOf).takeLast(5))
+    }
+
+    @Test
+    fun individualPartsSurviveRemovingTheirStylesFromTheMix() {
+        val locked = duo.withPart(BandPart.Drums, "techno").withPart(BandPart.Bass, "dub")
+        assertEquals(duo.mix, locked.mix)
+        assertEquals(2, locked.handmade)
+        val changed = locked.toggle("techno").toggle("film").withShare("film", 0.65f)
+        assertFalse(changed.has("techno"))
+        assertEquals(locked.band, changed.band)
+        val solo = changed.withPart(BandPart.Bass, null).withPart(BandPart.Drums, "folk")
+        assertEquals(mapOf(BandPart.Drums to "folk"), solo.band)
+        assertEquals(1, solo.handmade)
+        assertEquals(changed.automatic(), solo.withPart(BandPart.Drums, null))
+    }
+
+    @Test
+    fun bandUsesStableNamesAndDropsOnlyInvalidAssignments() {
+        val saved = JSONObject("""{"drums":"techno","bass":"dub","backing":"folk","lead":"film","harmony":"swing"}""")
+        val t = Tuning.from(duo.toJson().put("band", saved), catalog::contains)!!
+        assertEquals(5, t.handmade)
+        val restored = JSONObject(t.toJson().toString()).getJSONObject("band")
+        assertEquals(5, restored.length())
+        for (key in listOf("drums", "bass", "backing", "lead", "harmony")) {
+            assertEquals(saved.getString(key), restored.getString(key))
+        }
+        val damaged = JSONObject("""{"drums":"removed","bass":"dub","backing":42,"lead":null,"harmony":" ","newPart":"folk"}""")
+        val repaired = Tuning.from(duo.toJson().put("band", damaged)) { it != "removed" }
+        assertEquals(duo.withPart(BandPart.Bass, "dub"), repaired)
+        assertEquals(duo, Tuning.from(duo.toJson().put("band", 12)))
+        assertFalse(duo.toJson().has("band"))
     }
 
     @Test
     fun automaticKeepsOnlyStyles() {
-        val t = duo.copy(bpm = 100, mood = 2, dials = mapOf(Dial.Bass to 1f))
-        assertEquals(3, t.handmade)
+        val t = duo.copy(bpm = 100, mood = 2, dials = mapOf(Dial.Bass to 1f)).withPart(BandPart.Bass, "dub")
+        assertEquals(4, t.handmade)
         assertEquals(0, t.automatic().handmade)
-        assertEquals(duo.mix, t.automatic().mix)
+        assertEquals(duo, t.automatic())
     }
 
     @Test
     fun inspirationIsVariedAndNeverRepeatsWhatPlays() {
         val styles = READY_MADE.flatMap { it.tuning.mix.map { s -> s.style } }.distinct()
         val r = Random(7)
-        var t = duo
+        val initial = duo.withPart(BandPart.Drums, "techno").withPart(BandPart.Lead, "folk")
+        var t = initial
         val seen = mutableSetOf<Set<String>>()
         repeat(500) {
             val n = Inspiration.next(styles, t, r)
             assertFalse(n.mix.map { it.style }.toSet() == t.mix.map { it.style }.toSet())
             assertTrue(n.mix.all { it.style in styles })
+            assertEquals(initial.band, n.band)
             seen += n.mix.map { it.style }.toSet()
             t = n
         }
         assertTrue("only ${seen.size} mixtures", seen.size > 150)
+    }
+
+    @Test
+    fun inspirationKeepsLocksEvenWhenNoOtherMixIsAvailable() {
+        val only = Tuning.of("techno" to 1).copy(morph = 8).withPart(BandPart.Harmony, "folk")
+        assertEquals(only, Inspiration.next(listOf("techno"), only, Random(12)))
     }
 }

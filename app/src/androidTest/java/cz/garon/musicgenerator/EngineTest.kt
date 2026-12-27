@@ -13,6 +13,7 @@ import cz.garon.musicgenerator.engine.Export
 import cz.garon.musicgenerator.engine.Native
 import cz.garon.musicgenerator.engine.Now
 import cz.garon.musicgenerator.engine.Recording
+import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.READY_MADE
@@ -42,7 +43,7 @@ class EngineTest {
     private fun listen(t: Tuning, seconds: Int, seed: Long = 5, offline: Boolean = true): Sound {
         val h = Native.create(context.assets, 48000, seed, 3, 170, offline)
         try {
-            Native.set(h, catalog.indices(t), FloatArray(t.mix.size) { t.mix[it].weight }, t.params())
+            Native.set(h, catalog.indices(t), FloatArray(t.mix.size) { t.mix[it].weight }, t.params(catalog::index))
             val b = ByteBuffer.allocateDirect(4800 * 8).order(ByteOrder.nativeOrder())
             val f = b.asFloatBuffer()
             var peak = 0f
@@ -103,12 +104,43 @@ class EngineTest {
     }
 
     @Test
+    fun fiveIndependentStylesOutsideTheMix() {
+        val band = mapOf(
+            BandPart.Drums to "house", BandPart.Bass to "funk", BandPart.Backing to "piano",
+            BandPart.Lead to "swing", BandPart.Harmony to "reggae",
+        )
+        for ((part, id) in band) assertTrue("$id supports $part", catalog.style(id)!!.supports(part))
+        assertTrue(!catalog.style("piano")!!.supports(BandPart.Drums))
+        assertTrue(!catalog.style("piano")!!.supports(BandPart.Bass))
+        val base = Tuning.of("rock" to 1)
+        val t = base.copy(band = band)
+        val h = Native.create(context.assets, 48000, 13, 3, 170, true)
+        try {
+            Native.set(h, catalog.indices(t), floatArrayOf(1f), t.params(catalog::index))
+            val b = ByteBuffer.allocateDirect(48000 * 8)
+            Native.render(h, b, 48000, 0f)
+            val now = Now()
+            assertTrue(Native.now(h, 0, now.v))
+            val roles = listOf(0, 4, 5, 9, 12)
+            for ((role, id) in roles.zip(band.values)) assertEquals(id, catalog.index(id), now.assigned(role))
+            val heard = checkNotNull(Recording(catalog).read(h, 0, now, 0))
+            assertEquals(t, heard.tuning)
+        } finally {
+            Native.destroy(h)
+        }
+        val sound = listen(t, 12)
+        assertTrue("peak ${sound.peak}", sound.peak in 0.1f..0.9f)
+        assertNotEquals(listen(base, 12).print, sound.print)
+    }
+
+    @Test
     fun recordingKeepsTheIntroAndChangesSampleForSample() {
         val recording = Recording(catalog)
-        val t = Tuning.of("synthwave" to 60, "deephouse" to 40).copy(bpm = 135, metre = 4)
+        val t = Tuning.of("synthwave" to 60, "deephouse" to 40).copy(bpm = 135, metre = 4).withPart(BandPart.Bass, "funk")
         val target = Tuning.of("swing" to 30, "house" to 70).withShare("house", 0.7012345f).copy(
             mood = 2, rhythm = 1, key = 7, mode = 5, morph = 4, families = 19,
             dials = Dial.entries.associateWith { (it.ordinal + 1) / 15f },
+            band = mapOf(BandPart.Drums to "techno", BandPart.Lead to "piano", BandPart.Harmony to "salsa"),
         )
         val rate = 48000
         val frames = rate * 12
@@ -118,9 +150,9 @@ class EngineTest {
             val now = Now()
             val before = ByteBuffer.allocateDirect(frames * 8)
             val after = ByteBuffer.allocateDirect(frames * 8)
-            Native.set(live, catalog.indices(t), t.mix.map { it.weight }.toFloatArray(), t.params(), 9)
+            Native.set(live, catalog.indices(t), t.mix.map { it.weight }.toFloatArray(), t.params(catalog::index), 9)
             Native.render(live, before, rate * 2, 0f)
-            Native.set(live, catalog.indices(target), target.mix.map { it.weight }.toFloatArray(), target.params(), 10)
+            Native.set(live, catalog.indices(target), target.mix.map { it.weight }.toFloatArray(), target.params(catalog::index), 10)
             before.position(rate * 2 * 8)
             Native.render(live, before.slice(), frames - rate * 2, 0f)
             before.rewind()
@@ -150,7 +182,7 @@ class EngineTest {
     fun savesAWholePiece() = runBlocking {
         val file = File(context.cacheDir, "piece.m4a").apply { createNewFile() }
         val piece = Piece(123456789, 4, 0.5f, 0.5f, Tuning.of("punk" to 1),
-            changes = listOf(TuningChange(4, Tuning.of("rock" to 1).copy(bpm = 150))))
+            changes = listOf(TuningChange(4, Tuning.of("rock" to 1).copy(bpm = 150).withPart(BandPart.Bass, "funk"))))
         var last = 0f
         val from = SystemClock.elapsedRealtime()
         Export.save(context, catalog, piece, Uri.fromFile(file)) { last = it }
@@ -195,7 +227,7 @@ class EngineTest {
     fun nowTellsWhatIsHeard() {
         val t = Tuning.of("salsa" to 1)
         val h = Native.create(context.assets, 48000, 1, 3, 100, true)
-        Native.set(h, catalog.indices(t), floatArrayOf(1f), t.params())
+        Native.set(h, catalog.indices(t), floatArrayOf(1f), t.params(catalog::index))
         val b = ByteBuffer.allocateDirect(48000 * 8).order(ByteOrder.nativeOrder())
         repeat(20) { Native.render(h, b, 48000, 0f) }
         val n = Now()

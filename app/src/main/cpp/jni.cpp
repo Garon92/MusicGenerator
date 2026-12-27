@@ -27,6 +27,7 @@ void readParams(Settings& s, const jfloat* p, size_t count) {
     s.morphBars = std::max(0, (int)next());
     s.key = (int)next(); s.mode = (int)next(); s.metre = (int)next();
     s.families = (uint32_t)std::max(0.f, next());
+    for (int& style : s.band) style = (int)next();
 }
 
 Settings settingsOf(JNIEnv* env, jintArray styles_, jfloatArray weights_, jfloatArray params_) {
@@ -105,7 +106,7 @@ NATIVE(void, render)(JNIEnv* env, jobject, jlong h, jobject buffer, jint frames,
 NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray out) {
     Mark m; Meter q;
     if (!of(h)->engine->at(frame, &m, &q)) return false;
-    float v[80]; int n = 0;
+    float v[72 + RoleCount]; int n = 0;
     for (float x : q.chan) v[n++] = x;
     v[n++] = q.low; v[n++] = q.mid;
     double len = m.beats * 60.0 / m.bpm * of(h)->engine->rate();
@@ -117,6 +118,7 @@ NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray ou
     for (int x : m.info.source) v[n++] = (float)x;
     v[n++] = m.info.valence; v[n++] = m.info.liveliness;
     v[n++] = (float)m.info.startMode; v[n++] = (float)m.startKey; v[n++] = (float)m.cue; v[n++] = (float)m.revision;
+    for (int x : m.info.assigned) v[n++] = (float)x;
     env->SetFloatArrayRegion(out, 0, std::min(n, (int)env->GetArrayLength(out)), v);
     return true;
 }
@@ -135,6 +137,7 @@ NATIVE(jobjectArray, timelineAt)(JNIEnv* env, jobject, jlong h, jlong frame) {
         for (float x : s.traits) data.push_back(x);
         data.insert(data.end(), {s.variety, s.surprise, s.reverb, s.bass, s.swing,
                                  (float)s.morphBars, (float)s.key, (float)s.mode, (float)s.metre, (float)s.families});
+        for (int style : s.band) data.push_back((float)style);
         auto row = env->NewFloatArray((jsize)data.size());
         env->SetFloatArrayRegion(row, 0, (jsize)data.size(), data.data());
         env->SetObjectArrayElement(rows, i++, row);
@@ -146,7 +149,12 @@ NATIVE(jstring, chordAt)(JNIEnv* env, jobject, jlong h, jlong frame) { Mark m; r
 NATIVE(jstring, title)(JNIEnv* env, jobject, jlong seed, jfloat valence, jfloat energy, jboolean english) { return env->NewStringUTF(makeTitle((uint64_t)seed, valence, energy, english).c_str()); }
 NATIVE(jstring, styles)(JNIEnv* env, jobject) {
     std::string s;
-    for (auto& x : styles()) s += x.id + "\t" + x.family + "\n";
+    for (const auto& x : styles()) {
+        int parts = 0;
+        for (int i = 0; i < BandCount; ++i)
+            if (supportsBandPart(x, static_cast<BandPart>(i))) parts |= 1 << i;
+        s += x.id + "\t" + x.family + "\t" + std::to_string(parts) + "\n";
+    }
     return env->NewStringUTF(s.c_str());
 }
 NATIVE(jstring, patches)(JNIEnv* env, jobject) {
