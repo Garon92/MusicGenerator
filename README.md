@@ -13,8 +13,8 @@ Všechno vzniká přímo v telefonu: nepotřebuje internet, účet ani reklamy.
 
 <p>
   <img src="docs/obrazky/prehravac.png" width="200" alt="Přehrávač: názvy stylů uvnitř věnce čar, pod nimi název skladby, poměr stylů, tempo a ovládání">
-  <img src="docs/obrazky/styly.png" width="200" alt="Výběr stylů po skupinách a posuvníky poměru">
-  <img src="docs/obrazky/kapela.png" width="200" alt="Kapela se zamčenými techno bicími, funkovou basou a jazzovou melodií">
+  <img src="docs/obrazky/kapela.png" width="200" alt="Kapela a styly jednotlivých partů při přehrávání">
+  <img src="docs/obrazky/mixer.png" width="200" alt="Čtyři posuvníky mixéru a živé ukazatele hlasitosti">
   <img src="docs/obrazky/knihovna.png" width="200" alt="Knihovna s hotovými předvolbami">
 </p>
 
@@ -28,6 +28,7 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
   z druhého a sólo hraje nástroj, který sedí oběma. Poměr měníš prstem.
 - **Vlastní kapela.** Vyber zvlášť styl bicích, basy, doprovodu, melodie a harmonie. U každého partu
   uvidíš, který styl ho právě hraje. Zámkem si jeho styl podržíš i při hodu kostkou.
+- **Živý mixér.** Zesil basu, poslechni si bicí zvlášť nebo si ulož doprovod bez melodie a zahraj si s kapelou.
 - **Plynulé proměny.** Změníš styl, tempo nebo náladu a hudba, která hraje, se během pár taktů promění.
   Bez ticha a bez střihu.
 - **Melodie, které poznáš při návratu.** Sloka nebo refrén se můžou vrátit se známým začátkem
@@ -49,7 +50,8 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
 
 ## Jak si sestavit kapelu
 
-1. Pusť třeba rock a klepni nahoře na ikonu zvukové vlny. **Kapelu** najdeš i v nabídce **Naladit**.
+1. Pusť třeba rock a klepni nahoře na ikonu zvukové vlny. V **Kapele** vyber **Styly partů**.
+   **Kapelu a mixér** najdeš i v nabídce **Naladit**.
 2. Klepni na **Basu** a vyber **Funk**. U **Melodie** zkus **Jazz**. Můžeš sáhnout i po stylech
    mimo základní mix. Přehrávač nabídne jen ty, které daný part umějí zahrát.
 3. Hoď kostkou přímo v Kapele. Změní se základní mix, basa zůstane funková a melodie jazzová.
@@ -61,6 +63,25 @@ V režimu Auto může jeden part skládat víc stylů dohromady. Otevřený zám
 u více stylů tlačítko **+** nabídne výběr. Ukazatele sledují hlasitost nástrojů a u harmonie
 vidíš první akord právě hraného taktu. Změny v pauze uslyšíš po obnovení přehrávání.
 Vlastní sestavu můžeš uložit jako předvolbu v knihovně.
+
+## Jak si zahrát s kapelou
+
+1. Pusť oblíbenou skladbu a otevři **Kapela → Mixér**. U melodie klepni na **Sólo** a poslechni si její linku.
+   Další klepnutí vrátí ostatní party. Tlačítkem s reproduktorem melodii vypni a můžeš hrát místo ní.
+2. Posuvníky upravíš hlasitost bicích, basy, doprovodu a melodie od 0 do 150 %. Ryska označuje původní úroveň.
+   Klepnutím na procenta ji vrátíš pro jeden part. **Obnovit původní mix** vrátí všechny čtyři a zruší sólo.
+3. V knihovně zvol u skladby **Uložit jako zvuk → Vlastní mix**. Soubor M4A použije vybrané hlasitosti
+   po celou dobu, včetně případného sóla. **Původní mix** uloží celou kapelu. Když by v souboru bylo jen
+   ticho, aplikace nabídne pouze původní mix. Při výchozích hlasitostech přejde rovnou k výběru souboru.
+
+Mixér platí i pro další skladby, při skocích v mapě a v rádiu. Na přehrávači ho znovu otevřeš klepnutím
+na štítek pod kruhem. Oblíbené skladby i předvolby zůstanou beze změny. Telefon si zapamatuje hlasitosti
+a ztlumené party. Po novém spuštění aplikace se sólo vypne a úplně ztlumená kapela se vrátí na původní úrovně.
+Při sólu ztlumeného partu se dočasně ozve jeho uložená hlasitost, při nulové úrovni 100 %.
+
+V [ukázce Kosmické léto](https://garon.cz/musicgenerator/#mixer) klepni na čas pod barevnými pruhy.
+Začínají samotné bicí. Každých osm sekund se přidá další part. V **0:32** zůstane samotná melodie
+a v **0:40** se vrátí celá kapela. Délka pruhu ukazuje nastavení hlasitosti.
 
 ## Jak si pohrát s melodií
 
@@ -176,6 +197,7 @@ Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 
 **[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
 
+- [Kosmické léto (synthwave se šesti nastaveními mixéru, verze 1.8)](https://garon.cz/musicgenerator/ukazky/15-mixer.m4a)
 - [Hravé ticho (pop s krátkým refrénem po úvodu, verze 1.7)](https://garon.cz/musicgenerator/ukazky/13-hrave-ticho.m4a)
 - [Modrá stanice (pop s delší první slokou, verze 1.7)](https://garon.cz/musicgenerator/ukazky/14-modra-stanice.m4a)
 - [Dva rytmy (rockové bicí a celá kapela, verze 1.6)](https://garon.cz/musicgenerator/ukazky/12-bici.m4a)
@@ -232,12 +254,17 @@ Při změně tóniny vychází z původního motivu, takže se po několika změ
 **Zvuk** kombinuje 45 nahraných nástrojů (klavír, kytary, basy, smyčce, dechy, bicí) s vlastními syntezátory
 a automatickými bubeníky. Mixuje je v reálném čase s kompresí, dozvukem, ozvěnou a limiterem na výstupu.
 
-**Přehrávání** nikdy nečeká na skladatele. Se zapnutým displejem je připravené asi 0,3 s zvuku dopředu,
-se zhasnutým 2 s, aby si procesor mohl odpočinout. Nástroje se načítají předem a nová hudba nastoupí, až když je má.
+**Mixér** řídí hlasitost nástrojů před společnými efekty. Bicí zahrnují i tympány, melodie také protihlas.
+Do doprovodu patří akordy, arpeggia, zvukové plochy i přechodové efekty. Harmonie určuje akordy více nástrojů,
+proto nemá vlastní posuvník. Procenta udávají zesílení jednotlivých kanálů. Výsledný zvuk dál ovlivňuje komprese.
+
+**Přehrávání** připravuje se zapnutým displejem asi 0,3 s zvuku dopředu, v mixéru 0,18 s a na pozadí 2 s.
+Při výpadku si aplikace nechá větší rezervu. Po pauze dopíše i rozpracovaný blok zvuku.
+Nástroje se načítají předem a nová hudba nastoupí, až když je má.
 
 U každé skladby se ukládá verze skladatele, náhodné číslo, tónina, způsob nástupu, výchozí tempo
 a nastavení včetně taktů, kdy je skladatel skutečně použil. Telefon tak může skladbu zahrát
-znovu i bez ukládání zvukové nahrávky. Dozvuk předchozí skladby a stav mixu se při exportu mohou lišit.
+znovu i bez ukládání zvukové nahrávky. Při exportu začínají dozvuk a kompresor s čistým stavem.
 Neuronový model v aplikaci není. Skladatel s pravidly se dá za běhu plynule řídit, stačí mu zlomek výkonu telefonu
 a nepotřebuje stovky megabajtů navíc.
 
@@ -265,6 +292,10 @@ done
 # Obě celé skladby z verze 1.7 před úpravou hlasitosti, ztišením konce a převodem do M4A
 build-engine/mgen --styles pop --bpm 120 --metre 4 --seed 1793 --sec 208 --events ticho.tsv --out ticho.wav
 build-engine/mgen --styles pop --bpm 120 --metre 4 --seed 1756 --sec 224 --events stanice.tsv --out stanice.wav
+# Kosmické léto z verze 1.8. Webová ukázka používá sekundy 8–56, poslední dvě zvolna ztiší.
+# --levels přijímá čas v sekundách a procenta pro bicí, basu, doprovod a melodii.
+build-engine/mgen --styles synthwave --seed 42 --metre 4 --bpm 120 --energy 0.76 --melody 0.87 --sec 56 \
+  --levels '0=95,0,0,0;15.94=95,120,0,0;23.94=95,120,100,0;31.94=95,120,100,125;39.94=0,0,0,145;47.94=95,120,100,125' --out leto.wav
 ```
 
 Vydání vzniká samo: po nahrání změny do `main` ji GitHub otestuje, sestaví, podepíše a zveřejní.
@@ -279,6 +310,9 @@ hlasitost a rychlost. Aplikace má testy předvoleb, ukládání, ověření nov
 skladby po přeskočení i po přirozeném dohrání. U ukázky se dvěma změnami navíc porovnává
 zvuk po jednotlivých vzorcích. Testy Kapely kontrolují zdroje partů i skutečně zahrané nástroje,
 změnu v pauze, návrat na Auto a shodu zvuku po uložení a přehrání.
+Test `mixer` ověřuje zařazení všech 17 kanálů do čtyř skupin, plynulou změnu úrovní během 40 ms,
+úplné ztišení i návrat zvuku. Výchozí úrovně musejí zachovat každý vzorek. Android navíc kontroluje
+hlasitost po dekódování exportu a ochranu souboru, když v něm vybraný part nemá jedinou notu.
 Test `theory` hlídá i obměny motivů, délku bluesového tématu po přeskočení úvodu,
 swing v taktu 7/8 a soulad drženého závěrečného tónu s posledním akordem.
 
@@ -392,6 +426,18 @@ From 1.3, a melody can return with the same opening and a different ending.
 Listen at **0:08** and **0:24** in [this pop and funk example](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a).
 Adjust **Variation** and **Improvisation** in **Tune → Advanced** to change how freely the tune develops.
 Older favourites and recent pieces keep their original composing rules for playback, edits and export.
+
+### Play along with the band
+
+Open **Band → Mixer** and solo the melody to learn it. Tap Solo again, mute the melody using
+the speaker button, and play your own part. Tap a percentage to restore one level to 100%.
+The four faders follow you through radio, song changes and jumps. They leave favourites and presets intact.
+Levels and mutes persist across restarts. Solo is temporary and a fully silent mix resets on restart.
+
+When saving audio from the library, **Custom mix** uses the displayed levels for the whole song,
+including solo. **Original mix** exports the full band. If the selected parts have no notes,
+only the original mix is available. Hear the difference between solo and full band at **0:32**
+and **0:40** in [Kosmické léto](https://garon.cz/musicgenerator/#mixer).
 
 ### Vary the beat
 

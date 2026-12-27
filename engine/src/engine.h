@@ -13,12 +13,20 @@ namespace mg {
 
 float patchTrim(int patch);
 
+// Mixer channel (NoteOut::ch / 2), independent of the instrument's active slot.
+constexpr BandPart levelPart(int channel) {
+    if (channel <= CPerc || channel == CTimp) return BandDrums;
+    if (channel == CBass) return BandBass;
+    if (channel == CLead || channel == CCounter) return BandLead;
+    return BandBacking;
+}
+
 struct Meter { int64_t frame = 0; float chan[ChanCount]{}; float low = 0, mid = 0, high = 0; };
 // Bar zero holds the original settings. Later entries are actual changes on the
 // composer's clock, independent of slider events, load times and audio buffering.
 struct Cue { int bar; Settings settings; };
 using Timeline = std::vector<Cue>;
-struct BarInfo { char section; int bar; double seconds; float energy; double bpm; float activity; };
+struct BarInfo { char section; int bar; double seconds; float energy; double bpm; float activity; unsigned parts = 0; };
 struct Mark {
     int64_t frame = 0;
     double bpm = 120;
@@ -34,6 +42,7 @@ public:
 
     // May be called from any thread.
     void set(const Settings& s, int revision = 0);
+    void setLevels(int drums, int bass, int backing, int lead); // 0..150%, applied at the next audio block
     void planRadio(const Settings& s, int id, int bars); // one edit on a phrase boundary, 0 for the next ready bar
     bool cancelRadio();                                  // true if the edit was still cancellable
     int radioLeft();                                     // composer's bars until the edit, -1 if none queued
@@ -132,6 +141,8 @@ private:
 
     std::atomic<int64_t> pos{0};
     uint32_t solo_ = 0;
+    std::atomic<uint32_t> levels{0x64646464u}; // four percentages, 100% each
+    Smooth faders[4], effectReturn;
     double nextBar = 0;
     uint64_t order = 0;
     uint64_t firstIncoming = 0;
@@ -154,7 +165,7 @@ private:
     Biquad tiltLow, tiltHigh, busBody, kLow, kHigh;
     Compressor glue, drumGlue;
     Limiter limiter;
-    double kSum = 0;
+    double kSum = 0, beforeFaders = 0, afterFaders = 0;
     int kCount = 0;
     float agcDb = 0, agcMeasured = -20;
     float buf[2][kBlock]{};

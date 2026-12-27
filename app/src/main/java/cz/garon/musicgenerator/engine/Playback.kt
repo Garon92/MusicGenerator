@@ -4,7 +4,9 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.PowerManager
 import android.os.SystemClock
+import androidx.core.content.edit
 import cz.garon.musicgenerator.model.Library
+import cz.garon.musicgenerator.model.ListeningMix
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.RadioMode
 import cz.garon.musicgenerator.model.RadioPlanner
@@ -78,6 +80,15 @@ class Playback private constructor(private val context: Context) {
     private val _radio = MutableStateFlow<RadioSession?>(null)
     val radio: StateFlow<RadioSession?> = _radio
 
+    private val preferences = context.getSharedPreferences("listening", Context.MODE_PRIVATE)
+    private val _mix = MutableStateFlow(ListeningMix.decode(preferences.getString("mix", null)))
+    val mix: StateFlow<ListeningMix> = _mix
+    private var saveMix: Job? = null
+
+    // Keep the selected recording and levels through rotation in the system file picker.
+    internal var pendingExport: Export.Request? = null
+    internal val exporting = MutableStateFlow<Pair<String, Int>?>(null)
+
     private val native: Long
     private val wakeLock = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MusicGenerator:play").apply { setReferenceCounted(false) }
     private var applying: Job? = null
@@ -121,6 +132,7 @@ class Playback private constructor(private val context: Context) {
 
     init {
         native = Native.create(context.assets, speaker.rate, Random.nextLong(), 3, memory(), false)
+        Native.mix(native, mix.value)
         send(library.tuning.value)
         Native.prepare(native)
     }
@@ -161,6 +173,7 @@ class Playback private constructor(private val context: Context) {
 
     /** Lets go of everything a playing app holds. The next start continues where the music was. */
     fun stop() {
+        flushMix()
         playOnSeek = false
         hush()
         stopRadio(restore = true)
@@ -300,10 +313,36 @@ class Playback private constructor(private val context: Context) {
         if (t == null) timerVolume = 1f
     }
 
+    /** A fader never changes the score, interrupts a radio programme or requests a new bar. */
+    fun setMix(value: ListeningMix) {
+        if (value == _mix.value) return
+        Native.mix(native, value)
+        _mix.value = value
+        saveMix?.cancel()
+        saveMix = scope.launch {
+            delay(250)
+            saveMix = null
+            preferences.edit { putString("mix", value.encode()) }
+        }
+    }
+
+    private fun flushMix() {
+        saveMix?.cancel() ?: return
+        saveMix = null
+        preferences.edit { putString("mix", mix.value.encode()) }
+    }
+
+    fun mixing(visible: Boolean) {
+        speaker.mixing = visible
+    }
+
     /** The screen is on and shows the app: answer quickly. Otherwise save the battery. */
     fun looking(yes: Boolean) {
         speaker.looking = yes
-        if (!yes) library.write()
+        if (!yes) {
+            flushMix()
+            library.write()
+        }
     }
 
     // ---- what is heard

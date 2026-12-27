@@ -73,6 +73,9 @@ NATIVE(void, planRadio)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray 
 NATIVE(jboolean, cancelRadio)(JNIEnv*, jobject, jlong h) { return of(h)->engine->cancelRadio(); }
 NATIVE(jint, radioLeft)(JNIEnv*, jobject, jlong h) { return of(h)->engine->radioLeft(); }
 NATIVE(void, skip)(JNIEnv*, jobject, jlong h) { of(h)->engine->skip(); }
+NATIVE(void, setLevels)(JNIEnv*, jobject, jlong h, jint drums, jint bass, jint backing, jint lead) {
+    of(h)->engine->setLevels(drums, bass, backing, lead);
+}
 NATIVE(jlong, reserveJump)(JNIEnv*, jobject, jlong h) { return (jlong)of(h)->engine->reserveJump(); }
 // One row per change: bar, style count, (index, weight) pairs, Tuning.params().
 static Timeline readScore(JNIEnv* env, jobjectArray rows) {
@@ -100,8 +103,8 @@ NATIVE(void, replay)(JNIEnv* env, jobject, jlong h, jlong seed, jint key, jint m
 NATIVE(jdoubleArray, songMap)(JNIEnv* env, jobject, jlong seed, jint key, jint mode, jdouble tempo, jobjectArray rows, jint generation) {
     auto bars = Engine::map((uint64_t)seed, key, mode, tempo, readScore(env, rows), generation);
     std::vector<double> data;
-    data.reserve(6 * bars.size());
-    for (const auto& b : bars) data.insert(data.end(), {(double)b.section, (double)b.bar, b.seconds, b.energy, b.bpm, b.activity});
+    data.reserve(7 * bars.size());
+    for (const auto& b : bars) data.insert(data.end(), {(double)b.section, (double)b.bar, b.seconds, b.energy, b.bpm, b.activity, (double)b.parts});
     auto out = env->NewDoubleArray((jsize)data.size());
     if (!data.empty()) env->SetDoubleArrayRegion(out, 0, (jsize)data.size(), data.data());
     return out;

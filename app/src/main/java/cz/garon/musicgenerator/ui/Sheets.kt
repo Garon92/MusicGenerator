@@ -75,6 +75,7 @@ import cz.garon.musicgenerator.engine.Family
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.engine.SleepTimer
 import cz.garon.musicgenerator.model.Dial
+import cz.garon.musicgenerator.model.ListeningMix
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.update.Trouble
@@ -261,26 +262,38 @@ fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, o
     val res = LocalResources.current
     val context = LocalContext.current
     var naming by rememberSaveable { mutableStateOf(false) }
-    var saving by remember { mutableStateOf<Piece?>(null) }
-    var working by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var choosing by remember { mutableStateOf<Export.Request?>(null) }
+    val working by playback.exporting.collectAsState()
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { uri: Uri? ->
-        val p = saving ?: return@rememberLauncherForActivityResult
-        saving = null
+        val (p, mix) = playback.pendingExport ?: return@rememberLauncherForActivityResult
+        playback.pendingExport = null
         if (uri == null) return@rememberLauncherForActivityResult
         val name = Words.title(res, p)
         playback.scope.launch {
-            working = name to 0
-            val ok = runCatching { Export.save(context.applicationContext, playback.catalog, p, uri) { working = name to (it * 100).toInt() } }.isSuccess
-            working = null
+            playback.exporting.value = name to 0
+            val ok = runCatching {
+                Export.save(context.applicationContext, playback.catalog, p, uri, mix) {
+                    playback.exporting.value = name to (it * 100).toInt()
+                }
+            }.isSuccess
+            playback.exporting.value = null
             snack.showSnackbar(if (ok) res.getString(R.string.exported, name) else res.getString(R.string.export_failed))
         }
     }
 
+    fun pickFile(p: Piece, mix: ListeningMix) {
+        choosing = null
+        playback.pendingExport = Export.Request(p, mix)
+        saver.launch(Words.title(res, p) + ".m4a")
+    }
     LibraryBrowser(playback, tuning, onClose, onName = { naming = true }, working = working) { p ->
         if (working == null) {
-            saving = p
-            saver.launch(Words.title(res, p) + ".m4a")
+            val mix = playback.mix.value
+            if (mix.changed) choosing = Export.Request(p, mix) else pickFile(p, mix)
         }
+    }
+    choosing?.let { (p, mix) ->
+        MixDialog(playback, p, mix, { choosing = null }) { pickFile(p, it) }
     }
     if (naming) {
         val name = playback.library.suggestPresetName(Words.mix(res, playback.catalog, tuning, percents = false))

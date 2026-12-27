@@ -18,6 +18,8 @@ import cz.garon.musicgenerator.engine.SleepTimer
 import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.CURRENT_GENERATION
 import cz.garon.musicgenerator.model.Inspiration
+import cz.garon.musicgenerator.model.ListeningMix
+import cz.garon.musicgenerator.model.MixPart
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.RadioMode
 import cz.garon.musicgenerator.model.Tuning
@@ -103,8 +105,11 @@ class PlayerTest {
     /** Older Androids start a paused track again only when its buffer is completely full. */
     @Test
     fun goesOnAfterEveryPause() {
-        for (looking in listOf(true, false)) {
-            main { playback.looking(looking) }
+        fun exercise(looking: Boolean, mixing: Boolean) {
+            main {
+                playback.looking(looking)
+                playback.mixing(mixing)
+            }
             main { controller.play() }
             until("music plays") { controller.isPlaying }
             repeat(6) { k ->
@@ -117,10 +122,24 @@ class PlayerTest {
                 until("plays again") { controller.isPlaying }
                 SystemClock.sleep(900)
                 val b = heard()
-                assertTrue("stands still after pause $k, looking $looking", a.piece != b.piece || b.pieceBar + b.phase > a.pieceBar + a.phase + 0.1f)
+                val before = a.pieceBar + a.phase
+                val after = b.pieceBar + b.phase
+                assertTrue(
+                    "stands still after pause $k, looking $looking, mixing $mixing, position $before -> $after, underruns ${playback.underruns}",
+                    a.piece != b.piece || after > before + 0.1f,
+                )
             }
         }
-        main { playback.looking(true) }
+        try {
+            exercise(looking = true, mixing = false)
+            exercise(looking = true, mixing = true)
+            exercise(looking = false, mixing = true)
+        } finally {
+            main {
+                playback.mixing(false)
+                playback.looking(true)
+            }
+        }
     }
 
     /** Playback survives between tests. Start a new piece with short, predictable bars. */
@@ -405,6 +424,53 @@ class PlayerTest {
             }
         } finally {
             main { playback.sleep(null); playback.looking(true) }
+        }
+    }
+
+    @Test
+    fun listeningMixLeavesRadioAndTheRecordedTimelineAlone() {
+        val original = main { playback.mix.value }
+        val first = freshPiece()
+        val mix = ListeningMix().withLevel(MixPart.Bass, 73).toggleMute(MixPart.Lead).toggleSolo(MixPart.Drums)
+        try {
+            val radio = main {
+                playback.startRadio(RadioMode.Explore, 64)
+                val session = checkNotNull(playback.radio.value)
+                playback.setMix(mix)
+                assertEquals(mix, playback.mix.value)
+                session
+            }
+            val start = heard()
+            val now = Now()
+            until("mix reaches the speaker") {
+                playback.now(now) && now.pieceBar >= start.pieceBar + 2
+            }
+            main {
+                assertEquals(start.revision, now.revision)
+                assertEquals(first, playback.piece.value)
+                assertEquals(first, playback.library.history.value.first())
+                assertEquals(first.tuning, playback.library.tuning.value)
+                assertEquals(first.tuning, playback.audible.value)
+                assertEquals(radio, playback.radio.value)
+                playback.advanceRadio()
+            }
+            until("radio changes the music under the mix") {
+                playback.radio.value?.steps == 1 && playback.audible.value == radio.upcoming.first()
+            }
+            main {
+                val recorded = checkNotNull(playback.piece.value)
+                assertEquals(first.seed, recorded.seed)
+                assertEquals(radio.upcoming.first(), recorded.changes.single().tuning)
+                assertEquals(mix, playback.mix.value)
+                playback.setMix(ListeningMix())
+                assertEquals(recorded, playback.piece.value)
+                assertEquals(1, playback.radio.value?.steps)
+            }
+        } finally {
+            main {
+                playback.setMix(original)
+                playback.stopRadio(restore = true)
+            }
         }
     }
 

@@ -37,6 +37,12 @@ Engine::Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders, size_t
     };
 }
 
+void Engine::setLevels(int drums, int bass, int backing, int lead) {
+    static_assert(std::atomic<uint32_t>::is_always_lock_free);
+    auto pct = [](int v) { return (uint32_t)std::clamp(v, 0, 150); };
+    levels.store(pct(drums) | (pct(bass) << 8) | (pct(backing) << 16) | (pct(lead) << 24), std::memory_order_relaxed);
+}
+
 void Engine::planRadio(const Settings& s, int id, int bars) {
     std::lock_guard l(m);
     if (lastRadio >= 0 && id == revision) return; // already composed, possibly still in the output buffer
@@ -451,6 +457,24 @@ void Engine::block() {
     }
     playingNow = alive;
 
+    // Both instrument slots and every send follow the same sample ramp.
+    // Start an export at the requested mix, without a fade from 100%.
+    uint32_t target = levels.load(std::memory_order_relaxed);
+    bool first = pos == 0;
+    auto ramp = [&](Smooth& s, float gain, float* values) {
+        if (first) s.jump(gain);
+        else if (gain != s.target) s.to(gain, 0.04f * f);
+        float from = s.v, to = s.tick();
+        for (int k = 0; k < kBlock; ++k) values[k] = lerp(from, to, (float)(k + 1) / kBlock);
+        return from != 1 || to != 1;
+    };
+    float level[4][kBlock], tail[kBlock];
+    bool custom = false;
+    for (int i = 0; i < 4; ++i)
+        custom |= ramp(faders[i], (float)((target >> (8 * i)) & 255) / 100.f, level[i]);
+    // Shared effects decay naturally unless the listener mutes the whole band.
+    bool muteEffects = ramp(effectReturn, target == 0 ? 0.f : 1.f, tail);
+    float before = 0, after = 0;
     for (int i = 0; i < ChanCount * 2; i++) {
         Channel& c = ch[i];
         c.level *= 0.90f;
@@ -471,6 +495,7 @@ void Engine::block() {
             for (int k = 0; k < kBlock; k++) { float s = p.trem * std::sin(2 * kPi * c.tremPh) * 0.5f; c.tremPh += p.tremHz / f; if (c.tremPh >= 1) c.tremPh -= 1; L[k] *= 1 - p.trem * 0.4f + s; R[k] *= 1 - p.trem * 0.4f - s; }
         }
         int part = i / 2;
+        const float* volume = level[levelPart(part)];
         float g = c.gain.tick(), gl = g * c.panL, gr = g * c.panR;
         float (*bus)[kBlock] = part <= CPerc || part == CTimp ? drum : (part == CBass ? bassB : (part == CLead || part == CRiser || part == CImpact || part == CTex ? solo : body));
         float rv = c.rev * (0.35f + 1.3f * mixNow[MRev]), rm = part <= CPerc ? 0.16f : 0.06f, dl = c.dly * (0.3f + 1.5f * mixNow[MDly]);
@@ -478,6 +503,11 @@ void Engine::block() {
         float hallS = part <= CPerc ? rv * 0.7f : rv, pk = 0;
         for (int k = 0; k < kBlock; k++) {
             float a = L[k] * gl, b = R[k] * gr;
+            before += a * a + b * b;
+            if (custom) {
+                a *= volume[k]; b *= volume[k];
+                after += a * a + b * b;
+            }
             pk = std::max(pk, std::fabs(a) + std::fabs(b));
             bus[0][k] += a; bus[1][k] += b;
             hallIn[0][k] += a * hallS; hallIn[1][k] += b * hallS;
@@ -488,7 +518,7 @@ void Engine::block() {
     }
 
     // The kick makes room for itself.
-    float depth = clamp01(mixNow[MSide]);
+    float depth = clamp01(mixNow[MSide]) * clamp01(faders[BandDrums].v);
     float d0 = duck;
     duckT += (float)kBlock / f;
     float x = duckT < 0 ? 1.f : duckT / duckLen;
@@ -500,6 +530,10 @@ void Engine::block() {
     for (int k = 0; k < kBlock; k++) { hallIn[0][k] += wetD[0][k] * 0.18f; hallIn[1][k] += wetD[1][k] * 0.18f; }
     hall.run(hallIn[0], hallIn[1], wet[0], wet[1], kBlock);
     room.run(roomIn[0], roomIn[1], wet[0], wet[1], kBlock);
+    if (muteEffects) for (int c = 0; c < 2; ++c) for (int k = 0; k < kBlock; ++k) {
+        wet[c][k] *= tail[k];
+        wetD[c][k] *= tail[k];
+    }
     float wide = 0.95f + 0.75f * mixNow[MWide], drive = mixNow[MDrive];
     float lo = 0, mi = 0;
     for (int k = 0; k < kBlock; k++) {
@@ -519,7 +553,14 @@ void Engine::block() {
     std::memcpy(kb, buf, sizeof kb);
     kLow.run(kb[0], kb[1], kBlock); kHigh.run(kb[0], kb[1], kBlock);
     for (int k = 0; k < kBlock; k++) kSum += kb[0][k] * kb[0][k] + kb[1][k] * kb[1][k];
+    beforeFaders += before;
+    afterFaders += custom ? after : before;
     if (++kCount >= (int)(0.4f * f / kBlock)) {
+        // Undo the faders' change in dry power for the loudness detector
+        // only. Cap the correction at the dry difference so an echo left
+        // ringing over a nearly muted band cannot multiply the estimate.
+        if (afterFaders > 0) kSum += (beforeFaders - afterFaders) * std::min(1.0, kSum / afterFaders);
+        beforeFaders = afterFaders = 0;
         float lufs = -0.691f + 10 * std::log10((float)(kSum / (kCount * kBlock)) + 1e-9f);
         kSum = 0; kCount = 0;
         if (lufs > -55) {

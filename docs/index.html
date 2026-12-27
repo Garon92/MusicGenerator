@@ -60,10 +60,10 @@ section { padding-block: clamp(44px, 7vw, 84px) }
 .cas { color: var(--tise); font-size: 15px; font-variant-numeric: tabular-nums; text-align: right }
 .kde { position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; background: var(--papir); transform: scaleX(0); transform-origin: left }
 
-.skladba { position: relative; display: grid; align-items: center; grid-template-columns: minmax(270px, 1fr) minmax(320px, 1.65fr) 66px }
-.ukazky .skladba > button { position: static; grid-template-columns: 48px minmax(0, 1fr) }
-.skladba .cas { position: absolute; right: 4px }
-.skladba .pomer { display: none }
+.useky { position: relative; display: grid; align-items: center; grid-template-columns: minmax(270px, 1fr) minmax(320px, 1.65fr) 66px }
+.ukazky .useky > button { position: static; grid-template-columns: 48px minmax(0, 1fr) }
+.useky .cas { position: absolute; right: 4px }
+.useky .pomer { display: none }
 .mapa { display: flex; align-items: center }
 .mapa button { all: unset; min-width: 24px; cursor: pointer; display: flex; flex: var(--taktu); align-items: center; height: 54px; color: var(--barva) }
 .mapa button:focus-visible { outline: 2px solid #35E0FF; outline-offset: -2px; border-radius: 5px }
@@ -71,6 +71,10 @@ section { padding-block: clamp(44px, 7vw, 84px) }
 .mapa button:hover, .mapa button:focus-visible { background: var(--zved); border-radius: 5px }
 .mapa [aria-current] { background: var(--zved); border-radius: 5px }
 .mapa .ted { fill: white }
+#mixer { scroll-margin-block: 20vh; padding-block: 6px }
+#mixer .mapa button { height: 66px; padding: 4px; flex: 1; flex-direction: column; justify-content: center; gap: 4px; font-size: 12px; color: var(--tise); font-variant-numeric: tabular-nums }
+#mixer .mapa [aria-current] { color: var(--papir); box-shadow: inset 0 -2px var(--papir) }
+#mixer .mapa i { width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--b) var(--d), #343542 var(--d)) }
 .refren { color: #ff83c2 }
 .umi { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 30px 44px; margin: 28px 0 0 }
 .umi dt { font-weight: 700; font-size: 18px }
@@ -88,9 +92,9 @@ footer a { padding-block: 6px }
 @media (max-width: 760px) {
   .uvod, .instalace { grid-template-columns: 1fr }
   .obrazky { grid-template-columns: repeat(2, 1fr) }
-  .skladba { display: block; padding-bottom: 10px }
-  .ukazky .skladba > button { padding: 14px 58px 2px 4px }
-  .skladba .hraj { grid-row: 1 }
+  .useky { display: block; padding-bottom: 10px }
+  .ukazky .useky > button { padding: 14px 58px 2px 4px }
+  .useky .hraj { grid-row: 1 }
   .ukazky li > button { grid-template-columns: 48px minmax(0, 1fr) 44px; gap: 4px 14px }
   .hraj { grid-row: span 2 }
   .pomer { grid-column: 2; grid-row: 2; height: 8px }
@@ -120,7 +124,7 @@ footer a { padding-block: 6px }
   <section aria-labelledby="poslech">
     <div class="hlava">
       <h2 id="poslech">Poslechni si, jak hraje</h2>
-      <p>Stejný pop, stejných 120 BPM. Kdy přijde první <span class="refren">refrén</span>? Klepni na libovolnou část barevné mapy a poslechni si ji. Refrény jsou růžové.</p>
+      <p>Klepni na část mapy a skoč rovnou na <span class="refren">refrén</span>. V ukázce mixéru porovnej sólovou melodii v 0:32 s celou kapelou v 0:40.</p>
     </div>
     <ul class="ukazky" id="ukazky"></ul>
     <noscript><p>Přehrávání potřebuje JavaScript. Ukázky jsou i <a href="https://github.com/Garon92/MusicGenerator/tree/main/docs/ukazky">na GitHubu</a>.</p></noscript>
@@ -130,6 +134,7 @@ footer a { padding-block: 6px }
     <h2 id="umi">Co umí</h2>
     <dl class="umi">
       <div><dt>Vlastní kapela ze 49 stylů</dt><dd>Dej rocku funkovou basu a jazzovou melodii. Zamkni si oblíbené party a hodem kostky změň zbytek kapely.</dd></div>
+      <div><dt>Mixér na čtyři party</dt><dd>Přidej basu, poslechni si zvlášť melodii nebo ji vypni a zahraj si s kapelou. Vlastní doprovod si můžeš uložit do M4A.</dd></div>
       <div><dt>Rádio bez internetu</dt><dd>Nech si k oblíbenému stylu přimíchat příbuzné, objevuj nové nebo si zapni Soustředění. Další tři proměny uvidíš dopředu.</dd></div>
       <div><dt>Známý motiv, nový závěr</dt><dd>Jednou zazní refrén už po úvodu, jindy si na něj počkáš. Když se melodie vrátí, může pokračovat jinak. Oblíbenou skladbu si pustíš znovu nebo uložíš do souboru.</dd></div>
       <div><dt>Rovnou na refrén</dt><dd>Klepni na název skladby a otevře se mapa. Vyber si část, konkrétní takt nebo místo, kde se změnila kapela.</dd></div>
@@ -138,7 +143,7 @@ footer a { padding-block: 6px }
     </dl>
     <div class="obrazky">
       <img loading="lazy" src="obrazky/radio.png" width="540" height="1200" alt="Rádio s odpočtem a náhledem tří dalších změn mixu">
-      <img loading="lazy" src="obrazky/kapela.png" width="540" height="1200" alt="Kapela se zamčenými techno bicími, funkovou basou a jazzovou melodií">
+      <img loading="lazy" src="obrazky/mixer.png" width="540" height="1200" alt="Mixér se čtyřmi posuvníky, měřiči hlasitosti a tlačítky pro sólo">
       <img loading="lazy" src="obrazky/historie.png" width="540" height="1200" alt="Hledání v historii, čas přehrání a změna basy v desátém taktu">
       <img loading="lazy" src="obrazky/mapa.png" width="540" height="1200" alt="První refrén skladby Ranní pouto vybraný na barevné mapě">
     </div>
@@ -249,7 +254,7 @@ const casti = {
 };
 function mapa(li, b, soubor, nazev, styly) {
   const udaje = mapy[soubor], popis = b.querySelector("small");
-  li.classList.add("skladba");
+  li.classList.add("useky", "skladba");
   const radek = document.createElement("div");
   radek.className = "mapa";
   radek.setAttribute("role", "group");
@@ -293,9 +298,56 @@ function mapa(li, b, soubor, nazev, styly) {
     titulek();
   };
 }
+// Stejné pořadí a procenta jako v mgen --levels po odstřižení úvodu.
+function mixer(li, b, soubor, styly) {
+  const barvyPartu = ["#ffa269", "#c9a3ff", "#72d8df", "#ff93bd"];
+  const party = ["bicí", "basa", "doprovod", "melodie"];
+  const useky = [
+    ["Samotné bicí", 95, 0, 0, 0],
+    ["Přidává se basa", 95, 120, 0, 0],
+    ["Přidává se doprovod", 95, 120, 100, 0],
+    ["Přidává se melodie", 95, 120, 100, 125],
+    ["Sólo melodie", 0, 0, 0, 145],
+    ["Celá kapela", 95, 120, 100, 125],
+  ];
+  li.classList.add("useky");
+  li.id = "mixer";
+  const radek = document.createElement("div"), popis = b.querySelector("small");
+  radek.className = "mapa";
+  radek.setAttribute("role", "group");
+  radek.setAttribute("aria-label", "Přehrát od vybrané změny mixéru");
+  let ted = -1, nahled = -1;
+  function titulek() {
+    const i = nahled < 0 ? ted : nahled;
+    popis.textContent = i < 0 ? styly : useky[i][0] + " · " + cas(i * 8);
+  }
+  useky.forEach(([nazev, ...hlasitosti], i) => {
+    const tl = document.createElement("button");
+    const hodnoty = hlasitosti.map((h, j) => party[j] + " " + h + " %").join(", ");
+    tl.type = "button";
+    tl.title = hodnoty;
+    tl.setAttribute("aria-label", nazev + " · " + cas(i * 8) + " · " + hodnoty);
+    tl.innerHTML = hlasitosti.map((h, j) => `<i style="--b:${barvyPartu[j]};--d:${h / 1.5}%"></i>`).join("") + cas(i * 8);
+    tl.onfocus = () => { nahled = i; titulek(); };
+    tl.onblur = tl.onmouseleave = () => { nahled = -1; titulek(); };
+    tl.onmouseenter = () => { if (matchMedia("(hover: hover)").matches) tl.onfocus(); };
+    tl.onclick = () => { nahled = -1; spust(b, soubor, i * 8); titulek(); };
+    radek.append(tl);
+  });
+  li.append(radek);
+  b.prubeh = t => {
+    const i = t == null ? -1 : Math.min(Math.floor(t / 8), useky.length - 1);
+    if (i === ted) return;
+    radek.children[ted]?.removeAttribute("aria-current");
+    ted = i;
+    radek.children[i]?.setAttribute("aria-current", "time");
+    titulek();
+  };
+}
 const ukazky = [
   ["13-hrave-ticho", "Hravé ticho", "První refrén v 0:08", { pop: 100 }, 208],
   ["14-modra-stanice", "Modrá stanice", "První refrén v 0:56", { pop: 100 }, 224],
+  ["15-mixer", "Kosmické léto · Mixér", "Synthwave od bicích po sólo", { synthwave: 100 }, 48],
   ["12-bici", "Dva rytmy · Rock", "bicí a celá kapela při 120 BPM", { rock: 100 }, 32],
   ["11-radio", "Mlžná noc · Rádio", "trance, techno, drum &amp; bass a filmová hudba", radio[0], 80, radio],
   ["10-navrat-motivu", "Návrat motivu", "pop a funk, motiv od 0:08 a návrat od 0:24", { pop: 55, funk: 45 }, 40],
@@ -337,6 +389,7 @@ for (const [soubor, nazev, styly, pomer, delka, zmeny] of ukazky) {
     else spust(b, soubor);
   };
   li.append(b);
+  if (soubor === "15-mixer") mixer(li, b, soubor, styly);
   if (mapy[soubor]) mapa(li, b, soubor, nazev, styly);
   seznam.append(li);
 }

@@ -39,6 +39,9 @@ object Icons {
     val Down = icon("down", line = "M6 9.5l6 6 6-6")
     val Radio = icon("radio", line = "M5 5a10 10 0 0 0 0 14M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M19 5a10 10 0 0 1 0 14", fill = dot(12f, 12f, 2.25f))
     val Band = icon("band", line = "M3 10v4M7.5 6v12M12 3v18M16.5 8v8M21 10v4")
+    private const val SPEAKER = "M3 9h4l5-4v14l-5-4H3z"
+    val Sound = icon("sound", line = SPEAKER + "M15.5 9a5 5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12")
+    val Mute = icon("mute", line = SPEAKER + "M16 9.5l5 5M21 9.5l-5 5")
     val Map = icon("songMap", line = "M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13M15 7v13")
     val Back = icon("back", line = "M20 12H4M11 5l-7 7 7 7")
     private const val LOCK = "M7 10h10q2 0 2 2v6q0 2-2 2H7q-2 0-2-2v-6q0-2 2-2zM12 14v2"

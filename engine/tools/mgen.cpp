@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <fstream>
 #include <map>
+#include <sstream>
 #include "engine.h"
 using namespace mg;
 
@@ -148,6 +149,28 @@ int main(int argc, char** argv) {
     }
 
     Engine e(read, sr, a.count("seed") ? std::stoull(a["seed"]) : 1, 6);
+    // The same four faders as the player. --levels "0=100,0,0,0;8=100,100,100,100"
+    struct Mix { double time; int drums, bass, backing, lead; };
+    std::vector<Mix> mixes;
+    if (a.count("levels")) {
+        std::istringstream input(a["levels"]);
+        std::string row;
+        while (std::getline(input, row, ';')) {
+            std::istringstream data(row);
+            Mix m{};
+            char eq, c1, c2, c3;
+            if (!(data >> m.time >> eq >> m.drums >> c1 >> m.bass >> c2 >> m.backing >> c3 >> m.lead)
+                || eq != '=' || c1 != ',' || c2 != ',' || c3 != ',' || !(data >> std::ws).eof()
+                || !std::isfinite(m.time) || m.time < 0 || (!mixes.empty() && m.time <= mixes.back().time)
+                || std::min({m.drums, m.bass, m.backing, m.lead}) < 0
+                || std::max({m.drums, m.bass, m.backing, m.lead}) > 150) {
+                fprintf(stderr, "expected --levels 'seconds=drums,bass,backing,lead;...' (ascending times, 0..150)\n");
+                return 2;
+            }
+            mixes.push_back(m);
+        }
+        if (mixes.empty()) return 2;
+    }
     if (a.count("tweak")) { std::string t = a["tweak"]; size_t at = 0; while (at < t.size()) { size_t c = t.find('=', at); kTweak[std::stoi(t.substr(at, c - at))] = std::stof(t.substr(c + 1)); at = t.find(',', at); if (at == t.npos) break; at++; } }
     if (a.count("solo")) { uint32_t m = 0; std::string t = a["solo"]; size_t at = 0; while (at < t.size()) { m |= 1u << std::stoi(t.substr(at)); at = t.find(',', at); if (at == t.npos) break; at++; } e.solo(m); }
     std::vector<std::pair<double, Settings>> plan;   // --then "sec=styles" changes the music on the way
@@ -181,10 +204,14 @@ int main(int argc, char** argv) {
     double sec = a.count("sec") ? std::stod(a["sec"]) : 60;
     std::vector<float> x((size_t)(sec * sr) * 2);
     auto t0 = std::chrono::steady_clock::now();
-    size_t next = 0;
+    size_t next = 0, level = 0;
     int peakVoices = 0;
     for (size_t f = 0; f < x.size() / 2; f += 512) {
         while (next < plan.size() && plan[next].first * sr <= (double)f) e.set(plan[next++].second);
+        while (level < mixes.size() && mixes[level].time * sr <= (double)f) {
+            const auto& m = mixes[level++];
+            e.setLevels(m.drums, m.bass, m.backing, m.lead);
+        }
         e.render(&x[f * 2], (int)std::min<size_t>(512, x.size() / 2 - f));
         peakVoices = std::max(peakVoices, e.voicesPlaying());
     }

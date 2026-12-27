@@ -277,7 +277,10 @@ fun AutoChip(on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun Track(value: Float, dim: Boolean, name: String, onChange: (Float) -> Unit, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
+fun Track(
+    value: Float, dim: Boolean, name: String, onChange: (Float) -> Unit, modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary, unity: Float? = null,
+) {
     val change by rememberUpdatedState(onChange)
     val shown by animateFloatAsState(value, label = "track")
     Canvas(
@@ -316,6 +319,10 @@ fun Track(value: Float, dim: Boolean, name: String, onChange: (Float) -> Unit, m
         val x = pad + (size.width - 2 * pad) * shown
         drawRoundRect(Ink.raised, Offset(0f, y - h / 2), Size(size.width, h), CornerRadius(h / 2))
         drawRoundRect(if (dim) Ink.faint.copy(alpha = 0.5f) else color, Offset(0f, y - h / 2), Size(x, h), CornerRadius(h / 2))
+        if (unity != null) {
+            val ref = pad + (size.width - 2 * pad) * unity
+            drawLine(Ink.paper, Offset(ref, y - h), Offset(ref, y + h), 2.dp.toPx())
+        }
         drawCircle(if (dim) Ink.sheet else Ink.paper, (if (dim) 8 else 11).dp.toPx(), Offset(x, y))
         if (dim) drawCircle(Ink.quiet, 8.dp.toPx(), Offset(x, y), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
     }

@@ -1,5 +1,7 @@
 package cz.garon.musicgenerator
 
+import cz.garon.musicgenerator.model.ListeningMix
+import cz.garon.musicgenerator.model.MixPart
 import cz.garon.musicgenerator.model.SongMap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -7,7 +9,17 @@ import org.junit.Test
 
 class SongMapTest {
     private fun bar(section: Char, number: Int, seconds: Double) =
-        doubleArrayOf(section.code.toDouble(), number.toDouble(), seconds, 0.62, 240.0 / seconds, 1.3)
+        doubleArrayOf(section.code.toDouble(), number.toDouble(), seconds, 0.62, 240.0 / seconds, 1.3, 4.0)
+
+    @Test
+    fun exportChecksAllBarsAndOnlyThePartsThatWillBeHeard() {
+        val map = requireNotNull(SongMap.from(bar('i', 0, 3.0) + bar('a', 0, 2.0).apply { this[6] = 8.0 }))
+        val mix = ListeningMix().toggleMute(MixPart.Backing)
+        assertEquals(true, map.audible(mix))
+        assertEquals(false, map.audible(mix.withLevel(MixPart.Lead, 0)))
+        assertEquals(false, map.audible(mix.toggleSolo(MixPart.Drums)))
+        assertEquals(true, map.audible(mix.toggleSolo(MixPart.Backing)))
+    }
 
     @Test
     fun usesActualTimeAndKeepsConsecutiveVersesSeparate() {

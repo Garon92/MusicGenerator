@@ -1,6 +1,8 @@
 package cz.garon.musicgenerator.engine
 
 import android.content.res.AssetManager
+import cz.garon.musicgenerator.model.ListeningMix
+import cz.garon.musicgenerator.model.MixPart
 import java.nio.ByteBuffer
 
 /** The composer and the instruments, written in C++ (folder engine). */
@@ -12,6 +14,12 @@ object Native {
     /** [offline] = nobody is listening, so it may wait until every instrument is loaded. */
     external fun create(assets: AssetManager, sampleRate: Int, seed: Long, loaders: Int, megabytes: Int, offline: Boolean): Long
     external fun destroy(handle: Long)
+
+    private external fun setLevels(handle: Long, drums: Int, bass: Int, backing: Int, lead: Int)
+    fun mix(handle: Long, mix: ListeningMix) = setLevels(
+        handle, mix.effective(MixPart.Drums), mix.effective(MixPart.Bass),
+        mix.effective(MixPart.Backing), mix.effective(MixPart.Lead),
+    )
 
     external fun set(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray, revision: Int = 0)
     external fun planRadio(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray, revision: Int, bars: Int)

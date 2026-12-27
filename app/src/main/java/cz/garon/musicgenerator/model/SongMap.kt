@@ -9,6 +9,7 @@ data class SongBar(
     val energy: Float,
     val bpm: Double,
     val activity: Float,
+    val parts: Int,
 )
 
 /** Time is measured along the actual tempo curve. All bar indices here start at zero. */
@@ -22,8 +23,16 @@ class SongMap private constructor(val bars: List<SongBar>, val durationMs: Long)
 
     fun time(bar: Int) = bars.getOrNull(bar)?.startMs ?: durationMs
 
+    /** Bits in BarInfo.parts follow the four sound groups of Engine::setLevels. */
+    fun audible(mix: ListeningMix): Boolean {
+        val mask = MixPart.entries.fold(0) { bits, part ->
+            if (mix.effective(part) == 0) bits else bits or (1 shl part.ordinal)
+        }
+        return bars.any { it.parts and mask != 0 }
+    }
+
     companion object {
-        private const val WIDTH = 6
+        private const val WIDTH = 7
 
         fun from(rows: DoubleArray): SongMap? {
             if (rows.isEmpty() || rows.size % WIDTH != 0) return null
@@ -34,7 +43,7 @@ class SongMap private constructor(val bars: List<SongBar>, val durationMs: Long)
                 if (!seconds.isFinite() || seconds <= 0.0) return null
                 val start = (elapsed * 1000).roundToLong()
                 elapsed += seconds
-                SongBar(rows[i].toInt().toChar(), rows[i + 1].toInt(), start, rows[i + 3].toFloat(), rows[i + 4], rows[i + 5].toFloat())
+                SongBar(rows[i].toInt().toChar(), rows[i + 1].toInt(), start, rows[i + 3].toFloat(), rows[i + 4], rows[i + 5].toFloat(), rows[i + 6].toInt())
             }
             return SongMap(bars, (elapsed * 1000).roundToLong())
         }

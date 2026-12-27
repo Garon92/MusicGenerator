@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +68,7 @@ private val parts = mapOf(
 fun BandSheet(playback: Playback, tuning: Tuning, pulse: Pulse, phase: Phase, onClose: () -> Unit) {
     val catalog = playback.catalog
     var picker by rememberSaveable { mutableStateOf<BandPart?>(null) }
+    var mixing by rememberSaveable { mutableStateOf(playback.mix.value.changed) }
     var previous by remember { mutableStateOf<Tuning?>(null) }
     val editing = picker
     fun select(part: BandPart, id: String?) {
@@ -77,7 +79,9 @@ fun BandSheet(playback: Playback, tuning: Tuning, pulse: Pulse, phase: Phase, on
         stringResource(editing?.title ?: R.string.band), onClose, whole = true,
         back = if (editing != null) ({ picker = null }) else null,
         trailing = {
-            if (editing == null) {
+            if (mixing) {
+                RoundButton(Icons.Next, stringResource(R.string.next_piece), playback::next, size = 48.dp)
+            } else if (editing == null) {
                 RoundButton(Icons.Dice, stringResource(R.string.inspire), {
                     val current = playback.library.tuning.value
                     previous = current
@@ -93,6 +97,16 @@ fun BandSheet(playback: Playback, tuning: Tuning, pulse: Pulse, phase: Phase, on
         if (editing != null) {
             StylePicker(catalog, tuning, editing) { select(editing, it) }
         } else {
+            val mix by playback.mix.collectAsState()
+            val accent = MaterialTheme.colorScheme.primary
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill(stringResource(R.string.band_styles), !mixing, { mixing = false }, Modifier.weight(1f), color = accent)
+                Pill(stringResource(R.string.mixer), mixing, { mixing = true }, Modifier.weight(1f), color = accent, dot = accent.takeIf { mix.changed })
+            }
+            if (mixing) {
+                MixerPanel(playback, pulse, mix)
+                return@Panel
+            }
             Hint(stringResource(R.string.band_hint))
             val res = LocalResources.current
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -188,7 +202,7 @@ private fun BandRow(part: BandPart, catalog: Catalog, tuning: Tuning, pulse: Pul
 }
 
 @Composable
-private fun Meter(channels: List<Int>, pulse: Pulse, color: Color) {
+internal fun Meter(channels: List<Int>, pulse: Pulse, color: Color) {
     Canvas(Modifier.padding(top = 6.dp).fillMaxWidth().height(3.dp)) {
         pulse.frame
         val level = channels.maxOf { pulse.level[it] }

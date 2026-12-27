@@ -6,6 +6,7 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
+import cz.garon.musicgenerator.model.ListeningMix
 import cz.garon.musicgenerator.model.Piece
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -17,13 +18,21 @@ import kotlin.math.roundToInt
 
 /** Writes one whole piece into an M4A file, faster than it would play. */
 object Export {
+    data class Request(val piece: Piece, val mix: ListeningMix)
+
     private const val RATE = 48000
     private const val CHUNK = 1024
 
-    suspend fun save(context: Context, catalog: Catalog, piece: Piece, to: Uri, progress: (Float) -> Unit) = withContext(Dispatchers.Default) {
+    suspend fun save(
+        context: Context, catalog: Catalog, piece: Piece, to: Uri,
+        mix: ListeningMix = ListeningMix(), progress: (Float) -> Unit,
+    ) = withContext(Dispatchers.Default) {
+        val recording = Recording(catalog)
+        if (mix.changed) require(!mix.silent && recording.map(piece)?.audible(mix) == true)
         val handle = Native.create(context.assets, RATE, piece.seed, 3, 170, true)
         try {
-            Recording(catalog).play(handle, piece)
+            Native.mix(handle, mix)
+            recording.play(handle, piece)
             context.contentResolver.openFileDescriptor(to, "rwt")!!.use { file ->
                 val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, RATE, 2).apply {
                     setInteger(MediaFormat.KEY_BIT_RATE, 256_000)

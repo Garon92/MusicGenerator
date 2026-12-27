@@ -28,8 +28,12 @@ std::vector<BarInfo> Engine::map(uint64_t seed, int key, int mode, double tempo,
     std::vector<BarInfo> out;
     walk(composer, seed, key, mode, tempo, score, generation, -1, [&](BarOut& b, int, bool) {
         float activity = 0;
-        for (auto& n : b.notes) activity += n.vel * n.vel;
-        out.push_back({b.info.section, b.info.bar, b.beats * 60.0 / b.bpm, b.info.energy, b.bpm, activity / b.beats});
+        unsigned parts = 0;
+        for (auto& n : b.notes) {
+            activity += n.vel * n.vel;
+            if (n.vel > 0) parts |= 1u << levelPart(n.ch / 2);
+        }
+        out.push_back({b.info.section, b.info.bar, b.beats * 60.0 / b.bpm, b.info.energy, b.bpm, activity / b.beats, parts});
     });
     return out;
 }

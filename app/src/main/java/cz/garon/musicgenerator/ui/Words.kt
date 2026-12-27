@@ -8,6 +8,7 @@ import cz.garon.musicgenerator.R
 import cz.garon.musicgenerator.engine.Catalog
 import cz.garon.musicgenerator.engine.Native
 import cz.garon.musicgenerator.engine.Now
+import cz.garon.musicgenerator.model.ListeningMix
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Tuning
@@ -47,9 +48,9 @@ object Words {
         else r.getString(R.string.key_major, r.getStringArray(R.array.keys_major)[key.mod(12)])
 
     /** The instruments that carry the music right now, the most important first. */
-    fun instruments(r: Resources, c: Catalog, now: Now, most: Int = 3): String {
-        val parts = intArrayOf(Now.LEAD, Now.COMP, Now.BASS, Now.PAD, Now.ARP, Now.COMP2, Now.STAB)
-        return parts.map { c.instrument(now.patch(it)) }.filter { it != 0 }.distinct().take(most).joinToString(", ") { r.getString(it) }
+    fun instruments(r: Resources, c: Catalog, now: Now, mix: ListeningMix, most: Int = 3): String {
+        val parts = intArrayOf(Now.LEAD, Now.COMP, Now.BASS, Now.PAD, Now.ARP, Now.COMP2, Now.STAB, Now.COUNTER)
+        return parts.filter(mix::heard).map { c.instrument(now.patch(it)) }.filter { it != 0 }.distinct().take(most).joinToString(", ") { r.getString(it) }
     }
 
     fun metadata(context: Context, playback: Playback, piece: Piece?): MediaMetadata {

@@ -38,10 +38,12 @@ class Speaker(private val source: Source) {
 
     private val lock = ReentrantLock()
     private val wake = lock.newCondition()
-    private var wanted = false
-    private var alive = true
+    // The render loop also reads these between writes, outside the condition lock.
+    @Volatile private var wanted = false
+    @Volatile private var alive = true
 
     @Volatile var looking = true
+    @Volatile var mixing = false
     @Volatile var underruns = 0
         private set
     @Volatile var restarts = 0
@@ -58,7 +60,7 @@ class Speaker(private val source: Source) {
     @Volatile private var heardFrame = 0L
     @Volatile private var heardAt = 0L
     private val stamp = AudioTimestamp()
-    private val buffer: ByteBuffer = ByteBuffer.allocateDirect(rate / 2 * FRAME).order(ByteOrder.nativeOrder())
+    private val buffer: ByteBuffer = ByteBuffer.allocateDirect(rate / 2 * FRAME).order(ByteOrder.nativeOrder()).apply { limit(0) }
 
     private val thread = Thread({ run() }, "music").apply { start() }
 
@@ -128,7 +130,7 @@ class Speaker(private val source: Source) {
             // Often and little while someone looks, seldom and much when nobody does. A track that stands still, after
             // a pause or a dropout, gets everything that fits: older Androids start it only when it is full to the brim.
             val step = if (now - moved > 60_000_000L) 1 else if (looking) rate / 50 else rate / 2
-            if (room >= step) {
+            if (!buffer.hasRemaining() && room >= step) {
                 val frames = minOf(room, buffer.capacity() / FRAME, if (looking) rate / 25 else rate / 2)
                 val from = System.nanoTime()
                 buffer.clear()
@@ -136,16 +138,14 @@ class Speaker(private val source: Source) {
                 busyNs += System.nanoTime() - from
                 sound += frames
                 buffer.position(0).limit(frames * FRAME)
-                while (buffer.hasRemaining() && wanted) {
-                    val n = t.write(buffer, buffer.remaining(), AudioTrack.WRITE_NON_BLOCKING)
-                    if (n < 0) throw IllegalStateException("write $n")
-                    if (n == 0) pause(5) else written += n / FRAME
-                }
-                if (buffer.hasRemaining()) {           // paused in the middle: the rest must not be lost
-                    val n = t.write(buffer, buffer.remaining(), AudioTrack.WRITE_NON_BLOCKING)
-                    if (n > 0) written += n / FRAME
-                }
-                if (first) {
+            }
+            // A partial write may span a pause. Keep the unaccepted samples until the
+            // next pass and keep checking the output clock even if write returns zero.
+            if (buffer.hasRemaining()) {
+                val n = t.write(buffer, buffer.remaining(), AudioTrack.WRITE_NON_BLOCKING)
+                if (n < 0) throw IllegalStateException("write $n")
+                if (n == 0) pause(5) else written += n / FRAME
+                if (first && n > 0) {
                     first = false
                     source.started()
                 }
@@ -170,7 +170,7 @@ class Speaker(private val source: Source) {
             Thread.sleep(14)
         }
         t.pause()
-        measure(t)
+        measure(t, force = true)
         heardAt = 0
     }
 
@@ -207,25 +207,28 @@ class Speaker(private val source: Source) {
     private fun drop() {
         runCatching { track?.release() }
         track = null
+        buffer.limit(0)
         heardAt = 0
         written = 0
     }
 
     /** The buffer the system uses, longer after every dropout. */
     private fun resize(t: AudioTrack): Int {
-        val want = if (looking) rate * (30 + 25 * t.underrunCount.coerceAtMost(4)) / 100 else rate * 2
+        // Keep enough room for the start threshold (rate / 6) even on the mixer screen.
+        val foreground = if (mixing) 18 else 30
+        val want = if (looking) rate * (foreground + 25 * t.underrunCount.coerceAtMost(4)) / 100 else rate * 2
         if (t.bufferSizeInFrames != want.coerceAtMost(t.bufferCapacityInFrames)) t.setBufferSizeInFrames(want)
         return t.bufferSizeInFrames
     }
 
     private var stamped = 0L
 
-    private fun measure(t: AudioTrack) {
+    private fun measure(t: AudioTrack, force: Boolean = false) {
         val low = t.playbackHeadPosition.toLong() and 0xFFFFFFFFL
         head = (head and 0xFFFFFFFFL.inv()) or low
         if (head + 0x80000000L < written) head += 0x100000000L
         val now = System.nanoTime()
-        if (now - stamped < 200_000_000L && heardAt != 0L) return
+        if (!force && now - stamped < 200_000_000L && heardAt != 0L) return
         stamped = now
         val ok = t.playState == AudioTrack.PLAYSTATE_PLAYING && t.getTimestamp(stamp)
         // The timestamp knows how late a Bluetooth speaker is; the plain position does not.

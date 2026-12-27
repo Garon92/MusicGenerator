@@ -16,6 +16,8 @@ import cz.garon.musicgenerator.engine.Recording
 import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.CURRENT_GENERATION
 import cz.garon.musicgenerator.model.Dial
+import cz.garon.musicgenerator.model.ListeningMix
+import cz.garon.musicgenerator.model.MixPart
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.READY_MADE
 import cz.garon.musicgenerator.model.SongMap
@@ -23,6 +25,7 @@ import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.model.TuningChange
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -92,6 +95,62 @@ class EngineTest {
         val a = listen(t, 10).print
         assertEquals(a, listen(t, 10).print)
         assertNotEquals(a, listen(t, 10, seed = 6).print)
+    }
+
+    @Test
+    fun listeningMixChangesTheSoundAndMetersButLeavesTheScoreAlone() {
+        val recording = Recording(catalog)
+        val piece = Piece(1701, 4, 0.5f, 0.5f, Tuning.of("house" to 1).copy(bpm = 120, metre = 4))
+        val map = checkNotNull(recording.map(piece))
+        val normal = ListeningMix()
+        val silent = MixPart.entries.fold(normal) { mix, part -> mix.toggleMute(part) }
+        val solo = silent.toggleSolo(MixPart.Bass)
+        assertTrue(map.audible(normal))
+        assertFalse(map.audible(silent))
+        assertTrue(map.audible(solo))
+
+        // Jump into a bar that actually has both instruments, regardless of intro length.
+        val both = (1 shl MixPart.Drums.ordinal) or (1 shl MixPart.Bass.ordinal)
+        val target = map.bars.indexOfFirst { it.parts and both == both }
+        assertTrue(target >= 0)
+        val frames = 48000 * 3
+        fun render(mix: ListeningMix?): ByteBuffer {
+            val handle = Native.create(context.assets, 48000, 13, 3, 170, true)
+            try {
+                if (mix != null) Native.mix(handle, mix)
+                recording.play(handle, piece, 17, target)
+                val pcm = ByteBuffer.allocateDirect(frames * 8).order(ByteOrder.nativeOrder())
+                Native.render(handle, pcm, frames, 0f)
+                val now = Now()
+                assertTrue(Native.now(handle, 0, now.v))
+                assertEquals(target, now.pieceBar)
+                assertEquals(17, now.revision)
+                assertTrue(piece.sameVersion(checkNotNull(recording.read(handle, 0, now, 0))))
+                if (mix == solo) {
+                    var bass = 0f
+                    for (frame in 0 until frames step 1200) {
+                        assertTrue(Native.now(handle, frame.toLong(), now.v))
+                        bass = max(bass, now.level(Now.BASS))
+                        for (channel in 0 until Now.PARTS) {
+                            if (channel != Now.BASS) assertEquals(0f, now.level(channel), 0f)
+                        }
+                    }
+                    assertTrue("missing bass meter", bass > 0f)
+                }
+                return pcm
+            } finally {
+                Native.destroy(handle)
+            }
+        }
+
+        val original = render(null)
+        assertEquals(original, render(normal))
+        val muted = render(silent).asFloatBuffer()
+        assertTrue("sound leaked through mute", (0 until muted.limit()).all { muted.get(it) == 0f })
+        val isolated = render(solo)
+        assertNotEquals(original, isolated)
+        val samples = isolated.asFloatBuffer()
+        assertTrue("missing bass audio", (0 until samples.limit()).any { abs(samples.get(it)) > 0.001f })
     }
 
     @Test
@@ -351,7 +410,32 @@ class EngineTest {
     }
 
     @Test
-    fun savesAWholePiece() = checkExport(CURRENT_GENERATION)
+    fun silentExportLeavesTheDestinationIntact() = runBlocking {
+        val file = File.createTempFile("mix", ".m4a", context.cacheDir)
+        try {
+            file.writeText("previous file")
+            val piano = Piece(42, 4, 0.5f, 0.5f, Tuning.of("piano" to 1))
+            val map = checkNotNull(Recording(catalog).map(piano))
+            val muted = MixPart.entries.fold(ListeningMix()) { mix, part -> mix.toggleMute(part) }
+            val bassOnly = ListeningMix().toggleSolo(MixPart.Bass)
+            assertTrue(map.audible(ListeningMix()))
+            assertFalse(bassOnly.silent)
+            assertFalse(map.audible(bassOnly))
+            for (mix in listOf(muted, bassOnly)) {
+                val error = runCatching { Export.save(context, catalog, piano, Uri.fromFile(file), mix) {} }.exceptionOrNull()
+                assertTrue("expected silent export rejection, got $error", error is IllegalArgumentException)
+                assertEquals("previous file", file.readText())
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun savesAWholePiece() {
+        val quiet = MixPart.entries.fold(ListeningMix()) { mix, part -> mix.withLevel(part, 2) }
+        checkExport(CURRENT_GENERATION, quiet)
+    }
 
     @Test
     fun savesALegacyPiece() = checkExport(1)
@@ -362,7 +446,7 @@ class EngineTest {
     @Test
     fun savesAGenerationThreePiece() = checkExport(3)
 
-    private fun checkExport(generation: Int) = runBlocking {
+    private fun checkExport(generation: Int, mix: ListeningMix = ListeningMix()) = runBlocking {
         val file = File(context.cacheDir, "piece-$generation.m4a").apply { createNewFile() }
         val piece = Piece(
             123456789, 4, 0.5f, 0.5f, Tuning.of("punk" to 1),
@@ -371,7 +455,7 @@ class EngineTest {
         )
         var last = 0f
         val from = SystemClock.elapsedRealtime()
-        Export.save(context, catalog, piece, Uri.fromFile(file)) { last = it }
+        Export.save(context, catalog, piece, Uri.fromFile(file), mix) { last = it }
         val took = (SystemClock.elapsedRealtime() - from) / 1000.0
         val x = MediaExtractor().apply { setDataSource(file.path) }
         val f = x.getTrackFormat(0)
@@ -408,7 +492,9 @@ class EngineTest {
         c.release()
         x.release()
         file.delete()
-        assertTrue("loudest $loud", loud > 5000)
+        // Check the decoded file itself. Ignoring the 2% mix would produce a full-volume export.
+        if (mix.changed) assertTrue("quiet export peak $loud", loud in 10..5000)
+        else assertTrue("loudest $loud", loud > 5000)
     }
 
     @Test

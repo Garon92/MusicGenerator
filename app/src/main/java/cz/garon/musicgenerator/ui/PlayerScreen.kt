@@ -120,7 +120,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
             val low = !wide && maxHeight < 620.dp
             Aura(pulse, tuning, { role -> if (pulse.alive) catalog.styles.getOrNull(pulse.now.source(role))?.color else null }, colors, center, radius, Modifier.fillMaxSize())
             val hero: @Composable (Modifier) -> Unit = { m ->
-                Hero(tuning, playback, pulse, phase, onStyles = { sheet = Sheet.Styles }, onRadio = { sheet = Sheet.Radio }, onPlace = { c, r ->
+                Hero(tuning, playback, pulse, phase, onStyles = { sheet = Sheet.Styles }, onRadio = { sheet = Sheet.Radio }, onMix = { sheet = Sheet.Band }, onPlace = { c, r ->
                     center = c
                     radius = r
                 }, modifier = m)
@@ -178,6 +178,8 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
 
 @Composable
 private fun TopBar(playback: Playback, locked: Boolean, open: (Sheet) -> Unit) {
+    val mix by playback.mix.collectAsState()
+    val bandActive = locked || mix.changed
     val timer by playback.timer.collectAsState()
     val radio by playback.radio.collectAsState()
     val mode = radio?.mode
@@ -199,7 +201,7 @@ private fun TopBar(playback: Playback, locked: Boolean, open: (Sheet) -> Unit) {
             }
             val label = if (mode == null) stringResource(R.string.radio) else stringResource(R.string.radio_active, stringResource(mode.title))
             RoundButton(Icons.Radio, label, { open(Sheet.Radio) }, size = side, tint = if (mode != null) accent else Ink.paper, badge = mode != null)
-            RoundButton(Icons.Band, stringResource(R.string.band), { open(Sheet.Band) }, size = side, tint = if (locked) accent else Ink.paper, badge = locked)
+            RoundButton(Icons.Band, stringResource(R.string.band_edit), { open(Sheet.Band) }, size = side, tint = if (bandActive) accent else Ink.paper, badge = bandActive)
             RoundButton(Icons.Moon, stringResource(R.string.timer), { open(Sheet.Timer) }, size = side, tint = if (timer != null) accent else Ink.paper, badge = timer != null)
             RoundButton(Icons.Library, stringResource(R.string.library), { open(Sheet.Library) }, size = side)
             RoundButton(Icons.Info, stringResource(R.string.more), { open(Sheet.About) }, size = side)
@@ -209,7 +211,7 @@ private fun TopBar(playback: Playback, locked: Boolean, open: (Sheet) -> Unit) {
 
 /** The names of the styles, each as big as its share, inside the wreath. */
 @Composable
-private fun Hero(tuning: Tuning, playback: Playback, pulse: Pulse, phase: Phase, onStyles: () -> Unit, onRadio: () -> Unit, onPlace: (Offset, Float) -> Unit, modifier: Modifier) {
+private fun Hero(tuning: Tuning, playback: Playback, pulse: Pulse, phase: Phase, onStyles: () -> Unit, onRadio: () -> Unit, onMix: () -> Unit, onPlace: (Offset, Float) -> Unit, modifier: Modifier) {
     val catalog = playback.catalog
     val radio by playback.radio.collectAsState()
     val label = stringResource(R.string.styles_change)
@@ -221,6 +223,7 @@ private fun Hero(tuning: Tuning, playback: Playback, pulse: Pulse, phase: Phase,
         contentAlignment = Alignment.Center,
     ) {
         val r: Dp = minOf(maxWidth * 0.40f, maxHeight * 0.37f)
+        val mix by playback.mix.collectAsState()
         Column(
             Modifier.width(r * 1.56f).clickable(remember { MutableInteractionSource() }, null, onClickLabel = label, role = Role.Button, onClick = onStyles).padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -268,11 +271,13 @@ private fun Hero(tuning: Tuning, playback: Playback, pulse: Pulse, phase: Phase,
                 }
             }
         }
+        if (mix.changed) MixIndicator(mix, onMix, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp))
     }
 }
 
 @Composable
 private fun NowPlaying(playback: Playback, pulse: Pulse, phase: Phase, openMap: () -> Unit) {
+    val mix by playback.mix.collectAsState()
     val piece by playback.piece.collectAsState()
     val favourites by playback.library.favourites.collectAsState()
     val res = LocalResources.current
@@ -288,7 +293,7 @@ private fun NowPlaying(playback: Playback, pulse: Pulse, phase: Phase, openMap: 
                 val line = if (piece == null) stringResource(R.string.tap_play) else buildList {
                     if (facts.section != ' ') add(stringResource(Words.section(facts.section)))
                     add(Words.key(res, facts.key, facts.mode))
-                    Words.instruments(res, playback.catalog, pulse.now).takeIf { it.isNotEmpty() && phase == Phase.Playing }?.let { add(it) }
+                    Words.instruments(res, playback.catalog, pulse.now, mix).takeIf { it.isNotEmpty() && phase == Phase.Playing }?.let { add(it) }
                 }.joinToString(" · ")
                 Text(line, Modifier.padding(top = 3.dp), color = Ink.quiet, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
