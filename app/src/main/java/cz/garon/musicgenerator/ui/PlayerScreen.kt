@@ -167,7 +167,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
 private fun TopBar(playback: Playback, open: (Sheet) -> Unit) {
     val timer by playback.timer.collectAsState()
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Music Generator", Modifier.weight(1f).semantics { heading() }, color = Ink.paper, fontFamily = Loud, fontWeight = FontWeight.Medium, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("Music Generator", Modifier.weight(1f).semantics { heading() }, color = Ink.paper, fontFamily = Loud, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2)
         RoundButton(Icons.Moon, stringResource(R.string.timer), { open(Sheet.Timer) }, size = 48.dp, tint = if (timer != null) MaterialTheme.colorScheme.primary else Ink.paper, badge = timer != null)
         RoundButton(Icons.Library, stringResource(R.string.library), { open(Sheet.Library) }, size = 48.dp)
         RoundButton(Icons.Info, stringResource(R.string.more), { open(Sheet.About) }, size = 48.dp)
@@ -287,23 +287,28 @@ private fun Tempo(playback: Playback, tuning: Tuning, pulse: Pulse) {
 
 @Composable
 private fun Transport(playback: Playback, phase: Phase, tuned: Boolean, onInspire: () -> Unit, onTune: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        RoundButton(Icons.Dice, stringResource(R.string.inspire), onInspire, fill = Ink.raised)
-        RoundButton(Icons.Previous, stringResource(R.string.previous_piece), { playback.previous() })
-        val wanted = phase.wanted
-        val label = stringResource(if (wanted) R.string.pause else R.string.play)
-        val press by animateFloatAsState(if (wanted) 1f else 0.94f, label = "play")
-        Box(
-            Modifier.graphicsLayer {
-                scaleX = press
-                scaleY = press
-            }.size(80.dp).clip(CircleShape).background(Ink.paper).clickable(role = Role.Button, onClickLabel = label) { playback.toggle() }.semantics { contentDescription = label },
-            contentAlignment = Alignment.Center,
-        ) {
-            if (phase == Phase.Loading) CircularProgressIndicator(Modifier.size(80.dp).padding(3.dp), color = Ink.night, strokeWidth = 3.dp)
-            Icon(if (wanted) Icons.Pause else Icons.Play, null, Modifier.size(36.dp), tint = Ink.night)
+    BoxWithConstraints {
+        val tight = maxWidth < 310.dp          // a small phone lying on its side
+        val side = if (tight) 48.dp else 52.dp
+        val middle = if (tight) 66.dp else 80.dp
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            RoundButton(Icons.Dice, stringResource(R.string.inspire), onInspire, size = side, fill = Ink.raised)
+            RoundButton(Icons.Previous, stringResource(R.string.previous_piece), { playback.previous() }, size = side)
+            val wanted = phase.wanted
+            val label = stringResource(if (wanted) R.string.pause else R.string.play)
+            val press by animateFloatAsState(if (wanted) 1f else 0.94f, label = "play")
+            Box(
+                Modifier.graphicsLayer {
+                    scaleX = press
+                    scaleY = press
+                }.size(middle).clip(CircleShape).background(Ink.paper).clickable(role = Role.Button, onClickLabel = label) { playback.toggle() }.semantics { contentDescription = label },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (phase == Phase.Loading) CircularProgressIndicator(Modifier.size(middle).padding(3.dp), color = Ink.night, strokeWidth = 3.dp)
+                Icon(if (wanted) Icons.Pause else Icons.Play, null, Modifier.size(36.dp), tint = Ink.night)
+            }
+            RoundButton(Icons.Next, stringResource(R.string.next_piece), { playback.next() }, size = side)
+            RoundButton(Icons.Tune, stringResource(R.string.tune), onTune, size = side, fill = Ink.raised, badge = tuned)
         }
-        RoundButton(Icons.Next, stringResource(R.string.next_piece), { playback.next() })
-        RoundButton(Icons.Tune, stringResource(R.string.tune), onTune, fill = Ink.raised, badge = tuned)
     }
 }
