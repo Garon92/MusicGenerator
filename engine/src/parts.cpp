@@ -115,7 +115,7 @@ static float hit(char c, Rng& r) {
 }
 
 void Composer::drums(BarOut& o) {
-    auto& st = styles();
+    auto& st = book();
     Section& S = form[sec];
     char L = S.letter;
     int level = intensity < 0.30f ? 0 : (intensity < 0.60f ? 1 : (intensity < 0.93f ? 2 : 3));
@@ -307,7 +307,7 @@ void Composer::drums(BarOut& o) {
 
 void Composer::bass(BarOut& o) {
     if (!slots[CBass].on) return;
-    const Style& s = styles()[(size_t)spec.src[RBass]];
+    const Style& s = book()[(size_t)spec.src[RBass]];
     const Patch& p = patches()[(size_t)slots[CBass].patch];
     Section& S = form[sec];
     char L = S.letter;
@@ -489,7 +489,7 @@ void Composer::bass(BarOut& o) {
 
 void Composer::chords(BarOut& o, Role role, int chan) {
     if (!slots[chan].on || spec.src[role] < 0) return;
-    const Style& s = styles()[(size_t)spec.src[role]];
+    const Style& s = book()[(size_t)spec.src[role]];
     const Patch& p = patches()[(size_t)slots[chan].patch];
     if (generation >= MixGeneration && role == RComp && s.id == "piano" && std::string_view(p.fam) == "piano") {
         pianoBacking(o);
@@ -656,7 +656,7 @@ void Composer::pad(BarOut& o) {
 
 void Composer::stab(BarOut& o) {
     if (!slots[CStab].on) return;
-    const Style& s = styles()[(size_t)spec.src[RStab]];
+    const Style& s = book()[(size_t)spec.src[RStab]];
     const Patch& p = patches()[(size_t)slots[CStab].patch];
     Section& S = form[sec];
     if (!std::strchr("bdsc", S.letter) && !(S.letter == 'a' && S.turn > 0)) return;
@@ -690,7 +690,8 @@ Composer::Unit Composer::makeUnit(const std::vector<BarChords>& ch, int bar0, in
     };
     for (int b = 0; b < bars; b += stretch > 1.5f ? 2 : 1) {
         bool last = b + (stretch > 1.5f ? 2 : 1) >= bars;
-        const Pattern& c = pick(last ? want_ * 0.72f : want_);
+        const bool pair = generation >= StyleGeneration && b % 2 && lastCell && lastCell->bars.size() > 1;
+        const Pattern& c = pair ? *lastCell : pick(last ? want_ * 0.72f : want_);
         lastCell = &c;
         for (int q = 0; q < (stretch > 1.5f ? 2 : 1); q++) for (auto& e : events(c, b + q, stretch)) rn.push_back({(float)(b + q) * beats + e.pos, e.dur, e.c == 'X'});
     }
@@ -723,6 +724,7 @@ Composer::Unit Composer::makeUnit(const std::vector<BarChords>& ch, int bar0, in
             uint16_t sc = chordScale(km, c), tones = c.mask();
             float pulse = generation >= PhraseGeneration && metre == 6 ? 1.5f : 2.f;
             bool strong = std::fmod(inBar, pulse) < 0.01f || n.dur >= 0.95f || i + 1 == rn.size();
+            if (generation >= StyleGeneration && n.acc) strong = true;
             float target = centre + shape(n.pos / end) - 2.f;
             int cand[24]; float w[24]; int m = 0; float top = -1e9f;
             for (int k = std::max(lo, prev - 12); k <= std::min(hi, prev + 12) && m < 24; k++) {
@@ -902,7 +904,7 @@ void Composer::lead(BarOut& o) {
     if (generation >= EnsembleGeneration && layer[RLead] && (bar % 4 < 2 || layer[RComp2] || layer[RArp]))
         wantCounter = false;
     if (spec.src[RLead] < 0) { counter(wantCounter); return; }
-    const Style& s = styles()[(size_t)melodyStyle()];
+    const Style& s = book()[(size_t)melodyStyle()];
     bool pianist = generation >= MixGeneration && spec.src[RLead] == styleIndex("piano");
 
     // Solos and middle parts may go to another instrument.
@@ -931,6 +933,11 @@ void Composer::lead(BarOut& o) {
         if (metre == 3 || metre == 6) for (auto& c : metreCells(metre)) cells.push_back(c);
         float d = clamp01(s.dens * 0.6f + spec.traits[Melody] * 0.35f + (have.traits[Melody] >= 0 ? (have.traits[Melody] - 0.5f) * 0.5f : 0.f));
         float leap = clamp01(s.leap + (have.traits[Melody] >= 0 ? (have.traits[Melody] - 0.5f) * 0.4f : 0.f));
+        if (generation >= StyleGeneration && s.kind == LeadKind::Hook) {
+            // Broader notes in the chorus and a more conversational verse.
+            if (theme == 'b') d *= 0.86f;
+            if (theme == 'p') d = clamp01(d + 0.08f);
+        }
         float centre = 0.5f * (float)(p.lo + p.hi) - 1 + (theme == 'b' ? 2.f : (theme == 'c' ? 0.f : -2.f));
         centre = clampf(centre, 60, 78);
         if (p.hi < 74) centre = 0.5f * (float)(p.lo + p.hi);
@@ -945,7 +952,16 @@ void Composer::lead(BarOut& o) {
                 std::vector<BarChords> part;
                 for (int k = 0; k < block; k++) part.push_back(M.chords[(size_t)(b + k) % M.chords.size()]);
                 float x = (float)b / (float)S.bars;
-                auto t = makeTheme(part, r.next(), L, block, clamp01(d * lerp(1.0f, 1.45f, x) + 0.12f * spec.traits[Improv]), clamp01(leap + 0.15f), lo, hi, centre + 4 * x, LeadKind::Solo, cells, st, M.mode);
+                float activity = d * lerp(1.0f, 1.45f, x) + 0.12f * spec.traits[Improv];
+                float lift = 4 * x;
+                if (generation >= StyleGeneration) {
+                    // The middle chorus stretches out. Leave headroom for
+                    // the later high notes, then hand the melody back.
+                    const float arc = std::sin(kPi * std::min(1.f, x * 0.85f));
+                    activity = d * (0.78f + 0.62f * arc) + 0.1f * spec.traits[Improv];
+                    lift = 6 * arc - 2;
+                }
+                auto t = makeTheme(part, r.next(), L, block, clamp01(activity), clamp01(leap + 0.15f), lo, hi, centre + lift, LeadKind::Solo, cells, st, M.mode);
                 for (auto n : t) { n.pos += (float)b * beats; M.theme.push_back(n); }
             }
         } else {
@@ -980,6 +996,10 @@ void Composer::lead(BarOut& o) {
         if (generation >= MotifGeneration && !M.phrase.empty())
             centre = std::clamp(M.phrase.back().pitch, p.lo + 4, p.hi - 4);
         int k = nearestInMask(centre, tones);
+        if (generation >= StyleGeneration && (tones >> tonic & 1)) {
+            int home = nearestInMask(centre, 1u << tonic);
+            if (home >= p.lo && home <= p.hi) k = home;
+        }
         note(o, CLead, 0, length, (float)k, 0.55f);
         o.notes.back().swell = -0.5f;
         return;
@@ -1034,8 +1054,12 @@ void Composer::lead(BarOut& o) {
         if (pianist && S.peak > 0 && n.strong && d >= 0.45f && k >= 66 &&
             std::string_view(p.fam) == "piano" && spec.traits[Density] >= 0.35f) {
             int inner = nearestInMask(k - 4, c.mask(), -1);
-            if (inner >= 62 && inner <= k - 3 && inner >= k - 7)
-                note(o, CLead, at, std::min(d, beats - at) * 0.88f, (float)inner, v * 0.73f, 4.f);
+            if (inner >= 62 && inner <= k - 3 && inner >= k - 7) {
+                float held = std::min(d, beats - at);
+                if (generation >= StyleGeneration) for (auto& [pos, chord] : chordsAt(bar))
+                    if (pos > at && !chord.has(inner)) held = std::min(held, pos - at);
+                note(o, CLead, at, held * 0.88f, (float)inner, v * 0.73f, 4.f);
+            }
         }
         if ((harmony && d >= 0.2f) || (duet && n.strong && d >= 0.45f)) {
             int h = nearestInMask(stepInMask(k, sc, -2), n.strong ? c.mask() : sc, -1);

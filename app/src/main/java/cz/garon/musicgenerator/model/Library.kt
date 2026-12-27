@@ -22,8 +22,9 @@ data class TuningChange(val bar: Int, val tuning: Tuning)
 /**
  * Original rules through 1.2, melodies in 1.3, drums in 1.6, forms in 1.7, arrangements in 1.10,
  * motifs in 1.11, dynamics in 1.12 and style blending in 1.13.
+ * Style-specific playing and arrangement rules in 1.14.
  */
-const val CURRENT_GENERATION = 8
+const val CURRENT_GENERATION = 9
 
 /** The initial settings and the changes heard during the piece. */
 data class Piece(

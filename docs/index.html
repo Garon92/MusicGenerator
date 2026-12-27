@@ -71,7 +71,7 @@ section { padding-block: clamp(44px, 7vw, 84px) }
 .mapa button:hover, .mapa button:focus-visible { background: var(--zved); border-radius: 5px }
 .mapa [aria-current] { background: var(--zved); border-radius: 5px }
 .mapa .ted { fill: white }
-#klavir, #gradace, #mixer, #souhra, #motiv { scroll-margin-block: 20vh; padding-block: 6px }
+#styly, #klavir, #gradace, #mixer, #souhra, #motiv { scroll-margin-block: 20vh; padding-block: 6px }
 #klavir .mapa { gap: 8px; margin-block: 8px }
 #klavir .mapa button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; border-radius: 7px; background: var(--plocha); font-size: 14px; font-weight: 650 }
 #klavir .mapa small { font-size: 12px; font-weight: 450; color: var(--tise) }
@@ -90,12 +90,15 @@ section { padding-block: clamp(44px, 7vw, 84px) }
 #mixer .mapa button { height: 66px; padding: 4px; flex: 1; flex-direction: column; justify-content: center; gap: 4px; font-size: 12px; color: var(--tise); font-variant-numeric: tabular-nums }
 #mixer .mapa [aria-current] { color: var(--papir); box-shadow: inset 0 -2px var(--papir) }
 #mixer .mapa i { width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--b) var(--d), #343542 var(--d)) }
-#souhra .mapa { gap: clamp(4px, 1vw, 14px); margin-block: 8px; text-align: center; font-size: 13px }
-#souhra .mapa div { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; color: var(--barva) }
-#souhra .mapa span { grid-column: 1 / -1; white-space: nowrap }
-#souhra .mapa button { height: 44px; justify-content: center; border-radius: 7px; color: var(--tise); background: var(--plocha); font-weight: 650 }
-#souhra .mapa button:hover, #souhra .mapa button:focus-visible { box-shadow: inset 0 0 0 1px var(--barva) }
-#souhra .mapa [aria-current] { background: var(--barva); color: var(--noc) }
+:is(#souhra, #styly) .mapa { gap: clamp(4px, 1vw, 14px); margin-block: 8px; text-align: center; font-size: 13px }
+:is(#souhra, #styly) .mapa div { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; color: var(--barva) }
+:is(#souhra, #styly) .mapa span { grid-column: 1 / -1; white-space: nowrap }
+:is(#souhra, #styly) .mapa button { height: 44px; justify-content: center; border-radius: 7px; color: var(--tise); background: var(--plocha); font-weight: 650 }
+:is(#souhra, #styly) .mapa button:hover, :is(#souhra, #styly) .mapa button:focus-visible { box-shadow: inset 0 0 0 1px var(--barva) }
+:is(#souhra, #styly) .mapa [aria-current] { background: var(--barva); color: var(--noc) }
+#styly .mapa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px }
+#styly .mapa small { grid-column: 1 / -1; color: var(--tise); font-size: 12px; margin: -4px 0 3px }
+@media (max-width: 1030px) { #styly .mapa { grid-template-columns: repeat(2, 1fr) } }
 .refren { color: #ff83c2 }
 .akordy { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; margin: 4px 4px 14px; padding: 14px 20px; background: var(--zved); border-radius: 18px; pointer-events: none }
 .akordy[hidden] { display: none }
@@ -155,7 +158,7 @@ footer a { padding-block: 6px }
   <section aria-labelledby="poslech">
     <div class="hlava">
       <h2 id="poslech">Poslechni si, jak hraje</h2>
-      <p>Porovnej obě verze klavírní melodie. Klepni na <span class="refren">refrén</span> v mapě nebo na čas v mixéru a sleduj akordy na klaviatuře.</p>
+      <p>Porovnej stejné mixy ve verzích 1.13 a 1.14. Zkus, co s klavírem udělá 10 % funku. Klepni na <span class="refren">refrén</span> v mapě nebo na čas v mixéru a sleduj akordy na klaviatuře.</p>
     </div>
     <ul class="ukazky" id="ukazky"></ul>
     <noscript><p>Přehrávání potřebuje JavaScript. Ukázky jsou i <a href="https://github.com/Garon92/MusicGenerator/tree/main/docs/ukazky">na GitHubu</a>.</p></noscript>
@@ -464,25 +467,33 @@ function klavir(li, b, soubor) {
     ted?.setAttribute("aria-current", "time");
   };
 }
-// Čtyři takty při 120 BPM. Obě verze používají stejné nastavení a vyrovnanou hlasitost.
-function souhra(li, b, soubor, styly) {
+// Čtyři takty z každé nahrávky. Obě verze používají stejné nastavení a vyrovnanou hlasitost.
+function porovnej(li, b, soubor, styly, id, verze, ukazky) {
   li.classList.add("useky");
-  li.id = "souhra";
+  li.id = id;
   const radek = document.createElement("div"), popis = b.querySelector("small");
   radek.className = "mapa";
   const tlacitka = [];
-  for (const [styl, barva] of [["Pop + funk", barvy.pop], ["Indie", barvy.indie], ["Synth + house", "#c9a3ff"]]) {
+  let zacatek = 0;
+  for (const [styl, barva, delka, podil] of ukazky) {
     const dvojice = document.createElement("div");
     dvojice.style.setProperty("--barva", barva);
     dvojice.innerHTML = `<span>${styl}</span>`;
-    for (const [text, verze] of [["Před", "1.9"], ["Po", "1.10"]]) {
-      const tl = document.createElement("button"), od = tlacitka.length * 8;
+    if (podil) {
+      const pomer = document.createElement("small");
+      pomer.textContent = podil;
+      dvojice.append(pomer);
+    }
+    for (const [i, cislo] of verze.entries()) {
+      const text = i === 0 ? "Před" : "Po";
+      const tl = document.createElement("button"), od = zacatek;
+      zacatek += delka;
       tl.type = "button";
       tl.textContent = text;
-      tl.title = styl + " · " + verze;
-      tl.setAttribute("aria-label", text + " · " + styl + " · verze " + verze + " · " + cas(od));
+      tl.title = styl + " · " + cislo;
+      tl.setAttribute("aria-label", text + " · " + styl + (podil ? " " + podil : "") + " · verze " + cislo + " · " + cas(od));
       tl.onclick = () => spust(b, soubor, od);
-      tlacitka.push(tl);
+      tlacitka.push({ od, tl });
       dvojice.append(tl);
     }
     radek.append(dvojice);
@@ -490,7 +501,8 @@ function souhra(li, b, soubor, styly) {
   li.append(radek);
   let ted;
   b.prubeh = t => {
-    const dalsi = t == null ? null : tlacitka[Math.min(Math.floor(t / 8), tlacitka.length - 1)];
+    let dalsi = null;
+    if (t != null) for (const { od, tl } of tlacitka) if (od <= t) dalsi = tl;
     if (ted === dalsi) return;
     ted?.removeAttribute("aria-current");
     ted = dalsi;
@@ -614,6 +626,7 @@ function akordy(li, b, zmeny) {
   li.append(pole);
 }
 const ukazky = [
+  ["20-styly", "Jak se mísí styly", "Porovnej verze 1.13 a 1.14", {}, 72],
   ["19-klavir-pop", "Klavír a pop", "Stejná melodie, jiný doprovod", {}, 40],
   ["18-vzdaleny-dopis", "Vzdálený dopis", "Indie · Porovnej tři refrény", { indie: 100 }, 232],
   ["13-hrave-ticho", "Hravé ticho", "První refrén v 0:08", { pop: 100 }, 208],
@@ -666,7 +679,15 @@ for (const [soubor, nazev, styly, pomer, delka, zmeny] of ukazky) {
   if (soubor === "18-vzdaleny-dopis") li.id = "gradace";
   if (soubor === "15-mixer") mixer(li, b, soubor, styly);
   if (soubor === "17-vecerni-pouto") motiv(li, b, soubor, styly);
-  if (soubor === "16-souhra") souhra(li, b, soubor, styly);
+  if (soubor === "20-styly") porovnej(li, b, soubor, styly, "styly", ["1.13", "1.14"], [
+    ["Klavír + pop", barvy.piano, 10, "50 / 50 %"],
+    ["Klavír, pop, funk", barvy.funk, 10, "45 / 45 / 10 %"],
+    ["Klavír + swing", barvy.swing, 8, "50 / 50 %"],
+    ["Pop + funk", barvy.pop, 8, "55 / 45 %"]
+  ]);
+  if (soubor === "16-souhra") porovnej(li, b, soubor, styly, "souhra", ["1.9", "1.10"], [
+    ["Pop + funk", barvy.pop, 8], ["Indie", barvy.indie, 8], ["Synth + house", "#c9a3ff", 8]
+  ]);
   if (mapy[soubor]) mapa(li, b, soubor, nazev, styly);
   if (harmonie[soubor]) akordy(li, b, harmonie[soubor]);
   seznam.append(li);

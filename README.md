@@ -25,7 +25,7 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
 - **49 stylů** od house, techna a drum & bassu přes funk, soul, hip-hop, jazz, blues, rock a metal po klasiku, film,
   folk, reggae, salsu nebo polku. Do základního mixu můžeš přidat až pět stylů.
 - **Míchání stylů.** Jeden styl může vést rytmus, druhý dodat melodii a třetí akordy.
-  Poměr měníš prstem. [Poslechni si klavír s popem](https://garon.cz/musicgenerator/#klavir).
+  Poměr měníš prstem. [Poslechni si čtyři kombinace před a po úpravě](https://garon.cz/musicgenerator/#styly).
 - **Vlastní kapela.** Vyber zvlášť styl bicích, basy, doprovodu, melodie a harmonie. U každého partu
   uvidíš, který styl ho právě hraje. Zámkem si jeho styl podržíš i při hodu kostkou.
 - **Živý mixér.** Zesil basu, poslechni si bicí zvlášť nebo si ulož doprovod bez melodie a zahraj si s kapelou.
@@ -53,12 +53,20 @@ Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)
 
 ## Jak smíchat klavír s popem
 
-Od verze 1.13 zkus v nové skladbě s party na **Auto** přidat k **Sólovému klavíru** styl **Pop**.
-Při stejném poměru nebo převaze klavíru zahraje pianista celou popovou skladbu sám.
-Pravá ruka vede melodii, levá drží basu a rozkládá akordy. V refrénu hraje akordy důrazněji.
-Při převaze popu nastoupí po úvodu baskytara a bicí. Levá ruka se přesune výš.
+V nové skladbě nech v **Kapele** party na **Auto**. Zkus [čtyři mixy z verze 1.14](https://garon.cz/musicgenerator/#styly).
+Tlačítka **Před** a **Po** přehrají stejné čtyři takty podle pravidel verzí 1.13 a 1.14.
 
-V [ukázce Klavír a pop](https://garon.cz/musicgenerator/#klavir) můžeš přepínat mezi dvěma verzemi
+- **50 % klavíru a 50 % popu**. Pop určí stavbu písně, akordy i frázování. Hraje jen klavír.
+  Pravá ruka vede melodii, levá drží basu a rozkládá akordy. V refrénu hraje důrazněji.
+- **45 % klavíru, 45 % popu a 10 % funku**. Zůstanou dvě ruce. Funk posune důraz na jiné úhozy v doprovodu.
+- **50 % klavíru a 50 % swingu**. Levá ruka nechá místo kráčející base a odpovídá krátkými akordy.
+- **55 % popu a 45 % funku**. Sleduj, jak se potkávají důrazy basy a kopáku.
+
+Při 35 % klavíru a 65 % popu nastoupí po úvodu baskytara a bicí. Levá ruka se přesune výš.
+Při 10 % klavíru a 90 % popu dostane klavír jen doprovod. Při opačném poměru hraje sólový klavír
+s vlastní melodií a s popovými přízvuky.
+
+Ve starší [ukázce Klavír a pop](https://garon.cz/musicgenerator/#klavir) můžeš přepínat mezi dvěma verzemi
 stejného refrénu. Od **0:00** je poměr půl na půl. Od **0:20** hraje 35 % klavíru a 65 % popu.
 Při poslechu dříve uložené skladby zůstane původní obsazení. Na nové míchání přejdeš další skladbou.
 
@@ -116,7 +124,7 @@ a v **0:40** se vrátí celá kapela. Délka pruhu ukazuje nastavení hlasitosti
 4. V knihovně otevři mapu oblíbené skladby a zvol **Akordy**. Můžeš si tak v klidu projít doprovod
    před přehráním. Skladba se spustí zvolením **Hrát od taktu**.
 
-V [prvních pěti webových ukázkách](https://garon.cz/musicgenerator/#poslech) se při přehrávání objeví
+V [pěti ukázkách od Klavíru a popu po Kosmické léto](https://garon.cz/musicgenerator/#klavir) se při přehrávání objeví
 klaviatura. Ukazuje harmonii podle zápisu i ve chvílích, kdy hrají třeba jen bicí.
 
 ## Jak si pohrát s melodií
@@ -266,6 +274,7 @@ Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 
 **[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
 
+- [Jak se mísí styly (čtyři mixy, verze 1.13 a 1.14)](https://garon.cz/musicgenerator/ukazky/20-styly.m4a)
 - [Klavír a pop (stejný refrén ve dvou poměrech, verze 1.13)](https://garon.cz/musicgenerator/ukazky/19-klavir-pop.m4a)
 - [Vzdálený dopis (indie se třemi refrény, verze 1.12)](https://garon.cz/musicgenerator/ukazky/18-vzdaleny-dopis.m4a)
 - [Večerní pouto (čtyři podoby jednoho motivu, verze 1.11)](https://garon.cz/musicgenerator/ukazky/17-vecerni-pouto.m4a)
@@ -314,10 +323,15 @@ Všechny verze jsou podepsané stejným klíčem. Otisk certifikátu (SHA-256):
 | [`docs/`](docs) | Stránka s ukázkami, která běží na garon.cz/musicgenerator. |
 | [`tools/`](tools) | Příprava nahraných nástrojů a poslech výsledků (měření a rozpoznávač žánrů, jen na počítači). |
 
-**Skladatel** pracuje s popisem každého stylu: rytmy, postupy akordů, stavba skladby, hra jednotlivých nástrojů,
-rozsahy a zvuk ([`engine/data/styles.inc`](engine/data/styles.inc)). Z poměru stylů určí, odkud se vezme která část
-kapely, vymyslí motivy a píše takt po taktu dopředu. Změna nastavení posouvá cíl a skladatel k němu dojde po taktech:
-tempo se mění pozvolna, nástroje se střídají postupně a nová část přechází do příbuzné tóniny.
+**Skladatel** vychází z [popisu stylů](engine/data/styles.inc). Od verze 1.14 přidává všem 49 stylům
+[vlastní rytmy melodie, doprovody a harmonické postupy](engine/data/idioms.inc).
+[Aranžér](engine/src/arrangement.cpp) vybírá zvlášť styl písně, hráče a styl, podle kterého se melodie frázuje.
+Tempo se při změnách poměru plynule posouvá i u dvojic s velmi rozdílnou rychlostí.
+
+Před přehráním taktu [hudebníci reagují na ostatní party](engine/src/performance.cpp).
+Kytarista hledá hmat na šesti strunách, smyčce střídají tahy, dechy nechávají místo na nádech.
+Klavír přidrží akordické tóny do výměny pedálu a průchodné tóny pouští dřív.
+Při nástupu melodie se část středů v doprovodu ztiší. Do dozvuku a ozvěny jde méně hlubokých tónů.
 
 Původní melodie zůstává v paměti. Při návratu tématu skladatel plánuje vždy dva takty dohromady.
 Pro hlavní tóny vybírá z právě znějícího akordu, u ostatních má větší volnost. Hledá cestu,
@@ -349,7 +363,7 @@ Potřebuješ JDK 21 a Android SDK s NDK 29.0.14206865 a CMake 4.1.2.
 ./gradlew :app:assembleDebug
 ```
 
-Hudba bez telefonu, testy a ukázka do souboru WAV:
+Hudbu a testy můžeš spustit i bez telefonu. Pro přesné zopakování starší ukázky sestav `mgen` z příslušné verze.
 
 ```bash
 cmake -S engine -B build-engine && cmake --build build-engine --parallel
@@ -400,7 +414,7 @@ Test `theory` hlídá i obměny motivů, délku bluesového tématu po přeskoč
 swing v taktu 7/8 a soulad drženého závěrečného tónu s posledním akordem.
 
 Testy mapy porovnávají hudbu po skoku na vybraný takt s přehráváním od začátku
-u všech osmi generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
+u všech devíti generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
 Na Androidu kontrolují pořadí rychlých skoků, pauzu při jejich přípravě, časovač a zachování původní
 oblíbené verze při úpravách. Neaktivní hlasy po doznění uvolní své odkazy na banky nástrojů.
 Aktivní nástroje a přednačítání při přechodu dál mohou překročit cílovou velikost mezipaměti.
@@ -415,7 +429,22 @@ Celou sadu testů pro Android lze spustit příkazem `./gradlew :app:connectedDe
 Test `blends` sleduje obsazení a zahrané tóny ve všech 1 176 dvojicích stylů.
 U [klavíru s popem](engine/tests/mix.h) navíc prochází tempo po jednom procentním bodu
 a kontroluje rozsahy obou rukou, akordy, nástup rytmické sekce i ručně změněné party.
-Webová ukázka má v obou polovinách stejných 35 tónů melodie a vyrovnanou hlasitost.
+[Další test](engine/tests/arrangement.h) projde střed posuvníku u všech dvojic. Změna poměru 49/51 na 51/49
+v 1.13 u 122 dvojic změnila automatické tempo víc než 1,5krát. V 1.14 je největší rozdíl 2,13 %.
+
+Pro poslechovou zkoušku sestav dvě verze `mgen`. Z kořene projektu pak spusť
+[porovnání](tools/listen/compare.py) s balíčky Pythonu `numpy`, `soundfile` a `pyloudnorm`.
+
+```bash
+# Stejná čtyři nastavení jako na webu
+python3 tools/listen/compare.py ../v1.13/build-engine/mgen build-engine/mgen styly.wav --cases 1 6 2 3
+# Osm kombinací s jinou skladbou a promíchaným pořadím uvnitř dvojic
+python3 tools/listen/compare.py ../v1.13/build-engine/mgen build-engine/mgen test.wav --seed 22 --blind 43
+```
+
+Skript pro oba přehrávače ponechá stejný poměr, tempo, takt, míru melodie a náhodné číslo.
+Vyřízne 9. až 12. takt a vyrovná hlasitost úryvků. Pořadí a časy najdeš ve vedlejším souboru JSON.
+Testy not hlídají obsazení a souhru. O tom, jak přirozeně která kombinace zní, rozhoduje poslech.
 
 ### Jak měříme gradaci
 
@@ -552,6 +581,11 @@ Listen at **0:08** and **0:24** in [this pop and funk example](https://garon.cz/
 Adjust **Variation** and **Improvisation** in **Tune → Advanced** to change how freely the tune develops.
 Older favourites and recent pieces keep their original composing rules for playback, edits and export.
 
+In 1.14, [compare four blends](https://garon.cz/musicgenerator/#styly). Press **Před** for 1.13 and **Po**
+for 1.14. A 45/45 split of solo piano and pop leaves the remaining 10% of funk to shape the accents
+of the pianist’s left hand. Switch to piano and swing to hear short chord replies over a walking bass.
+All 49 styles have additional melodic rhythms, accompaniments and chord progressions.
+
 In 1.13, try [Solo Piano and Pop](https://garon.cz/musicgenerator/#klavir) with the parts on Auto.
 At equal weights or with more piano, the pianist plays both hands alone. Pop supplies the phrasing,
 chord changes and song form. With more pop, the left hand moves up to make room for bass and drums.
@@ -589,7 +623,7 @@ the root with a larger dot. The next distinct chord appears alongside the curren
 to study it, play from the start of its bar, or choose **Follow music** to return to the playhead.
 Use **Mute melody** to play along. The chord view keeps the screen awake during playback.
 You can also open a saved song from its library map and look through its chords before playing.
-Try the [first five interactive examples](https://garon.cz/musicgenerator/#poslech) with Czech chord names.
+Try the [five examples starting with Solo Piano and Pop](https://garon.cz/musicgenerator/#klavir) with Czech chord names.
 
 ### Vary the beat
 
@@ -639,7 +673,7 @@ Each line represents a bar. Colours show sections, heights reflect the energy an
 instruments, and white dots mark saved changes. During playback the jump happens at a bar boundary
 once the instruments are ready. Held notes sound again on entry. M4A export includes the whole piece.
 
-Tests compare the map and playback from a selected bar with a full playthrough under all eight sets
+Tests compare the map and playback from a selected bar with a full playthrough under all nine sets
 of composing rules. They also cover searches across changes and local dates in the history. Android tests
 check that the sleep timer stays active after a jump and that edits preserve the original favourite.
 

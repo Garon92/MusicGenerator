@@ -190,11 +190,11 @@ class LibraryTest {
     fun allComposerGenerationsCoexistInTheSameLibraryFormat() {
         val drums = Tuning.of("dub" to 1).withPart(BandPart.Drums, "house")
         val current = piece(42).copy(changes = listOf(TuningChange(8, drums)))
-        assertEquals(8, current.generation)
+        assertEquals(9, current.generation)
         val older = (1 until CURRENT_GENERATION).map { current.copy(generation = it) }
         val history = older.mapIndexed { index, p -> p.copy(seed = current.seed + index) }
 
-        // A library from 1.12 can already contain seven versions of the same favourite.
+        // A library from 1.13 can already contain eight versions of the same favourite.
         // History keeps just the last version per seed.
         fun songs(pieces: List<Piece>) = pieces.joinToString { p ->
             """{"seed":"${p.seed}","key":4,"valence":0.3,"energy":0.8,"at":5,"tuning":${p.tuning.toJson()},

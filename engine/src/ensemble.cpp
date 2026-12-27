@@ -83,6 +83,9 @@ void Composer::fitEnsemble(BarOut& o) {
         };
         int replacement = -1;
         for (int k : {pitch - 12, pitch + 12}) {
+            // The guitarist has already chosen a fret and string for each
+            // finger. Leave a clashing string out of the grip below.
+            if (generation >= StyleGeneration && patch.strum && std::string_view(patch.fam) == "guitar") break;
             if (k >= std::max(48, patch.lo) && k <= std::min(79, ceiling) && !conflict(k) && !occupied(k)) {
                 replacement = k;
                 break;

@@ -87,7 +87,12 @@ void Composer::legacyForm(const Style& fs, Rng& r) {
 
 void Composer::newPiece() {
     bool first = !started, again = forced != 0;
-    generation = again ? forcedGeneration : CurrentGeneration;
+    const int nextGeneration = again ? forcedGeneration : CurrentGeneration;
+    // Reopen the two piano channels when switching between the old and
+    // new room settings, even if the sample itself hasn't changed.
+    if ((generation >= StyleGeneration) != (nextGeneration >= StyleGeneration))
+        for (auto& slot : slots) if (slot.bank == "piano") slot.on = false;
+    generation = nextGeneration;
     startMode = again ? forcedMode : (wantSkip ? SkippedIntro : (first ? FirstPiece : FullIntro));
     started = true;
     wantSkip = false;
@@ -103,7 +108,7 @@ void Composer::newPiece() {
     Spec old = spec;
     spec = resolve(have, now, pieceSeed, generation);
     if (first || old.bpm <= 0) old = spec;
-    auto& st = styles();
+    auto& st = book();
     const Style& fs = st[(size_t)(spec.src[RForm] >= 0 ? spec.src[RForm] : spec.lead)];
 
     if (have.metre > 0) metre = have.metre;
@@ -236,6 +241,12 @@ Composer::Material& Composer::material(char letter) {
     if (k == 'a' && !hasA) k = 'b';
     if (k == 'b' && !hasB) k = 'a';
     if (letter == 's') k = 's';
+    if (generation >= StyleGeneration && letter == 'o' && spec.src[RHarm] >= 0) {
+        // A fading dance loop can stay open. Give a sung outro its own
+        // cadence without rewriting the verse used earlier in the piece.
+        const auto& song = book()[spec.src[RHarm]];
+        if (song.kind == LeadKind::Hook && (song.family == "pop" || song.family == "rock")) k = 'o';
+    }
     Material& m = mats[k];
     m.letter = k;
     if (m.chords.empty()) planHarmony(m, k);
@@ -243,16 +254,20 @@ Composer::Material& Composer::material(char letter) {
 }
 
 void Composer::planHarmony(Material& m, char letter) {
-    auto& st = styles();
+    auto& st = book();
     int hs = spec.src[RHarm] >= 0 ? spec.src[RHarm] : spec.lead;
     m.harmSrc = hs;
     m.lockedHarmony = spec.locked[BandHarmony];
     const Style& s = st[(size_t)hs];
+    const bool idiomatic = generation >= StyleGeneration;
+    const bool jazz = s.family == "jazz" || s.id == "neosoul" || s.id == "lofi";
+    const bool loop = s.family == "electronic" || s.kind == LeadKind::Riff || s.kind == LeadKind::Drift;
     Rng r(combine(combine(pieceSeed, (uint64_t)letter), 21));
     if (letter == 's') {                                         // solos go over the changes of the theme
         char theme = mats.count('b') || std::any_of(form.begin(), form.end(), [](auto& f) { return f.letter == 'b'; }) ? 'b' : 'a';
         Material& base = material(theme);
-        if ((m.lockedHarmony || base.lockedHarmony) && base.harmSrc != hs) {
+        if (((idiomatic || m.lockedHarmony || base.lockedHarmony) && base.harmSrc != hs) ||
+            (idiomatic && have.mode >= 0 && base.mode != have.mode)) {
             // Write the solo over the new harmony without changing the cached theme out of turn.
             planHarmony(m, theme);
             return;
@@ -272,6 +287,17 @@ void Composer::planHarmony(Material& m, char letter) {
         else { float d = (modeBrightness(p.mode) - val) / (have.mood >= 0 || have.traits[Valence] >= 0 ? 0.22f : 0.45f); w *= std::exp(-d * d) + 0.01f; }
         for (auto& [k, o] : mats) if (k != letter && !o.chords.empty() && o.mode == p.mode && o.chords.size() % p.bars.size() == 0 && o.chords[0][0].second == transpose(p.bars[0][0], key)) w *= 0.3f;
         if (base && !p.section && isMinor(p.mode) != isMinor(base->mode)) w *= 0.3f;
+        if (idiomatic && base && base->harmSrc == hs && have.mode < 0) {
+            // A new section can change chords without changing the collection
+            // of notes. Allow the relative key, especially in the bridge.
+            int root = key;
+            if (have.key < 0 && isMinor(p.mode) != isMinor(base->mode))
+                root += isMinor(p.mode) ? -3 : 3;
+            const auto home = scaleMask(key, parentMode(base->mode));
+            const auto here = scaleMask(root, parentMode(p.mode));
+            if (home != here) w *= letter == 'c' ? 0.45f : 0.09f;
+            if (loop && letter != 'c' && p.mode != base->mode) w *= 0.25f;
+        }
         c.push_back(&p);
         best = std::max(best, w);
         lot.add(hashStr(modeName(p.mode)) + c.size() * 977, w);
@@ -288,13 +314,17 @@ void Composer::planHarmony(Material& m, char letter) {
     if (have.mode >= 0) m.mode = (Mode)have.mode;
     // Switch to the relative key between sections, but keep the tonic
     // for the ending even if the player just requested a different mode.
-    const bool cadence = generation >= EnsembleGeneration && letter == 'e';
+    const bool cadence = (generation >= EnsembleGeneration && letter == 'e') || (idiomatic && letter == 'o');
     m.key = key;
     if (base && !cadence && (!p.section || generation >= EnsembleGeneration) && have.key < 0 && isMinor(m.mode) != isMinor(base->mode))
         m.key = mod(key + (isMinor(m.mode) ? -3 : 3), 12);
     int key = m.key;
     uint16_t km = scaleMask(key, parentMode(m.mode));
     float ha = spec.traits[Harmony];
+    // The style book already spells out its colour chords. Adding a seventh
+    // to every power chord, ostinato or folk triad obscures the progression.
+    const float colour = !idiomatic || have.traits[Harmony] >= 0 ? ha :
+                         jazz ? ha * 0.8f : (loop || s.family == "rock" ? 0.f : ha * 0.55f);
     int slow = 1;
     if (s.family == "electronic" && spec.bpm >= 137 && p.bars.size() <= 4 && r.chance(0.75f)) slow = 2;
     int L = (int)p.bars.size(), cycles = L * slow <= 4 ? 2 : 1;
@@ -307,7 +337,7 @@ void Composer::planHarmony(Material& m, char letter) {
         for (size_t i = 0; i < src.size(); i++) {
             Chord ch = transpose(src[i], key);
             if (ch.third < 0) { ch.third = km >> mod(ch.root + 4, 12) & 1 ? 4 : 3; }
-            enrich(ch, ha, cr, km);
+            enrich(ch, colour, cr, km);
             if (ha < 0.3f) ch.ninth = ch.eleventh = ch.thirteenth = -1;
             if (ha < 0.15f && s.traits[Harmony] < 0.5f && !ch.dominant() && ch.fifth != 6) ch.seventh = -1;
             float at = src.size() == 1 ? 0.f : (beats == 4 ? 2.f * (float)i : (metre == 6 ? 1.5f * (float)i : (i ? std::ceil(beats / 2) : 0.f)));
@@ -316,12 +346,16 @@ void Composer::planHarmony(Material& m, char letter) {
         out.push_back(bc);
     }
     // Small changes on the way back to the beginning, more of them in richer harmony.
-    if (cycles == 2 && r.chance(0.25f + 0.6f * std::max(ha, spec.surprise) * 0.8f)) {
+    // A modal riff should turn around on its own bass pattern. Reserve
+    // secondary dominants for a real resolution or a requested surprise.
+    const bool turnaround = !idiomatic || spec.surprise > 0.5f || (!loop && letter != 'p' &&
+        (jazz || (out.front().front().second.root == key && (m.mode == Ionian || m.mode == HarmonicMinor))));
+    if (cycles == 2 && turnaround && r.chance(0.25f + 0.6f * std::max(ha, spec.surprise) * 0.8f)) {
         BarChords& last = out.back();
         Chord home = out.front()[0].second, v = parseRoman(isMinor(m.mode) ? "V7" : (r.chance(0.5f) ? "V7" : "V7sus4"));
         v = transpose(v, home.root);
         if (ha < 0.15f) v.seventh = -1;
-        if (ha > 0.7f && r.chance(0.4f)) { v = transpose(parseRoman("bII7"), home.root); v.ninth = 14; }
+        if (ha > 0.7f && (!idiomatic || jazz || spec.surprise > 0.5f) && r.chance(0.4f)) { v = transpose(parseRoman("bII7"), home.root); v.ninth = 14; }
         if (m.mode != Phrygian && m.mode != PhrygianDominant && m.mode != Lydian) {
             float at = generation >= PhraseGeneration && metre == 6 ? 1.5f : std::ceil(beats / 2);
             if (!(last.back().second.root == v.root)) { if (last.size() > 1) last.back().second = v; else last.push_back({at, v}); }
@@ -334,8 +368,18 @@ void Composer::planHarmony(Material& m, char letter) {
         x = {{0.f, b}};
     }
     if (letter == 'p') {
+        if (idiomatic) {
+            // Even the short, four-bar pre-chorus reaches the turnaround.
+            for (const auto& section : form) if (section.letter == 'p' && section.bars < (int)out.size())
+                out.resize(section.bars);
+        }
         Chord v = transpose(parseRoman(isMinor(m.mode) ? (m.mode == Aeolian || m.mode == Dorian ? "bVII" : "V") : "V"), key);
-        if (ha > 0.4f) v.seventh = 10;
+        if (ha > 0.4f && (!idiomatic || v.root == mod(key + 7, 12))) v.seventh = 10;
+        if (idiomatic && out.size() >= 4 && (m.mode == Ionian || m.mode == Aeolian || m.mode == HarmonicMinor)) {
+            // Give the pre-chorus its own predominant -> dominant motion.
+            auto iv = transpose(parseRoman(isMinor(m.mode) ? "iv" : (jazz ? "ii7" : "IV")), key);
+            out[out.size() - 2] = {{0.f, iv}};
+        }
         out.back() = {{0.f, v}};
     }
     if (cadence) {
@@ -401,6 +445,13 @@ BarOut Composer::next() {
         spec.blend = t.blend;
         spec.pianoShare = t.pianoShare;
         spec.pianoPop = t.pianoPop;
+        spec.colour = t.colour;
+        spec.colourWeight = t.colourWeight;
+        if (generation >= StyleGeneration) {
+            spec.rhythmLevel = t.rhythmLevel;
+            std::copy_n(t.share, RoleCount, spec.share);
+            if (arrive || bar % 2 == 0) spec.tune = t.tune;
+        }
         spec.bpm = t.bpm;
         if (morphLeft > 0) spec.bpm = resolve(have, to, pieceSeed, generation).bpm;
         // Parts change hands one or two at a time, light ones first.
@@ -472,8 +523,13 @@ BarOut Composer::next() {
         }
     }
 
-    // Tempo glides. Twice or half the speed counts as arrived: the beat is kept and only its name changes.
-    {
+    // A continuous accelerando/ritardando, including edits that cross an
+    // octave of tempo. Keep the old half-time shortcut for saved edits.
+    if (generation >= StyleGeneration) {
+        double d = std::log(spec.bpm / bpm);
+        double step = std::clamp(std::fabs(d) / std::max(1, morphLeft + 1), 0.03, 0.085);
+        bpm *= std::exp(std::clamp(d, -step, step));
+    } else {
         double goal = spec.bpm, k = 1;
         for (double q : {0.5, 2.0}) if (std::fabs(std::log(goal * q / bpm)) < std::fabs(std::log(goal * k / bpm))) k = q;
         double d = std::log(goal * k / bpm), most = morphLeft > 0 ? std::max(0.03, std::fabs(d) / std::max(1, morphLeft)) : 0.03;
@@ -483,11 +539,12 @@ BarOut Composer::next() {
     o.bpm = bpm;
     o.beats = beats;
     int rs = spec.src[RForm] >= 0 ? spec.src[RForm] : spec.lead;
-    if (styles()[(size_t)rs].rubato > 0) o.bpm *= 1.0 + 0.035 * std::sin((double)pieceBar * 0.9 + (double)(pieceSeed % 7)) - (bar % 8 == 7 ? 0.05 : 0.0);
+    if (book()[(size_t)rs].rubato > 0 && (generation < StyleGeneration || (spec.src[RKick] < 0 && have.bpm <= 0))) o.bpm *= 1.0 + 0.035 * std::sin((double)pieceBar * 0.9 + (double)(pieceSeed % 7)) - (bar % 8 == 7 ? 0.05 : 0.0);
     bool final = L == 'e';
     if (final && spec.traits[Dance] < 0.7f) o.bpm *= bar == S.bars - 3 ? 0.95 : (bar >= S.bars - 2 ? 0.88 : 1.0);
 
     // How strong this bar is and who plays in it.
+    o.mix.clarity = generation >= StyleGeneration;
     for (int k = 0; k < MixCount; k++) o.mix.v[k] = spec.mix[k];
     float frac = (float)bar / (float)S.bars;
     intensity = dynamics(o.mix);
@@ -497,7 +554,7 @@ BarOut Composer::next() {
         bool has = spec.src[k] >= 0;
         if (!has) { layer[k] = 0; continue; }
         Rng jr(combine(combine(pieceSeed, (uint64_t)k * 17 + 3), (uint64_t)L));
-        float jit = jr.range(-0.12f, 0.12f), sig = styles()[(size_t)spec.src[k]].sig[k];
+        float jit = jr.range(-0.12f, 0.12f), sig = book()[(size_t)spec.src[k]].sig[k];
         bool on;
         switch (L) {
             case 'i': on = frac >= introAt[k]; break;
@@ -515,7 +572,7 @@ BarOut Composer::next() {
     if (spec.src[RLead] >= 0) {
         float me = spec.traits[Melody], p = 1;
         Rng jr(combine(combine(pieceSeed, (uint64_t)L), 91));
-        LeadKind kind = styles()[(size_t)melodyStyle()].kind;
+        LeadKind kind = book()[(size_t)melodyStyle()].kind;
         if (L == 'a') p = kind == LeadKind::Riff || kind == LeadKind::Drift ? me * 1.35f - 0.12f : me * 1.1f + 0.28f; else if (L == 'b' || L == 'd') p = me * 1.2f + 0.45f; else if (L == 'p') p = me; else if (L == 'c') p = me + 0.2f;
         else if (L == 'k') p = 0.45f; else if (L == 'u') p = 0; else if (L == 'i' || L == 'o' || L == 'e' || L == 's') p = 1;
         bool on = jr.f() < p;
@@ -551,6 +608,11 @@ BarOut Composer::next() {
     if (layer[RStab] > 0) stab(o);
     effects(o);
     if (generation >= DynamicsGeneration) playTransition(o);
+    if (generation >= StyleGeneration) {
+        colourPhrase(o);
+        perform(o);
+        shapePiano(o);
+    }
     {   // Never an empty bar: when nothing sounds, the chords do.
         auto heard = [&] { float e = 0; for (auto& n : o.notes) { int c = n.ch / 2; if (c != CTex && c != CRiser && c != CImpact) e = std::max(e, n.beat + n.dur); } return e; };
         float e = heard();

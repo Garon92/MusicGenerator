@@ -4,7 +4,7 @@
 #include <functional>
 #include <map>
 #include <memory>
-#include "style.h"
+#include "idiom.h"
 
 namespace mg {
 
@@ -40,7 +40,7 @@ enum class AutoKind : uint8_t { Cut, Gain, Wobble };
 struct Auto { float beat; int chan; AutoKind kind; float value, beats; };   // chan = part, both slots follow
 struct MixState {
     float v[MixCount]{}, delayBeats = 0.75f, expressionDb = 0;
-    bool breakdown = false;
+    bool breakdown = false, clarity = false;
 };
 
 enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
@@ -49,7 +49,8 @@ enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
 inline constexpr int ClassicGeneration = 1, PhraseGeneration = 2, DrumGeneration = 3, FormGeneration = 4;
 inline constexpr int EnsembleGeneration = 5, MotifGeneration = 6, DynamicsGeneration = 7;
 inline constexpr int MixGeneration = 8;
-inline constexpr int CurrentGeneration = MixGeneration;
+inline constexpr int StyleGeneration = 9;
+inline constexpr int CurrentGeneration = StyleGeneration;
 
 struct ChordChange {
     float phase;                     // position within the sounding bar, including swing
@@ -100,6 +101,11 @@ struct Spec {   // the settings with everything automatic filled in
     float stretch[RoleCount]{};
     bool blend = false, pianoPop = false;
     float pianoShare = 0;
+    bool currentBook = false;
+    int tune = -1;                          // phrasing can belong to a different style than the performer
+    int colour = -1;                        // a smaller influence, expressed as phrasing or articulation
+    float colourWeight = 0, rhythmLevel = 1;
+    float share[RoleCount]{};
     int lead = 0;                                              // heaviest style
 };
 
@@ -115,7 +121,7 @@ public:
     void replay(uint64_t pieceSeed, int inKey = -1, int startMode = FullIntro, double startBpm = 0,
                 int generation = CurrentGeneration);
     void resume(Composer&& prepared, BarOut& entry);
-    static Spec preview(const Settings& s);                    // what "automatic" means for these styles
+    static Spec preview(const Settings& s, int version = CurrentGeneration);                    // what "automatic" means for these styles
     static std::vector<std::string> banks(const Settings& s, uint64_t pieceSeed, int generation = CurrentGeneration);  // recorded instruments a piece may use
     uint64_t seedOf(int piece) const { return combine(root, (uint64_t)piece + 1); }
     int version() const { return generation; }
@@ -145,8 +151,11 @@ private:
     };
     struct Slot { int patch = -1, planned = -1; std::string bank; int side = 0; bool on = false; float gain = 0; };
     struct Unit { std::vector<Mel> n; };
-    struct MotifNote { float pos, dur; int steps; };
+    struct MotifNote { float pos, dur; int steps; bool accent = false; };
 
+    static void arrangeStyles(Spec& o, const std::vector<float>& w, float sum);
+    void shapePiano(BarOut& o);
+    void colourPhrase(BarOut& o);
     static Spec resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, int generation, bool plain = false);
     static int choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t seed, int avoid, std::string* bank);
     void newPiece();
@@ -166,6 +175,8 @@ private:
     int melodyStyle() const;
     void pianoBacking(BarOut& o);
     void stagePiano();
+    void perform(BarOut& o);
+    const std::vector<Style>& book() const { return generation >= StyleGeneration ? idioms() : styles(); }
     int recallMotif(Material& m, const Style& style, const Patch& patch, int first, int previous);
     void fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch& patch, int start, int previous, int shift, bool cadence, int head);
 

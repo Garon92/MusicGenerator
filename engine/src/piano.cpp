@@ -5,6 +5,8 @@
 namespace mg {
 
 int Composer::melodyStyle() const {
+    if (generation >= StyleGeneration && !spec.locked[BandLead] && spec.tune >= 0)
+        return spec.tune;
     if (spec.pianoPop && !spec.locked[BandLead] && spec.src[RLead] == styleIndex("piano"))
         return styleIndex("pop");
     return spec.src[RLead];
@@ -74,6 +76,38 @@ void Composer::pianoBacking(BarOut& o) {
             if (third != fifth && third != root) key(0.25f, third, 0.85f, len);
             continue;
         }
+        // An arrangement follows the writer's vocabulary even when both
+        // hands use the same acoustic piano recording.
+        if (generation >= StyleGeneration && spec.tune >= 0 && !spec.locked[BandBacking]) {
+            const Style& song = book()[spec.tune];
+            if (song.family == "jazz") {
+                int colour = c.seventh >= 0 ? 49 + mod(c.root + c.seventh - 49, 12) : fifth;
+                // With a walking bass use compact third/seventh shells.
+                // Answer the tune on swung upbeats and let the sound go.
+                if (bass) pair(0, third, colour, 0.88f, 0.67f);
+                else {
+                    key(0, root, 1, 1.25f);
+                    if (len > 2 && fifth != root) key(0, fifth, 0.76f, 0.67f, 10);
+                }
+                float reply = song.id == "bossa" ? 1.5f : (bar % 2 ? 0.5f : 1.f);
+                if (len > 1 && !sparse) pair(reply, third, colour, 0.88f, 0.48f);
+                if (len >= 3 && bar % 4 != 3) pair(song.id == "bossa" ? 2.f : 2.5f, third, colour, 0.77f, 0.42f);
+                continue;
+            }
+            if (song.id == "metal" || song.id == "punk" || song.id == "rock") {
+                // Short fifths answer the kick. Never trigger a second
+                // copy of the bass guitar's low octave.
+                pair(0, root, fifth, 1.08f, chorus ? 0.82f : 0.48f);
+                for (float t = 0.5f; t < len; t += 0.5f) {
+                    bool kick = std::any_of(o.notes.begin(), o.notes.end(), [&](const NoteOut& n) {
+                        return n.ch / 2 == CKick && std::fabs(n.beat - warp(start + t)) < 0.02f;
+                    });
+                    if (kick || t == 2) pair(t, root, fifth, 0.95f, 0.42f);
+                    else if (!sparse && t != 3.5f && (chorus || t == 1.5f)) key(t, root, 0.75f, 0.23f);
+                }
+                continue;
+            }
+        }
         float pulse = metre == 6 ? 1.5f : 1.f;
         if (chorus || build) {
             // The chorus trades flowing eighths for a firmer, wider
@@ -103,6 +137,46 @@ void Composer::pianoBacking(BarOut& o) {
                 if (roll && bar % 4 < 2) key(3.5f, third, 0.74f, 0.5f);
             } else if (roll) key(2, top, 0.82f, 1.f);
         }
+    }
+}
+
+// Repedal on the written harmony. A passing tone is released by the
+// finger, while a chord tone can keep ringing until the pedal lifts.
+void Composer::shapePiano(BarOut& o) {
+    const auto& changes = chordsAt(bar);
+    const int style = spec.tune >= 0 ? spec.tune : spec.src[RLead];
+    if (style < 0) return;
+    const auto& song = book()[style];
+    const bool shortTouch = song.family == "jazz" || song.family == "groove" ||
+                            song.family == "rock" || song.id == "baroque";
+    const bool exposed = !layer[RKick] && !layer[RBass];
+    const bool closing = form[sec].letter == 'e';
+    for (auto& n : o.notes) {
+        int ch = n.ch / 2;
+        if ((ch != CComp && ch != CLead) || slots[ch].bank != "piano") continue;
+        bool left = ch == CComp;
+        bool down = std::fabs(n.beat - std::round(n.beat)) < 0.01f;
+        // A little weight at the top of the phrase. Keep both hands on
+        // the same pulse and let the tune follow the bass by a few ms.
+        n.ms = n.ms * 0.75f + (left ? -1.f : 5.f);
+        n.vel = clampf(lerp(n.vel, left ? 0.55f : 0.67f, 0.12f) * (left && !down ? 0.94f : 1.f) +
+            (left ? 0.f : 0.023f * std::sin(kPi * (bar % 4 + n.beat / beats) / 4)), 0.05f, 1.f);
+        if (shortTouch || closing || n.dur < 0.32f || n.beat + n.dur > beats) continue;
+        const Chord* current = &changes.front().second;
+        float lift = beats;
+        for (const auto& [pos, chord] : changes) {
+            if (warp(pos) <= n.beat + 0.001f) current = &chord;
+            else { lift = warp(pos); break; }
+        }
+        if (!current->has((int)n.key)) continue;
+        float spill = left ? (exposed ? 1.1f : 0.32f) : 0.19f;
+        for (const auto& next : o.notes) {
+            if (next.ch != n.ch || next.beat <= n.beat) continue;
+            if (std::abs(next.key - n.key) <= 1 || (!left && std::abs(next.key - n.key) <= 2))
+                lift = std::min(lift, next.beat);
+        }
+        if (bar % 4 == 3 && !closing) lift = std::min(lift, beats - 0.42f);
+        n.dur = std::max(n.dur, std::min(lift - n.beat - 0.08f, n.dur + spill));
     }
 }
 

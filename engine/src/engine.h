@@ -164,6 +164,8 @@ private:
     Reverb hall, room;
     EchoDelay echo;
     Biquad tiltLow, tiltHigh, busBody, kLow, kHigh;
+    Biquad hallCut, roomCut, echoCut, backingEq;
+    float leadFocus = 0;
     Compressor glue, drumGlue;
     Limiter limiter;
     double kSum = 0, beforeFaders = 0, afterFaders = 0;

@@ -1,5 +1,5 @@
 // Check the score as well as the actual balance at the speakers (sound).
-static void testDynamics() {
+static void testDynamics(int generation) {
     struct Part {
         char letter;
         int bars;
@@ -18,7 +18,7 @@ static void testDynamics() {
         }
         Composer c(730 + seed);
         c.set(s);
-        c.replay(c.seedOf(0), -1, seed % 3, 0, DynamicsGeneration);
+        c.replay(c.seedOf(0), -1, seed % 3, 0, generation);
         std::vector<Part> parts;
         int bars = 1;
         for (int k = 0; k < bars; ++k) {
@@ -56,7 +56,7 @@ static void testDynamics() {
         CHECK(peak && peak->energy > parts.back().energy, "%s: chybí uvolnění v závěru", id);
         ++pieces;
     }
-    printf("  %d skladeb, %d návratů, silnější hra než ve sloce %d/%d, %d tónů druhého hlasu na začátku vrcholu\n",
-           pieces, returns, stronger, contrasts, duets);
+    printf("  Generace %d, %d skladeb, %d návratů, silnější hra než ve sloce %d/%d, %d tónů druhého hlasu na začátku vrcholu\n",
+           generation, pieces, returns, stronger, contrasts, duets);
     CHECK(returns > pieces && stronger > 0.85 * contrasts && duets > 0, "chybí kontrast v samotné hře");
 }

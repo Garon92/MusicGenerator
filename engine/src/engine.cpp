@@ -27,6 +27,10 @@ Engine::Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders, size_t
     drumGlue.set(s, -12, 2.5f, 12, 110, 0);
     kLow.highpass(s, 60, 0.6f);
     kHigh.shelf(s, 1500, 4, true);
+    hallCut.highpass(s, 148);
+    roomCut.highpass(s, 95);
+    echoCut.highpass(s, 165);
+    backingEq.peak(s, 1850, -2.2f, 0.69f);
     meters.resize(4096);
     for (auto& c : ch) { c.chorus.init(s); c.gain.jump(0); c.cut.jump(1); }
     composer.ready = [this](const std::string& name) {
@@ -476,7 +480,7 @@ void Engine::block() {
         custom |= ramp(faders[i], (float)((target >> (8 * i)) & 255) / 100.f, level[i]);
     // Shared effects decay naturally unless the listener mutes the whole band.
     bool muteEffects = ramp(effectReturn, target == 0 ? 0.f : 1.f, tail);
-    float before = 0, after = 0;
+    float before = 0, after = 0, leadPeak = 0;
     for (int i = 0; i < ChanCount * 2; i++) {
         Channel& c = ch[i];
         c.level *= 0.90f;
@@ -517,6 +521,26 @@ void Engine::block() {
             dlyIn[0][k] += a * dl; dlyIn[1][k] += b * dl;
         }
         c.level = std::max(c.level, pk);
+        if (part == CLead) leadPeak = std::max(leadPeak, pk);
+    }
+
+    if (mix.clarity) {
+        // Keep the fundamentals in the direct sound. Free up a little
+        // space in the backing only while the melody is actually playing.
+        hallCut.run(hallIn[0], hallIn[1], kBlock);
+        roomCut.run(roomIn[0], roomIn[1], kBlock);
+        echoCut.run(dlyIn[0], dlyIn[1], kBlock);
+        float filtered[2][kBlock];
+        std::memcpy(filtered, body, sizeof filtered);
+        backingEq.run(filtered[0], filtered[1], kBlock);
+        float focus = clamp01(leadPeak * 9.f);
+        float prev = leadFocus;
+        float seconds = focus > prev ? 0.018f : 0.24f;
+        leadFocus += (focus - prev) * (1.f - std::exp(-kBlock / (f * seconds)));
+        for (int k = 0; k < kBlock; ++k) {
+            float t = lerp(prev, leadFocus, (float)(k + 1) / kBlock);
+            for (int c = 0; c < 2; ++c) body[c][k] = lerp(body[c][k], filtered[c][k], t);
+        }
     }
 
     // The kick makes room for itself.

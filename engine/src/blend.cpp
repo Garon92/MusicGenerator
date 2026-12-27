@@ -175,15 +175,16 @@ static void arrangeMix(Spec& o, const std::vector<float>& w, float sum, const st
     }
 }
 
-Spec Composer::preview(const Settings& s) {
+Spec Composer::preview(const Settings& s, int version) {
     std::vector<float> w(styles().size(), 0.f);
     for (auto& [i, x] : s.styles) if (i >= 0 && i < (int)w.size()) w[(size_t)i] += x;
-    return resolve(s, w, 1, CurrentGeneration, true);
+    return resolve(s, w, 1, version, true);
 }
 
 Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, int generation, bool plain) {
-    auto& st = styles();
+    auto& st = generation >= StyleGeneration ? idioms() : styles();
     Spec o;
+    o.currentBook = generation >= StyleGeneration;
     float sum = 0;
     for (size_t i = 0; i < w.size(); i++) { sum += w[i]; if (w[i] > w[(size_t)o.lead]) o.lead = (int)i; }
     if (sum <= 0) sum = 1;
@@ -215,13 +216,20 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
         float ratio = st[i].bpm / lead.bpm;
         // A ballad and midtempo pop share a pulse. Reserve double time
         // for styles near a real 2:1 relation, e.g. hip hop and DnB.
-        if (generation < MixGeneration || ratio >= 1.75f || ratio <= 1.f / 1.75f)
+        if (!o.currentBook && (generation < MixGeneration || ratio >= 1.75f || ratio <= 1.f / 1.75f))
             rate[i] = fold(ratio);
         lg += w[i] / sum * std::log2(st[i].bpm * rate[i]);
     }
     float u = plain ? 0.f : tr.gauss() * 0.33f;
     o.bpm = std::exp2(lg);
     float span = u > 0 ? lead.bpmHi / lead.bpm : lead.bpm / lead.bpmLo;
+    if (o.currentBook && sum > 0 && !w.empty()) {
+        // Vary the whole mix by the same draw. Crossing the halfway mark
+        // cannot change the reference octave or the random tempo spread.
+        span = std::exp(avg([&](const Style& x) {
+            return std::log(u > 0 ? x.bpmHi / x.bpm : x.bpm / x.bpmLo);
+        }));
+    }
     o.bpm *= std::pow(span, clampf(u, -1, 1) * 0.85f);
 
     const MoodShape* m = s.mood >= 0 ? &kMoods[s.mood] : nullptr;
@@ -246,7 +254,8 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
     o.surprise = s.surprise >= 0 ? s.surprise : 0.25f;
     o.bright = o.mix[MBright];
 
-    if (generation >= MixGeneration) arrangeMix(o, w, sum, rate);
+    if (o.currentBook) arrangeStyles(o, w, sum);
+    else if (generation >= MixGeneration) arrangeMix(o, w, sum, rate);
     else legacyMix(o, w, sum, rate, seed);
     // A guest style lends a whole part without voting on the mix, tempo or form.
     // Missing layers stay silent, including those the automatic fallbacks filled.
@@ -288,7 +297,7 @@ int Composer::choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t se
         ids.push_back(patch);
         lot.add(combine(hashStr(p.id), salt), w);
     };
-    if (sp.src[r] >= 0) for (auto& x : styles()[(size_t)sp.src[r]].part[r].patches) add(x.patch, x.w, (uint64_t)sp.src[r]);
+    if (sp.src[r] >= 0) for (auto& x : (sp.currentBook ? idioms() : styles())[(size_t)sp.src[r]].part[r].patches) add(x.patch, x.w, (uint64_t)sp.src[r]);
     // When the user asks for other instruments than the style knows, these stand in.
     struct Alt { Role r; const char* ids; };
     static const Alt alts[] = {
@@ -309,7 +318,7 @@ int Composer::choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t se
     return p;
 }
 
-static std::string chooseKit(const Settings& s, int style, uint64_t seed, const char* salt) {
+static std::string chooseKit(const Settings& s, const Style& style, uint64_t seed, const char* salt) {
     Lottery lot(combine(seed, hashStr(salt)));
     std::vector<std::string> ids;
     auto add = [&](const std::string& id, float w) {
@@ -318,7 +327,7 @@ static std::string chooseKit(const Settings& s, int style, uint64_t seed, const 
         ids.push_back(id);
         lot.add(hashStr(id), w);
     };
-    for (auto& k : styles()[(size_t)style].kits) add(k.id, k.w);
+    for (auto& k : style.kits) add(k.id, k.w);
     if (s.traits[Acoustic] >= 0) { add("kit_rock", 0.05f); add("909", 0.05f); }
     std::string id = lot.winner < 0 ? "kit_rock" : ids[(size_t)lot.winner];
     return id.rfind("kit_", 0) == 0 ? id : "syn:" + id + ":" + std::to_string(seed % 997 + 1);
@@ -351,6 +360,17 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
         if (piano && chan == CArp) gainDb -= 3.f;
         if (chan == CLead) gainDb += piano && !spec.pianoPop ? 5.f : 1.5f;
     }
+    if (spec.currentBook && spec.blend) {
+        // Keep weak contributors behind the principal players. Smooth
+        // changes use the channel fader rather than a new sample attack.
+        if ((chan <= CPerc && !spec.locked[BandDrums]) || (chan == CBass && !spec.locked[BandBass]))
+            gainDb += 20.f * std::log10(std::max(0.01f, spec.rhythmLevel));
+        for (auto [role, channel] : {std::pair{RComp, CComp}, {RLead, CLead}, {RComp2, CComp2},
+                 {RPad, CPad}, {RArp, CArp}, {RStab, CStab}, {RPerc, CPerc}}) {
+            if (channel != chan || spec.locked[roleBand[role]]) continue;
+            gainDb -= 8.f * clamp01((0.38f - spec.share[role]) / 0.38f);
+        }
+    }
     if (patch >= 0 && s.on && s.patch == patch && s.bank == bank) {
         if (std::fabs(gainDb - s.gain) > 0.6f) { s.gain = gainDb; o.autos.push_back({0, chan, AutoKind::Gain, gainDb, 4}); }
         return;
@@ -368,6 +388,10 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     ChannelSet c{chan * 2 + s.side, patch, bank, gainDb, pan[chan] * spec.mix[MWide] * 1.25f, p.rev + room[chan], p.dly};
     if (chan == CPad && bank == "strings") c.pan = 0;
     if (spec.pianoShare > 0 && bank == "piano") c.pan = chan == CComp ? -0.07f : 0.07f;
+    if (spec.currentBook && bank == "piano") {
+        c.rev *= 0.75f;
+        c.dly = 0;
+    }
     o.sets.push_back(c);
     lastVoicing[chan].clear();
 }
@@ -382,7 +406,7 @@ void Composer::pickInstruments(BarOut& o, bool all) {
     auto kitFor = [&](Role r, const char* salt) {
         if (spec.src[r] < 0) return std::string();
         if (spec.pianoPop && !spec.locked[BandDrums]) return std::string("kit_rock");
-        return chooseKit(have, spec.src[r], pieceSeed, salt);
+        return chooseKit(have, book()[spec.src[r]], pieceSeed, salt);
     };
     int drumsPatch = patchIndex("drums"), percPatch = patchIndex("perc");
     std::string k = kitFor(RKick, "kit"), sn = kitFor(RSnare, spec.src[RSnare] == spec.src[RKick] ? "kit" : "snare"), h = kitFor(RHats, spec.src[RHats] == spec.src[RKick] ? "kit" : "hats");

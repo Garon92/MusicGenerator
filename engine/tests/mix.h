@@ -5,7 +5,7 @@ static void testMix() {
     float last = 0;
     for (int percent = 100; percent >= 0; --percent) {
         Settings s = mixOf({{"piano", (float)percent}, {"pop", (float)(100 - percent)}});
-        auto p = Composer::preview(s);
+        auto p = Composer::preview(s, MixGeneration);
         CHECK(!last || (p.bpm >= last && p.bpm - last < 1), "skok tempa při %d %% klavíru", percent);
         last = p.bpm;
         if (percent && percent < 100) {
@@ -13,6 +13,15 @@ static void testMix() {
                   "nevhodné obsazení při %d %% klavíru", percent);
             CHECK(p.stretch[RComp] == 1 && p.stretch[RKick] == 1, "poloviční nebo dvojitá rychlost");
         }
+        auto now = Composer::preview(s);
+        if (percent >= 5 && percent < 25)
+            CHECK(now.src[RComp] == piano && now.src[RLead] == pop, "malý podíl převzal melodii při %d %%", percent);
+        if (percent >= 25 && percent <= 85)
+            CHECK(now.src[RComp] == piano && now.src[RLead] == piano && now.tune == pop &&
+                  now.src[RHarm] == pop && now.src[RForm] == pop, "chybí pop pro dvě ruce při %d %%", percent);
+        if (percent > 85)
+            CHECK(now.src[RComp] == piano && now.src[RLead] == piano && now.src[RKick] < 0 && now.src[RBass] < 0 &&
+                  now.src[RHarm] == piano, "malý podíl rozbil sólový klavír při %d %%", percent);
     }
 
     for (float weight : {0.25f, 0.49f, 0.5f, 0.51f, 0.75f, 1.f}) for (int seed = 1; seed <= 16; ++seed) {

@@ -633,6 +633,9 @@ class EngineTest {
     @Test
     fun savesAGenerationSevenPiece() = checkExport(7)
 
+    @Test
+    fun savesAGenerationEightPiece() = checkExport(8)
+
     private fun checkExport(generation: Int, mix: ListeningMix = ListeningMix()) = runBlocking {
         val file = File(context.cacheDir, "piece-$generation.m4a").apply { createNewFile() }
         val piece = Piece(

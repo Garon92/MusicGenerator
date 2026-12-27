@@ -5,7 +5,7 @@
 namespace mg {
 
 void Composer::makeMotif() {
-    const Style& s = styles()[(size_t)melodyStyle()];
+    const Style& s = book()[(size_t)melodyStyle()];
     Rng r(combine(pieceSeed, hashStr("motif")));
     const bool sparse = s.kind == LeadKind::Drift || spec.traits[Melody] < 0.25f;
     const bool busy = s.kind == LeadKind::Sequence || s.kind == LeadKind::Tune;
@@ -30,6 +30,17 @@ void Composer::makeMotif() {
         if (longest > 1.4f * shortest) weight *= 2.5f;
         if (shortest < 0.45f && (spec.bpm > 145 || sparse)) weight *= 0.25f;
         if (have.rhythm == Syncopated && v.front().pos > 0) weight *= 3;
+        if (generation >= StyleGeneration) {
+            // A long last syllable makes room for a breath. Reels and
+            // sequences keep moving, riffs often enter off the beat.
+            if (s.kind == LeadKind::Hook || s.kind == LeadKind::Theme) {
+                if (beats - v.back().pos >= 0.95f) weight *= 2;
+                if (shortest < 0.4f && s.family != "world") weight *= 0.45f;
+            }
+            if (busy && longest <= 2.1f * shortest) weight *= 3;
+            if (v.front().pos > 0 && (s.kind == LeadKind::Riff || s.kind == LeadKind::Head)) weight *= 2;
+            if (have.rhythm == Steady && v.front().pos > 0) weight *= 0.15f;
+        }
         rhythm.add(hashStr(pattern.raw), weight);
         choices.push_back(std::move(v));
     };
@@ -61,12 +72,18 @@ void Composer::makeMotif() {
         float gap = (last ? beats : pattern[index(i + 1)].pos) - e.pos;
         float dur = gap * (sparse ? 0.97f : 0.91f);
         if (s.kind == LeadKind::Riff && !last) dur = std::min(dur, e.dur * 1.15f);
-        if (i == pivot) steps += dir * leap;
+        if (generation >= StyleGeneration && busy) {
+            // Run towards a turning point and step back in sequence.
+            if (i) steps += (i <= pivot ? dir : -dir) * (i == pivot && leap == 3 ? 2 : 1);
+        } else if (generation >= StyleGeneration && s.kind == LeadKind::Riff) {
+            // Repeat a short rhythmic pedal around one displaced accent.
+            steps = i == pivot ? dir * leap : (i == pivot + 1 && leap == 3 ? dir : 0);
+        } else if (i == pivot) steps += dir * leap;
         else if (i == pivot + 1) steps -= dir;
         else if (i > 0 && i < pivot) {
             if (!r.chance(0.36f)) steps += r.chance(0.6f) ? -dir : dir;
         } else if (i > pivot) steps += r.chance(0.75f) ? -dir : dir;
-        motif.push_back({e.pos, dur, steps});
+        motif.push_back({e.pos, dur, steps, generation >= StyleGeneration && e.c == 'X'});
     }
 }
 
@@ -79,8 +96,10 @@ int Composer::recallMotif(Material& m, const Style& style, const Patch& patch, i
     const bool peak = letter == 'b' || letter == 'd';
     const bool quiet = style.kind == LeadKind::Drift || spec.traits[Melody] < 0.25f;
     const bool quote = letter == 'i' || letter == 'o' || letter == 'e' || letter == 'k';
-    if (motif.empty() || first % 4 || !(peak || letter == 'a' || quote)) return 0;
-    if (first && (quiet || first % 16 == 12 || quote)) return 0;
+    const bool solo = generation >= StyleGeneration && letter == 's' &&
+                      (!first || (section.bars >= 12 && first == section.bars - 4));
+    if (motif.empty() || first % 4 || !(peak || letter == 'a' || quote || solo)) return 0;
+    if (first && !solo && (quiet || first % 16 == 12 || quote)) return 0;
 
     // Always use the written form rather than a playback counter. A jump,
     // a replay or a shortened intro must produce the same variation.
@@ -94,6 +113,10 @@ int Composer::recallMotif(Material& m, const Style& style, const Patch& patch, i
     const int lift = peak ? 2 : -1;
     int rise = statement % 2 ? (peak ? 3 : -2) : 0;
     if (turn && peak && spec.variety > 0.2f) rise += std::min(turn, 2);
+    if (generation >= StyleGeneration) {
+        if (peak) rise += section.peak == 1 ? 2 : 1;
+        if (solo) rise = first ? 4 : -2;
+    }
     int target = centre + lift + rise - motif.back().steps;
     // Move the entire figure closer to the preceding phrase before
     // asking the pitch fitter to adjust individual notes.
@@ -104,13 +127,13 @@ int Composer::recallMotif(Material& m, const Style& style, const Patch& patch, i
     auto pitch = [&](int steps) { return stepInMask(anchor, tones, steps) - transposeBy; };
     std::vector<Mel> line;
     for (const auto& n : motif) {
-        bool stress = n.pos == motif.front().pos || n.dur >= 0.95f;
+        bool stress = n.accent || n.pos == motif.front().pos || n.dur >= 0.95f;
         line.push_back({n.pos, n.dur, pitch(n.steps), dynamics * (stress ? 0.86f : 0.74f), 0, stress});
     }
     int head = (int)line.size();
-    // In the bridge and solos the lead is free. In the main sections let
-    // the answer grow from an echo to a higher sequence and a longer close.
-    bool originalReply = statement % 2 && !quiet;
+    // Frame the solo with the song's motif but keep the improvised reply.
+    // In the main sections vary both the sequence and the landing.
+    bool originalReply = solo || (statement % 2 && !quiet);
     if (originalReply) {
         auto reply = std::find_if(m.phrase.begin(), m.phrase.end(), [&](const Mel& n) { return n.pos >= beats - 0.001f; });
         if (reply != m.phrase.end()) {

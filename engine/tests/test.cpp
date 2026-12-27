@@ -206,8 +206,14 @@ static void phrases() {
 #include "ensemble.h"
 #include "motif.h"
 #include "dynamics.h"
+#include "idioms.h"
+#include "performance.h"
+#include "songwriting.h"
 
 static void theory() {
+    testIdioms();
+    testPerformance();
+    testSongwriting();
     testGroove();
     testForm();
     phrases();
@@ -216,7 +222,9 @@ static void theory() {
     testMotif(MotifGeneration);
     testMotif(DynamicsGeneration);
     testMotif(MixGeneration);
-    testDynamics();
+    testMotif(StyleGeneration);
+    testDynamics(DynamicsGeneration);
+    testDynamics(StyleGeneration);
     std::atomic<long> strong{0}, good{0}, chordNotes{0}, inScale{0}, notes{0};
     spread((int)styles().size() * 3, [&](int job) {
         int i = job / 3;
@@ -375,10 +383,12 @@ static void bandParts() {
 }
 
 #include "mix.h"
+#include "arrangement.h"
 
 static void blends() {
     bandParts();
     testMix();
+    testArrangement();
     // Every pair of styles plays, and both of them are really heard in it.
     int n = (int)styles().size();
     std::vector<std::pair<int, int>> pairs;

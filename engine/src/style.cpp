@@ -288,3 +288,50 @@ int styleIndex(std::string_view id) {
 }
 
 }  // namespace mg
+
+namespace mg {
+
+// Read the new repertoire into a private copy. In particular, never append
+// patterns to styles() itself: the old lotteries depend on the exact order.
+std::vector<Style> readIdioms(const char* text) {
+    auto book = styles();
+    Parser p;
+    Style* style = nullptr;
+    std::vector<bool> seen(book.size());
+    for (auto& line : split(text, '\n')) {
+        if (line.empty() || line[0] == '#') continue;
+        if (line[0] == '@') {
+            p.where = line.substr(1);
+            int i = styleIndex(p.where);
+            if (i < 0 || seen[(size_t)i]) { p.fail("unknown or duplicate profile"); style = nullptr; continue; }
+            seen[(size_t)i] = true;
+            style = &book[(size_t)i];
+            continue;
+        }
+        size_t pos = line.find(' ');
+        if (!style || pos == line.npos) { p.fail("invalid profile line"); continue; }
+        auto key = line.substr(0, pos), value = line.substr(pos + 1);
+        if (key == "h" || key == "ha" || key == "hb" || key == "hc") {
+            for (auto& progression : split(value, ';'))
+                style->progs.push_back(p.progression(progression, key.size() == 1 ? 0 : key[1]));
+            continue;
+        }
+        static const std::map<std::string, Role> parts = {
+            {"b", RBass}, {"c", RComp}, {"c2", RComp2}, {"pad", RPad}, {"arp", RArp}, {"l", RLead}, {"stab", RStab}};
+        auto it = parts.find(key);
+        size_t cut = value.find('|');
+        if (it == parts.end() || !style->has(it->second) || cut == value.npos) { p.fail("invalid profile part " + key); continue; }
+        Role role = it->second;
+        auto& part = style->part[role];
+        if (cut > 0) part.patches = p.patchList(value.substr(0, cut));
+        auto& target = role == RLead ? style->cells : part.pats;
+        for (auto& pat : p.patterns(value.substr(cut + 1))) {
+            if (std::none_of(target.begin(), target.end(), [&](const Pattern& old) { return old.raw == pat.raw; }))
+                target.push_back(std::move(pat));
+        }
+    }
+    for (size_t i = 0; i < book.size(); ++i) if (!seen[i]) { p.where = book[i].id; p.fail("missing profile"); }
+    return book;
+}
+
+}  // namespace mg

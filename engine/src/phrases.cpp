@@ -14,6 +14,8 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
     const int transposeBy = mod(m.key - m.themeKey + 6, 12) - 6;
     uint16_t scale = scaleMask(m.key, m.mode);
     const bool ensemble = generation >= EnsembleGeneration;
+    const bool idiomatic = generation >= StyleGeneration;
+    uint16_t priorChord = 0;
     int priorTarget = 0;
     for (size_t i = 0; i < notes.size(); i++) {
         const auto& n = notes[i];
@@ -59,6 +61,7 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
                     int jump = std::max(0, std::abs(k - previous) - 6);
                     best.cost += (head ? 6 : 4) * jump * jump;
                     if (k == previous && !head) best.cost += 10;
+                    if (idiomatic) best.cost += 6 * std::max(0, std::abs(k - previous) - 5);
                 }
             } else {
                 best.cost = 1000000000;
@@ -78,6 +81,22 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
                     }
                     if (ensemble && !c.has(k) && std::abs(interval) > 2) cost += 9;
                     if (ensemble && !c.has(from.pitch) && std::abs(interval) > 2) cost += 9;
+                    if (idiomatic && (int)i >= head) {
+                        // Passing tones belong to the chord at their own
+                        // attack. Lead them by step into a stable note.
+                        const bool passing = !(priorChord >> mod(from.pitch, 12) & 1);
+                        if (passing) {
+                            if (!c.has(k)) cost += 9;
+                            if (!interval || std::abs(interval) > 2) cost += 22;
+                        }
+                        if (std::abs(interval) == 6) cost += 16;
+                        if (std::abs(interval) > 5) cost += 8 * (std::abs(interval) - 5);
+                        if (i > 1) {
+                            int approach = from.pitch - path[i - 2].choices[(size_t)from.parent].pitch;
+                            if (std::abs(approach) >= 5 && (interval * approach >= 0 || std::abs(interval) > 3))
+                                cost += 16;
+                        }
+                    }
                     if (interval == 0) {
                         if (delta != 0) cost += 21;
                         if (i > 1 && path[i - 2].choices[(size_t)from.parent].pitch == k) cost += 40;
@@ -89,6 +108,7 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
             step.choices[(size_t)step.count++] = best;
         }
         if (!step.count) return; // a future instrument with a very narrow range
+        priorChord = c.mask();
     }
     const auto& last = path.back();
     int best = 0;
@@ -109,6 +129,15 @@ void Composer::phrase(Material& m, const Style& style, const Patch& patch) {
     bool connected = prior.phraseStart >= 0 && prior.phraseStart + 2 == at && !prior.phrase.empty() &&
                      prior.leadPatch == slots[CLead].planned && (first || !sec || form[sec - 1].letter != 'i');
     int previous = connected ? prior.phrase.back().pitch : -1;
+    // Keep the attacks and intervals of the actual call, including any
+    // adaptation to the key or to the soloist's register.
+    std::vector<Mel> question;
+    if (generation >= StyleGeneration && connected && first % 4 == 2) {
+        for (auto n : prior.phrase) {
+            if (n.pos >= beats * 0.6f || question.size() == 3) break;
+            question.push_back(n);
+        }
+    }
     m.phraseStart = at;
     m.leadPatch = slots[CLead].planned;
     const int local = first % m.themeBars;
@@ -182,6 +211,55 @@ void Composer::phrase(Material& m, const Style& style, const Patch& patch) {
             last.strong = true;
         }
     }
+    if (generation >= StyleGeneration && !drift) {
+        // A four-bar period. Answer the opening rhythm on the new chord
+        // and give it a different tail. Leave the next four bars freer.
+        const bool echo = question.size() >= 2 && (first % 8 == 2 || riff) &&
+                          (solo || std::strchr("abdp", section.letter));
+        if (echo && end >= 2 * beats) {
+            auto tail = std::find_if(line.begin(), line.end(), [&](const Mel& n) {
+                return n.pos >= question.back().pos + 0.38f;
+            });
+            if (tail != line.end()) {
+                const int transposeBy = mod(m.key - m.themeKey + 6, 12) - 6;
+                const int source = question.front().pitch;
+                const int direction = source < question.back().pitch ? -1 : 1;
+                const int start = source + (riff ? 0 : direction * (solo ? 3 : 2)) - transposeBy;
+                for (auto& n : question) {
+                    n.pitch += start - source;
+                    n.vel *= 0.94f;
+                }
+                line.erase(line.begin(), tail);
+                line.insert(line.begin(), question.begin(), question.end());
+                head = (int)question.size();
+            }
+        }
+        if (!riff && line.size() > (size_t)head + 1) {
+            // End an antecedent with a little upward pull. Settle the
+            // consequent by step onto a shared tone or the chord root.
+            auto& last = line.back();
+            auto& penult = line[line.size() - 2];
+            const int bi = (int)(last.pos / beats + 0.001f);
+            const auto& changes = m.chords[(size_t)(first + bi) % m.chords.size()];
+            const Chord chord = chordAt(changes, last.pos - bi * beats);
+            const int transposeBy = mod(m.key - m.themeKey + 6, 12) - 6;
+            const bool release = (answer || cadence) && section.letter != 'p';
+            const int degree = mod(m.key - chord.root, 12);
+            const int root = release && (degree == chord.third || degree == chord.fifth) ? m.key : chord.root;
+            const uint16_t goal = release ? (1u << root) : (chord.mask() & ~(1u << chord.root));
+            const int target = penult.pitch + transposeBy + (release ? -2 : 2);
+            int landing = nearestInMask(target, goal);
+            if (std::abs(landing - target) > 3) landing = nearestInMask(target, chord.mask());
+            last.pitch = landing - transposeBy;
+            last.strong = true;
+            if (!penult.strong && penult.dur < 0.95f)
+                penult.pitch = stepInMask(landing, chordScale(scaleMask(m.key, m.mode), chord), release ? 1 : -1) - transposeBy;
+            if (solo && answer) {
+                float stop = end - (cadence ? 0.9f : 0.5f);
+                if (last.pos + 0.3f < stop) last.dur = std::min(stop - last.pos, std::max(last.dur, 1.2f));
+            }
+        }
+    }
     fitPhrase(line, m, patch, first, previous, shift, cadence, head);
 
     // One gesture per answer, chosen before playing either bar. Never break up the
@@ -210,6 +288,7 @@ void Composer::phrase(Material& m, const Style& style, const Patch& patch) {
         float x = n.pos / end;
         n.vel *= (answer ? 0.97f : 1.f) + 0.085f * std::sin(kPi * x) - (cadence ? 0.09f * x : 0.f);
         if (!decorate || i == 0 || i + 1 == line.size() || n.dur < 1.f || n.dur > available + 0.001f) continue;
+        if (generation >= StyleGeneration && (int)i < head) continue;
         int up = stepInMask(n.pitch, chordScale(scaleMask(m.key, m.mode), chordAt(chords, offset)), r.chance(0.5f) ? 1 : -1);
         if (up > patch.hi || up < patch.lo) continue;
         float len = n.dur;
