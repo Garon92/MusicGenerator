@@ -193,6 +193,11 @@
     <string name="inst_distguitar">distorted guitar</string>
     <string name="inst_acguitar">acoustic guitar</string>
     <string name="inst_banjo">banjo</string>
+    <string name="inst_sitar">sitar</string>
+    <string name="inst_tanpura">tanpura</string>
+    <string name="inst_oud">oud</string>
+    <string name="inst_guitarra_pt">Portuguese guitar</string>
+    <string name="inst_cavaquinho">cavaquinho</string>
     <string name="inst_harp">harp</string>
     <string name="inst_kalimba">kalimba</string>
     <string name="inst_vibes">vibraphone</string>

@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poslech naslepo · 150 žánrů · Music Generator</title>
+<meta name="theme-color" content="#0B0C12">
+<meta name="description" content="Poslechni si dva úryvky ve stejném žánru, tipni si, co slyšíš, a odhal obě verze Music Generatoru.">
+<link rel="canonical" href="https://garon.cz/musicgenerator/poslech/121/">
+<script>
+if(location.protocol==='https:' || location.protocol==='http:'){
+  document.documentElement.classList.add('site')
+  const icon=document.createElement('link')
+  icon.rel='icon'
+  icon.href='../../ikona.svg'
+  document.head.append(icon)
+}
+</script>
+<style>
+@font-face{font-family:Unbounded;src:url(../../pismo/unbounded.woff2) format('woff2');font-weight:200 900;font-display:swap}
+@font-face{font-family:Manrope;src:url(../../pismo/manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--text:#f5f2eb;--muted:#b4b4c2;--a:#35e0ff;--b:#ff71db;--line:#ffffff24;--panel:#14161f;--display:system-ui;--copy:system-ui}
+.site{--display:Unbounded;--copy:Manrope}
+body{margin:0;background:#0b0c12;color:var(--text);font:16px/1.5 var(--copy),system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(948px,100%);margin:auto;padding:28px clamp(16px,4vw,36px) 50px}
+header,nav,.row,.judge,.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header{margin-bottom:26px}.brand{display:flex;align-items:center;gap:10px;font-weight:750;color:inherit;text-decoration:none}
+.site .logo{width:38px;height:38px;background:url(../../ikona.svg) center/contain no-repeat}.site .logo i{display:none}
+.logo{display:flex;align-items:center;gap:3px;height:24px}.logo i{background:var(--a);height:12px;width:3px;border-radius:4px}
+.logo i:nth-child(2){height:23px}.logo i:nth-child(3){height:16px;background:var(--b)}.logo i:nth-child(4){height:8px;background:var(--b)}
+h1,h2,p{margin:0}h1,h2,.letter{font-family:var(--display),sans-serif;letter-spacing:-.025em;line-height:1.16;font-weight:600}
+h1{font-size:clamp(25px,6.7vw,46px)}
+h2{font-size:22px;font-weight:500;overflow-wrap:anywhere}
+p,.help,small,footer,dt{color:var(--muted)}p{max-width:70ch;margin:12px 0 18px;font-size:15px}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:24px;padding:10px 16px;background:#1f222e;min-height:44px}
+button{cursor:pointer;font-size:14px;font-weight:650;touch-action:manipulation}button:hover:not(:disabled){border-color:#969eaf}
+button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+.subtle{background:none}.cta{background:var(--text);color:#171923;font-weight:750;border-color:transparent}
+.picker{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:6px 0 16px}
+.picker p{margin:0 0 10px;max-width:none;font-size:14px}.picker select,.picker input{min-width:0;width:100%;border-radius:12px}
+.picker form{display:grid;grid-template-columns:1fr 1.25fr auto;gap:10px}
+.series{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px}
+#choose{border:0;background:none;color:var(--text);padding:4px 0;font-weight:650;display:flex;align-items:center;gap:6px}
+#choose svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+#choose[aria-expanded=true] svg{transform:rotate(180deg)}
+#picked{margin:0 0 12px;color:var(--text);font-size:16px;font-weight:650}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:15px 0 18px}
+.card{--accent:var(--a);background:var(--panel);background:linear-gradient(130deg,color-mix(in srgb,var(--accent) 10%,var(--panel)),var(--panel) 70%);padding:22px;border:1px solid var(--line);border-radius:22px;min-width:0}
+.card:nth-child(2){--accent:var(--b)}.card.active{border-color:var(--accent)}
+.card .letter{font-size:36px;font-weight:550;color:var(--accent)}
+.card .tag{font-weight:550;font-size:13px;color:var(--muted)}.card .tag.done{color:var(--accent)}
+.controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:13px;margin:17px 0}
+.play{color:#151724;background:var(--accent);height:52px;width:52px;border:0;border-radius:50%;display:grid;place-items:center;padding:0}
+.play svg{fill:currentColor;width:23px;height:23px}.stopIcon,.active .playIcon{display:none}.active .stopIcon{display:block}
+.position{position:relative;width:100%;height:44px;min-width:0}
+.wave{position:absolute;inset:0;width:100%;height:100%;color:#676a7b}
+.wave .filled{color:var(--accent);clip-path:inset(0 calc(100% - var(--played,0%)) 0 0)}
+.seek{position:absolute;inset:0;width:100%;height:100%;margin:0;min-width:0;border:0;border-radius:4px;accent-color:var(--accent);padding:0;cursor:pointer;background:none;appearance:none;-webkit-appearance:none}
+.seek::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:42px;border-radius:3px;background:var(--text)}
+.seek::-moz-range-thumb{width:4px;height:42px;border-radius:3px;border:0;background:var(--text)}
+.seek::-moz-range-track{background:transparent}
+.time{font-variant-numeric:tabular-nums;font-size:13px;color:#d4d7e5}
+.card label{font-size:13px;color:var(--muted)}.guess{display:block;width:100%;min-width:0;background:#10111888;margin-top:6px;border-radius:12px;color:var(--text);font-size:16px}
+.guess:disabled{opacity:1}.help,footer{font-size:13px}.help{font-variant-numeric:tabular-nums}
+.vote{display:flex;gap:7px;flex-wrap:wrap}.vote button{min-width:48px}.vote button[aria-pressed=true]{background:var(--text);color:#101118}
+.vote button[data-id="0"][aria-pressed=true]{background:var(--a)}.vote button[data-id="1"][aria-pressed=true]{background:var(--b)}
+.vote button[aria-pressed=true]:disabled{opacity:1}
+.judge{margin:20px 0 22px}.judge strong{font-size:16px}.help .ok{color:var(--a)}
+nav{border-top:1px solid var(--line);padding-top:18px}.advance{display:flex;gap:10px;flex-wrap:wrap}
+#result{border-left:3px solid var(--a);border-radius:0 12px 12px 0;background:var(--panel);padding:18px 22px;margin-top:12px}
+#result h2{font-size:clamp(20px,4vw,28px)}#result p{margin:6px 0}dl{margin:16px 0 2px;display:grid;grid-template-columns:minmax(104px,1fr) 4fr;gap:10px;font-size:14px}dd{margin:0}
+#totals{background:var(--panel);padding:18px;border-radius:15px;margin-top:20px}summary{cursor:pointer;font-weight:650}
+#stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0}
+#stats div{padding:14px;background:#10111890;border-radius:10px}#stats strong{font-size:19px;color:var(--a)}#stats small{display:block}
+#stats div+div strong{color:var(--b)}
+#log{max-height:300px;overflow:auto}#log>button{display:block;text-align:left;width:100%;background:none;border-radius:8px;margin-top:6px;font-weight:450}
+footer{padding-top:20px;max-width:86ch}#warning{color:#ffcb98;margin:12px 0;font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:680px){
+ main{padding-top:16px}header{margin-bottom:14px}.pair{grid-template-columns:100%;gap:10px;margin-bottom:12px}
+ header{gap:6px}.brand{font-size:14px;gap:6px}.site .logo{width:32px;height:32px}
+ .card{padding:14px 16px;border-radius:17px}.card .letter{font-size:25px}.controls{margin:2px 0 8px}
+ .play{height:44px;width:44px}.guess{min-height:39px;padding:7px 10px;margin:4px 0 0}.judge{margin:14px 0}
+ p{font-size:14px;margin:8px 0 10px}button{padding:9px 13px}.vote button{font-size:13px}#result{padding:14px}
+ dl{display:block}dd{margin:2px 0 8px}#stats div{padding:10px}#stats strong{font-size:16px}
+ .advance{display:contents}nav{gap:6px}#reveal{flex:1}
+ .picker form{grid-template-columns:minmax(0,1fr) auto}.picker input{grid-column:1/-1}
+ .series{gap:4px;font-size:14px}
+}
+@media(max-width:425px){
+ #resultsBtn{padding-inline:10px;font-size:13px}.vote{width:100%;display:grid;grid-template-columns:1fr 1fr 1.8fr 1.8fr;gap:5px}
+ .vote button,nav button{padding-inline:6px;min-width:0;font-size:13px}
+ .help{font-size:12px}.restart .help{flex:1}.restart button{font-size:13px;padding-inline:10px}
+ #reveal{font-size:13px}.play{width:44px}.controls{gap:10px}
+ #choose{font-size:13px}.picker{padding:10px}.picker select{padding-inline:6px}
+ .series{display:grid;gap:0}.seriesRow{margin-top:10px}
+}
+@media(max-width:359px){
+ .site .logo{width:25px;height:25px}.brand{font-size:13px}#resultsBtn{font-size:12px}
+ .vote{grid-template-columns:1fr 1fr}#reveal{order:-1;flex:0 0 100%}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a class="brand" id="home"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Music Generator</a>
+  <button class="subtle" id="resultsBtn">Moje výsledky</button>
+</header>
+<h1>Poslech naslepo</h1>
+<p id="intro">Poznáš žánr? Pusť si aspoň tři sekundy z každé verze. Obě hrají stejný styl. Pořadí se u každé dvojice losuje.</p>
+<noscript>Pro poslech zapni v prohlížeči JavaScript.</noscript>
+<div class="row seriesRow">
+  <div class="series"><strong id="counter" aria-live="polite"></strong><span class="help" id="progress"></span></div>
+  <button id="choose" aria-controls="catalogue" aria-expanded="false">Vybrat žánr<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5l6 6 6-6"/></svg></button>
+</div>
+<section class="picker" id="catalogue" hidden>
+  <p>U vybraného žánru přeskočíš hádání. Verze A a B zůstanou skryté a můžeš hlasovat jako obvykle.</p>
+  <form id="selectGenre">
+    <input id="filter" type="search" placeholder="Hledat žánr" aria-label="Hledat žánr" autocomplete="off">
+    <select id="style" aria-label="Vybrat žánr"></select>
+    <button class="cta" id="pick" type="submit" disabled>Otevřít</button>
+  </form>
+</section>
+<p id="picked" hidden></p>
+<div class="pair" id="pair"></div>
+<datalist id="names"></datalist>
+<div class="row restart">
+  <span class="help">Přepnutím za hry pokračuješ na stejném místě.</span>
+  <button id="restart" class="subtle">Obě od začátku</button>
+</div>
+<div id="warning" hidden role="alert"></div>
+<div class="judge">
+  <div><strong>Která zní věrohodněji?</strong><div class="help" id="hint">Tip i hlas můžeš vynechat.</div></div>
+  <div class="vote" role="group" aria-label="Volitelný hlas">
+    <button data-id="0">A</button><button data-id="1">B</button>
+    <button data-id="tie">Obě stejně</button><button data-id="none">Ani jedna</button>
+  </div>
+</div>
+<nav>
+  <button class="subtle" id="back">← Zpět</button>
+  <div class="advance"><button id="reveal" class="cta" aria-controls="result" disabled>Odhalit žánr a verze</button><button class="subtle" id="next">Přeskočit →</button></div>
+</nav>
+<section id="result" aria-live="polite" hidden>
+  <h2 id="genre"></h2>
+  <p id="versions"></p>
+  <div class="help" id="details"></div>
+  <dl><dt>Co poslouchat</dt><dd id="core"></dd><dt>Rozdíl</dt><dd id="contrast"></dd>
+    <dt>Možná slabina</dt><dd id="avoid"></dd><dt>Vývojový test</dt><dd id="probe"></dd></dl>
+</section>
+<details id="totals">
+  <summary>Moje výsledky</summary>
+  <div id="stats"></div><p id="votes"></p>
+  <div class="row"><button id="save">Uložit výsledky</button><button class="subtle" id="new">Nové kolo</button></div>
+  <div id="log"></div>
+</details>
+<footer>
+  Obě ukázky mají 16 sekund. Začínají ve stejném taktu a vycházejí ze stejného počátečního čísla. Generátor sám určuje tempo a formu, takže se hudební části mohou lišit.
+  Hlasitosti jsou vyrovnané. Z každého žánru je tu jediná skladba. Výsledky vypovídají o tomto poslechu.
+  <span id="storage">Odpovědi se ukládají jen v tomto prohlížeči.</span>
+</footer>
+</main>
+<template id="player">
+  <section class="card">
+    <div class="row"><span class="letter"></span><span class="tag" aria-live="polite">16 s</span></div>
+    <audio preload="metadata"></audio>
+    <div class="controls">
+      <button class="play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="playIcon" d="M7 4L21 12L7 20Z"/><path class="stopIcon" d="M5 4H10V20H5ZM14 4H19V20H14Z"/></svg>
+      </button>
+      <div class="position">
+        <svg class="wave" viewBox="0 0 288 44" preserveAspectRatio="none" aria-hidden="true" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path/><path class="filled" stroke="currentColor"/></svg>
+        <input class="seek" min="0" max="16" step=".05" value="0" type="range">
+      </div>
+      <span class="time">0:00 / 0:16</span>
+    </div>
+    <label>Tvůj tip na žánr<input type="text" list="names" placeholder="Stačí začít psát" class="guess" autocomplete="off"></label>
+  </section>
+</template>
+<script>
+'use strict'
+const gallery=__GALLERY__
+const $=id=>document.getElementById(id)
+const intro=$('intro').textContent
+if(document.documentElement.classList.contains('site'))$('home').href='../../'
+const count=gallery.tracks.length, key='music-generator-blind-'+gallery.edition
+const letters=['A','B'], votes=Array.from(document.querySelectorAll('.vote button'))
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'')
+function start(){
+  const order=Array.from({length:count},(_,i)=>i)
+  for(let i=count-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1))
+    const temp=order[i]
+    order[i]=order[j]
+    order[j]=temp
+  }
+  return {order, current:0, rounds:order.map(()=>({swap:Math.random()<.5, guesses:['',''], heard:[false,false], vote:'', open:false}))}
+}
+function restore(){
+  try{
+    const previous=JSON.parse(localStorage.getItem(key))
+    if(previous?.order?.length===count && previous?.rounds?.length===count)return previous
+  }catch{}
+  return start()
+}
+let state=restore(), sources=[]
+function remember(){
+  try{localStorage.setItem(key,JSON.stringify(state))}
+  catch{$('storage').textContent='Po zavření okna odpovědi zmizí. Můžeš si je uložit do souboru.'}
+}
+const song=i=>gallery.tracks[state.order[i]]
+const track=(i,s)=>song(i).tracks[state.rounds[i].swap?1-s:s]
+const version=(i,s)=>gallery.labels[track(i,s).version]
+const aliases={dnb:['dnb','drumandbass','drumnbass'],rb:['rnb'],garage:['ukg'],kpop:['koreanpop']}
+const correct=(i,s)=>{
+  if(state.rounds[i].picked)return null
+  const guess=norm(state.rounds[i].guesses[s])
+  // Internal IDs can refer to an older, broader style. E.g. "hiphop" is
+  // Boom bap in this catalogue, whereas Hip-hop is a separate choice.
+  return guess?[norm(song(i).name),...(aliases[song(i).style]||[])].includes(guess):null
+}
+const preference=i=>{
+  const vote=state.rounds[i].vote
+  return vote==='0'||vote==='1'?version(i,Number(vote)):({tie:'Obě stejně',none:'Ani jedna'}[vote]||'Bez hlasu')
+}
+function summarize(){
+  const tally=gallery.labels.map(()=>({wins:0,correct:0,guessed:0}))
+  let ties=0, neither=0, voted=0, picked=0
+  $('log').replaceChildren()
+  state.rounds.forEach((r,i)=>{
+    if(!r.open)return
+    if(r.picked)picked++
+    if(r.vote)voted++
+    if(r.vote==='tie')ties++
+    if(r.vote==='none')neither++
+    for(let s=0;s<2;s++){
+      const row=tally[track(i,s).version]
+      if(r.vote===String(s))row.wins++
+      if(correct(i,s)!==null)row.guessed++
+      if(correct(i,s))row.correct++
+    }
+    const b=document.createElement('button')
+    b.textContent=(i+1)+'. '+song(i).name+' · '+preference(i)+(r.picked?' · Vlastní výběr':'')
+    b.onclick=()=>load(i)
+    $('log').append(b)
+  })
+  $('stats').replaceChildren()
+  tally.forEach((row,i)=>{
+    const card=document.createElement('div'), label=document.createElement('strong'), wins=document.createElement('p'), guess=document.createElement('small')
+    label.textContent=gallery.labels[i]
+    wins.textContent='Výhry '+row.wins+' / '+voted
+    guess.textContent='Správné tipy '+row.correct+' / '+row.guessed
+    card.append(label,wins,guess)
+    $('stats').append(card)
+  })
+  $('votes').textContent='Remízy '+ties+' · Ani jedna '+neither+'. Tip počítáme podle vybraného názvu nebo jeho zápisu bez diakritiky.'
+  if(picked)$('votes').textContent+=' Vlastní výběr vynecháváme ze statistik tipů.'
+  $('save').disabled=!state.rounds.some(r=>r.open)
+}
+function update(){
+  const i=state.current, r=state.rounds[i], ready=r.heard.every(Boolean)
+  const n=state.rounds.filter(x=>x.open).length
+  $('progress').textContent='Odhaleno '+n+' / '+count
+  $('reveal').disabled=!ready
+  $('reveal').hidden=r.open
+  $('reveal').textContent=r.picked?'Odhalit verze':'Odhalit žánr a verze'
+  $('intro').textContent=r.picked?'Pusť si aspoň tři sekundy z každé verze a porovnej, jak vystihují vybraný žánr. Pořadí se u každé dvojice losuje.':intro
+  $('next').textContent=n===count?'Výsledky →':r.open?'Další dvojice →':'Přeskočit →'
+  $('next').className=r.open?'cta':'subtle'
+  $('hint').textContent=r.open?'Tvůj hlas · '+preference(i):ready?(r.picked?'Hlas můžeš vynechat.':'Tip i hlas můžeš vynechat.'):'Hlasování se otevře po poslechu obou ukázek.'
+  for(const button of votes){
+    button.disabled=r.open||!ready
+    button.setAttribute('aria-pressed',String(r.vote===button.dataset.id))
+  }
+  sources.forEach(({tag,input},s)=>{
+    input.disabled=r.open||!!r.picked
+    input.parentElement.hidden=!!r.picked
+    if(r.open&&!input.value)input.placeholder='Bez tipu'
+    tag.classList.toggle('done',r.heard[s])
+    if(!r.open)tag.textContent=r.heard[s]?'✓ Poslechnuto':'16 s'
+    else tag.textContent=version(i,s)+(correct(i,s)===null?'':correct(i,s)?' · Správně':' · Jiný tip')
+  })
+  $('result').hidden=!r.open
+  $('picked').hidden=!r.picked
+  $('picked').textContent=r.picked?'Vybraný žánr · '+song(i).name:''
+  if(r.open){
+    $('genre').textContent=song(i).name
+    $('versions').textContent=letters.map((l,s)=>l+' · '+version(i,s)+' ('+Math.round(track(i,s).bpm)+' BPM)').join('　')
+    $('details').textContent=song(i).family+' · Od taktu '+(song(i).first+1)+' · Počáteční číslo '+song(i).seed
+    for(const k of ['core','contrast','avoid','probe'])$(k).textContent=song(i)[k]
+  }else{
+    for(const k of ['genre','versions','details','core','contrast','avoid','probe'])$(k).textContent=''
+  }
+  remember()
+}
+function play(s){
+  const audio=sources[s].audio, other=sources[1-s].audio
+  if(!audio.paused){audio.pause();return}
+  if(!other.paused){
+    other.pause()
+    audio.currentTime=other.currentTime<15.95?other.currentTime:0
+  }
+  if(audio.ended)audio.currentTime=0
+  audio.play().catch(e=>{if(e.name!=='AbortError')warn()})
+}
+function warn(){
+  $('warning').textContent=location.protocol==='file:'?'Zvuk se nepodařilo přehrát. Otevři index.html v prohlížeči a ponech vedle něj složku zvuk.':'Zvuk se nepodařilo přehrát. Zkontroluj připojení a zkus to znovu.'
+  $('warning').hidden=false
+}
+function player(i,s){
+  const r=state.rounds[i], side=letters[s]
+  const card=$('player').content.firstElementChild.cloneNode(true)
+  const get=selector=>card.querySelector(selector)
+  const audio=get('audio'), seek=get('.seek'), input=get('.guess'), tag=get('.tag'), button=get('.play')
+  const bars=track(i,s).wave||Array(72).fill(1)
+  const shape=bars.map((v,j)=>'M'+(4*j+2)+' '+(22-v)+'v'+(2*v)).join('')
+  for(const path of card.querySelectorAll('.wave path'))path.setAttribute('d',shape)
+  get('.letter').textContent=side
+  const label=()=>button.setAttribute('aria-label',(audio.paused?'Přehrát ':'Pozastavit ')+side)
+  label()
+  button.onclick=()=>play(s)
+  input.value=r.guesses[s]
+  input.setAttribute('aria-label','Tip na žánr '+side)
+  input.oninput=()=>{r.guesses[s]=input.value;remember()}
+  seek.setAttribute('aria-label','Pozice v ukázce '+side)
+  seek.oninput=()=>{audio.currentTime=Number(seek.value)}
+  audio.onplay=audio.onpause=()=>{
+    card.classList.toggle('active',!audio.paused)
+    label()
+  }
+  audio.ontimeupdate=audio.onended=()=>{
+    seek.value=audio.currentTime
+    card.style.setProperty('--played',(audio.currentTime*100/16)+'%')
+    get('.time').textContent='0:'+String(Math.floor(audio.currentTime)).padStart(2,'0')+' / 0:16'
+    if(r.heard[s] || audio.muted || audio.volume===0)return
+    let seconds=0
+    const played=audio.played
+    for(let j=0;j<played.length;j++)seconds+=played.end(j)-played.start(j)
+    if(seconds>=3){r.heard[s]=true;update()}
+  }
+  audio.onerror=warn
+  $('pair').append(card)
+  audio.src=track(i,s).file
+  return {audio,tag,input}
+}
+function load(i){
+  for(const p of sources){
+    const a=p.audio
+    a.onpause=a.onplay=a.ontimeupdate=a.onended=a.onerror=null
+    a.pause()
+    a.removeAttribute('src')
+    a.load()
+  }
+  $('pair').replaceChildren()
+  state.current=i
+  $('catalogue').hidden=true
+  $('choose').setAttribute('aria-expanded','false')
+  $('counter').textContent='Dvojice '+(i+1)+' / '+count
+  $('warning').hidden=true
+  $('back').disabled=i===0
+  sources=[player(i,0),player(i,1)]
+  update()
+  summarize()
+  window.scrollTo(0,0)
+}
+const sortedStyles=gallery.tracks.slice().sort((a,b)=>a.name.localeCompare(b.name,'cs'))
+function options(){
+  const term=norm($('filter').value)
+  const choices=sortedStyles.filter(t=>[norm(t.name),...(aliases[t.style]||[])].some(n=>n.includes(term)))
+  $('style').replaceChildren()
+  if(choices.length!==1)$('style').append(new Option(choices.length?'Zvol žánr':'Nic nenalezeno',''))
+  for(const entry of choices)$('style').append(new Option(entry.name,entry.style))
+  const exact=choices.find(t=>norm(t.name)===term)
+  if(exact)$('style').value=exact.style
+  $('pick').disabled=!$('style').value
+}
+$('choose').onclick=()=>{
+  $('catalogue').hidden=!$('catalogue').hidden
+  $('choose').setAttribute('aria-expanded',String(!$('catalogue').hidden))
+  if(!$('catalogue').hidden){
+    $('filter').value=''
+    options()
+  }
+}
+$('filter').oninput=options
+$('style').onchange=()=>{$('pick').disabled=!$('style').value}
+$('selectGenre').onsubmit=e=>{
+  e.preventDefault()
+  selectStyle($('style').value)
+}
+function selectStyle(style){
+  const i=state.order.findIndex(id=>gallery.tracks[id].style===style)
+  if(i<0)return false
+  const r=state.rounds[i]
+  if(!r.open){
+    r.picked=true
+    r.guesses=['','']
+  }
+  load(i)
+  return true
+}
+$('restart').onclick=()=>sources.forEach(p=>{p.audio.pause();p.audio.currentTime=0})
+$('reveal').onclick=()=>{
+  const r=state.rounds[state.current]
+  if(!r.heard.every(Boolean)||r.open)return
+  r.open=true
+  update()
+  summarize()
+  $('result').scrollIntoView({block:'nearest'})
+}
+for(const button of votes)button.onclick=()=>{
+  const r=state.rounds[state.current]
+  r.vote=r.vote===button.dataset.id?'':button.dataset.id
+  update()
+}
+$('next').onclick=()=>{
+  const i=state.current
+  for(let j=1;j<=count;j++)if(!state.rounds[(i+j)%count].open){load((i+j)%count);return}
+  $('resultsBtn').click()
+}
+$('back').onclick=()=>load(Math.max(0,state.current-1))
+$('resultsBtn').onclick=()=>{
+  $('totals').open=true
+  $('totals').scrollIntoView({block:'start'})
+}
+$('new').onclick=()=>{
+  if(!confirm('Smazat dosavadní odpovědi a zamíchat nové kolo?'))return
+  state=start()
+  $('totals').open=false
+  load(0)
+}
+$('save').onclick=()=>{
+  const answers=state.rounds.flatMap((r,i)=>r.open?[{
+    order:i+1,genre:song(i).name,seed:song(i).seed,bar:song(i).first+1,choice:preference(i),picked:!!r.picked,
+    tracks:letters.map((letter,s)=>({letter,version:version(i,s),guess:r.guesses[s],correct:correct(i,s)}))
+  }]:[])
+  const link=document.createElement('a')
+  link.download='poslech.json'
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(answers,null,2)],{type:'application/json'}))
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+for(const {name} of sortedStyles){
+  const option=document.createElement('option')
+  option.value=name
+  $('names').append(option)
+}
+if(!selectStyle(new URLSearchParams(location.search).get('zanr')))load(state.current)
+</script>
+</body>
+</html>

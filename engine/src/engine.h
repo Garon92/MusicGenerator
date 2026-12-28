@@ -155,6 +155,7 @@ private:
     double beatFrames = 24000, barStart = 0;
     MixState mix;
     float mixNow[MixCount]{};
+    float lowDb = 0, presenceDb = 0, airDb = 0;
     Channel ch[ChanCount * 2];
     std::vector<Voice> voices;
     uint64_t age = 0;

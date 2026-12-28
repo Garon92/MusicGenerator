@@ -1,9 +1,10 @@
 R"MG(
-# The fourth field supplies arrangements and production defaults (styles.inc).
+# The fourth field supplies production defaults. Each pair of openings and returns gives four paths.
 # All notes, instrument palettes, rhythms and harmonic choices are local.
 
 # Long piano pickups, a late backbeat and restrained strings.
 @popballad|Popová balada|pop|pop
+paths i4 a8 p4 b8 | i4 a8 a8 b8 | a8 p4 b8 c8 b16 e4 | a8 b8 s8 k4 b8 e4
 bpm 72 62 81
 feel hum=.3 lay=8
 char en=.29 da=.18 ac=.84 ha=.54 me=.93 de=.35 va=.35 im=.14
@@ -25,6 +26,7 @@ hc major ii7 iii7 IV V
 rubato .22
 
 @dancepop|Dance-pop|pop|pop
+paths i4 a8 p8 b8 d8 | i8 b8 a8 p4 b8 | a8 p8 b8 k8 b8 d8 o8 | d8 a8 b8 c8 p4 b16 o4
 bpm 122 115 128
 char en=.84 da=.97 ac=.14 ha=.32 me=.88 de=.66 im=.08
 mix rev=.23 side=.64 kick=1.1 bass=1.06 bright=.67
@@ -44,6 +46,7 @@ h minor i bVI bIII bVII ; major I V vi IV ; major vi V IV IV
 hb major IV V vi I ; minor bVI bVII i bIII
 
 @poprock|Pop rock|pop|pop
+paths i4 a16 b8 | i8 b8 a8 p4 b8 | a8 p4 b8 s16 b16 e4 | a16 b8 c8 a8 b16 e4
 bpm 134 114 154
 feel hum=.23
 char en=.82 da=.51 ac=.83 ha=.32 me=.84 de=.64 im=.19
@@ -63,6 +66,7 @@ hb major IV I V vi ; major vi IV I V
 hc minor i bVII bVI bVII
 
 @indiepop|Indie pop|pop|indie
+paths i8 a8 c8 b8 | i4 a16 b8 | a8 b16 s8 c8 b8 o8 | c8 a16 b8 a8 b8 o4
 bpm 112 94 132
 feel hum=.31 s16=.09 lay=5
 char en=.54 da=.65 ac=.64 ha=.57 me=.8 de=.5 im=.28
@@ -81,6 +85,7 @@ h major IVmaj7 I iii7 vi7 ; major Imaj7 ii7 IVmaj7 I ; major vi7 V IVmaj7 IVmaj7
 hb major IVmaj7 V I iii7 ; major I IVmaj7 ii7 V
 
 @hyperpop|Hyperpop|pop|synthpop
+paths i4 b8 a8 | i4 a8 b8 k4 | b8 d8 a8 c8 b16 o4 | c8 b8 a16 k4 d8 b8 o4
 bpm 164 146 182
 char en=.98 da=.74 ac=.02 ha=.36 me=.77 de=.8 va=.61 im=.15
 mix rev=.14 dec=1.1 side=.73 drive=.77 bright=.81 glue=.68 bass=1.1
@@ -99,6 +104,7 @@ h major I V vi IV ; minor i bVI bIII bVII ; major IV iii vi V
 hb major IV V vi I ; major vi IV I V
 
 @electropop|Elektropop|pop|synthpop
+paths i8 a8 p4 b16 | i4 b8 a16 b8 | a8 b8 c8 s8 b16 o4 | k8 a8 p8 b16 d8 o8
 bpm 108 99 118
 char en=.62 da=.79 ac=.08 ha=.41 me=.82 de=.49 va=.41 im=.11
 mix side=.37 rev=.24 dly=.36 bright=.57
@@ -117,6 +123,7 @@ h minor i v bVI bVII ; dorian i7 bIII IV IV ; minor i bIII bVII iv
 hb minor bVI bVII i v ; major vi IV I V
 
 @acousticpop|Akustický pop|pop|folk
+paths i4 a8 p4 b8 | i4 a16 b8 | s8 a8 p4 b8 c8 b8 e4 | a16 b8 c8 b16 e4
 bpm 95 78 114
 metre 4:8 6:1
 char en=.47 da=.42 ac=.98 ha=.36 me=.89 de=.43 va=.64 im=.16
@@ -134,6 +141,7 @@ h major Iadd9 V vi7 IVadd9 ; major I iii7 IV V ; major vi7 IV I V
 hb major IVadd9 V I vi ; major I V IV IV
 
 @bedroompop|Bedroom pop|pop|lofi
+paths i4 a8 b8 | i4 b8 a8 | c8 a8 b8 a8 b8 o8 | a8 b8 s8 c8 b8 o4
 bpm 83 72 100
 feel hum=.4 s16=.32 lay=16
 char en=.34 da=.51 ac=.56 ha=.71 me=.72 de=.33 va=.4 im=.28
@@ -152,6 +160,7 @@ hb major IVmaj9 iii7 vi7 vi7 ; major Imaj7 IVmaj7 iii7 ii7
 
 # Contrast held strings and vocalise with articulated orchestral answers.
 @opera|Opera|orchestral|classical
+paths i8 a8 c8 b8 | i4 a16 b8 | s8 c8 a8 b16 e8 | a8 b8 c8 s8 b8 e4
 bpm 85 66 110
 metre 4:3 3:2 6:2
 feel hum=.41
@@ -169,6 +178,7 @@ h harmonic i iv V7 i ; major I IV ii6 V7 ; major I vi ii7 V7 ; harmonic i bVI iv
 hb major IV V I vi ii6 V7 I I ; harmonic i iv V7 i i iv,V7 i i
 
 @orchestra|Orchestr|orchestral|classical
+paths i8 a16 c8 b16 | a8 c8 a16 b8 | s8 c16 a8 b16 e8 | a16 s8 c8 b8 a8 e8
 bpm 119 92 148
 metre 4:5 3:2
 char en=.71 da=.11 ac=1 ha=.61 me=.78 de=.75 va=.53 im=.17
@@ -187,6 +197,7 @@ h major I IV V7 I ; harmonic i iv i V7 ; major I vi ii V7 ; major I V6 vi iii IV
 hb major I II7 V V7 ; minor bVI bIII iv V7
 
 @videogamemusic|Herní hudba|orchestral|chiptune
+paths i4 a16 b16 | i8 a8 c8 b8 | c8 a16 s8 b16 a8 o8 | a8 b8 s16 c8 a16 o4
 bpm 145 120 172
 char en=.78 da=.49 ac=.37 ha=.66 me=.9 de=.7 va=.47 im=.17
 mix rev=.36 dec=1.5 bright=.63 dly=.15
@@ -204,6 +215,7 @@ h minor i bVI bVII i ; dorian i IV bVII i ; major IV V iii vi ; harmonic i iv bV
 hb lydian I II I II ; minor bVI bVII i bIII
 
 @newage|New age|orchestral|piano
+paths i8 a8 b8 | i4 a16 c8 | c8 a8 b8 a8 o8 | s8 b8 c8 a16 o8
 bpm 68 55 82
 metre 4:6 6:2
 char en=.17 da=.04 ac=.67 ha=.45 me=.58 de=.29 va=.69 im=.32
@@ -220,6 +232,7 @@ hb major IVadd9 vi7 Iadd9 V ; minor bVImaj7 bVII i7 i7
 
 # One nylon-string guitar, bass and inner voices in the same part.
 @classicalguitar|Klasická kytara|orchestral|piano
+paths i4 a8 b8 a8 | a16 c8 b8 | s8 a8 c8 b8 e4 | c8 b8 a8 s8 a8 e4
 bpm 89 68 116
 metre 4:4 3:3 6:2
 char en=.31 da=.12 ac=1 ha=.57 me=.81 de=.46 va=.48 im=.24
@@ -232,6 +245,7 @@ h harmonic i iv V7 i ; major I IV V7 I ; harmonic i bVI iv V7 ; major I V6 vi ii
 hb major vi ii7 V7 I ; harmonic iv i V7 i
 
 @kpop|K-pop|pop|pop
+paths i4 b8 a8 p8 b8 | i4 a16 p8 b8 d8 | a8 p8 b8 k4 d8 c8 b16 e4 | k8 a8 b8 c8 d8 b8 e4
 bpm 119 104 136
 char en=.88 da=.88 ac=.19 ha=.49 me=.92 de=.73 im=.12
 mix side=.47 kick=1.12 drive=.29 bright=.7 wide=.87
@@ -251,6 +265,7 @@ hb major IV V iii7 vi7 ; minor bVI bVII i bIII
 hc major ii7 V7 Imaj7 VI7
 
 @jpop|J-pop|pop|pop
+paths i4 b8 a16 p8 b16 | i8 a16 p8 b16 | a16 p8 b16 s8 c8 b16 e8 | s8 a8 p8 b8 c8 b16 a8 e4
 bpm 152 126 176
 feel hum=.18
 char en=.86 da=.58 ac=.62 ha=.79 me=.97 de=.71 va=.68 im=.24
@@ -270,6 +285,7 @@ hb major IVmaj7 V iii7 vi7 ; major IV V iii7 vi ii7 V I I
 hc major ii7 V7 Imaj7 VI7
 
 @mandopop|Mandopop|pop|pop
+paths i8 a8 a8 b8 | i4 a16 p8 b8 | s8 a8 b8 c8 b16 e4 | a8 p4 b8 k4 b16 e8
 bpm 82 68 101
 feel hum=.29 lay=7
 char en=.4 da=.31 ac=.78 ha=.52 me=.98 de=.42 va=.49 im=.26
@@ -288,6 +304,7 @@ h major I V vi iii IV I ii V ; majpenta I vi IV V ; major I iii7 vi IVadd9
 hb major IV V iii7 vi7 ii7 V I I ; majpenta IV V I vi
 
 @citypop|City pop|pop|funk
+paths i8 a8 p8 b8 | i4 b8 a16 b8 | a8 p8 b8 s16 b8 o8 | s8 a8 c8 a8 b16 o8
 bpm 111 97 123
 feel hum=.23 s16=.17 lay=5
 char en=.66 da=.76 ac=.71 ha=.89 me=.8 de=.61 va=.67 im=.42

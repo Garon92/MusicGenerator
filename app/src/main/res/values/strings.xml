@@ -194,6 +194,11 @@
     <string name="inst_distguitar">zkreslená kytara</string>
     <string name="inst_acguitar">akustická kytara</string>
     <string name="inst_banjo">banjo</string>
+    <string name="inst_sitar">sitár</string>
+    <string name="inst_tanpura">tanpúra</string>
+    <string name="inst_oud">arabská loutna</string>
+    <string name="inst_guitarra_pt">portugalská kytara</string>
+    <string name="inst_cavaquinho">cavaquinho</string>
     <string name="inst_harp">harfa</string>
     <string name="inst_kalimba">kalimba</string>
     <string name="inst_vibes">vibrafon</string>

@@ -94,3 +94,8 @@
 {"lead_chip", -9.7f},
 {"lead_fm", -11.0f},
 {"talkbox", -5.8f},
+{"sitar", 0.0f},
+{"tanpura", -2.3f},
+{"oud", 1.3f},
+{"guitarra_pt", -2.2f},
+{"cavaquinho", -1.4f},

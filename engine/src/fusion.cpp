@@ -21,12 +21,11 @@ void Composer::productionFor(BarOut& o, int owner) {
     recital(o, owner);
     roots(o, owner);
     guitars(o, owner);
+    direct(o, owner);
     // Rewritten breaks can add or silence the kick after stageLayers.
     // Drive the sidechain and source indicators from the performed bar.
     // combineParts already does this after assembling all the guests.
-    if (!spec.blend && (owner == styleIndex("pop") || owner == styleIndex("synthpop") ||
-                        owner == styleIndex("trap") || owner == styleIndex("hiphop") ||
-                        book()[owner].family == "electronic")) {
+    if (!spec.blend) {
         std::fill_n(layer, RStab + 1, 0.f);
         for (const auto& n : o.notes) {
             int ch = n.ch / 2;
@@ -160,6 +159,44 @@ void Composer::combineParts(BarOut& o) {
         }
     }
 
+    // When two players both bring a full arrangement, keep their main
+    // parts and trade the extra lines over four bars. Never take away the
+    // only voice of a guest or shorten a soloist's written line.
+    if (count > 1 && (section.letter == 'a' || section.letter == 'b' ||
+                      section.letter == 's' || section.letter == 'd')) {
+        int hits[ChanCount]{};
+        for (const auto& n : o.notes) ++hits[n.ch / 2];
+        auto doubled = [&](int ch) {
+            if (owners[ch] < 0) return false;
+            for (int primary : {CKick, CSnare, CBass, CComp, CLead})
+                if (hits[primary] && owners[ch] == owners[primary]) return true;
+            return false;
+        };
+        const bool front = hits[CLead] && (hits[CComp] || hits[CArp]);
+        const bool call = bar % 4 < 2;
+        const bool lastPeak = section.peak >= 0 && (section.turn || bar >= section.bars / 2);
+        const bool rhythmBusy = hits[CKick] + hits[CHats] + hits[CSnare] >= 10;
+        if (front) {
+            // A sustained pad is much more masking than a short answer.
+            // Its attack can wait for the return of the theme.
+            bool thin[ChanCount]{};
+            thin[CPad] = doubled(CPad) && !lastPeak && (call || rhythmBusy);
+            thin[CComp2] = doubled(CComp2) && hits[CComp] && (call || hits[CArp]) && !lastPeak;
+            thin[CCounter] = doubled(CCounter) && call && !lastPeak;
+            thin[CStab] = doubled(CStab) && rhythmBusy && !call && hits[CComp];
+            std::erase_if(o.notes, [&](const NoteOut& n) { return thin[n.ch / 2]; });
+            for (auto& n : o.notes) {
+                int ch = n.ch / 2;
+                if (ch == CPad || ch == CComp2 || ch == CCounter)
+                    n.vel *= lastPeak ? .91f : .8f;
+                // Leave the opening for the theme, then bring out the
+                // guest's picking as it answers the second half.
+                if (ch == CArp && hits[CComp] && rhythmBusy && call && !lastPeak)
+                    n.vel *= .76f;
+            }
+        }
+    }
+
     // A break can leave only the guest's answer. Fall back to the score
     // if everybody expected someone else to play this bar.
     auto played = [](const NoteOut& n) { return n.ch / 2 <= CStab; };
@@ -173,6 +210,17 @@ void Composer::combineParts(BarOut& o) {
             auto root = chordsAt(bar).front().second.bass;
             note(o, CBass, 0, beats * 0.7f, low + mod(root-low, 12), 0.65f);
         }
+    }
+    // Both guests may cut off a muted pickup early to make room for the
+    // other. A bass pickup cues the downbeat after that shared rest.
+    if (section.letter == 'k' && bar + 1 == section.bars &&
+        slots[CBass].on && owners[CBass] >= 0 && sounding < .5f * beats &&
+        std::none_of(o.notes.begin(), o.notes.end(), [&](const NoteOut& n) {
+            return played(n) && n.beat + n.dur > .5f * beats;
+        })) {
+        int low = patches()[slots[CBass].patch].lo;
+        auto root = chordsAt(bar).back().second.bass;
+        note(o, CBass, .625f * beats, .19f * beats, low + mod(root-low, 12), .74f);
     }
     std::copy_n(original, RoleCount, layer);
     std::fill_n(layer, RStab + 1, 0.f);

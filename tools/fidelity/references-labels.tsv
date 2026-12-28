@@ -1,0 +1,151 @@
+style	family	artist_tag	recording_tag	proxy
+house	Elektronika	house	electronic---house	none
+deephouse	Elektronika	deep house	electronic---deep house	none
+techno	Elektronika	techno	electronic---techno	none
+trance	Elektronika	trance	electronic---trance	none
+dnb	Elektronika	drum and bass	electronic---drum n bass	none
+dubstep	Elektronika	dubstep	electronic---dubstep	none
+futurebass	Elektronika	future bass		none
+synthwave	Elektronika	synthwave	electronic---synthwave	none
+ambient	Elektronika	ambient	electronic---ambient	none
+downtempo	Elektronika	downtempo	electronic---downtempo	none
+lofi	Elektronika	lo-fi beats		none
+electro	Elektronika	electro	electronic---electro	none
+garage	Elektronika	uk garage	electronic---uk garage	none
+chiptune	Elektronika	chiptune	electronic---chiptune	none
+industrial	Elektronika	industrial	electronic---industrial	none
+edm	Elektronika	edm	dance---edm	none
+techhouse	Elektronika	tech house	electronic---tech house	none
+electrohouse	Elektronika	electro house	electronic---electro house	none
+progressivehouse	Elektronika	progressive house	electronic---progressive house	none
+tropicalhouse	Elektronika	tropical house		none
+hardstyle	Elektronika	hardstyle	electronic---hardstyle	none
+psytrance	Elektronika	psychedelic trance	electronic---psy-trance	none
+bigroom	Elektronika	big room		none
+triphop	Elektronika	trip hop	electronic---trip hop	none
+jungle	Elektronika	jungle	electronic---jungle	none
+vaporwave	Elektronika	vaporwave	electronic---vaporwave	none
+liquidfunk	Elektronika	liquid funk		none
+phonk	Elektronika	phonk		none
+electroswing	Elektronika	electro swing	electronic---electroswing	none
+bigbeat	Elektronika	big beat	electronic---big beat	none
+disco	Funk, soul a R&B	disco	funk / soul---disco	none
+funk	Funk, soul a R&B	funk	funk / soul---funk	none
+soul	Funk, soul a R&B	soul	funk / soul---soul	none
+neosoul	Funk, soul a R&B	neo soul	funk / soul---neo soul	none
+rb	Funk, soul a R&B	r&b	soul---rnb	none
+gospel	Funk, soul a R&B	gospel	funk / soul---gospel	none
+motown	Funk, soul a R&B	motown	soul---motown	none
+newjackswing	Funk, soul a R&B	new jack swing	rnb---newjackswing	none
+nudisco	Funk, soul a R&B	nu disco		none
+hiphop	Hip-hop	boom bap	hip hop---boom bap	none
+trap	Hip-hop	trap	hip hop---trap	none
+modernhiphop	Hip-hop	hip hop	hip hop	none
+rap	Hip-hop	rap	hiphop---rap	none
+drill	Hip-hop	drill		none
+grime	Hip-hop	grime	electronic---grime	none
+poprap	Hip-hop	pop rap	hip hop---pop rap	none
+jazzrap	Hip-hop	jazz rap	hiphop---jazzhop	none
+gangsterrap	Hip-hop	gangster rap	hiphop---gangstarap	none
+westcoastrap	Hip-hop	west coast rap	hiphop---westcoast	none
+reggae	Afrika a Karibik	reggae	reggae---reggae	none
+dub	Afrika a Karibik	dub	reggae---dub	none
+afrobeat	Afrika a Karibik	afrobeat	funk / soul---afrobeat	none
+afrobeats	Afrika a Karibik	afrobeats		none
+amapiano	Afrika a Karibik	amapiano		none
+afrohouse	Afrika a Karibik	afro house		none
+dancehall	Afrika a Karibik	dancehall	reggae---dancehall	none
+ska	Afrika a Karibik	ska	reggae---ska	none
+soca	Afrika a Karibik	soca		none
+highlife	Afrika a Karibik	highlife		none
+kizomba	Afrika a Karibik	kizomba		none
+swing	Jazz a blues	swing	jazz---swing	none
+jazzballad	Jazz a blues	jazz ballad	jazz+pop---ballad	recording
+bossa	Jazz a blues	bossa nova	jazz---bossa nova	none
+blues	Jazz a blues	blues	blues	none
+fusion	Jazz a blues	jazz fusion	jazz---fusion	none
+jazz	Jazz a blues	jazz	jazz	none
+smoothjazz	Jazz a blues	smooth jazz	jazz---smooth jazz	none
+latinjazz	Jazz a blues	latin jazz	jazz---latin jazz	none
+bebop	Jazz a blues	bebop	jazz---bebop	none
+ragtime	Jazz a blues	ragtime	jazz---ragtime	none
+acidjazz	Jazz a blues	acid jazz	jazz---acidjazz	none
+bigband	Jazz a blues	big band	jazz---big band	none
+dixieland	Jazz a blues	dixieland	jazz---dixieland	none
+rock	Rock a metal	rock	rock	none
+indie	Rock a metal	indie rock	rock---indie rock	none
+metal	Rock a metal	metal	metal	none
+punk	Rock a metal	punk	rock---punk	none
+postrock	Rock a metal	post-rock	rock---post rock	none
+hardrock	Rock a metal	hard rock	rock---hard rock	none
+alternativerock	Rock a metal	alternative rock	rock---alternative rock	none
+grunge	Rock a metal	grunge	rock---grunge	none
+poppunk	Rock a metal	pop punk	rock---pop punk	none
+progressiverock	Rock a metal	progressive rock	rock---prog rock	none
+psychedelicrock	Rock a metal	psychedelic rock	rock---psychedelic rock	none
+newwave	Rock a metal	new wave	rock---new wave	none
+alternativemetal	Rock a metal	alternative metal	rock---alternativemetal	none
+metalcore	Rock a metal	metalcore	rock---metalcore	none
+numetal	Rock a metal	nu metal	rock---nu metal	none
+deathmetal	Rock a metal	death metal	rock---death metal	none
+blackmetal	Rock a metal	black metal	rock---black metal	none
+symphonicmetal	Rock a metal	symphonic metal	metal---symphonicmetal	none
+country	Folk a country	country	folk, world, & country---country	none
+folk	Folk a country	folk	folk, world, & country---folk	none
+celtic	Folk a country	celtic	folk, world, & country---celtic	none
+polka	Folk a country	polka		none
+bluegrass	Folk a country	bluegrass	folk, world, & country---bluegrass	none
+folkrock	Folk a country	folk rock	rock---folk rock	none
+indiefolk	Folk a country	indie folk	rock---indiefolk	none
+countrypop	Folk a country	country pop	country---countrypop	none
+singersongwriter	Folk a country	singer-songwriter	rock---singersongwriter	none
+irishfolk	Folk a country	irish folk	folk---irishfolk	none
+salsa	Latinská Amerika	salsa	latin---salsa	none
+samba	Latinská Amerika	samba	latin---samba	none
+reggaeton	Latinská Amerika	reggaeton	latin---reggaeton;reggaeton	none
+tango	Latinská Amerika	tango	latin---tango	none
+cumbia	Latinská Amerika	cumbia	latin---cumbia	none
+latinpop	Latinská Amerika	latin pop	pop---latinpop	none
+latinrock	Latinská Amerika	latin rock	rock---latinrock	none
+funkcarioca	Latinská Amerika	funk carioca		none
+traplatino	Latinská Amerika	trap latino		none
+bachata	Latinská Amerika	bachata		none
+merengue	Latinská Amerika	merengue		none
+corrido	Latinská Amerika	corrido		none
+norteno	Latinská Amerika	norteno		none
+banda	Latinská Amerika	banda		none
+ranchera	Latinská Amerika	ranchera		none
+mariachi	Latinská Amerika	mariachi		none
+sertanejo	Latinská Amerika	sertanejo		none
+pagode	Latinská Amerika	pagode		none
+film	Klasika, film a klavír	soundtrack	stage & screen---score	recording
+classical	Klasika, film a klavír	classical	classical	none
+baroque	Klasika, film a klavír	baroque	classical---baroque	none
+minimal	Klasika, film a klavír	minimalism		none
+piano	Klasika, film a klavír	classical piano	classical---piano	both
+opera	Klasika, film a klavír	opera	classical---opera	none
+orchestra	Klasika, film a klavír	orchestra	classical---symphony;soundtrack---orchestral	recording
+videogamemusic	Klasika, film a klavír	video game music	game	none
+newage	Klasika, film a klavír	new age	electronic---new age	none
+classicalguitar	Klasika, film a klavír	classical guitar		none
+pop	Pop	pop	pop	none
+synthpop	Pop	synthpop	electronic---synth-pop	none
+popballad	Pop	pop ballad	pop---ballad	none
+dancepop	Pop	dance pop	pop---dancepop	none
+poprock	Pop	pop rock	rock---pop rock	none
+indiepop	Pop	indie pop	pop---indie pop	none
+hyperpop	Pop	hyperpop		none
+electropop	Pop	electropop	electronic---electropop	none
+acousticpop	Pop	acoustic pop		none
+bedroompop	Pop	bedroom pop		none
+kpop	Asie a další tradice	k-pop		none
+jpop	Asie a další tradice	j-pop	pop---j-pop	none
+mandopop	Asie a další tradice	mandopop		none
+citypop	Asie a další tradice	city pop		none
+filmi	Asie a další tradice	filmi		artist
+hindustaniclassical	Asie a další tradice	hindustani classical	folk, world, & country---hindustani	none
+arabpop	Asie a další tradice	arab pop		none
+turkishpop	Asie a další tradice	turkish pop		none
+dangdut	Asie a další tradice	dangdut		none
+flamenco	Asie a další tradice	flamenco	latin---flamenco	none
+fado	Asie a další tradice	fado	folk, world, & country---fado	none

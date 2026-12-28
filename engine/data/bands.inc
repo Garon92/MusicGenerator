@@ -1,7 +1,8 @@
 R"MG(
-# Each style borrows only the section plans, timing and production defaults of its parent.
+# The fourth field supplies production defaults. Each pair of openings and returns gives four paths.
 
 @jazz|Jazz|jazz|swing
+paths i4 b16 c8 b8 | b16 c8 b8 | s32 s16 c8 b8 e4 | s16 c8 s8 b16 c8 b8 e4
 bpm 132 108 158
 metre 4:8 3:1
 feel s8=.84 hum=.4 lay=7
@@ -19,6 +20,7 @@ l sax_tenor:6 trumpet_mute:3 piano:3 gtr_jazz:2 sax_alto:3 vibes:2 | kind=head d
 h major Imaj7 vi9 ii9 V13 iii7,VI7 ii7,V7 I69 ii7,V7 ; dorian i9 i9 IV13 IV13 i9 i9 bVIImaj7 IV13 ; minor i9 iv7 bVII9 bIIImaj7 bVImaj7 iih7,V7b9 i6 iih7,V7
 
 @smoothjazz|Smooth jazz|jazz|fusion
+paths i8 a8 b8 | i4 b8 a8 b8 | s16 c8 a8 b16 o8 | a8 s16 b8 c8 b8 o4
 bpm 90 76 108
 metre 4:1
 feel s16=.09 hum=.24 lay=10
@@ -38,6 +40,7 @@ l sax_alto:6 sax_tenor:4 gtr_jazz:3 trumpet_mute:1 | kind=head dens=.41 leap=.4 
 h major IVmaj9 iii7 vi9 vi9 ; minor i9 iv9 bVII13 bIIImaj9 ; major Imaj9 vi9 ii9 V13 ; dorian i9 i9 IV9 IV13
 
 @latinjazz|Latin jazz|jazz|bossa
+paths i8 b16 c8 b8 | i4 a8 b16 | s16 a8 s16 c8 b16 e8 | a16 s32 a8 b16 c8 b8 e4
 bpm 166 142 184
 feel hum=.22 s16=0
 char en=.74 da=.85 me=.73 ha=.89 de=.68 im=.79
@@ -58,6 +61,7 @@ fx crash=.45 rise=0 fill=latin
 h minor i9 iv9 iih7 V7b9 ; dorian i7 IV9 i7 IV13 ; major ii7 V13 Imaj9 VI7b9
 
 @bebop|Bebop|jazz|swing
+paths b16 c8 b8 | i4 b16 c8 b8 | s32 s32 c8 b16 c8 b8 e4 | s16 c8 s16 a8 s16 b16 c8 b8 e4
 bpm 204 178 228
 metre 4:1
 feel s8=.55 hum=.22 lay=1
@@ -75,6 +79,7 @@ l sax_alto:6 trumpet:5 sax_tenor:3 piano:2 gtr_jazz:1 | kind=solo dens=.85 leap=
 h major I6,vi7 ii7,V7 iii7,VI7 ii7,V7 I7 IV6,#IVo7 I6,VI7 ii7,V7 ; major Imaj7 iih7,V7b9 iii7,VI7 ii7,V7 Imaj7 VI7alt ii7 V7b9 ; minor i6 iih7,V7b9 i6 iv7,bVII7 bIIImaj7 bVImaj7 iih7 V7alt
 
 @ragtime|Ragtime|orchestral|piano
+paths i4 a16 a16 b16 | a16 b16 a16 | b16 a16 c16 c16 e4 | a16 c16 b16 c16 e4
 bpm 106 88 122
 metre 4:1
 rubato 0
@@ -88,6 +93,7 @@ l piano_bright:6 piano:4 piano_soft:2 | kind=tune dens=.75 leap=.51 orn=.26 | sy
 h major I I V7 I IV #IVo7 I,V7 I ; major I III7 vi VI7 II7 II7 V7 V7 ; major I I7 IV iv I VI7 II7,V7 I
 
 @acidjazz|Acid jazz|jazz|fusion
+paths i8 a16 b8 | i4 b8 a16 b8 | s16 c8 a8 b8 s8 o8 | a8 s16 b16 c8 b8 o8
 bpm 102 91 116
 metre 4:1
 feel s16=.43 hum=.25 lay=9
@@ -109,6 +115,7 @@ l sax_tenor:4 sax_alto:3 trumpet_mute:2 organ:3 gtr_jazz:2 | kind=riff dens=.54 
 h dorian i9 i9 IV13 IV9 ; minor i11 iv9 v7 iv9 ; dorian i7 i9 bVIImaj7 IV9
 
 @bigband|Big band|jazz|swing
+paths i8 b16 c8 b8 | i4 a8 b16 | s16 a8 s16 c8 b16 b8 e4 | c8 s32 b8 a8 b16 e8
 bpm 154 126 186
 metre 4:1
 feel s8=.92 hum=.24 lay=2
@@ -128,6 +135,7 @@ fx crash=.56 rise=0 fill=jazz
 h major I6 VI7 ii7 V7 iii7,VI7 ii7,V7 I6 II7,V7 ; major I6 I7 IV6 #IVo7 I6,VI7 ii7,V7 I6 V7 ; minor i6 i6 iv7 bVII7 bIIImaj7 bVI7 iih7 V7b9
 
 @dixieland|Dixieland|jazz|swing
+paths i4 b16 a16 | b16 c8 b8 | s16 a16 s16 b16 e4 | s16 s16 c8 b16 a8 b8 e4
 bpm 164 138 192
 metre 4:1
 feel s8=.58 hum=.31 lay=2
@@ -148,6 +156,7 @@ fx crash=.32 rise=0 fill=jazz
 h major I I7 IV #IVo7 I VI7 II7,V7 I ; major I I III7 III7 VI7 VI7 II7 V7 ; major I6 I6 V7 I IV6 I6 II7,V7 I6
 
 @hardrock|Hard rock|rock|rock
+paths i8 a16 p4 b8 | i4 b8 a16 b16 | a8 p4 b8 s16 c8 b16 e4 | c8 a16 s16 b16 e8
 bpm 126 108 146
 feel hum=.22 s16=.12 lay=6
 char en=.85 de=.67 me=.63 va=.42 im=.55
@@ -164,6 +173,7 @@ l gtr_valve:7 gtr_lead:5 | kind=riff dens=.54 leap=.39 orn=.66 | rock blues
 h mixolydian I5 bVII5 IV5 I5 ; minpenta i5 bIII5 iv5 i5 ; mixolydian I5 I5 bVII5 IV5 ; minor i5 bVII5 bVI5 i5
 
 @alternativerock|Alternativní rock|rock|indie
+paths i4 a16 b8 | i8 a8 c8 b8 | a16 b16 k8 b16 o8 | a8 s8 c8 a8 b16 o8
 bpm 122 96 146
 metre 4:1
 feel hum=.24 lay=5
@@ -182,6 +192,7 @@ l gtr_valve:4 gtr_echo:4 gtr_lead:2 | kind=hook dens=.53 leap=.45 orn=.28 | rock
 h minor iadd9 bVImaj7 bIII bVII ; major I iii vi IVadd9 ; dorian i7 bIII IV i ; minor i bIII iv bVI
 
 @grunge|Grunge|rock|rock
+paths i8 a16 b16 | i4 a8 p4 b16 | a16 b8 s8 a8 b16 e4 | k8 a16 b16 c8 b8 e8
 bpm 99 82 114
 feel hum=.33 s16=.14 lay=13
 char en=.83 va=.17 de=.6 me=.52 ha=.24 im=.34
@@ -199,6 +210,7 @@ fx crash=1 rise=0 fill=rock
 h minor i5 bIII5 iv5 bVI5 ; phrygian i5 bII5 i5 bVII5 ; dorian i5 bIII5 IV5 bIII5 ; minpenta i5 i5 bIII5 iv5
 
 @poppunk|Pop punk|rock|punk
+paths i4 b8 a16 p4 b8 | i8 a16 p4 b16 | a16 p4 b16 c8 b16 e4 | k8 a16 b16 s8 b16 e4
 bpm 171 152 188
 feel hum=.14
 char en=.88 va=.79 de=.73 me=.86 ha=.12 im=.16
@@ -215,6 +227,7 @@ l gtr_valve:4 gtr_lead:3 gtr_clean:3 | kind=hook dens=.68 leap=.33 orn=.2 | pop
 h major I5 V5 vi5 IV5 ; major vi5 IV5 I5 V5 ; major I5 IV5 ii5 V5 ; major I5 iii5 IV5 V5
 
 @progressiverock|Progresivní rock|rock|rock
+paths i8 a16 c16 b8 | i16 a8 s8 c8 b16 | s16 k8 a8 c8 b16 e8 | c8 s16 a16 b8 a8 e4
 bpm 126 104 146
 metre 7:4 4:5 6:2
 feel hum=.18
@@ -234,6 +247,7 @@ l gtr_valve:5 organ:4 gtr_lead:3 lead_saw:1 | kind=theme dens=.61 leap=.55 orn=.
 h lydian Imaj7 II Iadd9 II ; dorian i7 bVII IV6 i7 ; minor iadd9 bVImaj7 iv7 bVII ; mixolydian I bVII IV I
 
 @psychedelicrock|Psychedelický rock|rock|indie
+paths i16 a16 b8 | i8 a8 s8 b16 | c16 s16 a8 b16 o8 | a8 s32 k8 b8 o16
 bpm 104 82 127
 metre 4:7 6:2
 feel hum=.32 s16=.19 lay=8
@@ -254,6 +268,7 @@ fx crash=.65 rise=0 fill=tom
 h dorian i7 i7 IV7 IV7 ; mixolydian I bVII I bVII ; phrygian i bII i i ; dorian i7 bIII IV i7
 
 @newwave|New wave|rock|indie
+paths i8 a16 b8 | i4 b8 a8 p8 b8 | a16 s8 b8 c8 b16 o8 | k8 a16 p4 b16 s8 o8
 bpm 132 115 148
 metre 4:1
 feel hum=.12 lay=-3
@@ -276,6 +291,7 @@ fx crash=.66 rise=0 fill=tom
 h minor i bIII bVII iv ; dorian i IV i bVII ; major I iii IV V ; mixolydian I bVII IV bVII
 
 @alternativemetal|Alternativní metal|rock|metal
+paths i8 a8 b16 | i4 a16 p8 b8 | a16 b16 k8 c8 b16 e4 | k8 a8 b8 s8 c8 b16 e8
 bpm 116 96 138
 metre 4:8 7:1
 feel hum=.19 lay=6
@@ -294,6 +310,7 @@ l gtr_valve:6 gtr_lead:3 gtr_echo:3 | kind=hook dens=.46 leap=.45 orn=.29 | rock
 h minor i5 bVI5 i5 bIII5 ; phrygian i5 bII5 iv5 i5 ; minor i5 i5 bVII5 iv5 ; phrygian i5 bII5 bVI5 i5
 
 @metalcore|Metalcore|rock|metal
+paths i8 a16 b8 | i4 a8 k8 b16 | a16 b16 k16 c8 b16 k8 e4 | a8 c8 a16 k16 b16 e8
 bpm 154 136 178
 metre 4:1
 feel hum=.09
@@ -315,6 +332,7 @@ fx crash=1 rise=0 fill=rock
 h minor i5 bVI5 iv5 bVII5 ; minor i5 i5 bVI5 iv5 ; phrygian i5 bII5 i5 i5 ; harmonic i5 bVI5 iv5 V5
 
 @numetal|Nu metal|rock|metal
+paths i8 a16 p4 b8 | i4 k8 a16 b8 | a16 b8 k8 a8 b16 e4 | c8 a16 p4 b8 k8 b8 e4
 bpm 94 82 109
 metre 4:1
 feel hum=.13 s16=.24 lay=10
@@ -335,6 +353,7 @@ fx crash=.84 rise=0 fill=rock
 h phrygian i5 i5 bII5 i5 ; phrygian i5 iv5 bII5 i5 ; minpenta i5 bIII5 i5 i5 ; minor i5 i5 iv5 i5
 
 @deathmetal|Death metal|rock|metal
+paths i4 a16 c8 b16 | i8 a8 b16 a8 | c8 a16 s16 c8 b16 a8 e4 | s16 k8 c16 a16 b16 e8
 bpm 198 174 222
 metre 4:1
 feel hum=.1
@@ -355,6 +374,7 @@ fx crash=.91 rise=0 fill=rock
 h phrygian i5 bII5,i5 iv5 bII5 ; minor i5 i5,bV5 i5 iv5 ; phrygian i5 i5,bII5 bIII5 bII5,i5 ; harmonic i5 bVI5 i5 V5
 
 @blackmetal|Black metal|rock|metal
+paths i16 a16 b16 | i8 a16 c16 b16 | a16 c16 b16 a16 o8 | c16 s16 a16 b16 o16
 bpm 184 162 212
 metre 4:1
 feel hum=.16
@@ -374,6 +394,7 @@ fx crash=.85 rise=0 fill=rock
 h minor i i bVI iv ; minor i iv bVII v ; phrygian i bII i iv ; harmonic i iv bVI V
 
 @symphonicmetal|Symfonický metal|rock|metal
+paths i16 a16 b16 | i8 a8 p8 b16 | c16 s16 a8 b16 b8 e8 | a16 k8 c16 p8 b16 e4
 bpm 148 126 170
 metre 4:7 6:2
 feel hum=.15
@@ -395,6 +416,7 @@ fx crash=.87 rise=.06 fill=rock
 h harmonic i iv bVI V ; minor i bIII bVI bVII ; harmonic i bVI i V7 ; minor i bVII iv bVI
 
 @bluegrass|Bluegrass|rock|country
+paths i4 a16 b16 | i4 b8 a16 b8 | s16 a8 s16 b16 a8 e4 | a16 s16 c8 s16 b16 e4
 bpm 156 136 180
 metre 4:1
 feel s8=.04 hum=.21 lay=-4
@@ -410,6 +432,7 @@ fx crash=0 rise=0 fill=none
 h major I I IV I I I V V ; major I IV I I I V I I ; majpenta I I I V I IV V I
 
 @folkrock|Folk rock|rock|rock
+paths i8 a16 b8 | i4 a8 p8 b16 | a16 b8 s16 c8 b8 e4 | c8 a16 b8 a8 b16 e4
 bpm 115 94 137
 metre 4:7 6:2
 feel hum=.25 s16=.09 lay=4
@@ -432,6 +455,7 @@ fx crash=.7 rise=0 fill=drum
 h mixolydian I bVII IV I ; major I IVadd9 vi V ; major I V IV I ; dorian i bVII IV i
 
 @indiefolk|Indie folk|rock|folk
+paths i8 a16 b8 | i4 a8 c8 b8 | a16 b8 c8 b16 o8 | s8 a8 p8 b16 b8 o8
 bpm 91 74 114
 metre 4:5 6:4 3:1
 feel hum=.4 s16=.06 lay=6
@@ -452,6 +476,7 @@ fx crash=.1 rise=0 fill=none
 h major Iadd9 vi7 IVadd9 I ; minor i7 bVImaj7 bIII bVII ; major vi7 IVmaj7 Iadd9 V ; dorian i7 IV i7 bVII
 
 @countrypop|Country pop|rock|country
+paths i4 a16 p4 b8 | i4 b8 a8 p4 b8 | a16 b8 s8 c8 b16 e4 | c8 a8 p8 b16 b8 e4
 bpm 109 88 130
 metre 4:1
 feel s8=.04 hum=.18 lay=3
@@ -474,6 +499,7 @@ fx crash=.79 rise=0 fill=drum
 h major I V vi7 IVadd9 ; major I IVadd9 I V ; major vi IV I V ; major I V/7 vi IV
 
 @singersongwriter|Písničkářská tvorba|rock|folk
+paths i4 a8 a8 b8 | i4 a8 b8 | a16 c8 b8 a8 e4 | c8 a8 b8 a8 b8 e4
 bpm 81 66 100
 metre 4:6 3:2 6:2
 feel s16=.06 hum=.5 lay=11
@@ -488,6 +514,7 @@ fx crash=0 rise=0 fill=none
 h major I V/7 vi7 IVadd9 ; major I V/7 vi iii IV I/3 ii7 V ; minor i bIII iv bVII ; major vi IV I V
 
 @irishfolk|Irský folk|world|celtic
+paths i4 a16 b16 | a8 a8 b8 b8 | a16 b16 c16 a8 b8 e4 | c8 a16 b16 a16 b16 e4
 bpm 132 112 152
 metre 4:6 6:4
 feel s16=.1 hum=.23 lay=-2

@@ -63,8 +63,10 @@ static Settings randomSettings(Rng& r) {
 #include "roots.h"
 #include "recital.h"
 #include "band.h"
+#include "direction.h"
 
 static void data() {
+    CHECK(completeDirections(), "chybí profil hráčů nebo barvy zvuku");
     for (auto& e : styleErrors()) CHECK(false, "%s", e.c_str());
     CHECK(styles().size() >= 45, "málo stylů: %zu", styles().size());
     std::set<std::string> files;
@@ -98,6 +100,7 @@ static void data() {
     testRoots();
     testRecital();
     testBand();
+    testDirection();
 }
 
 static void repeatable() {
@@ -307,7 +310,13 @@ static void variety() {
         Composer c(5);
         c.set(s);
         std::map<int, std::vector<int>> tune;
-        std::set<std::string> titles, sounds;
+        std::set<std::string> titles;
+        // A single bar may be a written rest or a drums-only intro.
+        // Compare who actually plays in each section, ignoring its length.
+        using Lineup = std::set<std::tuple<char, int, int>>;
+        std::set<Lineup> sounds;
+        Lineup lineup;
+        std::set<int> soloists;
         std::set<int> tempi, keys;
         double seconds = 0;
         int last = -1;
@@ -315,7 +324,13 @@ static void variety() {
             BarOut b = c.next();
             seconds += b.beats * 60 / b.bpm;
             if (b.info.piece != last) { last = b.info.piece; titles.insert(b.info.title); tempi.insert((int)std::lround(b.bpm)); keys.insert(b.info.key); }
-            if (b.info.pieceBar == 20) { std::string q; for (int p : b.info.patch) q += std::to_string(p) + ","; sounds.insert(q); }
+            for (int ch=0; ch<=CStab; ++ch) if (b.info.patch[ch]>=0)
+                lineup.emplace(b.info.section, ch, b.info.patch[ch]);
+            if (b.info.patch[CLead]>=0) soloists.insert(b.info.patch[CLead]);
+            if (b.info.pieceBar+1==b.info.pieceBars) {
+                sounds.insert(lineup);
+                lineup.clear();
+            }
             auto& t = tune[b.info.piece];
             // Melody, or the chords and the bass where there is none, as steps from the key.
             for (int ch : {(int)CLead, (int)CArp, (int)CComp, (int)CBass, (int)CPad}) for (auto& n : b.notes) if (n.ch / 2 == ch && t.size() < 200) t.push_back(mod((int)n.key - b.info.key, 12) * 100 + (int)(n.beat * 8) % 100);
@@ -327,7 +342,9 @@ static void variety() {
         CHECK(keys.size() >= 5, "%s: jen %zu tónin", styles()[(size_t)i].id.c_str(), keys.size());
         const auto& id = styles()[(size_t)i].id;
         bool few = id == "piano" || id == "chiptune" || id == "classicalguitar";     // one instrument on purpose
-        CHECK(few || sounds.size() >= std::min<size_t>(n / 4, 12), "%s: jen %zu různých obsazení z %zu skladeb", styles()[(size_t)i].id.c_str(), sounds.size(), n);
+        if (id=="hindustaniclassical") {
+            CHECK(soloists.size()==3 && sounds.size()>=3, "nestřídají se sólisté nad tanpúrou");
+        } else CHECK(few || sounds.size() >= std::min<size_t>(n / 4, 12), "%s: jen %zu různých obsazení z %zu skladeb", styles()[(size_t)i].id.c_str(), sounds.size(), n);
         CHECK(tempi.size() >= 4, "%s: jen %zu temp", styles()[(size_t)i].id.c_str(), tempi.size());
     });
 }

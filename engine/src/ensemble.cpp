@@ -132,7 +132,10 @@ void Composer::fitVoices(BarOut& o) {
             if (chord && (ch != CPad || generation >= GenreGeneration)) { n.vel = 0; continue; }
             // A guitarist can lift a finger, but changing a single
             // muted low string breaks its unison with the bassist.
-            if (!chord && (ch != CPad || generation >= GenreGeneration) &&
+            // An open drone string can be played more quietly but can't
+            // be retuned to a third to accommodate a passing solo note.
+            bool fixedDrone = !spec.blend && std::string_view(patch.id) == "tanpura";
+            if (!fixedDrone && !chord && (ch != CPad || generation >= GenreGeneration) &&
                 (!fretted || generation < GenreGeneration)) {
                 // A single broken-chord note can use a nearby chord tone
                 // instead, provided it fits for its entire duration.

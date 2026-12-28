@@ -11,14 +11,15 @@
 nebo smíchej až pět. Po dohrání jedné skladby následuje další. Hudba funguje i bez internetu.
 Aplikace je zdarma, bez účtu a reklam.
 
-Ve verzi **1.20.0** máš po ruce 13 žánrů. Klepni na **Zobrazit všech 150 žánrů**
+Ve verzi **1.21.0** máš po ruce 13 žánrů. Klepni na **Zobrazit všech 150 žánrů**
 a přibude dalších 137 v jedenácti skupinách. Hledat můžeš i bez diakritiky.
 Po sbalení zůstanou vybrané žánry viditelné a jejich podíly se nezmění.
 
 **Popová balada** staví na pomalejším tempu a klavíru. V **dance-popu** se basa
 střídá s pravidelným kopákem.
-Všechny styly včetně rapu a opery hrají instrumentálně. Pro nástroje, které v bance chybí,
-používá skladatel podobné zvuky. Týká se to třeba sitáru a bubnů tabla.
+Všechny styly včetně rapu a opery hrají instrumentálně. Techno nechává prostor samotnému
+rytmu, v junglu se mění střihy virblu a v hardstylu přebírá basovou linku laděný dozvuk kopáku.
+V hindustánské klasice uslyšíš [modely sitáru a tanpúry a nahrané údery na tabla](docs/fidelity/bank.md).
 
 Oblíbené skladby zůstávají v telefonu. Aplikace je při přehrávání znovu skládá, takže po
 aktualizaci se může změnit i melodie, harmonie nebo obsazení. Pokud chceš zachovat přesný zvuk,
@@ -34,6 +35,13 @@ vyexportuj si skladbu ještě ve staré verzi.
 [Stránka aplikace](https://garon.cz/musicgenerator/) · [Další projekty od Garona](https://garon.cz/)
 
 ## Ukázky
+
+[**Poslech naslepo pro 1.20.0 a 1.21.0**](https://garon.cz/musicgenerator/poslech/121/)
+obsahuje všech 150 žánrů. Každá dvojice trvá dvakrát 16 sekund. Přepínej mezi verzemi,
+zkus určit žánr a vyber, která ukázka zní věrohodněji. Přes **Vybrat žánr** můžeš
+přeskočit hádání a porovnat konkrétní styl. Verze zůstanou skryté a hlasitosti jsou vyrovnané.
+
+[Výsledky pro všech 150 stylů](docs/fidelity/results.md) · [Metoda a její omezení](docs/fidelity/README.md)
 
 [**Poslech naslepo pro 1.18.0 a 1.19.0**](https://garon.cz/musicgenerator/naslepo.html)
 obsahuje tehdejších 50 stylů a 10 mixů. Přepínej A a B během přehrávání nebo si oba úryvky pusť od začátku.
@@ -203,13 +211,15 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.20.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
+**Verze 1.21.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
 K [původním stylům](engine/data/styles.inc) přibyly [elektronika, soul a hip-hop](engine/data/beats.inc),
 [rock, folk a jazz](engine/data/bands.inc), [regionální styly](engine/data/world.inc)
 a [pop a orchestrální hudba](engine/data/songs.inc). Soubory s příponou `-idioms.inc` obsahují
 další fráze a akordické postupy. Při [rozdělení rolí](engine/src/arrangement.cpp)
 se vybírá také stavba skladby a způsob frázování. Při [skládání partů](engine/src/fusion.cpp)
 vycházejí hráči ze společného zápisu taktu včetně pauz a změn akordů.
+[Profil každého žánru](engine/data/direction.inc) určuje, kdy dát přednost doprovodu,
+kdy nechat zaznít plné obsazení a jak vyvážit zvuk. Při míchání se barevnost mění plynule.
 [Způsob hry](engine/src/players.cpp) pak ovlivní časování, sílu i délku jednotlivých tónů.
 Skladatel používá hudební pravidla a běží přímo v telefonu.
 
@@ -218,7 +228,7 @@ Pro hlavní tóny vybírá z právě znějícího akordu, u ostatních má vět�
 která zachová tvar melodie v rozsahu nástroje a omezí velké skoky mezi sousedními tóny.
 Při změně tóniny vychází z původního motivu, takže se po několika změnách neztratí.
 
-**Zvuk** kombinuje [45 sad nahrávek](app/src/main/assets/bank) s vlastními syntezátory.
+**Zvuk** kombinuje [50 zvukových bank](app/src/main/assets/bank) s vlastními syntezátory.
 Přehrávač mixuje jednotlivé party v reálném čase s kompresí, dozvukem, ozvěnou a limiterem na výstupu.
 U klavíru plynule přechází mezi sousedními dynamikami. U dlouhých tónů smyčců a dechů hledá
 [skript pro přípravu nahrávek](tools/samples/build_bank.py) místo spojení smyčky až po kompresi do Vorbisu.
@@ -374,7 +384,7 @@ or account. It only goes online when you check for or download an update.
 Open the downloaded APK and allow installation from that source if Android asks. The app follows
 your phone’s language and supports Czech and English.
 
-Version 1.20.0 opens with 13 genres. Tap **Show all genres (150)** to reveal the other 137 in
+Version 1.21.0 opens with 13 genres. Tap **Show all genres (150)** to reveal the other 137 in
 11 groups or search the whole list. Collapsing the list keeps your selections and mix levels.
 All genres are instrumental. The app uses similar sounds for instruments missing from the bank.
 
@@ -385,6 +395,10 @@ The visualizer stops when playback pauses, the screen turns off or Android Batte
 The player refills the audio buffer less often in the background. Audio quality stays the same.
 
 ### Listen without labels
+
+[Compare 1.20.0 and 1.21.0](https://garon.cz/musicgenerator/poslech/121/) across all 150 genres.
+Each pair uses a common seed, the same starting bar and matched loudness. Guess each genre
+and pick the more convincing take. You can also choose a specific genre and keep the versions hidden. [Measurements and limitations](docs/fidelity/README.md)
 
 [Compare 1.18.0 and 1.19.0](https://garon.cz/musicgenerator/naslepo.html) across all 50 genres
 and ten blends. Switch between level-matched takes from the same seed and bar.
@@ -473,7 +487,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 
 ### Implementation and listening notes
 
-Version **1.20.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
+Version **1.21.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

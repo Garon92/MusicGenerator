@@ -132,6 +132,12 @@ static const std::vector<Patch> kPatches = {
     // Short, overdriven pulse against a slightly flat saw. The pitch stays
     // fixed on retriggers so the gaps in the sequence remain audible.
     {.id="bass_ebm", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=28, .hi=52, .a=0.001f, .d=0.127f, .s=0.57f, .r=0.035f, .dyn=10, .cut=560, .cutVel=0.74f, .cutEnv=2.1f, .fd=0.038f, .res=0.37f, .wave=1, .wave2=0, .det2=-0.14f, .mix2=0.88f, .sub=0.7f, .pw=0.33f, .drive=1.6f, .pole4=true, .mono=true, .hp=31, .midHz=880, .midDb=2, .sat=0.35f, .comp=0.31f, .poly=2},
+    // Individually modelled attacks baked to MGI. The phone only reads a sample.
+    {.id="sitar", .fam="folk", .bank="sitar", .lo=48, .hi=84, .a=.001f, .r=.33f, .dyn=15, .vib=.074f, .vibHz=4.5f, .vibDelay=.28f, .mono=true, .hp=92, .rev=.07f, .poly=4},
+    {.id="tanpura", .fam="folk", .bank="tanpura", .lo=35, .hi=72, .a=.003f, .r=.92f, .dyn=14, .voicing=Voicing::Open, .size=2, .hp=62, .rev=.10f, .poly=8},
+    {.id="oud", .fam="folk", .bank="oud", .lo=44, .hi=78, .a=.001f, .r=.16f, .dyn=17, .vib=.056f, .vibHz=5.1f, .vibDelay=.23f, .size=2, .hp=80, .rev=.06f, .poly=6},
+    {.id="guitarra_pt", .fam="folk", .bank="guitarra_pt", .lo=50, .hi=84, .a=.001f, .r=.23f, .dyn=17, .size=3, .hp=115, .rev=.09f, .poly=8},
+    {.id="cavaquinho", .fam="guitar", .bank="cavaquinho", .lo=50, .hi=79, .a=.001f, .r=.086f, .dyn=18, .strum=true, .size=4, .hp=139, .rev=.045f, .poly=8},
 };
 // clang-format on
 

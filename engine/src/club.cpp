@@ -109,11 +109,14 @@ bool Composer::club(BarOut& out, int owner) {
         for (auto& s : out.sets) if (s.ch / 2 == ch) s.gain += db;
         for (auto& a : out.autos) if (a.chan == ch) a.value += db;
     };
-    if (breaks) trim(CHats, 3.f);
-    if (breaks || step) trim(CSnare, step ? -1.65f : -1.15f);
+    if (breaks) trim(CHats, .8f);
+    if (breaks || step) trim(CSnare, step ? -1.1f : .45f);
     if (floor) {
-        trim(CCym, 2.8f);
-        trim(CHats, 1.3f);
+        trim(CCym, 1.45f);
+        trim(CHats, .65f);
+        trim(CLead, -2.35f);
+        trim(CComp, -1.25f);
+        trim(CKick, .8f);
     }
     if (plant) {
         // Keep the steel audible between the bass and the amp, including
@@ -442,6 +445,13 @@ bool Composer::club(BarOut& out, int owner) {
         const bool majorLift = phrase.chance(0.5f);
         const float open = build ? progress : space ? 0.18f + 0.42f * progress : push;
         const bool returning = peak && bar < 4;
+        // The figure keeps running through rests. Bring it back in phase
+        // after a drum-only phrase instead of restarting it on every one.
+        const int cycleBar = (bar + 2 * accents + (int)section.turn * 2) % 8;
+        const bool sequence = build ? (progress > .43f || pickup) :
+            space ? (progress >= .7f && (answer || pickup)) :
+            peak ? (returning ? bar >= (sparse ? 3 : 2) : cycleBar >= (sparse ? 5 : 3)) :
+            !intro && !outro && cycleBar >= (sparse ? 6 : 5);
         const float colour = build ? 0.23f + progress * 1.36f :
             returning ? 1.04f - 0.11f * bar : 0.18f + open * (variation ? 0.82f : 0.62f);
         cut(CLead, 0, colour, build ? 1.25f : 2.4f);
@@ -461,6 +471,7 @@ bool Composer::club(BarOut& out, int owner) {
                 put(CCym, t, strong ? 0.37f : 0.19f, strong ? 41 : 45, strong ? 0.84f : 0.62f);
             // Thin the repeated pedal between drops, keeping both
             // pitched notes audible even in the quieter half of the call.
+            if (!sequence) continue;
             const bool pitched = index == lift || index == response;
             if (thin || (!strong && !pitched && (index == rest || (drive && !returning && !answer)))) continue;
             if (iron && drive && (t == 3 || t == stroke || t % 8 == 4)) continue;
@@ -546,7 +557,10 @@ bool Composer::club(BarOut& out, int owner) {
             put(CLead, b, 0.24f, nearestInMask(home + finish, 1u << mod(two.root + finish, 12)), hit * 0.86f);
         }
     }
-    if (!plant && !floor && !final && !thin && (!answer || build)) {
+    // At half time, leave whole phrases to the wobble bass. The short
+    // treble answer is a signpost at the turn, not a second bass rhythm.
+    bool call = step ? (build || (!answer && bar%4==0 && (variation || peak))) : (!answer || build);
+    if (!plant && !floor && !final && !thin && call) {
         constexpr int shapes[][4] = {{3,6,9,14}, {2,5,11,14}, {1,7,10,13}, {3,7,10,15},
                                      {2,6,9,12}, {1,4,7,13}};
         int count = build ? 4 : 1;

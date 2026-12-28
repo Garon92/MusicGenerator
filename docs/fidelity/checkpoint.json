@@ -1,0 +1,122 @@
+{
+  "engine": "1063c93fb86618b14e1ca93ef47ac856e45b67511c0ef687cb2d52be583097cd",
+  "results": "f18ab015a208918ced4a74ad31f1fc9a9fa1bbfd71a1e590e892a7ccd4ebcb2d",
+  "baseline": "2dac92f447af3755646703f70253cc2529447349",
+  "inputs": {
+    "base": "91f3e34314dbd8c6e5ca4ac5cced73d06bace693d3923bd2117a1d754a78038b",
+    "candidate": "0dbdcddba55441ac8cd2348fa375e2ec17951abffc20a31db3513970e560336c",
+    "reference": "c706190643e20ba9a191cecc2d0d6fe743a37d87a2a4c43f871d823e62b94912"
+  },
+  "summary": [
+    {
+      "metric": "score",
+      "count": 150,
+      "before": 86.2627,
+      "after": 88.8544,
+      "delta": 2.5917,
+      "lo": 1.9785,
+      "hi": 3.2755
+    },
+    {
+      "metric": "weakest38",
+      "count": 38,
+      "before": 79.13,
+      "after": 85.9152,
+      "delta": 6.7851,
+      "lo": 5.1809,
+      "hi": 8.5266
+    },
+    {
+      "metric": "fresh40",
+      "count": 150,
+      "before": 86.2669,
+      "after": 88.9206,
+      "delta": 2.6537,
+      "lo": 2.0279,
+      "hi": 3.3386
+    },
+    {
+      "metric": "fresh40_weakest38",
+      "count": 38,
+      "before": 79.1596,
+      "after": 86.071,
+      "delta": 6.9114,
+      "lo": 5.294,
+      "hi": 8.6206
+    },
+    {
+      "metric": "audio",
+      "count": 43,
+      "before": 40.6797,
+      "after": 43.7983,
+      "delta": 3.1186,
+      "lo": 2.3027,
+      "hi": 3.9512
+    },
+    {
+      "metric": "weighted",
+      "count": 43,
+      "before": 71.1391,
+      "after": 73.7404,
+      "delta": 2.6014,
+      "lo": 1.9204,
+      "hi": 3.326
+    },
+    {
+      "metric": "audio_all_direct",
+      "count": 108,
+      "before": 40.6579,
+      "after": 43.9691,
+      "delta": 3.3112,
+      "lo": 2.7933,
+      "hi": 3.8291
+    }
+  ],
+  "validation": {
+    "source": "acoustic_eligible",
+    "styles": 43,
+    "balanced": 0.6579457364341086,
+    "shuffled": 0.49926578479550054,
+    "chance": 0.5,
+    "shuffles": 999,
+    "p": 0.001
+  },
+  "controls": [
+    {
+      "source": "acoustic_all",
+      "styles": 112,
+      "balanced": 0.6467013888888891,
+      "shuffled": 0.4995239091841274,
+      "chance": 0.5,
+      "shuffles": 999,
+      "p": 0.001
+    },
+    {
+      "source": "acoustic_eligible",
+      "styles": 43,
+      "balanced": 0.6579457364341086,
+      "shuffled": 0.49926578479550054,
+      "chance": 0.5,
+      "shuffles": 999,
+      "p": 0.001
+    },
+    {
+      "source": "artist_all",
+      "styles": 148,
+      "balanced": 0.7006486428361424,
+      "shuffled": 0.49991057170580444,
+      "chance": 0.5,
+      "shuffles": 999,
+      "p": 0.001
+    },
+    {
+      "source": "artist_eligible",
+      "styles": 128,
+      "balanced": 0.7087097527038932,
+      "shuffled": 0.49999563652992474,
+      "chance": 0.5,
+      "shuffles": 999,
+      "p": 0.001
+    }
+  ]
+}

@@ -346,6 +346,61 @@ void pick(Performance& music, Player& player, bool bass) {
         i = end;
     }
 }
+// A ringing drone, a stretched melody string and paired courses all need
+// different gestures from the six-string guitar. Timing is in milliseconds
+// so the pick speed doesn't depend on an automatic tempo change.
+void regionalStrings(Performance& m, Player& p, std::string_view id) {
+    const auto& line = p.notes;
+    const NoteOut* prev = p.previous;
+    for (size_t i = 0; i < line.size(); ++i) {
+        NoteOut& n = *line[i];
+        bool up = upstroke(n.beat, false, m);
+        float delta = prev ? n.key - prev->key : 0;
+        float space = prev ? (n.beat - prev->beat - prev->dur)*m.beatMs : 1000.f;
+        bool close = prev && space < 105.f && prev->beat < n.beat;
+        float ms = n.dur * m.beatMs;
+        if (id == "tanpura") {
+            // The hand lingers after returning to the upper strings.
+            bool low = n.ch/2 == CBass;
+            n.vel *= low ? .77f : .89f;
+            n.ms += low ? 0.f : n.beat < .25f ? 43.f : 17.f;
+            n.slide = 0;
+        } else if (id == "sitar") {
+            n.vel *= up ? .90f : 1.04f;
+            if (close && delta > 0 && delta <= 4 && ms > 145.f) {
+                // Meend. Pull up from the previous fret without striking
+                // the new note at full velocity.
+                n.slide = -delta;
+                n.slideTime = std::min(.23f, .00049f*ms);
+                n.legato = .86f;
+            }
+        } else if (id == "oud") {
+            n.vel *= up ? .89f : 1.03f;
+            if (close && std::abs(delta) <= 2 && delta && ms > 125.f) {
+                n.slide = -.62f*delta;
+                n.slideTime = .065f;
+                n.legato = .49f;
+            }
+            if (i && close) damp(*line[i-1], n, m.beatMs, 8.f);
+        } else if (id == "guitarra_pt") {
+            bool thumb = i+1 < line.size() && line[i+1]->beat == n.beat;
+            n.ms += thumb ? -6.f : up ? 3.f : 0.f;
+            n.vel *= thumb ? .85f : up ? .94f : 1.02f;
+            if (n.ch/2 != CLead) n.dur = std::min(n.dur, 340.f / m.beatMs);
+        } else {
+            // The four-string cavaquinho stops between the short chops;
+            // each rake takes about ten milliseconds from edge to edge.
+            bool treble = i+1 == line.size() || line[i+1]->beat != n.beat;
+            n.vel *= treble ? 1.05f : .88f;
+            if (n.ch/2 == CComp) {
+                n.ms = n.ms*.28f + (up ? -1.f : 1.f) * (n.key-62.f)*.55f;
+                n.dur = std::min(n.dur, (n.mute ? 42.f : up ? 78.f : 131.f)/m.beatMs);
+            }
+        }
+        n.vel = clamp01(n.vel);
+        prev = &n;
+    }
+}
 } // namespace
 
 void playStrings(Performance& music) {
@@ -353,7 +408,9 @@ void playStrings(Performance& music) {
         if (!player.patch || player.notes.empty() || player.patch->kind != Kind::Sample) continue;
         std::string_view family = player.patch->fam, id = player.patch->id;
         bool bass = id == "bass_pick" || id == "bass_finger" || id == "bass_flat" || id == "bass_upright";
-        if (family == "guitar" || bass || id == "banjo" || id == "harp") pick(music, player, bass);
+        if (id == "sitar" || id == "tanpura" || id == "oud" || id == "guitarra_pt" || id == "cavaquinho")
+            regionalStrings(music, player, id);
+        else if (family == "guitar" || bass || id == "banjo" || id == "harp") pick(music, player, bass);
     }
 }
 } // namespace mg

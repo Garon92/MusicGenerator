@@ -41,6 +41,15 @@ jobs:
         with:
           fetch-depth: 0 # versionCode = number of commits; notes list commits since the last release
 
+      - name: Verify the offline music comparison for this engine and instrument bank
+        run: |
+          python3 tools/fidelity/report_test.py
+          python3 tools/fidelity/report.py --verify
+          cmake -S engine -B build-engine -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-engine --target mgtest --parallel
+          build-engine/mgtest app/src/main/assets/bank data
+          build-engine/mgtest app/src/main/assets/bank blends
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

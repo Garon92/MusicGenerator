@@ -83,7 +83,8 @@ struct Parser {
     }
     int drumKey(const std::string& k, bool& perc) {
         static const std::map<std::string, int> drum = {{"k", 36}, {"s", 38}, {"c", 39}, {"i", 37}, {"m", 40}, {"h", 42}, {"p", 44}, {"o", 46}, {"H", 47}, {"r", 51}, {"b", 53}, {"C", 49}, {"y", 57}, {"t1", 50}, {"t2", 45}, {"t3", 41}, {"st", 139}};
-        static const std::map<std::string, int> pc = {{"qh", 62}, {"qm", 63}, {"ql", 64}, {"gh", 60}, {"gl", 61}, {"cw", 56}, {"cv", 75}, {"sk", 70}, {"su", 71}, {"tb", 54}, {"ts", 55}, {"gu", 73}, {"gd", 74}, {"ca", 69}, {"ah", 67}, {"al", 68}, {"wh", 76}, {"wl", 77}, {"tr", 81}, {"tm", 80}, {"dd", 65}, {"dt", 66}, {"fr", 58}, {"jb", 33}, {"js", 34}, {"vs", 79}, {"ch", 83}, {"bd", 35}, {"gg", 85}, {"rl", 86}};
+        static const std::map<std::string, int> pc = {{"qh", 62}, {"qm", 63}, {"ql", 64}, {"gh", 60}, {"gl", 61}, {"cw", 56}, {"cv", 75}, {"sk", 70}, {"su", 71}, {"tb", 54}, {"ts", 55}, {"gu", 73}, {"gd", 74}, {"ca", 69}, {"ah", 67}, {"al", 68}, {"wh", 76}, {"wl", 77}, {"tr", 81}, {"tm", 80}, {"dd", 65}, {"dt", 66}, {"fr", 58}, {"jb", 33}, {"js", 34}, {"vs", 79}, {"ch", 83}, {"bd", 35}, {"gg", 85}, {"rl", 86},
+            {"ghe", 90}, {"bend", 91}, {"ke", 92}, {"te", 93}, {"tun", 100}, {"na", 110}};
         auto a = drum.find(k);
         if (a != drum.end()) { perc = false; return a->second; }
         auto b = pc.find(k);
@@ -118,6 +119,25 @@ struct Parser {
         }
         if (p.bars.empty()) fail("empty progression");
         return p;
+    }
+    void form(const std::string& rest, SongForm& plan) {
+        for (auto& w : words(rest)) {
+            if (!std::strchr("iapbcskudoe", w[0]) || w.size() < 2 || w.size() > 3 ||
+                w.find_first_not_of("0123456789", 1) != std::string::npos) {
+                fail("unknown section: " + w);
+                continue;
+            }
+            int n = std::atoi(w.c_str() + 1);
+            if (n != 4 && n != 8 && n != 12 && n != 16 && n != 32) fail("bad length: " + w);
+            plan.emplace_back(w[0], n);
+        }
+        if (plan.size() < 3 || !std::strchr("oe", plan.back().first)) fail("incomplete form");
+        for (size_t j = 0; j + 1 < plan.size(); ++j) {
+            char section = plan[j].first, next = plan[j + 1].first;
+            if (next == 'i' || section == 'o' || section == 'e' ||
+                (section == 'p' && next != 'b' && next != 'u') || (section == 'u' && next != 'd'))
+                fail("bad transition in " + rest);
+        }
     }
     template <class F> void pairs(const std::string& t, F f) {
         for (auto& w : words(t)) {
@@ -170,12 +190,13 @@ std::vector<Style> parse() {
             };
             if (find(a[0]) != out.end()) { P.fail("duplicate style"); continue; }
             Style next;
-            // A fourth field borrows a production setup and arrangements.
+            // A fourth field borrows production settings and articulation.
             // Notes, grooves, chords and instrumentation always belong to the new score.
             if (a.size() == 4) {
                 auto base = find(a[3]);
                 if (base == out.end()) { P.fail("unknown base " + a[3]); continue; }
                 next = *base;
+                next.form.clear(); next.alternatives.clear();
                 next.grooves.clear(); next.percs.clear();
                 next.kickPhrases.clear(); next.hatPhrases.clear();
                 next.rimPhrases.clear(); next.peakHats.clear();
@@ -244,22 +265,14 @@ std::vector<Style> parse() {
         else if (key == "form" || key == "altform") {
             SongForm& plan = key == "form" ? s->form : s->alternatives.emplace_back();
             if (!plan.empty()) P.fail("duplicate form");
-            for (auto& w : words(rest)) {
-                if (!std::strchr("iapbcskudoe", w[0]) || w.size() < 2 || w.size() > 3 ||
-                    w.find_first_not_of("0123456789", 1) != std::string::npos) {
-                    P.fail("unknown section: " + w);
-                    continue;
-                }
-                int n = std::atoi(w.c_str() + 1);
-                if (n != 4 && n != 8 && n != 12 && n != 16 && n != 32) P.fail("bad length: " + w);
-                plan.emplace_back(w[0], n);
-            }
-            if (plan.size() < 3 || !std::strchr("oe", plan.back().first)) P.fail("incomplete form");
-            for (size_t j = 0; j + 1 < plan.size(); ++j) {
-                char section = plan[j].first, next = plan[j + 1].first;
-                if (next == 'i' || section == 'o' || section == 'e' ||
-                    (section == 'p' && next != 'b' && next != 'u') || (section == 'u' && next != 'd'))
-                    P.fail("bad transition in " + rest);
+            P.form(rest, plan);
+        }
+        else if (key == "paths") {
+            auto phrases = split(rest, '|');
+            if (phrases.size() != 4 || !s->form.empty()) { P.fail("expected two openings and two returns"); continue; }
+            for (int i : {0, 1}) for (int j : {2, 3}) {
+                SongForm& plan = i == 0 && j == 2 ? s->form : s->alternatives.emplace_back();
+                P.form(phrases[i] + " " + phrases[j], plan);
             }
         }
         else if (key == "metre") { s->metres.clear(); for (auto& w : words(rest)) s->metres.push_back({w[0] - '0', num(w.substr(2))}); }

@@ -226,6 +226,39 @@ void rumble(std::vector<float>& kick, float hz) {
     }
 }
 
+// Hard dance: keep the impact at one pitch and tune only the distorted
+// sustain. Precompute the octave when the bank loads, outside playback.
+std::vector<float> hardKick(int midi, uint64_t seed) {
+    Drum d(.378f, seed);
+    Svf air, knock, throat;
+    air.set(SR, 4200.f, .55f);
+    knock.set(SR, d.r.range(760, 1040), .33f);
+    throat.set(SR, d.r.range(310, 420), .48f);
+    float f = midiToHz(midi), head = 0, tail = 0;
+    const float fall = d.r.range(.012f, .016f);
+    for (int i = 0; i < d.n(); ++i) {
+        float t = i / SR;
+        head += 2*kPi/SR * (67 + 235*std::exp(-t/fall) + 940*std::exp(-t/.0017f));
+        float strike = std::sin(head);
+        float noise = air.band(d.r.range(-1,1)) * std::exp(-t/.009f);
+        float bite = knock.band(fastTanh(3.8f*strike));
+        float hit = fastTanh(2.7f*strike + 2.4f*bite + 1.8f*noise);
+        float open = clamp01((t-.054f)/.073f);
+        float bend = 1.f + .34f*std::exp(-t/.037f) - .07f*std::exp(-std::abs(t-.113f)/.029f);
+        tail += 2*kPi/SR * f*bend;
+        float body = std::sin(tail);
+        float growl = fastTanh(3.4f*(body + .32f*std::sin(tail*2+.23f)));
+        float vowel = throat.band(growl);
+        float low = fastTanh(1.47f*growl + 2.35f*vowel) + .42f*body;
+        d.x[i] = clamp01(t*5900) * (hit * std::exp(-std::max(0.f,t-.039f)/.033f)
+            + .54f*low*open*clamp01((.373f-t)/.088f));
+    }
+    Biquad hp;
+    hp.highpass(SR, 28);
+    hp.run(d.x.data(), d.n(), 0);
+    return d.x;
+}
+
 std::vector<float> clubKick(bool breaks, uint64_t seed) {
     Drum d(breaks ? 0.25f : 0.44f, seed);
     float hz = breaks ? d.r.range(53, 59) : d.r.range(45, 49);
@@ -458,7 +491,8 @@ std::shared_ptr<Bank> renderKit(const std::string& name) {
     std::string id = name.substr(c1 + 1, c2 == name.npos ? name.npos : c2 - c1 - 1);
     uint64_t seed = c2 == name.npos ? 1 : std::strtoull(name.c_str() + c2 + 1, nullptr, 10);
     // Keep the existing tom, clap and auxiliary percussion palettes.
-    bool breaks = id == "breaks", factory = id == "factory", club = breaks || id == "warehouse" || factory;
+    bool hard = id == "hardstyle";
+    bool breaks = id == "breaks", factory = id == "factory", club = breaks || id == "warehouse" || factory || hard;
     std::string_view palette = !club ? std::string_view(id) : breaks ? "dnb" : "techno";
     const KitSpec* spec = nullptr;
     for (auto& k : kKits) if (palette == k.id) spec = &k;
@@ -501,7 +535,10 @@ std::shared_ptr<Bank> renderKit(const std::string& name) {
             add(s.key, {steelStrike(s, tune, tune + 1), steelStrike(s, tune, tune + 2)}, s.level);
         }
     } else if (club) {
-        add(36, {clubKick(breaks, t)}, 1);
+        if (hard) {
+            add(36, {hardKick(30, t)}, 1);
+            for (int key = 0; key < 12; ++key) add(84 + key, {hardKick(28 + key, t)}, .98f);
+        } else add(36, {clubKick(breaks, t)}, 1);
         if (breaks) add(38, {clubSnare(true, true, t, t + 40), clubSnare(true, true, t, t + 41)}, 1, 0, 69);
         std::vector<std::vector<float>> takes;
         for (int i = 0; i < (breaks ? 4 : 2); ++i)

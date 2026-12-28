@@ -1,7 +1,8 @@
 R"MG(
-# Club, breakbeat, soul and hip-hop scores. A parent lends its form and production defaults.
+# The fourth field supplies production defaults. Each pair of openings and returns gives four paths.
 
 @edm|EDM|electronic|trance
+paths i8 a8 p8 b8 u8 d16 | i8 k8 b8 u8 d16 | a8 k8 b8 u8 d16 o8 | k16 p8 u8 d16 b8 o8
 bpm 126 122 130
 char en=.83 da=.95 me=.8 va=.64 de=.62
 mix rev=.45 dly=.3 side=.8 drive=.18
@@ -19,6 +20,7 @@ l lead_super:4 lead_saw:1 | kind=hook dens=.59 leap=.4 orn=.15 | dance pop
 h major vi IV I V ; minor i bVI bIII bVII
 
 @techhouse|Tech house|electronic|house
+paths i16 a16 b8 | i8 a16 k8 b16 | a16 k8 u4 d16 a8 o16 | k8 a8 b8 u4 d16 o16
 bpm 128 124 132
 feel s16=.43 hum=.08
 char en=.76 da=.99 ha=.16 me=.15 de=.46 va=.32
@@ -38,6 +40,7 @@ fx crash=.27 rise=.42 fill=soft
 h dorian i7 i7 i7 i7 ; minor i i bVII i
 
 @electrohouse|Electro house|electronic|house
+paths i8 a16 u8 d16 | i8 b8 k8 u8 d16 | k8 a8 u8 d16 o8 | a16 k8 b8 u4 d16 o8
 bpm 128 124 131
 feel s16=.07 hum=.04
 char en=.87 ha=.22 me=.39 de=.61 va=.32
@@ -54,6 +57,7 @@ l lead_square:3 lead_saw:4 | kind=riff dens=.51 leap=.32 orn=.13 | sync dance
 h minor i i bVI bVII ; phrygian i bII i i
 
 @progressivehouse|Progressive house|electronic|trance
+paths i16 a16 c8 b16 | i16 a8 k8 a16 b8 | k16 u8 d16 a8 o16 | a8 c8 k8 u8 d16 b8 o8
 bpm 125 120 129
 char en=.74 me=.69 ha=.58 va=.48 de=.59
 mix rev=.54 dec=3.1 dly=.43 side=.63 wide=.89 bright=.61
@@ -71,6 +75,7 @@ l lead_saw:3 saw_pluck:3 | kind=theme dens=.43 leap=.24 orn=.18 | long dance
 h minor i bVImaj7 bIII bVII ; major IVadd9 vi I V
 
 @tropicalhouse|Tropical house|electronic|house
+paths i8 a8 b16 | i4 b8 a8 p8 b8 | a16 k8 b16 c8 b8 o8 | s8 a8 p8 b16 o8
 bpm 108 101 116
 feel s16=.18 hum=.21
 char en=.54 da=.81 ac=.42 ha=.56 me=.74 de=.44 va=.72
@@ -90,11 +95,12 @@ fx crash=.33 rise=.35 fill=soft
 h major I V vi IV ; major IV I V vi
 
 @hardstyle|Hardstyle|electronic|trance
+paths i8 a16 k8 u4 d16 | i8 u4 d8 a8 k16 u8 d8 | k8 b16 u8 d16 o8 | a8 k8 b8 u4 d16 d8 o8
 bpm 153 148 160
 char en=.98 da=.96 ha=.28 me=.55 de=.57 va=.23 im=.13
 mix rev=.32 dec=2.6 dly=.24 kick=1.35 bass=1.2 drive=.72 glue=.79 side=.86
 sig k=1 s=.7 b=1 c=.6 l=.92 a=.35
-kit warehouse:5
+kit hardstyle:5
 d0 k:X...X...X...X... c:....x.......x...
 d1 k:X...X...X...X... c:....X.......X... h:..x...x...x...x.
 d2 k:X...X...X...X... c:....X.......X... o:..X...X...X...X. h:x..ox..xx..ox..x
@@ -106,6 +112,7 @@ l lead_super:5 lead_saw:1 | kind=theme dens=.46 leap=.45 orn=.09 | dance long
 h minor i bVI bIII bVII ; harmonic i bVI iv V
 
 @psytrance|Psytrance|electronic|trance
+paths i16 a16 b16 | i8 a16 k8 a8 b16 | a16 c8 k8 u4 d16 a8 o8 | c8 a16 b16 k8 b16 o8
 bpm 145 139 150
 char en=.94 da=.99 me=.21 ha=.1 de=.77 va=.19 im=.17
 mix rev=.22 dec=1.7 dly=.52 side=.55 kick=1.08 bass=1.21 bright=.61 drive=.36
@@ -122,6 +129,7 @@ l lead_fm:2 lead_square:3 | kind=sequence dens=.4 leap=.23 orn=.14 | sixteenth s
 h phrygian i i i bII ; phrygdom I I bII I
 
 @bigroom|Big room|electronic|house
+paths i8 k16 u8 d16 | i8 a8 k8 b8 u8 d16 | k16 b8 u8 d16 o8 | a8 k16 u8 d16 d8 o8
 bpm 128 126 132
 feel s16=.02 hum=.03
 char en=.93 da=.93 ac=.01 ha=.16 me=.38 de=.42 va=.32
@@ -139,6 +147,7 @@ fx crash=.92 rise=1 fill=edm
 h minor i i bVI bVII ; phrygian i i bII i
 
 @triphop|Trip hop|electronic|downtempo
+paths i8 a16 b8 | i4 a8 c8 b8 | a16 b8 s8 c8 b8 o8 | c8 a16 k8 b16 o8
 bpm 82 73 91
 feel s16=.36 hum=.31 lay=17
 char en=.37 da=.41 ac=.4 me=.29 ha=.53 va=.15 de=.39
@@ -159,6 +168,7 @@ fx crash=.12 rise=.05 fill=soft
 h minor i9 i9 bVImaj7 iv7 ; dorian i7 i7 IV9 IV9
 
 @jungle|Jungle|electronic|dnb
+paths i8 a16 b16 | i16 a8 k8 d16 | c8 a16 k8 d16 b16 o8 | k8 a16 b8 a8 d16 o16
 bpm 162 154 169
 feel s16=.15 hum=.19
 char en=.94 da=.91 ac=.17 ha=.18 me=.19 va=.19 de=.75 im=.51
@@ -178,6 +188,7 @@ fx crash=.51 rise=.22 fill=break
 h minor i i bVII i ; dorian i7 i7 i7 IV
 
 @vaporwave|Vaporwave|electronic|synthwave
+paths i8 a16 b8 | i4 a8 c8 a8 b8 | c8 a16 b8 k8 o8 | a16 k8 c8 b8 o8
 bpm 76 67 85
 feel s16=.17 hum=.16 lay=11
 char en=.29 da=.38 ac=.12 me=.38 ha=.73 de=.33 va=.4
@@ -197,6 +208,7 @@ fx crash=.13 rise=.18 fill=soft
 h major IVmaj7 iii7 ii9 V7 ; minor bVImaj7 bVII i9 i9
 
 @liquidfunk|Liquid funk|electronic|dnb
+paths i16 a16 u4 d16 | i8 b8 a8 u4 d16 | k16 a8 u4 d16 b8 o16 | b8 k16 u8 d16 a16 o8
 bpm 174 169 178
 feel s16=.07 hum=.17 lay=4
 char en=.72 da=.82 ac=.29 me=.57 ha=.75 de=.58 va=.48
@@ -216,6 +228,7 @@ fx crash=.41 rise=.44 fill=break
 h dorian i9 i7 IV9 IV9 ; minor i7 bVImaj7 bIIImaj7 bVII
 
 @phonk|Phonk|electronic|trap
+paths i4 a8 b8 d16 | i8 b8 k8 d16 | k8 a16 d16 b8 o4 | a8 c8 b8 k4 d16 o8
 bpm 134 122 149
 char en=.83 da=.86 me=.39 ha=.14 va=.12 de=.51 im=.21
 mix rev=.17 dec=1.2 dly=.12 side=.53 kick=1.19 bass=1.23 drive=.69 bright=.46 glue=.73
@@ -236,6 +249,7 @@ fx crash=.25 rise=.35 fill=trap
 h minor i i bVI i ; phrygian i bII i i
 
 @electroswing|Electro swing|electronic|house
+paths i8 a8 b16 | i4 a16 s8 b8 | s16 k8 u4 d16 b8 o4 | a8 c8 s8 b16 u4 d16 o4
 bpm 122 113 128
 feel s8=.85 s16=0 hum=.15
 char en=.77 da=.93 ac=.58 ha=.65 va=.69 de=.64 im=.41
@@ -255,6 +269,7 @@ fx crash=.51 rise=.4 fill=tom
 h harmonic i iv V7 i ; blues I7 IV7 I7 V7
 
 @bigbeat|Big beat|electronic|dnb
+paths i8 a16 b8 | i8 k8 a8 b16 | k8 u4 d16 a16 b8 o8 | s8 a16 k8 u8 d16 o8
 bpm 125 111 137
 feel s16=.26 hum=.21 lay=6
 char en=.9 da=.87 ac=.33 me=.29 ha=.19 de=.61 va=.31 im=.27
@@ -275,6 +290,7 @@ fx crash=.86 rise=.52 fill=break
 h minor i i bVII i ; blues i7 i7 IV7 i7
 
 @rb|R&B|groove|neosoul
+paths i4 a16 b8 | i4 b8 a8 p8 b8 | a8 p8 b8 c8 b16 o4 | s8 a16 b8 k4 b8 o8
 bpm 77 69 89
 feel s16=.24 hum=.19 lay=14
 char en=.42 da=.66 ac=.29 ha=.75 me=.71 de=.39 va=.4 im=.28
@@ -293,6 +309,7 @@ l voice_ooh:3 lead_soft:2 gtr_clean:2 | kind=hook dens=.44 leap=.21 orn=.39 | sy
 h minor iv9 bVII bIIImaj7 i7 ; major IVmaj7 iii7 vi9 vi7
 
 @gospel|Gospel|groove|soul
+paths i4 a8 b8 | i8 b8 a16 b8 | a8 b8 c8 b16 b8 e4 | s8 a8 c8 b8 b16 e4
 bpm 102 83 119
 metre 4:1
 feel s8=.68 hum=.35 lay=5
@@ -313,6 +330,7 @@ l organ:3 voice_ooh:3 piano_bright:2 | kind=solo dens=.65 leap=.38 orn=.55 | swi
 h major I IV I V ; major I I7 IV I
 
 @motown|Motown|groove|soul
+paths i4 a8 p4 b8 | i4 b8 a8 b8 | a8 p4 b8 s8 c8 b16 o8 | s8 a8 p4 b8 a8 b8 o8
 bpm 121 107 135
 metre 4:1
 feel s8=.09 hum=.3 lay=2
@@ -336,6 +354,7 @@ h major I vi IV V ; major I ii7 IV I
 fx crash=.41 rise=0 fill=drum
 
 @newjackswing|New jack swing|groove|funk
+paths i8 a16 p8 b8 | i4 b8 a8 p4 b8 | k8 a16 b8 s8 b8 o8 | a8 b8 c8 s8 b16 o8
 bpm 108 100 117
 feel s16=.95 hum=.12 lay=6
 char en=.77 da=.95 ac=.2 me=.51 ha=.59 de=.64 va=.63
@@ -355,6 +374,7 @@ l lead_square:2 talkbox:3 sax_alto:2 | kind=hook dens=.53 leap=.29 orn=.27 | syn
 h minor i7 i7 iv7 v7 ; dorian i7 IV9 i7 IV9
 
 @nudisco|Nu disco|groove|disco
+paths i16 a16 b8 | i8 a8 p8 b16 | c8 a8 s8 b16 k8 d16 o8 | k8 a16 b16 s8 b8 o16
 bpm 117 111 123
 feel s16=.17 hum=.15 lay=3
 char en=.71 da=.97 ac=.36 ha=.64 me=.57 de=.65 va=.68
@@ -373,6 +393,7 @@ l talkbox:3 lead_soft:2 gtr_clean:2 | kind=hook dens=.46 leap=.28 orn=.23 | danc
 h dorian i7 IV9 i7 IV9 ; minor i7 iv9 bVII bIIImaj7
 
 @modernhiphop|Hip-hop|groove|hiphop
+paths i4 b8 a16 | i8 a16 b8 | c8 b8 a16 b8 o4 | k4 a16 b8 c8 b8 o8
 bpm 94 82 106
 feel s16=.24 hum=.16 lay=9
 char en=.59 da=.76 ac=.17 ha=.38 me=.43 de=.4 va=.31 im=.24
@@ -394,6 +415,7 @@ fx crash=.28 rise=.24 fill=trap
 h minor i7 bVImaj7 iv7 v7 ; minor i i bVI bVII
 
 @rap|Rap|groove|hiphop
+paths i4 a16 b8 | i4 b8 a16 b8 | a16 b8 a16 b8 o4 | k4 a16 c8 b8 o8
 bpm 99 90 106
 feel s16=.29 hum=.13 lay=4
 char en=.69 da=.73 ac=.21 ha=.18 me=.19 de=.38 va=.24 im=.17
@@ -413,6 +435,7 @@ fx crash=.24 rise=0 fill=soft
 h minor i i bVII i ; minor i i iv iv
 
 @drill|Drill|groove|trap
+paths i8 b8 a16 | i4 a16 k4 b8 | k8 a16 b8 a8 b8 o4 | c8 b8 a16 k4 b8 o8
 bpm 141 136 146
 feel s16=.19 hum=.07 lay=2
 char en=.78 da=.74 ac=.06 ha=.17 me=.32 de=.46 va=.08 im=.12
@@ -433,6 +456,7 @@ fx crash=.18 rise=.29 fill=trap
 h phrygian i bII i i ; harmonic i i bVI V
 
 @grime|Grime|groove|trap
+paths i8 a16 b8 | i4 b8 a16 k8 | a16 k8 d16 a8 b8 o8 | c8 a16 b8 a16 b8 o4
 bpm 140 137 143
 feel s16=.33 hum=.08
 char en=.82 da=.74 me=.34 ha=.12 de=.43 va=.11 im=.2
@@ -452,6 +476,7 @@ fx crash=.29 rise=.33 fill=break
 h minor i i bVII i ; phrygian i i i bII
 
 @poprap|Pop rap|groove|hiphop
+paths i4 b8 a16 p4 b8 | i8 a16 b8 | a16 b8 c8 b8 o4 | k4 a16 p4 b8 b8 o4
 bpm 101 92 112
 feel s16=.15 hum=.15 lay=6
 char en=.66 da=.8 ac=.26 me=.77 ha=.54 de=.52 va=.59 im=.18
@@ -473,6 +498,7 @@ fx crash=.43 rise=.32 fill=trap
 h major I V vi IV ; major vi IV I V
 
 @jazzrap|Jazz rap|groove|hiphop
+paths i8 a16 b8 | i4 s8 a16 b8 | a16 b8 s8 a8 b8 o8 | s16 a16 k4 b8 o8
 bpm 90 84 98
 feel s16=.56 hum=.29 lay=15
 char en=.51 da=.68 ac=.74 ha=.89 me=.49 de=.48 va=.47 im=.63
@@ -492,6 +518,7 @@ fx crash=.18 rise=0 fill=soft
 h major ii9 V7 Imaj7 vi7 ; dorian i9 i9 IV9 IV9
 
 @gangsterrap|Gangsta rap|groove|hiphop
+paths i8 a16 b8 | i4 b8 a16 | a16 b8 c8 a16 b8 o8 | k4 b8 a16 b8 a8 b8 o4
 bpm 88 81 94
 feel s16=.22 hum=.11 lay=8
 char en=.62 da=.71 ac=.24 me=.24 ha=.19 de=.38 va=.13 im=.15
@@ -512,6 +539,7 @@ fx crash=.16 rise=0 fill=soft
 h minor i i bVI bVI ; phrygian i i bII i
 
 @westcoastrap|West Coast rap|groove|hiphop
+paths i4 s8 a16 b8 | i8 b8 a16 b8 | a16 b8 s16 b8 o8 | s8 a16 c8 b8 a8 o8
 bpm 96 89 104
 feel s16=.36 hum=.19 lay=14
 char en=.6 da=.85 ac=.35 me=.48 ha=.44 de=.51 va=.59 im=.41

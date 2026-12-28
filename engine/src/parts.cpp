@@ -15,6 +15,10 @@ void Composer::note(BarOut& o, int chan, float beat, float dur, float key_, floa
     n.dur = std::max(0.02f, warp(beat + dur) - n.beat);
     n.ch = chan * 2 + s.side;
     n.key = key_;
+    // Both the written part and a guest's reply use the same two
+    // symbols. The open tabla strokes in perc.mgi start on A.
+    if (chan == CPerc && (key_ == 100 || key_ == 110))
+        n.key = (key_ == 100 ? 94 : 106) + mod(key - 9, 12);
     n.vel = clampf(vel + r.gauss() * (0.02f + 0.05f * spec.hum), 0.05f, 1.f);
     // Keep the original velocities through all score decisions. Players
     // replace most of the independent scatter with deliberate accents.
@@ -226,7 +230,8 @@ void Composer::drums(BarOut& o) {
         if (q == GK && level >= 1 && metre == 4 && bar % 4 == 3 && r.chance(0.35f * spec.variety * 2)) play(36, 3.5f, 0.6f * loud);
         if (q == GH && bar % 4 == 3 && level >= 1 && r.chance(0.5f)) play(46, beats - 0.5f, 0.55f * loud);
     }
-    if (layer[RPerc] > 0 && spec.src[RPerc] >= 0 && groove) {
+    bool alap = !spec.blend && L == 'i' && st[spec.lead].id == "hindustaniclassical";
+    if (layer[RPerc] > 0 && spec.src[RPerc] >= 0 && groove && !alap) {
         const Style& s = st[(size_t)spec.src[RPerc]];
         // A shaker has a strong and a returning stroke. Leave a small gap
         // before the answer. Clave and hand drums keep their written accents.
@@ -316,6 +321,13 @@ void Composer::bass(BarOut& o) {
     if (!slots[CBass].on) return;
     const Style& s = book()[(size_t)spec.src[RBass]];
     const Patch& p = patches()[(size_t)slots[CBass].patch];
+    if (!spec.blend && s.id == "hindustaniclassical" && std::string_view(p.id) == "tanpura") {
+        // The last and lowest drone string answers the three open strings.
+        int tonicString = 35 + mod(key - 35, 12);
+        note(o, CBass, .71f * beats, .29f * beats, (float)tonicString, .72f);
+        lastBass = tonicString;
+        return;
+    }
     Section& S = form[sec];
     char L = S.letter;
     const BarChords& now_ = chordsAt(bar);
@@ -498,6 +510,13 @@ void Composer::chords(BarOut& o, Role role, int chan) {
     if (!slots[chan].on || spec.src[role] < 0) return;
     const Style& s = book()[(size_t)spec.src[role]];
     const Patch& p = patches()[(size_t)slots[chan].patch];
+    if (!spec.blend && s.id == "hindustaniclassical" && std::string_view(p.id) == "tanpura") {
+        int tonicString = 35 + mod(key - 35, 12);
+        note(o, chan, 0, .66f * beats, (float)tonicString + 7, .69f);
+        note(o, chan, .23f * beats, .54f * beats, (float)tonicString + 12, .62f);
+        note(o, chan, .46f * beats, .5f * beats, (float)tonicString + 12, .66f);
+        return;
+    }
     if (generation >= MixGeneration && role == RComp && s.id == "piano" && std::string_view(p.fam) == "piano") {
         pianoBacking(o);
         return;

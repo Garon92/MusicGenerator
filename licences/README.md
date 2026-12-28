@@ -4,7 +4,7 @@ Zdrojový kód aplikace je pod licencí [MIT](../LICENSE). Všechno ostatní, co
 
 ## Nahrané nástroje
 
-Soubory `app/src/main/assets/bank/*.mgi` vycházejí z níže uvedených sad. Při přípravě jsme vybrané tóny
+Nahrané zvuky v `app/src/main/assets/bank/*.mgi` vycházejí z níže uvedených sad. Při přípravě jsme vybrané tóny
 sestříhali, doladili, hlasitostně vyrovnali a uložili ve formátu Ogg Vorbis. U držených tónů jsme vytvořili
 smyčky. U klavíru jsme časově srovnali různě silné úhozy, spojili zvuk návratu kláves s dozněním strun
 a zvlášť uložili jejich rezonanci. U kytar, baskytary a akordeonu jsme oddělili zvuky uvolnění tónu.
@@ -28,6 +28,12 @@ a [doladění tónů](../tools/samples/tune_bank.py).
 | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios | CC0 1.0 |
 | [Spanish Classical Guitar](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), [Button Accordion HN](https://freepats.zenvoid.org/Organ/accordion.html) | FreePats project | CC0 1.0 |
 | [Steel Drum](https://github.com/sfzinstruments/jlearman.SteelDrum) | Jeffrey Learman | Unlicense |
+| [Jednotlivé údery na tabla](https://github.com/sonic-pi-net/sonic-pi/blob/308b0d89a9dfd7d02c2af66319b744ef3b310a7b/etc/samples/README.md) | dio_333 přes Sonic Pi | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+## Modelované nástroje
+
+Tóny sitáru, tanpúry, údu, portugalské kytary a cavaquinha v bance vytváří náš
+[model strun](../tools/samples/world.py) bez cizích nahrávek.
 
 Bicí automaty, syntezátory, syntetické basy a plochy, hlasy a ruchy počítá aplikace sama.
 

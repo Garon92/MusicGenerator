@@ -460,14 +460,20 @@ void Engine::block() {
     while (!tempi.empty() && tempi.front().first < end) { barStart = (double)tempi.front().first; beatFrames = tempi.front().second.first; tempi.erase(tempi.begin()); }
 
     float f = (float)sr, glide = 1 - std::exp(-(float)kBlock / (0.6f * f));
+    const float follow = decayNow < 0 ? 1.f : glide;
+    lowDb += follow * (mix.lowDb - lowDb);
+    presenceDb += follow * (mix.presenceDb - presenceDb);
+    airDb += follow * (mix.airDb - airDb);
     for (int k = 0; k < MixCount; k++) mixNow[k] += glide * (mix.v[k] - mixNow[k]);
     if (std::fabs(mixNow[MDec] - decayNow) > 0.05f) { decayNow = mixNow[MDec]; hall.set(clampf(decayNow, 0.6f, 9.f), lerp(3200, 7800, mixNow[MBright]), 24); }
     echo.set(mix.delayBeats * (float)beatFrames / f, 0.30f + 0.28f * mixNow[MDly], 0.30f + 0.25f * mixNow[MBright]);
     if ((pos / kBlock) % 32 == 0) {
         float b = mixNow[MBright];
-        tiltHigh.shelf(f, 4200, (b - 0.5f) * 9.f, true);
-        tiltLow.shelf(f, 160, (0.5f - b) * 1.5f, false);
-        busBody.peak(f, 320, -1.2f, 0.7f);
+        // Reuse the same three filters. A change of genre glides at the
+        // same rate as the sends, without spending another pass over PCM.
+        tiltHigh.shelf(f, 4200, (b - 0.5f) * 9.f + airDb, true);
+        tiltLow.shelf(f, 165, (0.5f - b) * 1.5f + lowDb, false);
+        busBody.peak(f, 1580, presenceDb, 0.62f);
         glue.set(f, -15.f - 4.f * mixNow[MGlue], 1.4f + 1.2f * mixNow[MGlue], 22, 190, 0.8f + 1.4f * mixNow[MGlue]);
     }
 

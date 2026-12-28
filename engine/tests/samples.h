@@ -195,7 +195,10 @@ struct Player {
 };
 }  // namespace sampleTests
 
+#include "world_bank.h"
+
 static void testSamples() {
+    testWorldBank();
     // Both sides of the stereo kernel must follow their own input and
     // ring out before the silent-channel shortcut is allowed to run.
     for (int sr : {44100, 48000}) {

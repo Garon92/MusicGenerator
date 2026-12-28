@@ -195,8 +195,33 @@ void sticking(Performance& m) {
     }
 }
 
+// The treble drum is tuned once per piece. On the bass drum the varying
+// pressure of the left hand is already present in the recorded strokes.
+void tabla(Performance& m) {
+    NoteOut* ringing[2]{};
+    for (auto* note : m.part[CPerc].notes) {
+        int k = (int)note->key;
+        if (k < 90 || k > 117) continue;
+        bool bass = k <= 92, muted = k == 92 || k == 93;
+        auto& last = ringing[(int)bass];
+        note->pan = bass ? -.41f : -.12f;
+        note->dur = (muted ? 68.f : bass ? 560.f : 440.f) / m.beatMs;
+        stroke(*note, muted ? .86f : k == 91 ? 1.04f : 1.f, bass ? -3.f : 1.f);
+        if (last) {
+            // Landing a hand cuts its previous resonance, leaving the
+            // other hand's drum free to ring on a combined stroke.
+            float span = note->beat - last->beat;
+            last->dur = std::min(last->dur, std::max(.03f, span - 19.f / m.beatMs));
+            if (span * m.beatMs < 180.f) note->vel *= .91f;
+        }
+        last = note;
+    }
+}
+
 void percussion(Performance& m) {
     const auto& player = m.part[CPerc];
+    if (player.bank == "perc" && (player.style == "filmi" || player.style == "hindustaniclassical"))
+        tabla(m);
     bool acoustic = false, programmed = false;
     for (int c : {CKick, CSnare, CHats}) {
         acoustic |= live(m.part[c]);

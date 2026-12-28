@@ -45,6 +45,7 @@ struct ChannelSet { int ch; int patch; std::string bank; float gain, pan, rev, d
 enum class AutoKind : uint8_t { Cut, Gain, Wobble };
 struct Auto { float beat; int chan; AutoKind kind; float value, beats; };   // chan = part, both slots follow
 struct MixState {
+    float lowDb = 0, presenceDb = 0, airDb = 0;
     float echoSend[ChanCount]{}; // additive throws on individual instruments, scoped to this bar
     float v[MixCount]{}, delayBeats = 0.75f, expressionDb = 0;
     bool breakdown = false, clarity = false;
@@ -195,6 +196,8 @@ private:
     void perform(BarOut& o);
     int producerOf(int channel) const;
     void productionFor(BarOut& o, int owner);
+    void direct(BarOut& o, int owner);
+    void balance(MixState& mix) const;
     void combineParts(BarOut& o);
     bool club(BarOut& o, int owner);
     void electronic(BarOut& o, int owner);

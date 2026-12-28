@@ -658,6 +658,7 @@ BarOut Composer::next() {
 
     }
     o.mix.v[MSide] *= layer[RKick] > 0 ? 1.f : 0.f;
+    if (spec.produced) balance(o.mix);
     float beatSec = 60.f / (float)o.bpm;
     o.mix.delayBeats = beatSec > 0.62f ? 0.5f : (metre == 4 ? 0.75f : 0.5f);
 

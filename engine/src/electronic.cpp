@@ -31,8 +31,8 @@ void electronicBook(std::vector<Style>& styles) {
     garage.mix[MBass] = 1.21f;
     garage.mix[MSide] = 0.21f;
     auto& electro = styles[styleIndex("electro")];
-    palette(electro, RBass, {{"bass_ebm",2},{"bass_fm",5},{"bass_pluck",3}});
-    palette(electro, RLead, {{"talkbox",5},{"brass_synth",2}});
+    palette(electro, RBass, {{"bass_ebm",2},{"bass_fm",5},{"bass_pluck",3},{"bass_moog",2}});
+    palette(electro, RLead, {{"talkbox",5},{"brass_synth",2},{"synth_stab",2}});
     electro.kits = {{"808",3},{"electro",2}};
     electro.mix[MBass] = 1.11f;
     electro.s16 = 0.f;

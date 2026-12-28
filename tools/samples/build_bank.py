@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the instrument bank of the app from openly licensed recordings.
+"""Builds the app's bank from openly licensed recordings and offline models.
 
     python3 build_bank.py --cache <folder> --out <app assets/bank> [name ...]
 
@@ -17,6 +17,7 @@ import soxr
 from scipy.signal import butter, sosfilt, fftconvolve
 
 import manifest as M
+import world
 
 NOTE = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 UA = {"User-Agent": "sample-bank-builder"}
@@ -31,6 +32,8 @@ def note_number(text):
 
 def tree(cache, name):
     src = M.SOURCES[name]
+    if "files" in src:
+        return src["files"]
     listing = cache / f"{name}.json"
     if not listing.exists():
         if "archive" in src:
@@ -53,7 +56,8 @@ def fetch(cache, name, path):
     if dst.exists() and dst.stat().st_size > 0:
         return dst
     dst.parent.mkdir(parents=True, exist_ok=True)
-    url = f"https://raw.githubusercontent.com/{M.SOURCES[name]['repo']}/HEAD/{urllib.parse.quote(path)}"
+    src = M.SOURCES[name]
+    url = f"https://raw.githubusercontent.com/{src['repo']}/{src.get('rev', 'HEAD')}/{urllib.parse.quote(path)}"
     for attempt in range(4):
         try:
             data = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
@@ -574,7 +578,19 @@ def kit(name, cache, out):
                 gains *= 0.87 + 0.18 * L / max(n - 1, 1)
             for r, (x, level, gain) in enumerate(zip(takes, levels, gains)):
                 x, g = store(x)
-                zones.append(dict(key_lo=key, key_hi=key, vel_lo=lo, vel_hi=hi, rr=r, rr_n=len(takes), root=float(key - tune), gain=gain / level * g, block=len(blocks)))
+                # The open tabla strokes resonate near D#4 (315 Hz) and
+                # C#5 (557 Hz). Set the root per take before compression.
+                low, high, root = key, key, float(key - tune)
+                if voice in ("tun", "na"):
+                    low = 94 if voice == "tun" else 106
+                    high = low + 11
+                    centre = 315 if voice == "tun" else 557
+                    target = 440 * 2 ** (((63 if voice == "tun" else 73) - 69) / 12)
+                    y = x[int(.06*sr):int(.38*sr), 0]
+                    spectrum = abs(np.fft.rfft(y*np.hanning(len(y)), n=sr))
+                    hz = centre - 18 + np.argmax(spectrum[centre-18:centre+19])
+                    root += 12 * math.log2(hz / target)
+                zones.append(dict(key_lo=low, key_hi=high, vel_lo=lo, vel_hi=hi, rr=r, rr_n=len(takes), root=root, gain=gain / level * g, block=len(blocks)))
                 blocks.append(x)
 
     if "parts" in o:
@@ -657,6 +673,8 @@ def kit(name, cache, out):
 def one(args):
     name, cache, out = args
     try:
+        if name in world.STRINGS:
+            return world.render(name, out, store, loudness, write_mgi)
         return (kit if name in M.KITS else pitched)(name, cache, out)
     except Exception as e:
         import traceback
@@ -671,9 +689,17 @@ def main():
     a = ap.parse_args()
     a.cache.mkdir(parents=True, exist_ok=True)
     a.out.mkdir(parents=True, exist_ok=True)
-    for s in M.SOURCES:
-        tree(a.cache, s)
-    names = a.names or list(M.PITCHED) + list(M.KITS)
+    names = a.names or list(M.PITCHED) + list(M.KITS) + list(world.STRINGS)
+    # Resolve each shared tree once before workers start. Modelled strings
+    # need no downloads, even on a machine without a populated cache.
+    sources = set()
+    for name in names:
+        sources.update(src for src, _ in M.PITCHED.get(name, {}).get("take", []))
+        kit = M.KITS.get(name, {})
+        sources.update(part["source"] for part in kit.get("parts", []))
+        sources.update(source for _, source, _, _ in kit.get("files", []))
+    for source in sorted(sources):
+        tree(a.cache, source)
     with ProcessPoolExecutor(6) as ex:
         failed = 0
         for line in ex.map(one, [(n, a.cache, a.out) for n in names]):

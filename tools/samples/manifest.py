@@ -5,6 +5,9 @@ Every source is CC0, CC BY or the Unlicense, so the result may be shipped inside
 """
 
 SOURCES = {
+    "tabla": dict(repo="sonic-pi-net/sonic-pi", rev="308b0d89a9dfd7d02c2af66319b744ef3b310a7b",
+                  title="Tabla strikes", author="dio_333 via Sonic Pi", licence="CC0 1.0",
+                  url="https://github.com/sonic-pi-net/sonic-pi/blob/308b0d89a9dfd7d02c2af66319b744ef3b310a7b/etc/samples/README.md"),
     "salamander": dict(repo="sfzinstruments/SalamanderGrandPiano", title="Salamander Grand Piano V3", author="Alexander Holm", licence="CC BY 3.0", url="https://github.com/sfzinstruments/SalamanderGrandPiano"),
     "jrhodes": dict(repo="sfzinstruments/jlearman.jRhodes3c", title="jRhodes3c / jRhodes3d", author="Jeffrey Learman", licence="CC BY 4.0", url="https://github.com/sfzinstruments/jlearman.jRhodes3d"),
     "epianos": dict(repo="sfzinstruments/GregSullivan.E-Pianos", title="E-Pianos (Wurlitzer EP200)", author="Greg Sullivan", licence="CC BY 3.0", url="https://github.com/sfzinstruments/GregSullivan.E-Pianos"),
@@ -105,7 +108,15 @@ PITCHED = {
 K = dict(kick=36, snare=38, stick=37, rim=40, hat=42, pedal=44, open=46, half=47, tom3=41, tom2=45, tom1=50, crash=49, crash2=57, ride=51, bell=53, stir=39,
          conga_h=62, conga_m=63, conga_l=64, bongo_h=60, bongo_l=61, cowbell=56, claves=75, shaker=70, shaker_u=71, tamb=54, tamb_s=55, guiro=73, guiro_l=74, cabasa=69,
          agogo_h=67, agogo_l=68, wood_h=76, wood_l=77, triangle=81, triangle_m=80, clap=39, darb_d=65, darb_t=66, frame=58, cajon_b=33, cajon_s=34, vibraslap=79, timb_h=52, timb_l=59, chimes=83,
-         timp=47, bassdrum=35, cym_roll=84, gong=85, snare_roll=86, fingercym=82)
+         timp=47, bassdrum=35, cym_roll=84, gong=85, snare_roll=86, fingercym=82,
+         ghe=90, pressure=91, ke=92, te=93, tun=100, na=110)
+
+# Only individual acoustic strokes. The two pitched dayan attacks have
+# twelve playback keys each, A3 to G#4 and its octave harmonic.
+TABLA = dict(ghe=("ghe5", "ghe6"), pressure=("ghe2", "ghe3", "ghe7"),
+             ke=("ke1", "ke2", "ke3"), te=("te1", "te2", "te_m"),
+             tun=("tun1", "tun2", "tun3"), na=("tas1", "tas2", "tas3"))
+SOURCES["tabla"]["files"] = [f"etc/samples/tabla_{x}.flac" for group in TABLA.values() for x in group]
 
 # Parts describe actual takes. Gains mix synchronised microphones, and
 # delay_ms shifts a close mic towards the first overhead transient while
@@ -185,6 +196,8 @@ KITS = {
         rusty("bell", "ride_22/bl", "rd_bl", [[1], [2]], 2, 2.0),
     ]),
     "perc": dict(stereo=False, files=[
+        *((voice, "tabla", r"tabla_(?:" + "|".join(takes) + r")\.flac$", 1.25)
+          for voice, takes in TABLA.items()),
         ("conga_h", "vcsl", r"Conga/Quinto_HitN_v(?P<vel>[123])_rr(?P<rr>\d)_Sum", 0.8), ("conga_m", "vcsl", r"Conga/Quinto_HitFM1_v(?P<vel>[12])_rr(?P<rr>\d)_Sum", 0.4),
         ("conga_l", "vcsl", r"Conga/Conga_HitN_v(?P<vel>[123])_rr(?P<rr>\d)_Sum", 0.9), ("bongo_h", "vcsl", r"Bongos/BongoH_Hit1_v(?P<vel>[123])_rr(?P<rr>\d)_Mid", 0.5),
         ("bongo_l", "vcsl", r"Bongos/BongoL_Hit1_v(?P<vel>[123])_rr(?P<rr>\d)_Mid", 0.6), ("cowbell", "vcsl", r"Cowbells/Cowbell1_Normal_v(?P<vel>[23])_rr(?P<rr>\d)_Mid", 0.7),

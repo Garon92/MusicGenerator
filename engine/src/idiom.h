@@ -5,6 +5,7 @@
 namespace mg {
 const std::vector<Style>& idioms();
 const std::vector<Style>& genres();
+bool completeDirections();
 void clubBook(std::vector<Style>& book);
 void electronicBook(std::vector<Style>& book);
 void songBook(std::vector<Style>& book);
