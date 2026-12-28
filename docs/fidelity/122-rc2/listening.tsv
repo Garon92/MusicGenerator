@@ -1,0 +1,151 @@
+style	name	base_votes	base_correct	base_balanced_recognition	base_examples	base_recognition	base_score	candidate_votes	candidate_correct	candidate_balanced_recognition	candidate_examples	candidate_recognition	candidate_score	reference_votes	reference_correct	reference_balanced_recognition	reference_examples	reference_recognition	reference_score	candidate_balanced_score	groove	tone	melody	production	players	form	separation	balanced_groove	balanced_tone	balanced_melody	balanced_production	balanced_players	balanced_form	balanced_separation	status
+baroque	Baroko	0	0		0			0	0		0			0	0		0																		no_votes
+fado	Fado	0	0		0			0	0		0			0	0		0																		no_votes
+metal	Metal	0	0		0			0	0		0			0	0		0																		no_votes
+classical	Klasika	0	0		0			0	0		0			0	0		0																		no_votes
+newwave	New wave	0	0		0			0	0		0			0	0		0																		no_votes
+popballad	Popová balada	0	0		0			0	0		0			0	0		0																		no_votes
+folkrock	Folk rock	0	0		0			0	0		0			0	0		0																		no_votes
+bachata	Bachata	0	0		0			0	0		0			0	0		0																		no_votes
+singersongwriter	Písničkářská tvorba	0	0		0			0	0		0			0	0		0																		no_votes
+jpop	J-pop	0	0		0			0	0		0			0	0		0																		no_votes
+kpop	K-pop	0	0		0			0	0		0			0	0		0																		no_votes
+metalcore	Metalcore	0	0		0			0	0		0			0	0		0																		no_votes
+classicalguitar	Klasická kytara	0	0		0			0	0		0			0	0		0																		no_votes
+symphonicmetal	Symfonický metal	0	0		0			0	0		0			0	0		0																		no_votes
+punk	Punk rock	0	0		0			0	0		0			0	0		0																		no_votes
+ranchera	Ranchera	0	0		0			0	0		0			0	0		0																		no_votes
+alternativerock	Alternativní rock	0	0		0			0	0		0			0	0		0																		no_votes
+celtic	Keltská hudba	0	0		0			0	0		0			0	0		0																		no_votes
+garage	UK garage	0	0		0			0	0		0			0	0		0																		no_votes
+turkishpop	Turecký pop	0	0		0			0	0		0			0	0		0																		no_votes
+disco	Disco	0	0		0			0	0		0			0	0		0																		no_votes
+mariachi	Mariachi	0	0		0			0	0		0			0	0		0																		no_votes
+poppunk	Pop punk	0	0		0			0	0		0			0	0		0																		no_votes
+arabpop	Arabský pop	0	0		0			0	0		0			0	0		0																		no_votes
+mandopop	Mandopop	0	0		0			0	0		0			0	0		0																		no_votes
+irishfolk	Irský folk	0	0		0			0	0		0			0	0		0																		no_votes
+poprock	Pop rock	0	0		0			0	0		0			0	0		0																		no_votes
+psychedelicrock	Psychedelický rock	0	0		0			0	0		0			0	0		0																		no_votes
+reggaeton	Reggaeton	0	0		0			0	0		0			0	0		0																		no_votes
+nudisco	Nu disco	0	0		0			0	0		0			0	0		0																		no_votes
+sertanejo	Sertanejo	0	0		0			0	0		0			0	0		0																		no_votes
+ragtime	Ragtime	0	0		0			0	0		0			0	0		0																		no_votes
+kizomba	Kizomba	0	0		0			0	0		0			0	0		0																		no_votes
+dnb	Drum & bass	0	0		0			0	0		0			0	0		0																		no_votes
+filmi	Bollywood	0	0		0			0	0		0			0	0		0																		no_votes
+trance	Trance	0	0		0			0	0		0			0	0		0																		no_votes
+grime	Grime	0	0		0			0	0		0			0	0		0																		no_votes
+soul	Soul	0	0		0			0	0		0			0	0		0																		no_votes
+folk	Folk	0	0		0			0	0		0			0	0		0																		no_votes
+synthpop	Synth-pop	0	0		0			0	0		0			0	0		0																		no_votes
+chiptune	Chiptune	0	0		0			0	0		0			0	0		0																		no_votes
+hardrock	Hard rock	0	0		0			0	0		0			0	0		0																		no_votes
+indiepop	Indie pop	0	0		0			0	0		0			0	0		0																		no_votes
+progressivehouse	Progressive house	0	0		0			0	0		0			0	0		0																		no_votes
+progressiverock	Progresivní rock	0	0		0			0	0		0			0	0		0																		no_votes
+rap	Rap	0	0		0			0	0		0			0	0		0																		no_votes
+film	Soundtrack	0	0		0			0	0		0			0	0		0																		no_votes
+bebop	Bebop	0	0		0			0	0		0			0	0		0																		no_votes
+rock	Rock	0	0		0			0	0		0			0	0		0																		no_votes
+westcoastrap	West Coast rap	0	0		0			0	0		0			0	0		0																		no_votes
+poprap	Pop rap	0	0		0			0	0		0			0	0		0																		no_votes
+electropop	Elektropop	0	0		0			0	0		0			0	0		0																		no_votes
+industrial	Industrial	0	0		0			0	0		0			0	0		0																		no_votes
+orchestra	Orchestr	0	0		0			0	0		0			0	0		0																		no_votes
+blackmetal	Black metal	0	0		0			0	0		0			0	0		0																		no_votes
+modernhiphop	Hip-hop	0	0		0			0	0		0			0	0		0																		no_votes
+trap	Trap	0	0		0			0	0		0			0	0		0																		no_votes
+gangsterrap	Gangsta rap	0	0		0			0	0		0			0	0		0																		no_votes
+numetal	Nu metal	0	0		0			0	0		0			0	0		0																		no_votes
+latinpop	Latin pop	0	0		0			0	0		0			0	0		0																		no_votes
+flamenco	Flamenco	0	0		0			0	0		0			0	0		0																		no_votes
+neosoul	Neo-soul	0	0		0			0	0		0			0	0		0																		no_votes
+indie	Indie rock	0	0		0			0	0		0			0	0		0																		no_votes
+acousticpop	Akustický pop	0	0		0			0	0		0			0	0		0																		no_votes
+deathmetal	Death metal	0	0		0			0	0		0			0	0		0																		no_votes
+hyperpop	Hyperpop	0	0		0			0	0		0			0	0		0																		no_votes
+grunge	Grunge	0	0		0			0	0		0			0	0		0																		no_votes
+dangdut	Dangdut	0	0		0			0	0		0			0	0		0																		no_votes
+jazzrap	Jazz rap	0	0		0			0	0		0			0	0		0																		no_votes
+alternativemetal	Alternativní metal	0	0		0			0	0		0			0	0		0																		no_votes
+deephouse	Deep house	0	0		0			0	0		0			0	0		0																		no_votes
+opera	Opera	0	0		0			0	0		0			0	0		0																		no_votes
+house	House	0	0		0			0	0		0			0	0		0																		no_votes
+lofi	Lo-fi beaty	0	0		0			0	0		0			0	0		0																		no_votes
+jungle	Jungle	0	0		0			0	0		0			0	0		0																		no_votes
+bigbeat	Big beat	0	0		0			0	0		0			0	0		0																		no_votes
+synthwave	Synthwave	0	0		0			0	0		0			0	0		0																		no_votes
+dixieland	Dixieland	0	0		0			0	0		0			0	0		0																		no_votes
+edm	EDM	0	0		0			0	0		0			0	0		0																		no_votes
+tropicalhouse	Tropical house	0	0		0			0	0		0			0	0		0																		no_votes
+bigband	Big band	0	0		0			0	0		0			0	0		0																		no_votes
+indiefolk	Indie folk	0	0		0			0	0		0			0	0		0																		no_votes
+dubstep	Dubstep	0	0		0			0	0		0			0	0		0																		no_votes
+rb	R&B	0	0		0			0	0		0			0	0		0																		no_votes
+corrido	Corridos	0	0		0			0	0		0			0	0		0																		no_votes
+afrobeat	Afrobeat	0	0		0			0	0		0			0	0		0																		no_votes
+fusion	Jazz fusion	0	0		0			0	0		0			0	0		0																		no_votes
+psytrance	Psytrance	0	0		0			0	0		0			0	0		0																		no_votes
+bossa	Bossa nova	0	0		0			0	0		0			0	0		0																		no_votes
+triphop	Trip hop	0	0		0			0	0		0			0	0		0																		no_votes
+downtempo	Downtempo	0	0		0			0	0		0			0	0		0																		no_votes
+postrock	Post-rock	0	0		0			0	0		0			0	0		0																		no_votes
+videogamemusic	Herní hudba	0	0		0			0	0		0			0	0		0																		no_votes
+traplatino	Latinský trap	0	0		0			0	0		0			0	0		0																		no_votes
+swing	Swing	0	0		0			0	0		0			0	0		0																		no_votes
+bluegrass	Bluegrass	0	0		0			0	0		0			0	0		0																		no_votes
+acidjazz	Acid jazz	0	0		0			0	0		0			0	0		0																		no_votes
+newjackswing	New jack swing	0	0		0			0	0		0			0	0		0																		no_votes
+dancepop	Dance-pop	0	0		0			0	0		0			0	0		0																		no_votes
+motown	Motown	0	0		0			0	0		0			0	0		0																		no_votes
+gospel	Gospel	0	0		0			0	0		0			0	0		0																		no_votes
+banda	Banda	0	0		0			0	0		0			0	0		0																		no_votes
+jazz	Jazz	0	0		0			0	0		0			0	0		0																		no_votes
+hiphop	Boom bap	0	0		0			0	0		0			0	0		0																		no_votes
+drill	Drill	0	0		0			0	0		0			0	0		0																		no_votes
+vaporwave	Vaporwave	0	0		0			0	0		0			0	0		0																		no_votes
+jazzballad	Jazzová balada	0	0		0			0	0		0			0	0		0																		no_votes
+norteno	Norteño	0	0		0			0	0		0			0	0		0																		no_votes
+polka	Polka	0	0		0			0	0		0			0	0		0																		no_votes
+cumbia	Cumbia	0	0		0			0	0		0			0	0		0																		no_votes
+highlife	Highlife	0	0		0			0	0		0			0	0		0																		no_votes
+piano	Sólový klavír	0	0		0			0	0		0			0	0		0																		no_votes
+phonk	Phonk	0	0		0			0	0		0			0	0		0																		no_votes
+minimal	Minimalismus	0	0		0			0	0		0			0	0		0																		no_votes
+countrypop	Country pop	0	0		0			0	0		0			0	0		0																		no_votes
+liquidfunk	Liquid funk	0	0		0			0	0		0			0	0		0																		no_votes
+bigroom	Big room	0	0		0			0	0		0			0	0		0																		no_votes
+country	Country	0	0		0			0	0		0			0	0		0																		no_votes
+electroswing	Electro swing	0	0		0			0	0		0			0	0		0																		no_votes
+blues	Blues	0	0		0			0	0		0			0	0		0																		no_votes
+afrobeats	Afrobeats	0	0		0			0	0		0			0	0		0																		no_votes
+dancehall	Dancehall	0	0		0			0	0		0			0	0		0																		no_votes
+bedroompop	Bedroom pop	0	0		0			0	0		0			0	0		0																		no_votes
+futurebass	Future bass	0	0		0			0	0		0			0	0		0																		no_votes
+latinrock	Latinský rock	0	0		0			0	0		0			0	0		0																		no_votes
+amapiano	Amapiano	0	0		0			0	0		0			0	0		0																		no_votes
+reggae	Reggae	0	0		0			0	0		0			0	0		0																		no_votes
+afrohouse	Afro house	0	0		0			0	0		0			0	0		0																		no_votes
+techhouse	Tech house	0	0		0			0	0		0			0	0		0																		no_votes
+hindustaniclassical	Hindustánská klasika	0	0		0			0	0		0			0	0		0																		no_votes
+techno	Techno	0	0		0			0	0		0			0	0		0																		no_votes
+pagode	Pagode	0	0		0			0	0		0			0	0		0																		no_votes
+newage	New age	0	0		0			0	0		0			0	0		0																		no_votes
+citypop	City pop	0	0		0			0	0		0			0	0		0																		no_votes
+smoothjazz	Smooth jazz	0	0		0			0	0		0			0	0		0																		no_votes
+ambient	Ambient	0	0		0			0	0		0			0	0		0																		no_votes
+pop	Pop	0	0		0			0	0		0			0	0		0																		no_votes
+salsa	Salsa	0	0		0			0	0		0			0	0		0																		no_votes
+ska	Ska	0	0		0			0	0		0			0	0		0																		no_votes
+funk	Funk	0	0		0			0	0		0			0	0		0																		no_votes
+tango	Tango	0	0		0			0	0		0			0	0		0																		no_votes
+samba	Samba	0	0		0			0	0		0			0	0		0																		no_votes
+funkcarioca	Baile funk	0	0		0			0	0		0			0	0		0																		no_votes
+electro	Electro	0	0		0			0	0		0			0	0		0																		no_votes
+electrohouse	Electro house	0	0		0			0	0		0			0	0		0																		no_votes
+merengue	Merengue	0	0		0			0	0		0			0	0		0																		no_votes
+hardstyle	Hardstyle	0	0		0			0	0		0			0	0		0																		no_votes
+dub	Dub	0	0		0			0	0		0			0	0		0																		no_votes
+latinjazz	Latin jazz	0	0		0			0	0		0			0	0		0																		no_votes
+soca	Soca	0	0		0			0	0		0			0	0		0																		no_votes

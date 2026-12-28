@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#101416">
+<title>Míchání žánrů · Music Generator</title>
+<style>
+:root{color-scheme:dark;--bg:#101416;--card:#1b2225;--border:#364044;--text:#f4f4ee;--soft:#b1bec0;--a:#71ead4;--b:#ffb47d}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:var(--bg);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1090px,100%);margin:auto;padding:34px clamp(14px,4vw,48px)}
+header,.line,.controls,.branding,.side{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.branding{font-weight:730;letter-spacing:-.4px;gap:9px}
+svg{display:block;width:21px;height:21px;fill:currentColor;flex:none}
+.branding svg{height:28px;width:28px;color:var(--a)}
+small,p,footer,.hint{color:var(--soft)}
+small,footer,.hint{font-size:13px}
+h1{font-size:clamp(28px,4.6vw,48px);letter-spacing:-.05em;line-height:1.13;margin:35px 0 10px}
+p{margin:0 0 28px;max-width:760px;text-wrap:pretty}
+.layout{display:grid;grid-template-columns:255px minmax(0,1fr);gap:30px}
+button,input,select{font:inherit;color:inherit;cursor:pointer}
+button,select{background:none;border:1px solid transparent;border-radius:12px;min-height:44px;font-weight:650;line-height:1.25;touch-action:manipulation}
+button:hover,select:hover{border-color:var(--soft)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid white;outline-offset:3px}
+#pairs{display:grid;gap:6px;margin-top:12px}
+#pairs button{font-size:15px;text-align:left;padding:14px 12px;min-height:56px}
+#pairs [aria-pressed=true]{background:#263033;border-color:#48565a}
+#pairs [aria-pressed=true] span:first-child,.a{color:var(--a)}
+#pairs [aria-pressed=true] span:last-child,.b{color:var(--b)}
+#pairs i{font-style:normal;color:var(--soft);padding:0 7px;font-weight:400}
+select{display:none;width:100%;margin-top:5px;border-color:var(--border);padding:10px 12px;background:var(--card)}
+article{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:clamp(15px,3vw,30px);min-width:0}
+.line{font-variant-numeric:tabular-nums}
+.side{flex-direction:column;align-items:flex-start;gap:4px;min-width:0;max-width:49%}
+.side.b{align-items:flex-end;text-align:right}
+.side span{font-size:clamp(16px,2.4vw,22px);font-weight:680;line-height:1.2;letter-spacing:-.03em}
+.side strong{font-size:clamp(29px,5vw,46px);letter-spacing:-.055em;line-height:1.15}
+#balance{height:6px;border-radius:4px;overflow:hidden;background:var(--b);margin:14px 0 18px}
+#balance div{height:100%;background:var(--a)}
+#ratios{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#ratios button{padding:9px 0;background:#13191c;color:var(--soft);font-size:clamp(12px,1.8vw,15px);font-variant-numeric:tabular-nums}
+#ratios [aria-pressed=true],#play{background:var(--text);color:var(--bg)}
+#ratios [aria-pressed=true]{border-color:white}
+.details{margin:24px 0 2px;font-size:14px}
+#tempo{font-weight:690}
+#section{color:var(--soft)}
+#wave{position:relative;height:84px;--progress:0%;margin-top:9px}
+#wave svg,#seek,#played{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#wave svg{fill:#4c5c61}
+#played{clip-path:inset(0 calc(100% - var(--progress)) 0 0)}
+#played svg{fill:var(--text)}
+#seek{opacity:0;cursor:ew-resize}
+#wave:focus-within{outline:2px solid white;outline-offset:5px}
+#marker,#head{position:absolute;top:0;bottom:0;width:2px;background:#d2dcc5}
+#marker:before{content:"";position:absolute;left:-4px;top:-3px;border:5px solid transparent;border-top:7px solid #d2dcc5}
+#head{left:var(--progress);background:white}
+.times{margin:3px 0 15px}
+.controls{justify-content:flex-start;gap:9px;flex-wrap:wrap}
+.controls button{font-size:14px;padding:11px 13px;display:flex;align-items:center;justify-content:center;gap:6px;border-color:#49565b}
+#play{padding:12px 18px;min-width:118px}
+#play:hover{background:var(--a)}
+#loop{margin-left:auto}
+#loop[aria-pressed=true]{color:var(--a);border-color:var(--a);background:#193532}
+#problem{color:var(--b);margin:10px 0 0}
+footer{padding-top:18px;text-wrap:pretty}
+@media(max-width:850px){
+ main{max-width:700px;padding-top:22px}
+ .layout{display:block}#pairs{display:none}select{display:block}
+ article{margin-top:14px}h1{margin-top:24px}
+ p{margin-bottom:14px;font-size:15px}
+}
+@media(max-width:480px){
+ .branding{font-size:15px}#version{font-size:12px}
+ #ratios{gap:4px}#ratios button{border-radius:9px}
+ article{border-radius:18px}
+ #wave{height:66px}.details{margin-top:17px}
+ .controls{gap:6px}.controls button,#play{padding:10px 8px;min-width:44px}
+ #play{flex:1}
+ #loop span{display:none}footer{font-size:12px}
+}
+@media(max-width:355px){
+ .controls button,#play{padding:9px 6px;font-size:13px;gap:3px}
+ .side span{font-size:15px}#loop{min-width:40px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="branding"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="8" width="4" height="12" rx="2"/><rect x="8" y="1" width="4" height="26" rx="2"/><rect x="15" y="5" width="4" height="18" rx="2" fill="var(--b)"/><rect x="22" y="10" width="4" height="8" rx="2"/></svg> Music Generator</div>
+<small id="version"></small>
+</header>
+<h1>Míchání žánrů</h1>
+<p>Každý poměr má vlastní skladbu. Procenta určují vliv žánrů při skládání. Tempo i nástroje vybírá generátor automaticky.</p>
+<noscript>Pro poslech zapni JavaScript.</noscript>
+<section class="layout" aria-label="Poslech skladeb">
+<div>
+<label for="mobile" class="hint">Vyber dvojici</label>
+<select id="mobile"></select>
+<div id="pairs" role="group" aria-label="Dvojice žánrů"></div>
+</div>
+<article>
+<div class="line" aria-live="polite" aria-atomic="true">
+<div class="side a"><span id="first"></span><strong id="left"></strong></div>
+<div class="side b"><span id="second"></span><strong id="right"></strong></div>
+</div>
+<div id="balance" aria-hidden="true"><div></div></div>
+<div id="ratios" role="group" aria-label="Poměr žánrů v procentech"></div>
+<div class="line details"><span id="tempo" title="Tempo při nástupu refrénu nebo dropu"></span><span id="section"></span></div>
+<div id="wave">
+<svg viewBox="0 0 800 100" preserveAspectRatio="none" aria-hidden="true"><path id="shape"/></svg>
+<div id="played"><svg viewBox="0 0 800 100" preserveAspectRatio="none" aria-hidden="true"><use href="#shape"/></svg></div>
+<div id="marker"></div><div id="head"></div>
+<input type="range" id="seek" min="0" max="20" step="0.1" value="0" aria-label="Pozice v ukázce">
+</div>
+<div class="line times"><small id="time">0:00</small><small id="length"></small></div>
+<div class="controls">
+<button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="symbol" d="M6 3L21 12L6 21Z"/></svg><span>Přehrát</span></button>
+<button id="cue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5L15 12L4 19ZM16 5H19V19H16Z"/></svg><span>K vrcholu</span></button>
+<button id="loop" aria-label="Opakovat ukázku" title="Opakovat ukázku" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H16V2L22 7L16 12V8H6V12H4ZM20 18H8V22L2 17L8 12V16H18V12H20Z"/></svg><span>Opakovat</span></button>
+</div>
+<p role="alert" id="problem" hidden>Ukázku se nepodařilo přehrát. Zkus ji spustit znovu.</p>
+<audio id="sound" preload="metadata"></audio>
+</article>
+</section>
+<footer>Při přepínání poměrů zůstaneš ve stejném čase. Značka ukazuje nástup prvního refrénu nebo dropu. Všech pět ukázek má srovnanou hlasitost a stejné výchozí číslo pro generátor.</footer>
+</main>
+<script type="application/json" id="data">__PAYLOAD__</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const data=JSON.parse($('data').textContent)
+$('data').remove()
+const audio=$('sound'),seek=$('seek'),choose=$('mobile')
+let pair=-1,index=2,source='',pending=null
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+function position(){
+  return pending??(audio.ended?data.duration:Math.min(data.duration,audio.currentTime))
+}
+function progress(){
+  const t=position()
+  seek.value=t
+  seek.setAttribute('aria-valuetext',clock(t))
+  $('wave').style.setProperty('--progress',100*t/data.duration+'%')
+  $('time').textContent=clock(t)
+}
+function jump(t){
+  if(audio.readyState){
+    pending=null
+    audio.currentTime=t
+  }else pending=t
+  progress()
+}
+function repaint(){
+  const on=!audio.paused&&!audio.ended
+  $('symbol').setAttribute('d',on?'M5 4H10V20H5ZM14 4H19V20H14Z':'M6 3L21 12L6 21Z')
+  $('play').lastChild.textContent=on?'Pauza':'Přehrát'
+  progress()
+}
+function problem(){$('problem').hidden=false}
+function play(){
+  const current=source
+  $('problem').hidden=true
+  audio.play().catch(e=>{if(e.name!=='AbortError'&&current===source)problem()})
+}
+function toggle(){
+  if(!audio.paused){audio.pause();return}
+  if(position()>=data.duration)jump(0)
+  play()
+}
+function active(name,which){
+  Array.from($(name).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===which)))
+}
+function select(p,i){
+  if(pair===p&&index===i)return
+  const keep=!audio.paused&&!audio.ended
+  const time=p===pair&&position()<data.duration?position():0
+  audio.pause()
+  pair=p
+  index=i
+  const group=data.pairs[p], clip=group.clips[i], [a,b]=group.names
+  choose.value=p
+  active('pairs',p)
+  active('ratios',i)
+  group.clips.forEach((take,n)=>{
+    $('ratios').children[n].setAttribute('aria-label',a+' '+take.left+' %, '+b+' '+(100-take.left)+' %')
+  })
+  $('first').textContent=a
+  $('second').textContent=b
+  $('left').textContent=clip.left+' %'
+  $('right').textContent=(100-clip.left)+' %'
+  $('balance').firstChild.style.width=clip.left+'%'
+  $('tempo').textContent=clip.bpm.toLocaleString('cs-CZ')+' BPM'
+  const drop=clip.section==='d'
+  $('section').textContent=(drop?'Drop':'Refrén')+' v '+clock(data.cue)
+  $('cue').lastChild.textContent=drop?'Na drop':'Na refrén'
+  $('shape').setAttribute('d',clip.wave.map((h,n)=>'M'+(4*n)+' '+(50-h/2)+'h3v'+h+'h-3Z').join(''))
+  $('problem').hidden=true
+  if(source)URL.revokeObjectURL(source)
+  // Only one recording is decoded at a time, even while switching ratios.
+  const raw=atob(clip.audio),bytes=new Uint8Array(raw.length)
+  for(let n=0;n<raw.length;n++)bytes[n]=raw.charCodeAt(n)
+  source=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}))
+  pending=time
+  audio.src=source
+  audio.load()
+  if(keep)play()
+  repaint()
+}
+$('version').textContent=data.version
+$('length').textContent=clock(data.duration)
+$('marker').style.left=100*data.cue/data.duration+'%'
+seek.max=data.duration
+data.pairs.forEach(({names:[a,b]},i)=>{
+  const el=document.createElement('button')
+  el.innerHTML='<span></span><i>+</i><span></span>'
+  el.firstChild.textContent=a
+  el.lastChild.textContent=b
+  el.onclick=()=>select(i,index)
+  $('pairs').append(el)
+  choose.add(new Option(a+' + '+b,i))
+})
+data.pairs[0].clips.forEach(({left},i)=>{
+  const el=document.createElement('button')
+  el.textContent=left+'/'+(100-left)
+  el.onclick=()=>select(pair,i)
+  $('ratios').append(el)
+})
+choose.onchange=()=>select(+choose.value,index)
+$('play').onclick=toggle
+$('loop').onclick=()=>{
+  audio.loop=!audio.loop
+  $('loop').setAttribute('aria-pressed',String(audio.loop))
+}
+$('cue').onclick=()=>jump(data.cue)
+seek.oninput=()=>jump(+seek.value)
+audio.onloadedmetadata=()=>{if(pending!==null)jump(pending)}
+audio.ontimeupdate=progress
+audio.onpause=audio.onplay=audio.onended=repaint
+audio.onerror=problem
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target===choose)return
+  if(/^[1-5]$/.test(e.key))select(pair,+e.key-1)
+  if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}
+})
+select(0,2)
+</script>
+</body>
+</html>

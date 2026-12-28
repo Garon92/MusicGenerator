@@ -11,11 +11,13 @@
 nebo smíchej až pět. Po dohrání jedné skladby následuje další. Hudba funguje i bez internetu.
 Aplikace je zdarma, bez účtu a reklam.
 
-Ve verzi **1.21.0** máš po ruce 13 žánrů. Klepni na **Zobrazit všech 150 žánrů**
+Ve verzi **1.22.0** máš po ruce 13 žánrů. Klepni na **Zobrazit všech 150 žánrů**
 a přibude dalších 137 v jedenácti skupinách. Hledat můžeš i bez diakritiky.
 Po sbalení zůstanou vybrané žánry viditelné a jejich podíly se nezmění.
 
-**Popová balada** staví na pomalejším tempu a klavíru. V **dance-popu** se basa
+**Popová balada** začíná komorně. Když se vrátí refrén, klavír odpovídá hlavní melodii
+ve vyšším rejstříku. Ve **flamencu** si dvě kytary nechávají místo pro sólové fráze.
+V **dance-popu** se basa
 střídá s pravidelným kopákem.
 Všechny styly včetně rapu a opery hrají instrumentálně. Techno nechává prostor samotnému
 rytmu, v junglu se mění střihy virblu a v hardstylu přebírá basovou linku laděný dozvuk kopáku.
@@ -41,7 +43,7 @@ obsahuje všech 150 žánrů. Každá dvojice trvá dvakrát 16 sekund. Přepín
 zkus určit žánr a vyber, která ukázka zní věrohodněji. Přes **Vybrat žánr** můžeš
 přeskočit hádání a porovnat konkrétní styl. Verze zůstanou skryté a hlasitosti jsou vyrovnané.
 
-[Výsledky pro všech 150 stylů](docs/fidelity/results.md) · [Metoda a její omezení](docs/fidelity/README.md)
+[Měření verze 1.22.0 pro všech 150 stylů](docs/fidelity/122-release/README.md) · [Archiv 1.21.0](docs/fidelity/README.md)
 
 [**Poslech naslepo pro 1.18.0 a 1.19.0**](https://garon.cz/musicgenerator/naslepo.html)
 obsahuje tehdejších 50 stylů a 10 mixů. Přepínej A a B během přehrávání nebo si oba úryvky pusť od začátku.
@@ -211,7 +213,7 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.21.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
+**Verze 1.22.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
 K [původním stylům](engine/data/styles.inc) přibyly [elektronika, soul a hip-hop](engine/data/beats.inc),
 [rock, folk a jazz](engine/data/bands.inc), [regionální styly](engine/data/world.inc)
 a [pop a orchestrální hudba](engine/data/songs.inc). Soubory s příponou `-idioms.inc` obsahují
@@ -384,7 +386,7 @@ or account. It only goes online when you check for or download an update.
 Open the downloaded APK and allow installation from that source if Android asks. The app follows
 your phone’s language and supports Czech and English.
 
-Version 1.21.0 opens with 13 genres. Tap **Show all genres (150)** to reveal the other 137 in
+Version 1.22.0 opens with 13 genres. Tap **Show all genres (150)** to reveal the other 137 in
 11 groups or search the whole list. Collapsing the list keeps your selections and mix levels.
 All genres are instrumental. The app uses similar sounds for instruments missing from the bank.
 
@@ -487,7 +489,11 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 
 ### Implementation and listening notes
 
-Version **1.21.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
+[Offline evaluation of 1.22.0](docs/fidelity/122-release/README.md) compares scores for all
+150 styles and audio features for 104 styles with sufficient direct reference data.
+The measurements describe similarity to artist profiles. Listener recognition remains unmeasured.
+
+Version **1.22.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

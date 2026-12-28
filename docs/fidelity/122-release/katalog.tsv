@@ -1,0 +1,151 @@
+styl	kód	skupina	přímí_interpreti	srovnání	partitura_1.21	partitura_1.22	zvuk_1.21	zvuk_1.22	mez_p95	oblasti_do_p95_1.21	oblasti_do_p95_1.22	mimo_p95_1.22	pořadí_1.21	pořadí_1.22	nejbližší_jiný_styl	medián_BPM	medián_BPM_interpretů	akustičnost_interpretů	tóny_akustických_nástrojů
+Baroko	baroque	Klasika, film a klavír	78	zvuk a tempo	79.9819	87.3525	1.97198	1.97059	1.5231	2	2	produkce, rytmus	45.0	46.0	Jazz fusion	91.3302	97.637	0.9125000000000001	1.0
+Fado	fado	Asie a další tradice	67	tempo a obsazení	80.8956	85.9376										78.3873	104.7065	0.858	1.0
+Metal	metal	Rock a metal	100	zvuk a tempo	81.0637	87.4542	1.59742	1.16296	2.05008	3	4		2.0	1.0	Metalcore	155.124	125.465	0.0047775000000000005	0.000633
+Klasika	classical	Klasika, film a klavír	91	zvuk a tempo	81.2768	85.5785	1.99868	2.05432	1.59783	2	2	produkce, tonalita	3.0	3.0	Baroko	106.7311	90.615	0.95325	1.0
+New wave	newwave	Rock a metal	90	zvuk a tempo	81.836	86.2537	1.45064	1.25455	1.62973	3	3	tonalita	5.0	4.0	Latinský rock	131.7402	125.247	0.077475	0.0
+Popová balada	popballad	Pop	32	zvuk a tempo	82.4339	90.2918	1.95548	1.92109	1.72071	2	2	spektrum, tonalita	26.0	28.0	Post-rock	71.5431	131.4129		0.79344
+Folk rock	folkrock	Folk a country	88	zvuk a tempo	82.4341	83.9935	1.23826	1.20086	2.20522	3	4		20.0	23.0	Latinský rock	114.2789	119.344	0.38949999999999996	0.746329
+Bachata	bachata	Latinská Amerika	50	tempo a obsazení	82.4948	86.9192										125.8512	128.532	0.32875	0.687626
+Písničkářská tvorba	singersongwriter	Folk a country	90	zvuk a tempo	82.5698	91.59	1.80636	1.64034	1.66596	2	2	rytmus, tonalita	33.0	26.0	Indie folk	80.4135	110.123	0.46599999999999997	0.968635
+J-pop	jpop	Asie a další tradice	82	zvuk a tempo	82.6016	84.0876	1.62431	1.4825	1.92309	4	4		7.0	3.0	EDM	151.2125	116.513	0.1385	0.379689
+K-pop	kpop	Asie a další tradice	50	tempo a obsazení	83.248	90.1029										118.7711	122.4635	0.24765	0.025136
+Metalcore	metalcore	Rock a metal	83	zvuk a tempo	83.3188	83.9064	2.14637	1.89401	1.8256	2	2	rytmus, tonalita	75.0	52.0	EDM	153.2954	127.473	0.00043299999999999995	0.0
+Klasická kytara	classicalguitar	Klasika, film a klavír	50	tempo a obsazení	83.3208	88.7452										88.0224	96.307	0.97075	1.0
+Symfonický metal	symphonicmetal	Rock a metal	82	zvuk a tempo	83.3888	82.8381	2.41291	1.92345	2.32644	3	3	rytmus	59.0	40.0	EDM	147.2487	124.006	0.0006075	0.318123
+Punk rock	punk	Rock a metal	95	zvuk a tempo	83.614	91.2986	1.50152	1.36903	1.6585	2	2	rytmus, tonalita	5.0	6.0	Metal	188.1623	138.5935	0.004562500000000001	0.0
+Ranchera	ranchera	Latinská Amerika	50	tempo a obsazení	84.089	87.26										98.3441	119.282	0.4525	1.0
+Alternativní rock	alternativerock	Rock a metal	98	zvuk a tempo	84.2118	86.6295	2.08068	1.88138	1.62857	1	2	rytmus, tonalita	79.0	74.0	Latinský rock	121.5829	121.0225	0.070625	0.0
+Keltská hudba	celtic	Folk a country	88	zvuk a tempo	84.321	84.6065	1.23657	1.25371	1.68902	4	4		1.0	1.0	Indie folk	131.356	116.3205	0.8665	1.0
+UK garage	garage	Elektronika	76	zvuk a tempo	84.3688	87.7225	1.31264	1.33358	1.55435	4	4		3.0	3.0	Deep house	131.942	135.8215		0.0
+Turecký pop	turkishpop	Asie a další tradice	50	tempo a obsazení	84.4669	87.7535										111.8027	103.5375	0.3885	0.671966
+Disco	disco	Funk, soul a R&B	87	zvuk a tempo	84.8547	89.5869	1.64854	1.23602	1.58514	3	4		26.0	9.0	Synth-pop	116.8969	119.0175	0.0408	0.240237
+Mariachi	mariachi	Latinská Amerika	50	tempo a obsazení	84.9048	84.9278										144.6762	100.8205	0.6597500000000001	1.0
+Pop punk	poppunk	Rock a metal	93	zvuk a tempo	84.9522	92.4962	2.0861	1.68325	1.73047	3	2	rytmus, tonalita	47.0	12.0	Dancehall	170.217	138.4195	0.0045525	0.0
+Arabský pop	arabpop	Asie a další tradice	50	tempo a obsazení	84.9942	88.9059										103.7854	125.9075	0.35775	0.818418
+Mandopop	mandopop	Asie a další tradice	50	tempo a obsazení	85.0075	90.2058										81.4535	131.078	0.4115	0.740689
+Irský folk	irishfolk	Folk a country	86	zvuk a tempo	85.2319	85.5369	1.2791	1.23826	1.8148	4	4		4.0	2.0	Bluegrass	131.6904	87.528	0.878	1.0
+Pop rock	poprock	Pop	89	zvuk a tempo	85.3046	85.4108	1.32042	1.4146	1.5058	3	3	rytmus	33.0	40.0	EDM	133.2265	112.9955	0.0645	0.07958
+Psychedelický rock	psychedelicrock	Rock a metal	93	zvuk a tempo	85.3792	86.7967	1.49942	1.37656	2.06793	3	3	rytmus	8.0	5.0	Vaporwave	103.6474	119.0735	0.3265	0.016515
+Reggaeton	reggaeton	Latinská Amerika	75	zvuk a tempo	85.7252	94.3109	4.08553	3.57943	1.40262	1	1	spektrum, produkce, tonalita	64.0	63.0	New age	93.8806	95.0285	0.16305000000000003	0.499203
+Nu disco	nudisco	Funk, soul a R&B	50	tempo a obsazení	85.8587	89.6446										116.912	119.5055	0.0484	0.0
+Sertanejo	sertanejo	Latinská Amerika	50	tempo a obsazení	85.9822	86.5748										115.7707	101.9765	0.48750000000000004	0.786191
+Ragtime	ragtime	Jazz a blues	55	zvuk a tempo	86.1718	90.3498	2.48808	2.52363	1.63346	1	2	spektrum, tonalita	12.0	12.0	Baroko	105.7185	115.354		1.0
+Kizomba	kizomba	Afrika a Karibik	50	tempo a obsazení	86.2614	86.5319										90.8647	117.4905	0.17060000000000003	0.047842
+Drum & bass	dnb	Elektronika	84	zvuk a tempo	86.2955	86.3751	1.32913	1.11656	1.5969	4	4		2.0	1.0	Jungle	173.9128	173.9835	0.00238	0.0
+Bollywood	filmi	Asie a další tradice	0	jen náhradní data	86.3075	88.7393										113.7034			0.839667
+Trance	trance	Elektronika	97	zvuk a tempo	86.3226	86.1112	1.21356	1.24482	1.61453	4	3	tonalita	1.0	1.0	Reggaeton	137.9124	135.5795	0.0018700000000000001	0.0
+Grime	grime	Hip-hop	91	zvuk a tempo	86.3585	86.2445	0.83827	0.83207	1.60805	4	4		1.0	1.0	Reggae	139.9567	107.072	0.12525	0.460057
+Soul	soul	Funk, soul a R&B	90	zvuk a tempo	86.3851	87.7163	2.5617	2.1825	1.57251	2	2	produkce, tonalita	43.0	38.0	R&B	107.6129	112.5635	0.3025	0.274423
+Folk	folk	Folk a country	91	zvuk a tempo	86.4398	86.782	1.16634	1.14076	1.93862	4	4		3.0	2.0	Folk rock	99.3024	103.3205	0.696	1.0
+Synth-pop	synthpop	Pop	87	zvuk a tempo	86.5527	87.0498	1.84939	1.43067	1.71749	2	3	tonalita	30.0	16.0	Progressive house	119.8195	123.0585	0.0448	0.0
+Chiptune	chiptune	Elektronika	81	zvuk a tempo	86.7687	91.3684	2.22978	2.22029	1.62186	2	2	spektrum, tonalita	72.0	77.0	Bossa nova	129.532	120.012	0.07705000000000001	0.0
+Hard rock	hardrock	Rock a metal	85	zvuk a tempo	86.8403	86.902	2.38086	1.78735	1.80776	1	2	rytmus, tonalita	75.0	30.0	Rock	125.3389	123.333	0.027025	0.0
+Indie pop	indiepop	Pop	81	zvuk a tempo	86.8564	87.7809	1.68277	1.55081	1.70746	2	3	rytmus	25.0	27.0	Bluegrass	111.72	119.9765	0.37975000000000003	0.0
+Progressive house	progressivehouse	Elektronika	99	zvuk a tempo	87.0737	86.6908	1.52465	1.5079	1.75727	3	3	tonalita	2.0	2.0	Trance	124.9271	129.576	0.0017575	0.0
+Progresivní rock	progressiverock	Rock a metal	90	zvuk a tempo	87.108	90.4283	1.67705	1.59698	1.8233	2	2	produkce, rytmus	47.0	44.0	Indie rock	125.3166	133.3345	0.14324499999999998	0.146523
+Rap	rap	Hip-hop	99	zvuk a tempo	87.1526	87.033	2.47259	2.31528	1.59943	1	1	spektrum, produkce, tonalita	55.0	62.0	Písničkářská tvorba	98.8652	136.019	0.10855000000000001	0.555138
+Soundtrack	film	Klasika, film a klavír	50	tempo a obsazení	87.1577	87.9972										97.2678	91.8075	0.759	1.0
+Bebop	bebop	Jazz a blues	76	zvuk a tempo	87.1938	87.3642	1.36708	1.25998	1.41683	3	3	rytmus	25.0	22.0	Samba	203.1204	117.4415	0.812	0.776247
+Rock	rock	Rock a metal	89	zvuk a tempo	87.2752	87.5528	1.43447	1.74829	1.68188	2	2	produkce, tonalita	4.0	12.0	Metal	123.3549	126.595	0.0175	0.020996
+West Coast rap	westcoastrap	Hip-hop	82	zvuk a tempo	87.3236	87.19	2.19659	1.77029	1.86605	1	3	tonalita	69.0	58.0	Neo-soul	95.8962	91.7995	0.059925	0.0
+Pop rap	poprap	Hip-hop	82	zvuk a tempo	87.4656	91.3412	2.8373	2.65771	1.56963	1	1	spektrum, rytmus, tonalita	81.0	82.0	Neo-soul	100.8654	118.8975	0.09515000000000001	0.365803
+Elektropop	electropop	Pop	83	zvuk a tempo	87.6787	92.1163	1.93894	1.59885	1.87312	2	2	spektrum, tonalita	36.0	31.0	Trip hop	107.8658	114.502	0.09029999999999999	0.0
+Industrial	industrial	Elektronika	95	zvuk a tempo	87.7431	87.7372	1.25035	1.18712	1.71891	3	3	rytmus	44.0	39.0	Funk	111.8027	124.9855	0.01865	0.0
+Orchestr	orchestra	Klasika, film a klavír	50	tempo a obsazení	87.8538	88.0042										118.1992	88.3435	0.9245000000000001	1.0
+Black metal	blackmetal	Rock a metal	99	zvuk a tempo	87.9111	87.952	2.65056	2.26393	2.29827	2	2	rytmus, tonalita	76.0	30.0	EDM	183.6655	129.02	1.9999999999999998e-05	0.0
+Hip-hop	modernhiphop	Hip-hop	88	zvuk a tempo	88.0139	88.4131	3.19575	2.83886	1.69312	2	2	spektrum, tonalita	28.0	29.0	Neo-soul	93.8167	98.503	0.091375	0.354486
+Trap	trap	Hip-hop	87	zvuk a tempo	88.1631	88.6099	3.08668	2.53746	2.6077	2	2	spektrum, tonalita	40.0	30.0	UK garage	139.8208	132.9575	0.11125	0.531255
+Gangsta rap	gangsterrap	Hip-hop	80	zvuk a tempo	88.1835	88.0666	2.13697	2.27463	1.44379	2	2	rytmus, tonalita	78.0	89.0	Country pop	87.8958	96.3675	0.067575	0.633889
+Nu metal	numetal	Rock a metal	81	zvuk a tempo	88.2036	90.8713	2.85364	2.65334	1.59373	1	2	produkce, tonalita	102.0	90.0	Progresivní rock	93.8167	128.396	0.0012950000000000001	0.0
+Latin pop	latinpop	Latinská Amerika	88	zvuk a tempo	88.3015	88.3616	1.08709	0.92454	1.66728	4	4		2.0	1.0	Country pop	99.8653	125.0275	0.2555	0.831274
+Flamenco	flamenco	Asie a další tradice	80	zvuk a tempo	88.3526	95.107	1.47135	1.60026	2.2109	3	3	tonalita	12.0	5.0	Keltská hudba	118.7547	104.091	0.664	1.0
+Neo-soul	neosoul	Funk, soul a R&B	85	zvuk a tempo	88.4207	88.5984	1.68211	1.37772	1.52597	3	4		2.0	2.0	Bossa nova	81.8148	103.454	0.1885	0.052273
+Indie rock	indie	Rock a metal	99	zvuk a tempo	88.5424	88.3267	1.66659	1.50606	1.60626	3	3	tonalita	4.0	2.0	Vaporwave	117.6873	123.841	0.18985	0.0
+Akustický pop	acousticpop	Pop	50	tempo a obsazení	88.5661	89.2213										94.3461	116.3625	0.50725	0.92354
+Death metal	deathmetal	Rock a metal	100	zvuk a tempo	88.67	87.9212	2.72693	2.03799	1.55919	0	2	rytmus, tonalita	61.0	12.0	Elektropop	197.0814	116.162	4.065000000000001e-05	0.0
+Hyperpop	hyperpop	Pop	50	tempo a obsazení	88.7189	88.7026										163.7278	124.8655	0.09670000000000001	0.0
+Grunge	grunge	Rock a metal	98	zvuk a tempo	88.9932	89.9486	1.41644	1.3349	2.03448	3	3	tonalita	30.0	12.0	Country pop	98.3783	123.059	0.007125	0.0
+Dangdut	dangdut	Asie a další tradice	50	tempo a obsazení	88.9955	89.0043										125.7557	131.0195	0.3165	0.22377
+Jazz rap	jazzrap	Hip-hop	87	zvuk a tempo	89.0333	89.292	1.92281	1.77674	1.87452	2	2	rytmus, tonalita	30.0	46.0	Neo-soul	89.9113	92.245	0.263	0.562092
+Alternativní metal	alternativemetal	Rock a metal	83	zvuk a tempo	89.168	91.578	2.23385	1.7079	2.17117	2	3	tonalita	81.0	47.0	Rock	115.3454	125.137	0.0018049999999999997	0.0
+Deep house	deephouse	Elektronika	81	zvuk a tempo	89.2025	89.3835	1.65856	1.33624	1.5681	2	3	rytmus	2.0	2.0	Tech house	119.927	123.9955	0.00316625	0.010444
+Opera	opera	Klasika, film a klavír	68	zvuk a tempo	89.3194	89.3681	2.16423	2.10571	1.73623	2	2	produkce, rytmus	29.0	25.0	Indie folk	84.0345	83.275	0.956	0.756891
+House	house	Elektronika	96	zvuk a tempo	89.3282	89.5064	1.6756	1.31187	1.40119	1	3	rytmus	4.0	2.0	Dubstep	123.9271	125.04	0.013667499999999999	0.412612
+Lo-fi beaty	lofi	Elektronika	50	tempo a obsazení	89.3654	89.6237										77.8472	95.116	0.7205	0.29896
+Jungle	jungle	Elektronika	95	zvuk a tempo	89.381	87.8681	1.74978	1.5461	1.58118	3	3	produkce	8.0	8.0	Gangsta rap	161.8828	169.2205	0.001142	0.129704
+Big beat	bigbeat	Elektronika	84	zvuk a tempo	89.4687	90.9353	1.89716	1.77078	1.50526	2	3	tonalita	30.0	33.0	House	124.788	127.403	0.006895	0.022486
+Synthwave	synthwave	Elektronika	83	zvuk a tempo	89.5266	90.0317	1.23051	1.18414	1.56309	4	4		6.0	13.0	Cumbia	103.6831	118.9495	0.0052075	0.0
+Dixieland	dixieland	Jazz a blues	66	zvuk a tempo	89.5351	89.5879	1.30982	1.19288	1.87915	3	3	rytmus	17.0	10.0	Bluegrass	163.596	105.38	0.854	0.902805
+EDM	edm	Elektronika	80	zvuk a tempo	89.55	89.3739	1.35795	1.26949	2.12565	4	4		14.0	9.0	Reggaeton	125.9419	127.0275	0.01085	0.250442
+Tropical house	tropicalhouse	Elektronika	50	tempo a obsazení	89.593	89.2772										107.8966	118.999	0.09872500000000001	0.773029
+Big band	bigband	Jazz a blues	84	zvuk a tempo	89.7026	89.5963	1.69204	1.43187	1.48869	3	3	produkce	71.0	52.0	New wave	153.1285	106.2075	0.9025000000000001	0.709942
+Indie folk	indiefolk	Folk a country	88	zvuk a tempo	89.7559	91.5888	1.52952	1.43497	1.74068	3	3	rytmus	9.0	10.0	R&B	90.7315	125.4825	0.7497499999999999	1.0
+Dubstep	dubstep	Elektronika	89	zvuk a tempo	89.8203	89.7075	0.99864	0.96487	1.63953	4	4		1.0	1.0	Grime	141.942	149.7055	0.00406	0.0
+R&B	rb	Funk, soul a R&B	82	zvuk a tempo	89.8512	89.9873	2.20294	1.78702	2.12305	2	3	tonalita	10.0	7.0	Bossa nova	76.8794	106.1855	0.22175	0.0
+Corridos	corrido	Latinská Amerika	50	tempo a obsazení	89.8906	90.794										115.3159	117.716	0.359	0.888963
+Afrobeat	afrobeat	Afrika a Karibik	80	zvuk a tempo	89.8974	90.4158	2.28213	1.99855	1.54057	2	2	rytmus, tonalita	8.0	4.0	Samba	111.8188	115.0745	0.175875	0.218956
+Jazz fusion	fusion	Jazz a blues	94	zvuk a tempo	90.0094	90.3617	1.07528	0.97742	1.79794	4	4		10.0	8.0	Samba	107.8184	128.3575	0.36350000000000005	0.067241
+Psytrance	psytrance	Elektronika	96	zvuk a tempo	90.2549	89.8764	1.93798	1.85163	1.61108	2	3	tonalita	5.0	5.0	Trance	144.9125	140.5235	0.0018305	0.0
+Bossa nova	bossa	Jazz a blues	78	zvuk a tempo	90.2721	90.1771	1.35366	1.30124	1.58736	3	4		1.0	1.0	Jazz	131.272	104.2195	0.5552499999999999	0.892981
+Trip hop	triphop	Elektronika	85	zvuk a tempo	90.2938	90.0399	1.38287	1.12294	1.44105	4	4		1.0	1.0	Neo-soul	81.8639	125.928	0.15650000000000003	0.07061
+Downtempo	downtempo	Elektronika	91	zvuk a tempo	90.299	90.0127	2.07164	1.73605	1.87314	1	2	spektrum, rytmus	11.0	11.0	New age	80.9263	116.997	0.1675	0.282464
+Post-rock	postrock	Rock a metal	93	zvuk a tempo	90.323	90.8191	1.75457	1.76154	1.85993	3	3	produkce	23.0	29.0	Indie rock	115.6164	130.739	0.23372500000000002	0.087932
+Herní hudba	videogamemusic	Klasika, film a klavír	81	zvuk a tempo	90.3306	92.1391	1.31761	1.23562	1.56045	3	4		56.0	24.0	Bossa nova	127.4365	120.0325	0.40499999999999997	0.652071
+Latinský trap	traplatino	Latinská Amerika	50	tempo a obsazení	90.3586	91.1601										137.8207	135.0135	0.2215	0.692404
+Swing	swing	Jazz a blues	83	zvuk a tempo	90.366	90.2431	2.04768	1.7696	1.52511	1	2	rytmus, tonalita	74.0	59.0	Bossa nova	147.1431	109.9865	0.753	0.856284
+Bluegrass	bluegrass	Folk a country	89	zvuk a tempo	90.4332	90.6218	1.63817	1.58044	1.99712	3	3	tonalita	4.0	4.0	Country pop	155.6945	114.1065	0.625	1.0
+Acid jazz	acidjazz	Jazz a blues	64	zvuk a tempo	90.4374	90.5227	0.90813	0.80448	2.07534	4	4		2.0	2.0	Jazz fusion	101.8338	101.343	0.18425	0.131093
+New jack swing	newjackswing	Funk, soul a R&B	77	zvuk a tempo	90.4962	90.257	1.90398	1.42364	1.47626	2	3	tonalita	88.0	70.0	Samba	107.8813	100.3105	0.14625	0.059264
+Dance-pop	dancepop	Pop	85	zvuk a tempo	90.5213	90.1237	1.87995	1.6174	1.46891	3	3	tonalita	40.0	25.0	Progressive house	121.897	122.8745	0.051949999999999996	0.223521
+Motown	motown	Funk, soul a R&B	87	zvuk a tempo	90.5456	90.0969	1.22609	1.20015	1.45129	2	3	rytmus	47.0	33.0	Rock	120.7876	123.1425	0.35525	0.223551
+Gospel	gospel	Funk, soul a R&B	94	zvuk a tempo	90.5653	90.5757	2.35313	2.18099	1.56645	2	2	produkce, tonalita	46.0	44.0	R&B	101.2911	107.5165	0.2755	0.586169
+Banda	banda	Latinská Amerika	50	tempo a obsazení	90.5768	93.1722										135.7407	126.5755	0.4525	1.0
+Jazz	jazz	Jazz a blues	82	zvuk a tempo	90.6603	90.6937	1.02301	0.90029	2.42826	4	4		22.0	23.0	Bossa nova	131.224	121.5145	0.82	0.767444
+Boom bap	hiphop	Hip-hop	67	tempo a obsazení	90.7305	90.6442										89.8804	91.0315	0.1965	0.510377
+Drill	drill	Hip-hop	50	tempo a obsazení	90.7473	90.655										140.9273	141.091	0.2445	0.70427
+Vaporwave	vaporwave	Elektronika	79	zvuk a tempo	90.8274	90.9601	1.34633	1.27721	1.6934	4	4		19.0	27.0	Indie pop	75.8633	111.4905	0.24	0.022867
+Jazzová balada	jazzballad	Jazz a blues	0	jen náhradní data	90.8276	90.7801										63.5892			0.83209
+Norteño	norteno	Latinská Amerika	50	tempo a obsazení	90.8801	93.9547										117.8193	120.6415	0.33499999999999996	0.836193
+Polka	polka	Folk a country	20	tempo a obsazení	90.8849	90.8901										117.8193	127.4445	0.4955	1.0
+Cumbia	cumbia	Latinská Amerika	76	zvuk a tempo	90.9389	91.2181	2.35759	2.18005	1.61195	1	1	spektrum, rytmus, tonalita	34.0	37.0	Tango	97.8494	109.576	0.40900000000000003	0.765119
+Highlife	highlife	Afrika a Karibik	34	tempo a obsazení	90.9967	93.5762										115.835	111.609	0.34550000000000003	0.342946
+Sólový klavír	piano	Klasika, film a klavír	0	jen náhradní data	91.0385	91.9051										73.0238			1.0
+Phonk	phonk	Elektronika	48	tempo a obsazení	91.1579	91.181										133.8205	138.032	0.098	0.20521
+Minimalismus	minimal	Klasika, film a klavír	50	tempo a obsazení	91.1844	91.2513										123.6194	100.278	0.9804999999999999	0.991446
+Country pop	countrypop	Folk a country	88	zvuk a tempo	91.2295	91.0122	1.27848	1.20564	2.08766	3	3	tonalita	2.0	1.0	Latinský rock	108.2989	142.9955	0.1135	0.647603
+Liquid funk	liquidfunk	Elektronika	50	tempo a obsazení	91.2831	92.5477										173.9275	172.528	0.001395	0.370962
+Big room	bigroom	Elektronika	50	tempo a obsazení	91.3116	91.1355										127.9712	126.9085	0.03585	0.0
+Country	country	Folk a country	83	zvuk a tempo	91.3641	91.2853	1.81324	1.7217	1.75537	2	2	spektrum, tonalita	9.0	5.0	Bluegrass	121.1568	122.521	0.14750000000000002	0.714987
+Electro swing	electroswing	Elektronika	65	tempo a obsazení	91.3697	91.1363										121.8665	119.9745	0.0608	0.480033
+Blues	blues	Jazz a blues	100	zvuk a tempo	91.3759	91.5068	1.54963	1.38714	1.66712	4	4		40.0	30.0	Neo-soul	91.2652	113.097	0.49724999999999997	0.153219
+Afrobeats	afrobeats	Afrika a Karibik	50	tempo a obsazení	91.519	91.5221										103.8811	110.022	0.217	0.216679
+Dancehall	dancehall	Afrika a Karibik	89	zvuk a tempo	91.9169	92.9616	4.5882	4.08512	1.37607	0	0	spektrum, produkce, rytmus, tonalita	64.0	62.0	New age	96.8651	97.8165	0.1545	0.08362
+Bedroom pop	bedroompop	Pop	50	tempo a obsazení	91.9919	91.9153										82.8316	119.2625	0.639	0.0
+Future bass	futurebass	Elektronika	50	tempo a obsazení	92.2166	91.9905										149.8522	129.9895	0.05255	0.0
+Latinský rock	latinrock	Latinská Amerika	86	zvuk a tempo	92.242	92.3048	1.4247	1.09955	1.8774	4	4		11.0	3.0	Rock	114.803	117.6155	0.02525	0.018727
+Amapiano	amapiano	Afrika a Karibik	50	tempo a obsazení	92.2938	92.5036										111.9418	112.984	0.0288	0.361389
+Reggae	reggae	Afrika a Karibik	90	zvuk a tempo	92.4951	92.5773	2.56839	1.92698	1.49548	0	2	spektrum, rytmus	27.0	23.0	Indie folk	75.8793	100.0085	0.1215	0.073148
+Afro house	afrohouse	Afrika a Karibik	45	tempo a obsazení	92.5693	92.5835										120.9271	121.9985	0.012199999999999999	0.423581
+Tech house	techhouse	Elektronika	93	zvuk a tempo	92.611	92.5712	1.27448	1.2547	2.01978	4	4		3.0	3.0	UK garage	127.9419	123.4825	0.0049225	0.0
+Hindustánská klasika	hindustaniclassical	Asie a další tradice	68	tempo a obsazení	92.6301	92.4507										81.3575	99.497	0.7875	1.0
+Techno	techno	Elektronika	96	zvuk a tempo	92.6332	92.7644	1.8383	1.19019	1.53024	2	4		16.0	12.0	Tech house	135.8517	125.642	0.01282	0.0
+Pagode	pagode	Latinská Amerika	50	tempo a obsazení	92.6713	93.2716										95.865	109.5365	0.49275	0.879042
+New age	newage	Klasika, film a klavír	92	zvuk a tempo	93.1093	93.1132	1.88407	1.77325	1.49528	3	3	produkce	4.0	4.0	Baroko	67.6163	94.6815	0.907	0.778321
+City pop	citypop	Asie a další tradice	31	tempo a obsazení	93.3473	93.3589										110.7864	106.0465	0.22799999999999998	0.18037
+Smooth jazz	smoothjazz	Jazz a blues	84	zvuk a tempo	93.4739	93.4264	1.44307	1.24667	1.7343	4	4		7.0	7.0	Neo-soul	89.7828	99.981	0.36024999999999996	0.175152
+Ambient	ambient	Elektronika	91	zvuk a tempo	93.5737	93.5629	2.21589	2.05755	1.59509	1	1	spektrum, produkce, tonalita	2.0	2.0	New age	71.7419	86.7285	0.8767499999999999	0.3994
+Pop	pop	Pop	85	zvuk a tempo	93.5923	93.5128	1.4859	1.3867	1.64414	3	3	tonalita	41.0	29.0	Latinský rock	111.6856	113.0215	0.276	0.555416
+Salsa	salsa	Latinská Amerika	91	zvuk a tempo	93.5999	93.5871	3.06795	2.58091	1.61543	0	1	spektrum, rytmus, tonalita	52.0	36.0	Jazz fusion	183.761	103.0205	0.4635	0.946627
+Ska	ska	Afrika a Karibik	84	zvuk a tempo	93.6613	93.848	0.58798	0.53506	1.87413	4	4		1.0	1.0	Reggae	155.727	100.529	0.03855	0.224955
+Funk	funk	Funk, soul a R&B	90	zvuk a tempo	93.7104	93.8688	1.52531	1.45343	1.64919	4	3	tonalita	1.0	1.0	Disco	103.8499	113.151	0.1565	0.086829
+Tango	tango	Latinská Amerika	87	zvuk a tempo	94.0055	93.5321	0.67671	0.69919	1.87981	4	4		3.0	3.0	Indie folk	121.1896	118.472	0.84775	1.0
+Samba	samba	Latinská Amerika	84	zvuk a tempo	94.023	94.0764	1.2713	1.15192	1.71744	4	4		1.0	1.0	Jazz fusion	103.8499	101.6155	0.5805	0.873582
+Baile funk	funkcarioca	Latinská Amerika	50	tempo a obsazení	94.1565	94.2155										131.9123	129.986	0.2505	0.22262
+Electro	electro	Elektronika	90	zvuk a tempo	94.2894	94.1907	1.92224	1.51552	1.91556	3	4		15.0	10.0	Tech house	125.882	120.2585	0.021400000000000002	0.0
+Electro house	electrohouse	Elektronika	86	zvuk a tempo	94.4298	94.4832	1.62019	1.40701	1.68314	3	4		19.0	12.0	House	127.9419	126.016	0.0114	0.0
+Merengue	merengue	Latinská Amerika	50	tempo a obsazení	94.447	94.4687										157.7591	135.167	0.42674999999999996	0.837526
+Hardstyle	hardstyle	Elektronika	98	zvuk a tempo	94.7339	94.7268	2.47532	2.12125	1.71349	2	2	spektrum, tonalita	12.0	6.0	Trance	152.9274	150.0185	0.0193	0.0
+Dub	dub	Afrika a Karibik	84	zvuk a tempo	94.7899	94.8065	3.0363	2.53387	1.42379	0	0	spektrum, produkce, rytmus, tonalita	44.0	41.0	Post-rock	73.8791	138.0315	0.06440000000000001	0.022434
+Latin jazz	latinjazz	Jazz a blues	88	zvuk a tempo	94.9692	95.0556	1.73717	1.59557	1.84879	3	3	rytmus	53.0	48.0	Jazz fusion	165.63	111.325	0.67225	0.951973
+Soca	soca	Afrika a Karibik	50	tempo a obsazení	95.4221	95.6048										141.8519	127.54	0.097575	0.495594

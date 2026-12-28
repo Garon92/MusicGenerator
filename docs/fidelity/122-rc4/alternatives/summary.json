@@ -1,0 +1,137 @@
+{
+  "exploratory_only": true,
+  "candidate_folder": "app",
+  "inputs": {
+    "reference": "59cf13e4a64d09feeb90e705b5f8c068058f4320e9ba54ae1fea1144681c92ea",
+    "old": "efed0a952152e67e7e8eaf6e2905dc83420579f351891b237fe5c2a00893bdac",
+    "new": "5be42476a8052bce8a5193606d9a75f745763feed800aee3a188bd1038c338d5",
+    "calibration": "beeaa0db3c92e20804f80f115969ed2a87d9c41125e163a9e097a50c57c02811",
+    "design": "ff74b28e800ef75aa534353a48aef1617d76df93aa64cba6ed65af02c9a0cc7c",
+    "analysis": "0b26956d423d06989a298c5a3ff668785b2496915af754485ba6c6af2799c417"
+  },
+  "chance": 0.25,
+  "features": {
+    "count": 16,
+    "groups": [
+      [
+        "centroid",
+        "rolloff",
+        "entropy",
+        "complexity"
+      ],
+      [
+        "low",
+        "middle_low",
+        "middle_high",
+        "high"
+      ],
+      [
+        "onsets",
+        "tempo"
+      ],
+      [
+        "dynamics"
+      ],
+      [
+        "pitch",
+        "dissonance",
+        "chordStrength",
+        "chordRate",
+        "hpcp"
+      ]
+    ],
+    "excluded": [
+      "pulse"
+    ],
+    "weight_per_group": 0.2,
+    "fitted_on": "direct_training_artists"
+  },
+  "primary": "complete",
+  "pools": 29,
+  "catalogue": 150,
+  "direct": 104,
+  "coverage": {
+    "included": 83,
+    "no_complete_quartet": 21,
+    "insufficient": 42,
+    "proxy": 4
+  },
+  "all": {
+    "sets": 219,
+    "targets": 150,
+    "target_cases": 876,
+    "draw_probability": "1",
+    "probability": 1.0,
+    "neighbor_possible": 128,
+    "neighbor_target_cases": 497,
+    "p_neighbor_given_set_eligible": "73/116",
+    "p_neighbor": 0.6293103448275862
+  },
+  "complete": {
+    "sets": 74,
+    "targets": 83,
+    "target_cases": 296,
+    "draw_probability": "28/87",
+    "probability": 0.3218390804597701,
+    "neighbor_possible": 68,
+    "neighbor_target_cases": 177,
+    "p_neighbor_given_set_eligible": "353/560",
+    "p_neighbor": 0.6303571428571428,
+    "classifier": {
+      "reference": 0.46284592,
+      "v121": 0.37678571,
+      "candidate": 0.41607143
+    },
+    "candidate_minus_v121": 0.03928571,
+    "artists": 1220,
+    "songs_per_version": 166,
+    "by_seed": {
+      "4222521": {
+        "v121": 0.38928571,
+        "candidate": 0.45178571,
+        "candidate_minus_v121": 0.0625
+      },
+      "4230440": {
+        "v121": 0.36428571,
+        "candidate": 0.38035714,
+        "candidate_minus_v121": 0.01607143
+      }
+    }
+  },
+  "selected_count": 64,
+  "selected_only": {
+    "sets": 9,
+    "targets": 21,
+    "target_cases": 36,
+    "draw_probability": "1/29",
+    "probability": 0.034482758620689655,
+    "neighbor_possible": 16,
+    "neighbor_target_cases": 26,
+    "p_neighbor_given_set_eligible": "23/30",
+    "p_neighbor": 0.7666666666666667,
+    "classifier": {
+      "reference": 0.45437749,
+      "v121": 0.425,
+      "candidate": 0.45833333
+    },
+    "candidate_minus_v121": 0.03333333,
+    "artists": 283,
+    "songs_per_version": 42,
+    "by_seed": {
+      "4222521": {
+        "v121": 0.48333333,
+        "candidate": 0.5,
+        "candidate_minus_v121": 0.01666667
+      },
+      "4230440": {
+        "v121": 0.36666667,
+        "candidate": 0.41666667,
+        "candidate_minus_v121": 0.05
+      }
+    },
+    "selection_source": "original_calibration.audio_status",
+    "selection_features": 17,
+    "original_selection_includes_pulse": true,
+    "sensitivity_only": true
+  }
+}

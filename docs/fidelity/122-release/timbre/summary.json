@@ -1,0 +1,212 @@
+{
+  "version": "app",
+  "first_index": 410,
+  "songs_per_style": 40,
+  "shuffle_seed": 312201,
+  "draws": 999,
+  "reference": "59cf13e4a64d09feeb90e705b5f8c068058f4320e9ba54ae1fea1144681c92ea",
+  "calibration_inputs": {
+    "old": "efed0a952152e67e7e8eaf6e2905dc83420579f351891b237fe5c2a00893bdac",
+    "new": "77399e0f63ca63d10237bbd281a4927ac5672a7685faa3028fa3288607569faa"
+  },
+  "probe_output": "f396692e138308624de2d4889ddc354c15fda3a3085754c4d83540c50e3bbe42",
+  "probe_source": "425bf61a4877ca63cfa6fbdfc531ab1522415c8d0d3e065d28d8a19499dc785b",
+  "units": "Spearman across styles, within-style artist median vs mean per-song share of pitched attacks on acoustic sample banks, and proportion of artist median meters equal to three vs mean per-song share of three-beat bars. No fitted model, acoustic or listening score.",
+  "note": "Reuse of previous artist splits. Permutation tails describe each version vs shuffled labels. They do not test improvement between versions. No multiplicity correction.",
+  "all": {
+    "styles": 150,
+    "coverage": {
+      "direct": 144,
+      "proxy": 2,
+      "insufficient": 2,
+      "missing": 2
+    },
+    "excluded": [
+      "filmi",
+      "garage",
+      "jazzballad",
+      "piano",
+      "popballad",
+      "ragtime"
+    ],
+    "artists": 2761,
+    "timbre": {
+      "metric": "acoustic_source_share",
+      "old": {
+        "rho": 0.7687096,
+        "global": {
+          "mean": 0.0017365,
+          "p_upper": 0.001
+        },
+        "family": {
+          "mean": 0.5919952,
+          "p_upper": 0.001
+        }
+      },
+      "new": {
+        "rho": 0.7708254,
+        "global": {
+          "mean": 0.0017261,
+          "p_upper": 0.001
+        },
+        "family": {
+          "mean": 0.5938052,
+          "p_upper": 0.001
+        }
+      }
+    },
+    "meter": {
+      "metric": "triple_bar_share",
+      "old": {
+        "rho": 0.2520049,
+        "global": {
+          "mean": -0.0018472,
+          "p_upper": 0.003
+        },
+        "family": {
+          "mean": 0.136414,
+          "p_upper": 0.059
+        }
+      },
+      "new": {
+        "rho": 0.2520049,
+        "global": {
+          "mean": -0.0018472,
+          "p_upper": 0.003
+        },
+        "family": {
+          "mean": 0.136414,
+          "p_upper": 0.059
+        }
+      }
+    }
+  },
+  "without_direct_audio": {
+    "styles": 46,
+    "coverage": {
+      "direct": 43,
+      "proxy": 2,
+      "missing": 1
+    },
+    "excluded": [
+      "filmi",
+      "jazzballad",
+      "piano"
+    ],
+    "artists": 804,
+    "timbre": {
+      "metric": "acoustic_source_share",
+      "old": {
+        "rho": 0.7121973,
+        "global": {
+          "mean": -0.0015607,
+          "p_upper": 0.001
+        },
+        "family": {
+          "mean": 0.4900197,
+          "p_upper": 0.002
+        }
+      },
+      "new": {
+        "rho": 0.7125009,
+        "global": {
+          "mean": -0.0016124,
+          "p_upper": 0.001
+        },
+        "family": {
+          "mean": 0.4924403,
+          "p_upper": 0.003
+        }
+      }
+    },
+    "meter": {
+      "metric": "triple_bar_share",
+      "old": {
+        "rho": 0.4810421,
+        "global": {
+          "mean": -0.0060754,
+          "p_upper": 0.001
+        },
+        "family": {
+          "mean": 0.3101283,
+          "p_upper": 0.115
+        }
+      },
+      "new": {
+        "rho": 0.4810421,
+        "global": {
+          "mean": -0.0060754,
+          "p_upper": 0.001
+        },
+        "family": {
+          "mean": 0.3101283,
+          "p_upper": 0.115
+        }
+      }
+    }
+  },
+  "with_direct_audio": {
+    "styles": 104,
+    "coverage": {
+      "direct": 101,
+      "insufficient": 2,
+      "missing": 1
+    },
+    "excluded": [
+      "garage",
+      "popballad",
+      "ragtime"
+    ],
+    "artists": 1957,
+    "timbre": {
+      "metric": "acoustic_source_share",
+      "old": {
+        "rho": 0.7676613,
+        "global": {
+          "mean": -0.0026499,
+          "p_upper": 0.001
+        },
+        "family": {
+          "mean": 0.6097069,
+          "p_upper": 0.001
+        }
+      },
+      "new": {
+        "rho": 0.7706251,
+        "global": {
+          "mean": -0.0026197,
+          "p_upper": 0.001
+        },
+        "family": {
+          "mean": 0.611297,
+          "p_upper": 0.001
+        }
+      }
+    },
+    "meter": {
+      "metric": "triple_bar_share",
+      "old": {
+        "rho": 0.1243323,
+        "global": {
+          "mean": 0.001836,
+          "p_upper": 0.12
+        },
+        "family": {
+          "mean": 0.0641078,
+          "p_upper": 0.243
+        }
+      },
+      "new": {
+        "rho": 0.1243323,
+        "global": {
+          "mean": 0.001836,
+          "p_upper": 0.12
+        },
+        "family": {
+          "mean": 0.0641078,
+          "p_upper": 0.243
+        }
+      }
+    }
+  }
+}

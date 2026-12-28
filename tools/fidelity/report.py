@@ -65,10 +65,17 @@ def summary(rows):
     if len(rows) != 150 or {r['style'] for r in rows} != set(index(TRAITS)):
         raise ValueError('Incomplete 150-genre checkpoint')
     for r in rows:
+        if not math.isfinite(float(r['paired_upper'])):
+            raise ValueError(f'Invalid paired bound {r["style"]}')
+        if r['eligible'] not in ('0', '1'):
+            raise ValueError('Invalid reference status')
         for key in ('before', 'after', 'check_before', 'check_after'):
             if not 0 <= float(r[key]) <= 100:
                 raise ValueError(f'Invalid score {r["style"]} {key}')
         for prefix in ('before', 'after'):
+            if r['source'] == 'acoustic' and r['kind'] == 'direct':
+                if not 0 <= float(r['audio_' + prefix]) <= 100:
+                    raise ValueError(f'Invalid direct audio score {r["style"]}')
             if r['eligible'] == '1':
                 audio = float(r['audio_' + prefix])
                 combo = float(r['weighted_' + prefix])
@@ -102,8 +109,8 @@ def gate(rows, control):
     for label in ('fresh40', 'fresh40_weakest38', 'weighted', 'audio'):
         if metrics[label]['delta'] <= 0:
             failures.append(label)
-    if (control['styles'] != metrics['audio']['count'] or not control['balanced'] > .5
-            or not control['p'] < .05):
+    if (control['styles'] != metrics['audio']['count'] or not .5 < control['balanced'] <= 1
+            or not 0 <= control['p'] < .05):
         failures.append('reference validation')
     for r in rows:
         if float(r['after']) - float(r['before']) < -3 or float(r['paired_upper']) < -2:

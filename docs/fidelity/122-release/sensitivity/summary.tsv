@@ -1,0 +1,15 @@
+scope	n	dimensions	old_mean	new_mean	old_above	new_above	still_above	now_inside	now_outside
+all	104	rhythm	2.38482	2.37266	66	62	62	0	0
+all	104	without_onsets	2.61526	2.62826	64	60	57	5	3
+all	104	onsets	2.54094	2.46868	27	26	23	39	3
+all	104	without_pulse	1.78958	1.75002	37	34	30	32	4
+all	104	pulse	4.45988	4.52079	62	64	56	6	8
+all	104	without_tempo	3.19994	3.19633	63	59	55	7	4
+all	104	tempo	1.7085	1.69511	20	19	17	45	2
+selected	64	rhythm	2.36367	2.35428	37	34	34	0	0
+selected	64	without_onsets	2.60419	2.6333	36	34	32	2	2
+selected	64	onsets	2.321	2.23052	15	13	12	22	1
+selected	64	without_pulse	1.76565	1.70911	22	19	17	17	2
+selected	64	pulse	4.36868	4.47803	35	38	33	1	5
+selected	64	without_tempo	3.12347	3.13437	38	37	34	0	3
+selected	64	tempo	1.68846	1.66748	13	12	11	23	1

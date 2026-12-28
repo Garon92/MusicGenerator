@@ -1,0 +1,98 @@
+{
+  "version": "app",
+  "styles": 150,
+  "direct": 147,
+  "direct_test_artists": 2798,
+  "direct_sources": {
+    "artist": 144,
+    "acoustic": 3
+  },
+  "proxies": {
+    "filmi": "filmi",
+    "jazzballad": "jazz+pop---ballad",
+    "piano": "classical piano"
+  },
+  "reference": "59cf13e4a64d09feeb90e705b5f8c068058f4320e9ba54ae1fea1144681c92ea",
+  "probe_inputs": "1981dd67674591af545b88e0db5512aeea03d3a473c910fbb9470fe0faa95ff4",
+  "batches": {
+    "main": {
+      "start": 0,
+      "songs_per_style": 100
+    },
+    "fresh": {
+      "start": 410,
+      "songs_per_style": 40
+    },
+    "study": {
+      "start": 2000,
+      "songs_per_style": 100
+    }
+  },
+  "fresh_matches_calibration": 147,
+  "units": "Raw BPM p10/p50/p90 per song or artist. Gap is octave-folded circular W1 on log2 BPM, scaled as 100*(2**W1-1). Smaller is closer. This is not a recognition or listening score.",
+  "weighting": "Duration-weighted section BPM per song. Equal weight per song, test artist and style in turn. Only direct labels enter aggregates. Pooled uses all 240 songs per style.",
+  "direct_gap": {
+    "main": {
+      "styles": 147,
+      "old_mean": 11.64767,
+      "new_mean": 11.57161,
+      "old_median": 11.87566,
+      "new_median": 11.87469,
+      "closer": 2,
+      "same": 145,
+      "farther": 0
+    },
+    "fresh": {
+      "styles": 147,
+      "old_mean": 11.96041,
+      "new_mean": 11.88476,
+      "old_median": 12.24454,
+      "new_median": 12.13557,
+      "closer": 2,
+      "same": 145,
+      "farther": 0
+    },
+    "study": {
+      "styles": 147,
+      "old_mean": 11.4452,
+      "new_mean": 11.37304,
+      "old_median": 11.77418,
+      "new_median": 11.72209,
+      "closer": 1,
+      "same": 145,
+      "farther": 1
+    },
+    "pooled": {
+      "styles": 147,
+      "old_mean": 11.60087,
+      "new_mean": 11.5261,
+      "old_median": 11.90246,
+      "new_median": 11.85226,
+      "closer": 2,
+      "same": 145,
+      "farther": 0
+    }
+  },
+  "control_method": "Each style versus every other direct test label sharing its family and source, averaged first within style, then across styles. Uses pooled songs. No listener data.",
+  "control": {
+    "styles": 144,
+    "comparisons": 2130,
+    "excluded_singletons": [
+      "garage",
+      "popballad",
+      "ragtime"
+    ],
+    "old": {
+      "matched": 11.64003,
+      "mismatched": 15.53553,
+      "advantage": 3.8955,
+      "closer_than_average_wrong": 106
+    },
+    "new": {
+      "matched": 11.5637,
+      "mismatched": 15.53441,
+      "advantage": 3.97072,
+      "closer_than_average_wrong": 107
+    }
+  }
+}

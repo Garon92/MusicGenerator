@@ -1,0 +1,7 @@
+"split"	"cache_A"	"cache_B"	"styles"	"median_A_higher"	"median_A_lower"	"median_difference_A_minus_B"
+"train"	"122/ref"	"121/ref"	"57"	"32"	"25"	"0.019633"
+"train"	"fidelity"	"121/ref"	"7"	"7"	"0"	"0.06308"
+"train"	"fidelity"	"122/ref"	"2"	"2"	"0"	"0.119359"
+"test"	"122/ref"	"121/ref"	"10"	"7"	"3"	"0.045845"
+"test"	"fidelity"	"121/ref"	"0"	"0"	"0"	""
+"test"	"fidelity"	"122/ref"	"0"	"0"	"0"	""

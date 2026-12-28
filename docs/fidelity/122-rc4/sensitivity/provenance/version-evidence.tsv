@@ -1,0 +1,17 @@
+cache	split	evidence	essentia	git_sha	extractor	n
+121/ref	test	unavailable				80
+121/ref	train	partial	2.1-beta1	v2.1_beta1-28-g21ef5f4	music 1.0	2
+121/ref	train	partial	2.1-beta1	v2.1_beta1-28-g21ef5f4-dirty	music 1.0	24
+121/ref	train	partial	2.1-beta1	v2.1_beta1-34-gf95df8b	music 1.0	8
+121/ref	train	partial	2.1-beta1	v2.1_beta1-6-g5578087	music 1.0	3
+121/ref	train	partial	2.1-beta2	v2.1_beta2	music 1.0	89
+121/ref	train	partial	2.1-beta2	v2.1_beta2-1-ge3940c0	music 1.0	65
+121/ref	train	partial	2.1-beta2	v2.1_beta2-2-gbb40004	music 1.0	7
+121/ref	train	unavailable				1969
+122/ref	test	unavailable				1427
+122/ref	train	unavailable				344
+fidelity	test	direct	2.1-beta2	v2.1_beta2	music 1.0	3
+fidelity	test	direct	2.1-beta2	v2.1_beta2-1-ge3940c0	music 1.0	2
+fidelity	train	direct	2.1-beta1	v2.1_beta1-28-g21ef5f4-dirty	music 1.0	3
+fidelity	train	direct	2.1-beta2	v2.1_beta2	music 1.0	30
+fidelity	train	direct	2.1-beta2	v2.1_beta2-1-ge3940c0	music 1.0	15

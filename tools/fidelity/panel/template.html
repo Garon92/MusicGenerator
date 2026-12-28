@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0c12">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; media-src 'self' file:; base-uri 'none'; form-action 'none'">
+<title>Poslech naslepo · Music Generator</title>
+<style>
+@font-face{font-family:Manrope;src:url(data:font/woff2;base64,__Manrope__) format('woff2');font-weight:200 800}
+@font-face{font-family:Unbounded;src:url(data:font/woff2;base64,__Unbounded__) format('woff2');font-weight:200 900}
+:root{color-scheme:dark;--cyan:#49e2ff;--pink:#ff83d2;--cream:#f6f3eb;--muted:#bcbcca;--edge:#30333f;--surface:#161821}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--cream);background:#0b0c12;font:16px/1.5 Manrope,system-ui,sans-serif}
+main{width:min(744px,100%);margin:auto;padding:26px clamp(16px,5vw,36px) 56px}
+.row,.mark,.player,.endpoint{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.row{flex-wrap:wrap}
+.mark{font-weight:800;gap:8px;line-height:1}
+.logo{display:flex;gap:3px;align-items:center;height:26px}
+.logo i{background:var(--cyan);width:3px;height:12px;border-radius:4px}
+.logo i:nth-child(2){height:24px}.logo i:nth-child(3){height:18px;background:var(--pink)}.logo i:nth-child(4){height:8px;background:var(--pink)}
+h1,h2,.display{font-family:Unbounded,sans-serif;line-height:1.2;font-weight:550;letter-spacing:-.03em;overflow-wrap:anywhere}
+h1{font-size:clamp(25px,6.6vw,42px);margin:32px 0 10px}
+h2{font-size:clamp(18px,4vw,25px);margin:28px 0 12px}
+p,small,footer,summary{color:var(--muted)}
+p{font-size:15px;margin:6px 0 20px}
+small,.small{font-size:13px}
+button,input{color:inherit;font:inherit}
+button,summary,input[type=range],label.option{cursor:pointer;touch-action:manipulation}
+button{border:none;background:none;min-height:44px;font-weight:750;border-radius:24px;padding:10px 20px;font-size:15px}
+button.primary{background:var(--cream);color:#171923}
+button.primary:hover:not(:disabled){background:var(--cyan)}
+button:disabled{opacity:.45;cursor:default}
+button.outline{border:1px solid #474954;font-size:13px;padding:8px 16px}
+button.outline:hover:not(:disabled){border-color:var(--cyan)}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.card{background:linear-gradient(112deg,#18303c 0%,var(--surface) 65%,#281d2c 100%);border:1px solid #3c4656;padding:20px;border-radius:22px}
+.count{font-size:14px;font-weight:700;color:var(--cyan)}
+#number{font-size:clamp(15px,4vw,18px);margin:0}
+#steps{display:flex;gap:4px;margin-top:12px}
+#steps i{flex:1;height:4px;border-radius:4px;background:#ffffff25}
+#steps .complete{background:var(--cyan)}#steps .now{background:var(--cream)}
+.rating .count{color:var(--pink)}.rating #steps .complete{background:var(--pink)}
+#finish{color:var(--cyan)}#done{margin:26px 0}
+.player{margin:14px 0 12px;gap:16px}
+#toggle{width:52px;height:52px;padding:0;display:grid;place-items:center;flex:none;background:var(--cyan);color:#101219;border-radius:50%}
+svg{fill:currentColor;width:24px;height:24px}
+#seek{min-width:0;flex:1}
+#clock{font-variant-numeric:tabular-nums;font-size:13px;color:var(--cream)}
+input[type=range]{--track:linear-gradient(to right,var(--cyan) 0 var(--level,0%),#52596c var(--level,0%) 100%);margin:0;height:40px;width:100%;padding:0;appearance:none;background:transparent;min-width:0}
+input[type=range]::-webkit-slider-runnable-track{background:var(--track);height:6px;border-radius:4px}
+input[type=range]::-moz-range-track{background:var(--track);height:6px;border-radius:4px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;background:var(--cream);border-radius:50%;margin-top:-6px}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--cream);border:0;border-radius:50%}
+input[type=range].empty::-webkit-slider-thumb{opacity:0}
+input[type=range].empty::-moz-range-thumb{opacity:0}
+#help{display:block;color:#cad2df;min-height:20px}
+#help.ready{color:var(--cyan)}
+#options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.option{border:1px solid var(--edge);background:var(--surface);min-height:54px;padding:12px 16px;border-radius:14px;display:flex;align-items:center;gap:12px;font-weight:650;overflow-wrap:anywhere}
+.option:last-child{grid-column:1 / -1;background:none;color:var(--muted)}
+.option:hover{border-color:#686f84}
+.option:has(:checked){background:#173340;border-color:var(--cyan);color:var(--cream)}
+.option input{flex:none;accent-color:var(--cyan);margin:0;width:17px;height:17px}
+.actions{margin-top:20px}
+#target{color:var(--pink)}
+#criteria{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dimension{background:var(--surface);border:1px solid var(--edge);border-radius:16px;padding:14px 16px 10px}
+.dimension .row{flex-wrap:nowrap}
+.dimension label{font-weight:750;font-size:15px}
+.dimension input[type=text]{text-align:center;background:#11131b;border-radius:10px;width:58px;height:44px;border:1px solid #464953;font-variant-numeric:tabular-nums}
+.dimension input[type=text]:not(:placeholder-shown):invalid{border-color:var(--pink)}
+.endpoint{font-size:12px;color:var(--muted);gap:4px}
+#warning{margin:18px 0;color:var(--pink)}
+footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--edge);font-size:13px}
+footer p{font-size:13px;margin:0 0 12px}summary{cursor:pointer;width:max-content}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:580px){main{padding-top:16px}.card{padding:16px}.player{gap:10px}.mark{font-size:14px}.logo{gap:2px}
+#options,#criteria{grid-template-columns:minmax(0,1fr);gap:8px}.option{min-height:48px;padding:10px 14px}
+.actions{flex-direction:column;align-items:stretch}.actions button{width:100%}.actions small{text-align:center}
+h1{margin-top:24px}.dimension{padding:10px 14px}.dimension input[type=range]{height:38px}}
+@media(max-width:380px){#clock{max-width:42px;text-align:right}button.outline{font-size:12px;padding:6px 12px}.row{gap:8px}}
+</style>
+</head>
+<body>
+<main>
+<header class="row">
+<div class="mark"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Music Generator</div>
+<button id="export" class="outline" type="button" disabled>Uložit JSON</button>
+</header>
+<h1>Poslech naslepo</h1>
+<p id="intro"></p>
+<noscript>Pro poslech zapni JavaScript.</noscript>
+<p id="warning" role="alert" hidden></p>
+<section id="current">
+<div class="card">
+<div class="row"><h2 id="number" tabindex="-1"></h2><span class="count" id="count"></span></div>
+<div id="steps" aria-hidden="true"></div>
+<audio id="sound" preload="metadata"></audio>
+<div class="player">
+<button id="toggle" type="button" aria-label="Přehrát">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d="M6 3L21 12L6 21Z"/></svg>
+</button>
+<input id="seek" aria-label="Pozice v ukázce" type="range" min="0" max="1" step="0.05" value="0" disabled>
+<span id="clock">0:00</span>
+</div>
+<small id="help"></small>
+</div>
+<section id="identify">
+<h2 id="question">Který žánr slyšíš?</h2>
+<div id="options" role="radiogroup" aria-labelledby="question"></div>
+<div class="row actions"><small>Po potvrzení už tip nezměníš.</small>
+<button id="lock" class="primary" type="button" disabled>Potvrdit tip</button></div>
+</section>
+<section id="evaluate" hidden>
+<h2 id="target" tabindex="-1"></h2>
+<p id="instruction"></p>
+<div id="criteria"></div>
+<div class="row actions">
+<small id="answered" aria-live="polite"></small>
+<button id="commit" class="primary" type="button" disabled>Uložit a pokračovat</button>
+</div>
+</section>
+</section>
+<section id="done" hidden>
+<h2 tabindex="-1" id="finish"></h2>
+<p id="summary"></p>
+<div class="row actions">
+<button id="download" class="primary" type="button">Stáhnout odpovědi</button>
+<button id="next" class="outline" type="button">Další sada</button>
+</div>
+</section>
+<footer>
+<p id="privacy">Odpovědi se nikam neodesílají. Průběh zůstává v tomto prohlížeči. Soubor JSON obsahuje všechny potvrzené tipy, dokončená hodnocení a náhodný kód posluchače. Pokud pokračuješ později, stáhni si soubor znovu.</p>
+<details><summary>Písma a licence</summary><pre>__ManropeOFL__</pre><pre>__UnboundedOFL__</pre></details>
+</footer>
+</main>
+<script>
+'use strict'
+const data=__DATA__
+const study='__KEY__'
+const key='music-generator.panel.pools.'+study
+const BLOCK=8
+const $=id=>document.getElementById(id)
+const audio=$('sound'),seek=$('seek')
+const fields=['Rytmus a groove','Zvuk nástrojů','Harmonie a melodie','Produkce a mix',
+              'Výběr nástrojů a způsob hry','Stavba a gradace úryvku','Odlišitelnost od podobného žánru']
+const valid=x=>Number.isInteger(x)&&x>=0&&x<=100
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+function shuffle(values){
+  const copy=values.slice()
+  for(let i=copy.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1))
+    const temp=copy[i]
+    copy[i]=copy[j]
+    copy[j]=temp
+  }
+  return copy
+}
+const clips=new Map()
+const items=new Map(),pools=new Map()
+for(const item of data.items){
+  items.set(item.style,item)
+  pools.set(item.pool[0],item.pool)
+  for(const [id,file] of item.sounds)clips.set(id,{file,...item})
+}
+function blank(){
+  return {guess:null,heard:false,ratings:fields.map(()=>null)}
+}
+function start(){
+  const listener=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+  const order=shuffle([...pools.values()]).map(pool=>{
+    const quartet=shuffle(pool).slice(0,4)
+    const item=items.get(quartet[0])
+    return {id:shuffle(item.sounds)[0][0],options:shuffle(quartet)}
+  })
+  return {listener,order,rows:[],phase:'guess',locked:[],draft:blank()}
+}
+// All guesses in a block are fixed before revealing its first target.
+// Completed rows and locked guesses stay in presentation order.
+function block(s){
+  const first=s.rows.length-s.rows.length%BLOCK
+  const size=Math.min(BLOCK,s.order.length-first)
+  const pos=s.phase==='guess'?s.locked.length:s.rows.length-first
+  return {first,size,pos}
+}
+function correctState(s){
+  if(!s||!/^[a-f0-9]{32}$/.test(s.listener)||!Array.isArray(s.order)||!Array.isArray(s.rows)
+     ||!Array.isArray(s.locked)||s.order.length!==pools.size||s.rows.length>s.order.length)return false
+  const seen=new Set()
+  for(const [i,t] of s.order.entries()){
+    const item=clips.get(t.id)
+    if(!item||seen.has(item.pool[0])||!Array.isArray(t.options)||t.options.length!==4||
+        new Set(t.options).size!==4||!t.options.includes(item.style)||
+        !t.options.every(k=>item.pool.includes(k)))return false
+    seen.add(item.pool[0])
+    const rating=s.rows[i]
+    if(i<s.rows.length&&(!rating||rating.id!==t.id||rating.listener!==s.listener||
+        !Array.isArray(rating.options)||rating.options.join('|')!==t.options.join('|')||
+        ![...t.options,'?'].includes(rating.guess)||!Array.isArray(rating.ratings)||
+        rating.ratings.length!==fields.length||!rating.ratings.every(valid)))return false
+  }
+  const {first,size,pos}=block(s),d=s.draft
+  if(!d||typeof d.heard!=='boolean'||!Array.isArray(d.ratings)||d.ratings.length!==fields.length||
+     !d.ratings.every(x=>x===null||(s.phase==='rate'&&valid(x))))return false
+  if(s.phase!=='guess'&&(d.guess!==null||d.heard))return false
+  if(s.rows.length===s.order.length)return s.phase==='done'&&s.locked.length===0
+  if(s.phase==='break')return first>0&&first===s.rows.length&&s.locked.length===0
+  if(s.locked.length>size||!s.locked.every((answer,i)=>{
+    const row=s.rows[first+i]
+    return [...s.order[first+i].options,'?'].includes(answer)&&(!row||row.guess===answer)
+  }))return false
+  if(s.phase==='rate')return s.locked.length===size
+  return s.phase==='guess'&&first===s.rows.length&&pos<size&&
+      (d.guess===null||[...s.order[first+pos].options,'?'].includes(d.guess))
+}
+function warning(message){
+  $('warning').textContent=message
+  $('warning').hidden=false
+}
+function read(){
+  try{
+    const saved=localStorage.getItem(key)
+    if(!saved)return start()
+    const parsed=JSON.parse(saved)
+    if(correctState(parsed))return parsed
+  }catch{}
+  persistent=false
+  warning('Uložené odpovědi nejdou načíst. Před zavřením stránky použij Uložit JSON.')
+  return start()
+}
+let persistent=true
+const state=read()
+let conflict=false
+function save(){
+  if(conflict||!persistent)return
+  try{localStorage.setItem(key,JSON.stringify(state))}
+  catch{warning('Prohlížeč neukládá průběh. Před zavřením stránky použij Uložit JSON.')}
+}
+window.addEventListener('storage',e=>{
+  if(e.key!==key||!e.newValue||e.newValue===JSON.stringify(state))return
+  conflict=true
+  audio.pause()
+  $('current').hidden=true
+  $('done').hidden=true
+  warning('Poslech pokračuje v jiné kartě. Tuto kartu zavři nebo ji znovu načti.')
+})
+function trial(){
+  if(state.phase!=='guess'&&state.phase!=='rate')return null
+  const {first,pos}=block(state)
+  return state.order[first+pos]
+}
+function button(){
+  const stopped=audio.paused||audio.ended
+  $('icon').setAttribute('d',stopped?'M6 3L21 12L6 21Z':'M5 4H10V20H5Z M14 4H19V20H14Z')
+  $('toggle').setAttribute('aria-label',stopped?'Přehrát':'Pozastavit')
+}
+function progress(){
+  if(!trial()||audio.error)return
+  button()
+  const t=audio.currentTime, duration=audio.duration, ready=Number.isFinite(duration)&&duration>0
+  $('clock').textContent=clock(t)+(ready?' / '+clock(Math.round(duration)):'')
+  seek.disabled=!ready
+  seek.max=ready?duration:1
+  seek.value=t
+  seek.style.setProperty('--level',(ready?100*t/duration:0)+'%')
+  seek.setAttribute('aria-valuetext',$('clock').textContent)
+  if(state.phase==='rate'){
+    $('help').classList.remove('ready')
+    $('help').textContent='Ukázku si můžeš před hodnocením pustit znovu.'
+    return
+  }
+  let listened=0
+  for(let i=0;i<audio.played.length;i++)listened+=audio.played.end(i)-audio.played.start(i)
+  // Seeking to the last second or repeating the first bar cannot unlock a guess.
+  const goal=.8*duration
+  const d=state.draft
+  if(!d.heard&&ready&&listened>=goal){d.heard=true;save()}
+  $('help').classList.toggle('ready',d.heard)
+  $('help').textContent=d.heard?'Teď můžeš potvrdit svůj tip.':ready?
+    'K potvrzení tipu zbývá poslechnout '+Math.ceil(goal-listened)+' s.':'Poslechni si alespoň 80 % ukázky.'
+  $('lock').disabled=!d.guess||!d.heard
+}
+$('toggle').onclick=async()=>{
+  if(!audio.paused){audio.pause();return}
+  if(audio.error)audio.load()
+  try{await audio.play()}
+  catch(e){if(e.name!=='AbortError')$('help').textContent='Přehrávání se nezdařilo. Zkontroluj složku zvuk a zkus to znovu.'}
+}
+seek.oninput=()=>{audio.currentTime=Number(seek.value)}
+for(const event of ['timeupdate','loadedmetadata','pause','play','ended','seeked'])audio.addEventListener(event,progress)
+audio.onerror=()=>{button();$('help').textContent='Ukázku nelze načíst. Zkontroluj, že vedle stránky je i složka zvuk.'}
+function show(){
+  const t=trial(),d=state.draft,rating=state.phase==='rate'
+  const {first,size,pos}=block(state)
+  $('export').hidden=!t
+  $('export').disabled=!state.rows.length&&!state.locked.length
+  $('current').hidden=!t
+  $('done').hidden=!!t
+  $('intro').hidden=!t
+  $('options').replaceChildren()
+  $('target').textContent=''
+  $('identify').hidden=!t||rating
+  $('evaluate').hidden=!t||!rating
+  $('instruction').textContent=''
+  $('criteria').replaceChildren()
+  if(!t){
+    const more=state.phase==='break'
+    $('finish').textContent=more?'Sada je hotová, díky!':'Hotovo, díky za poslech!'
+    $('summary').textContent=more?
+      'Máš za sebou '+state.rows.length+' ukázek. Stáhni si odpovědi, nebo pokračuj další sadou.':
+      'Stáhni si všechna dokončená hodnocení v jednom souboru.'
+    $('next').hidden=!more
+    $('next').textContent='Další sada ('+size+')'
+    return
+  }
+  $('intro').textContent=rating?
+    'Všechny tipy máš potvrzené. U každé ukázky teď vidíš zamýšlený žánr.':
+    'U každé náhodně vybrané ukázky tipuješ jeden ze čtyř žánrů. Po posledním tipu v sadě se dozvíš zamýšlené žánry a začne hodnocení.'
+  $('current').classList.toggle('rating',rating)
+  $('number').textContent='Ukázka '+(pos+1)+' z '+size
+  $('count').textContent=(rating?'Hodnocení':'Tipování')+' · sada '+(1+first/BLOCK)
+  $('steps').replaceChildren()
+  for(let i=0;i<size;i++){
+    const bar=document.createElement('i')
+    bar.className=i===pos?'now':i<pos?'complete':''
+    $('steps').append(bar)
+  }
+  $('lock').disabled=true
+  $('lock').textContent=pos+1<size?'Potvrdit tip':'Potvrdit a hodnotit'
+  audio.src=clips.get(t.id).file
+  audio.load()
+  if(rating){rate()}
+  else for(const answer of [...t.options,'?']){
+    const option=document.createElement('label')
+    option.className='option'
+    const radio=document.createElement('input')
+    radio.type='radio'
+    radio.name='choice'
+    radio.value=answer
+    radio.checked=d.guess===answer
+    radio.onchange=()=>{d.guess=answer;save();progress()}
+    option.append(radio,answer==='?'?'Nedokážu určit':data.names[answer])
+    $('options').append(option)
+  }
+  progress()
+}
+function advance(phase){
+  audio.pause()
+  state.phase=phase
+  state.draft=blank()
+  save()
+  show()
+  $(trial()?'number':'finish').focus({preventScroll:true})
+  window.scrollTo(0,0)
+}
+$('lock').onclick=()=>{
+  const d=state.draft
+  if(conflict||state.phase!=='guess'||!d.heard||!d.guess)return
+  state.locked.push(d.guess)
+  advance(state.locked.length===block(state).size?'rate':'guess')
+}
+function check(){
+  const n=state.draft.ratings.filter(valid).length
+  const {pos,size}=block(state)
+  $('answered').textContent='Ohodnoceno '+n+' ze '+fields.length
+  $('commit').disabled=state.phase!=='rate'||n!==fields.length
+  $('commit').textContent=pos+1===size?'Dokončit sadu':'Uložit a pokračovat'
+}
+function rate(){
+  const d=state.draft
+  const {style,neighbor}=clips.get(trial().id)
+  $('identify').hidden=true
+  $('evaluate').hidden=false
+  $('target').textContent=data.names[style]
+  $('instruction').textContent='Jak věrohodně tenhle žánr zní? Posuň každý jezdec nebo zadej celé číslo od 0 do 100.'
+  $('criteria').replaceChildren()
+  fields.forEach((field,i)=>{
+    const card=document.createElement('div')
+    card.className='dimension'
+    card.innerHTML='<div class="row"><label></label><input type="text" inputmode="numeric" pattern="(?:0|[1-9][0-9]?|100)" placeholder="–" required></div>'+
+      '<input type="range" min="0" max="100" step="1"><div class="endpoint"><span>0 · Vůbec</span><span>100 · Zcela</span></div>'
+    const label=card.querySelector('label'), box=card.querySelector('input[type=text]'), range=card.querySelector('input[type=range]')
+    label.textContent=i===6?'Odlišitelnost od žánru „'+data.names[neighbor]+'“':field
+    range.id='score'+i
+    label.htmlFor=range.id
+    box.setAttribute('aria-label',label.textContent+' v bodech')
+    function paint(value){
+      range.value=value??50
+      range.classList.toggle('empty',value===null)
+      range.setAttribute('aria-valuetext',value===null?'Bez hodnocení':value+' ze 100')
+      range.style.setProperty('--level',(value??0)+'%')
+    }
+    function update(value){
+      d.ratings[i]=value
+      paint(value)
+      check()
+      save()
+    }
+    function selectRange(){box.value=range.value;update(Number(range.value))}
+    range.oninput=selectRange
+    // A centre tap need not change the slider value. A click forwarded by
+    // the label, on the other hand, must not assign 50 to an untouched item.
+    range.onpointerup=selectRange
+    box.oninput=()=>update(box.validity.valid?Number(box.value):null)
+    box.value=d.ratings[i]??''
+    paint(d.ratings[i])
+    $('criteria').append(card)
+  })
+  check()
+}
+$('commit').onclick=()=>{
+  const d=state.draft,t=trial(),{pos,size}=block(state)
+  if(conflict||state.phase!=='rate'||!t||!d.ratings.every(valid))return
+  state.rows.push({listener:state.listener,id:t.id,options:t.options,guess:state.locked[pos],ratings:d.ratings})
+  if(pos+1<size){advance('rate');return}
+  state.locked=[]
+  advance(state.rows.length===state.order.length?'done':'break')
+}
+$('next').onclick=()=>{if(!conflict&&state.phase==='break')advance('guess')}
+// Guesses survive interruptions during the second phase. Do not export the
+// current draft, future trials, targets, versions or partly filled sliders.
+function answers(s){
+  const first=block(s).first
+  const count=Math.max(s.rows.length,first+s.locked.length)
+  return s.order.slice(0,count).map(({id,options},i)=>({
+    study,listener:s.listener,position:i+1,id,options,
+    guess:s.rows[i]?.guess??s.locked[i-first],ratings:s.rows[i]?.ratings??null
+  }))
+}
+$('download').onclick=$('export').onclick=()=>{
+  if(conflict||!correctState(state))return
+  const rows=answers(state)
+  if(!rows.length)return
+  const url=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)+'\n'],{type:'application/json'}))
+  const a=document.createElement('a')
+  a.href=url
+  a.download='poslech-'+state.listener.slice(0,8)+'-'+rows.length+'-'+state.rows.length+'.json'
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),20000)
+}
+save()
+show()
+</script>
+</body>
+</html>

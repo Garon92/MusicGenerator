@@ -1,0 +1,19 @@
+{
+  "reference": "59cf13e4a64d09feeb90e705b5f8c068058f4320e9ba54ae1fea1144681c92ea",
+  "start": 14840,
+  "count": 8,
+  "artifacts": {
+    "base": {
+      "renderer": "889d1df3f4a722f9dd47fba9d7737ad9f9a14dea79f4562812cb75c577f304c8",
+      "observations": "88624ae54da1df687defc2fd738dfd597c65f6af121cefcf810720c1c6124637"
+    },
+    "trial": {
+      "renderer": "cd8eed53a9fa986c1c0fcdfb94ecf92873821ec3a8ab0e942f71df3210db9f35",
+      "observations": "fe2f8a4ce0e5055700d3b79a1a56ac75d113708c0d75d3214e1bcd7bcb592adb"
+    },
+    "second": {
+      "renderer": "6df3358d95a0d3bc2ba2957fe45718cc4addf4bae3a28322aca2a3cd07275a84",
+      "observations": "0948a7cafa1a8767f0540f0364a990a5a2085514b01a96af32005ee38cca7e04"
+    }
+  }
+}

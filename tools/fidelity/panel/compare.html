@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' file:; base-uri 'none'">
+<title>Music Generator · Poslech obou verzí</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d0e15;color:#f8f6f1;font:16px/1.53 system-ui,sans-serif;--line:#323443;--cyan:#68e4d7;--pink:#ffa7be;--gray:#bcbfd1}header,main{max-width:1110px;margin:auto;padding:20px}header,.row{display:flex;align-items:center;gap:14px;justify-content:space-between}main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:30px}
+header{border-bottom:1px solid var(--line);font-size:15px}header b{letter-spacing:-.3px}.mark{display:inline-block;width:25px;height:20px;vertical-align:middle;line-height:20px;background:linear-gradient(90deg,var(--cyan),#73caff 50%,var(--pink));clip-path:polygon(0 40%,13% 40%,13% 60%,0 60%,0 40%,24% 40%,24% 15%,37% 15%,37% 85%,24% 85%,24% 40%,48% 40%,48% 0,61% 0,61% 100%,48% 100%,48% 40%,72% 40%,72% 22%,85% 22%,85% 78%,72% 78%,72% 40%);margin-right:5px}a{color:var(--cyan)}h1{font-size:clamp(34px,5vw,58px);letter-spacing:-.05em;line-height:1.04;margin:6px 0 16px;overflow-wrap:anywhere}h2{font-size:20px;margin:26px 0 8px}p{margin:7px 0 12px;color:#dcdeec}#family,small,.muted{color:var(--gray);font-size:14px}
+input,select,button{font:inherit;color:inherit;background:#1a1b27;border:1px solid var(--line);border-radius:11px;width:100%;padding:10px 12px}select,button{cursor:pointer}select{font-size:14px;margin:8px 0}button:hover,select:hover{border-color:var(--cyan)}:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}aside{min-width:0}#list{margin-top:10px;overflow:auto;max-height:calc(100vh - 241px);min-height:320px}#list button{display:flex;gap:5px;text-align:left;justify-content:space-between;align-items:center;background:transparent;border-color:transparent;font-size:15px;padding:10px}
+#list button[aria-current=true]{border-color:#408981;color:var(--cyan);background:#173030}.stat{font-size:13px;font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}#player{background:#1b1e2c;border:1px solid var(--line);padding:16px;border-radius:20px;margin:20px 0}#player button[aria-pressed=true]{background:var(--cyan);color:#082422;font-weight:bold}audio{display:block;width:100%;margin:16px 0 10px;height:44px}
+#cue{width:auto;border:0;background:none;color:var(--cyan);font-size:14px;padding:7px 0;text-align:left}#player .row:last-child{flex-wrap:wrap;gap:3px}#track{font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid var(--line);padding:9px 5px}th:first-child,td:first-child{text-align:left;padding-left:0}td:not(:first-child){white-space:nowrap}th{color:var(--gray)}.worse{color:var(--pink)}.better{color:var(--cyan)}section{min-width:0}summary{cursor:pointer}details{margin-top:18px;border:1px solid var(--line);border-radius:14px;padding:14px}#choose{display:none}aside>div>small{display:block}
+@media(min-width:761px){aside>div{position:sticky;top:15px}}
+@media(max-width:760px){header,main{padding:14px}header{font-size:13px;gap:5px}main{grid-template-columns:1fr;gap:8px}#list{display:none}#choose{display:block;font-size:16px}aside>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}aside input,aside select{margin:0;min-width:0}aside>div>small{display:none}#choose{grid-column:span 2}#player{padding:11px}#player .row{gap:7px}#player button{padding:10px 5px;font-size:14px}td,th{padding:7px 3px}table{font-size:13px}}
+#dimensions td:first-child{width:53%}#dimensions small{display:block;font-size:.81em}#dimensions tr>td:not(:first-child){white-space:nowrap}#dimensions th{vertical-align:bottom}#dimensions{font-variant-numeric:tabular-nums}
+@media(max-width:410px){#dimensions td:first-child{width:auto}#dimensions td,#dimensions th{font-size:12px;padding:8px 2px}}
+</style>
+<header><b><span class="mark" aria-hidden="true"></span> Music Generator</b><a href="index.html">Poslech naslepo</a></header>
+<main>
+<aside><div>
+<input type="search" id="search" placeholder="Hledat styl…" aria-label="Hledat styl">
+<select id="sort" aria-label="Řazení"><option value="name">Podle názvu</option><option value="weak">Nejslabší partitura</option><option value="down">Největší propad</option><option value="up">Největší posun</option><option value="distance">Nejdál od vzorku</option></select>
+<small id="count"></small><select id="choose" aria-label="Vybrat žánr"></select>
+<div id="list"></div></div></aside>
+<section>
+<div id="family"></div><h1 id="genre"></h1><p id="core"></p>
+<div id="player">
+<div class="row"><button id="base">A · 1.21</button><button id="candidate">B · 1.22 RC4</button><button id="trial" hidden>C · Test</button></div>
+<audio id="sound" controls preload="metadata"></audio>
+<div class="row"><button id="cue">Přehrát 6 s před přechodem</button><small id="track"></small></div>
+</div>
+<p id="variant" class="muted" hidden></p>
+<p id="arc"></p><p><b>Srovnání · <span id="neighbor"></span></b> · <span id="contrast"></span></p>
+<p><b>Na co si dát pozor</b> · <span id="avoid"></span></p>
+<h2>Sedm oblastí poslechu</h2>
+<p id="ballot" class="muted"></p>
+<table id="dimensions"><thead><tr><th>Oblast a vodítko</th><th>1.21</th><th>RC4</th><th>Poslech<br>RC4</th></tr></thead><tbody id="evidence"></tbody></table>
+<details><summary>Co ta čísla znamenají</summary>
+<p>Váhy se používají až při vyhodnocení poslechu. Sloupce 1.21 a RC4 ukazují měření, která mohou napovědět, co poslouchat. Hodnoty s × jsou vzdálenosti dvou skladeb od kontrolních interpretů. Menší je blíž. Spektrum celé skladby nedokáže posoudit, jestli hráč použil správnou techniku nebo nástroj zní přirozeně.</p>
+<p>U hry sledujeme podíl taktů s hlavní linkou. U gradace je měřítkem rozdíl průměrného počtu partů mezi vrcholem a slokou. Pro obě platí, že vyšší číslo nemusí znamenat lepší výsledek. Odlišitelnost vychází z automatického třídění dvaceti partitur tohoto a dvaceti blízkého stylu. Každá verze má vlastní třídění. Lidské hodnocení má samostatný sloupec.</p>
+</details>
+<h2>Partitura</h2><p class="muted" id="issue"></p>
+<table><thead><tr><th>Kontrola</th><th>1.21</th><th>1.22 RC4</th></tr></thead><tbody id="written"></tbody></table>
+<h2>Zvuk</h2><p class="muted" id="coverage"></p>
+<table id="acoustic"><thead><tr><th>Vzdálenost</th><th>1.21</th><th>1.22 RC4</th></tr></thead><tbody id="distances"></tbody></table>
+<p id="retest" class="muted" hidden></p>
+<h2>Ve dvojici</h2><p id="blend"></p>
+<details><summary>Jak číst výsledky</summary>
+<p>Obě ukázky mají 56 sekund, shodné zadání a vyrovnanou hlasitost. Při přepnutí zůstaneš ve stejném místě vůči přechodu mezi částmi. Některé části se délkou liší.</p>
+<p>První tři řádky hodnotí automatické ukazatele partitury. Původní hodnocení rytmu může podcenit 6/8 i poloviční puls. Proto jsme u vybraných stylů znovu změřili přízvuky podle metra a počet různých rytmů kopáku a virblu. Další řádky ukazují samostatná pozorování v první stovce skladeb. Příliš časté opakování může vadit stejně jako nedostatek návratů. Pomlčka znamená chybějící pozorování.</p>
+<p>Zvukové vzdálenosti porovnávají dvojici skladeb s oddělenými interprety. Hodnota 1 odpovídá mediánu vzdáleností dvojic skutečných interpretů téhož žánru od kontrolní skupiny. Nižší hodnota znamená větší podobnost v měřených vlastnostech. Dvě skladby jsou malý vzorek.</p>
+<p>Věrohodnost a rozpoznání žánru zůstávají bez hodnocení posluchači neověřené. Váhy pro rytmus, barvu, melodii, produkci, hru, formu a odlišení jsou __WEIGHTS__.</p></details>
+</section>
+</main>
+<script>
+'use strict'
+const rows=__ROWS__
+const $=id=>document.getElementById(id), sound=$('sound'), lookup=new Map(rows.map(r=>[r.style,r]))
+const fmt=(n,d=2)=>Number(n).toLocaleString('cs-CZ',{minimumFractionDigits:d,maximumFractionDigits:d})
+const delta=r=>r.scores.score_new-r.scores.score_old
+let current=lookup.get(location.hash.slice(1))||lookup.get('techno'), version='candidate', epoch=0
+function play(which,keep=true,go=false) {
+  const pos=go?current[which][1]-6:keep?sound.currentTime+current[which][1]-current[version][1]:0
+  const resume=go||(keep&&!sound.paused)
+  version=which
+  for (const id of ['base','candidate','trial']) $(id).setAttribute('aria-pressed',String(which===id))
+  const n=++epoch
+  sound.pause()
+  sound.onloadedmetadata=()=>{
+    if(n!==epoch)return
+    sound.currentTime=Math.max(0,Math.min(sound.duration-.25,pos))
+    if(resume)sound.play().catch(()=>{})
+  }
+  sound.src=current[which][0]
+  $('track').textContent='Přechod v '+fmt(current[which][1],1)+' s'
+}
+for(const id of ['base','candidate','trial'])$(id).onclick=()=>{if(version!==id&&current[id])play(id)}
+$('cue').onclick=()=>play(version,true,true)
+const col=(body,name,values,suffix='',digits=2,good=0)=>{
+  const row=body.insertRow()
+  row.insertCell().textContent=name
+  for(const [i,x] of values.entries()) {
+    const cell=row.insertCell()
+    cell.textContent=x==null||x===''?'—':fmt(x,digits)+suffix
+    if(i===1&&good&&Math.abs(values[1]-values[0])>=.005)
+      cell.className=(values[1]-values[0])*good>0?'better':'worse'
+  }
+}
+function select(k){
+  current=lookup.get(k)
+  const r=current, s=r.scores
+  location.hash=k
+  $('choose').value=k
+  for(const b of $('list').children)b.setAttribute('aria-current',String(b.value===k))
+  $('genre').textContent=r.name
+  for(const field of ['family','core','arc','neighbor','contrast','avoid'])$(field).textContent=r[field]
+  $('issue').textContent='K poslechu podle partitury · '+s.issue_new
+  $('variant').hidden=$('trial').hidden=!r.trial
+  if(r.trial){
+    const t=r.test
+    $('variant').textContent='C je samostatná zkouška ekvalizéru mimo APK. Na čtyřech dalších skladbách byla průměrná vzdálenost od referencí u B '+fmt(t.total_rc)+'× a u C '+fmt(t.total_trial)+'×. Bližší výsledek má nižší číslo.'
+  }
+  play('candidate',false)
+  const table=$('evidence')
+  table.replaceChildren()
+  $('ballot').textContent=Number(r.areas[0].votes)?'Hlasů pro RC4 · '+r.areas[0].votes:'Zatím bez hlasů. Věrohodnost ani rozpoznání žánru nejsou ověřené.'
+  for(const area of r.areas){
+    const row=table.insertRow()
+    const label=row.insertCell()
+    label.textContent=area.label+' · '+area.weight+' %'
+    const note=document.createElement('small')
+    note.textContent=area.observation+' · '+(area.songs||'bez dat')
+    label.appendChild(note)
+    for(const n of [area.v121,area.rc4]){
+      row.insertCell().textContent=n===''?'—':fmt(n,area.unit==='%'?1:2)+(area.unit==='%'?' %':area.unit)
+    }
+    row.insertCell().textContent=area.listening===''?'—':fmt(area.listening,1)
+  }
+  $('blend').textContent='Při poměru 50/50 se všemi '+r.mix.partners+' partnery zazněly oba styly společně v průměru v '+fmt(r.mix.sharedBarsPct_rc4,1)+' % hlavních taktů. Výsledek vychází z partitury jedné skladby na dvojici. Klavír s popem může záměrně ponechat celou hru jednomu nástroji.'
+  const a=$('written'),b=$('distances')
+  a.replaceChildren();b.replaceChildren()
+  const pair=key=>[s[key+'_old'],s[key+'_new']]
+  col(a,'Partitura · 100 skladeb',pair('score'),'',2,1)
+  col(a,'Kontrola · dalších 40',pair('fresh'),'',2,1)
+  col(a,'Ověření · dalších 100',[r.study.base,r.study.trial],'',2,1)
+  if(r.rhythm){
+    const meter=key=>[r.rhythm[key+'_121'],r.rhythm[key+'_122']]
+    if(Number(r.rhythm.six_n_122)>0)col(a,'6/8 · úhoz na 4. osmině',meter('six_second'),' %',1)
+    if(Number(r.rhythm.four_n_122)>0){
+      col(a,'4/4 · úhozy na 2 a 4',meter('both'),' %',1)
+      if(Number(r.rhythm.half_122)>1)col(a,'4/4 · úhoz jen na 3',meter('half'),' %',1)
+      col(a,'4/4 · různé rytmy bicích na skladbu',meter('patterns'),'',1)
+    }
+  }
+  const rules={floor:'Čtvrťový kopák',back:'Malý buben na 2 a 4',half:'Malý buben na 3',broken:'Lomený rytmus',dnb:'Dvoukrok DnB',dembow:'Dembow',lock:'Souhra kytary s basou a kopákem',offbass:'Basa na mezidobě',noKit:'Bez bicí soupravy'}
+  if(rules[r.anchor]&&!(r.rhythm&&r.anchor==='back'))col(a,rules[r.anchor],r.signals.anchorPct,' %',1)
+  for(const [key,name] of Object.entries({leadPct:'Takty s hlavní linkou',semitonePct:'Překryv o půltón',returnPct:'Návraty motivu',variedPct:'Obměněný motiv',riffVariedPct:'Obměněný riff'}))
+    if(r.signals[key].some(x=>x!==''))col(a,name,r.signals[key],' %',key==='semitonePct'?2:1)
+  col(a,'Formy ze 100 skladeb',r.signals.forms,'',0)
+  col(a,'Skladby s flétnou',r.signals.flute,'',0)
+  const direct=['exploratory','selected'].includes(s.audio_status)
+  $('acoustic').hidden=!direct
+  $('coverage').textContent=direct?s.acoustic_train+' interpretů pro vývoj, '+s.acoustic_test+' pro kontrolu. '+(s.audio_status==='exploratory'?'Orientační výsledek, žánr šel špatně odlišit od sousedů. ':'')+'Blíž k referencím znamená menší číslo.':s.audio_status==='proxy'?'Dostupný je pouze zástupný štítek.':'Chybí dostatek přímých zvukových referencí.'
+  if(direct)for(const [key,name] of Object.entries({relative:'Celkem',spectrum:'Spektrum',rhythm:'Rytmus a tempo',tonality:'Tónové vlastnosti',production:'Pásma a dynamika'}))
+    col(b,name,pair(key),'×',2,-1)
+  $('retest').hidden=!r.repeat
+  if(r.repeat){
+    col(b,'Dalších 12 skladeb',[r.repeat.relative_base,r.repeat.relative_trial],'×',2,-1)
+    $('retest').textContent='Počet dvojic s menší vzdáleností u RC4 ze šesti měření · proti 1.21 '+r.repeat.closer_than_base+', proti RC1 '+r.repeat.closer_than_rc+'. Kontrolní interpreti jsou stejní jako v prvním měření.'
+  }
+}
+function update(){
+  const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  const q=norm($('search').value.trim()),sort=$('sort').value
+  const value=r=>({up:-delta(r),down:delta(r),weak:r.scores.score_new,distance:-(r.scores.relative_new||0)})[sort]
+  const names=r=>norm(r.name+' '+r.style).includes(q)
+  const found=rows.filter(rows.some(names)?names:r=>norm(r.family).includes(q)).sort((a,b)=>value(a)-value(b)||a.name.localeCompare(b.name,'cs'))
+  $('list').replaceChildren();$('choose').replaceChildren()
+  $('count').textContent=found.length+' žánrů · změna partitury'
+  for(const r of found){
+    const button=document.createElement('button'),stat=document.createElement('span')
+    button.value=r.style;button.textContent=r.name;button.onclick=()=>select(r.style)
+    const change=Math.abs(delta(r))<.005 ? 0 : delta(r)
+    stat.className='stat '+(change===0?'muted':change>0?'better':'worse')
+    stat.textContent=(change>0?'+':'')+fmt(change)
+    button.append(stat);$('list').append(button)
+    $('choose').add(new Option(r.name,r.style))
+    button.setAttribute('aria-current',String(r===current))
+  }
+  if(found.includes(current))$('choose').value=current.style
+  else if(found.length)select(found[0].style)
+  else $('choose').add(new Option('Žádná shoda',''))
+}
+$('choose').onchange=e=>{if(e.target.value)select(e.target.value)}
+$('search').oninput=update
+$('sort').onchange=update
+update();select(current.style)
+</script></html>

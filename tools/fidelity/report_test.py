@@ -14,6 +14,19 @@ class ReleaseTest(unittest.TestCase):
     def test_valid(self):
         self.assertEqual(gate(self.rows, self.control)[1]['count'], 38)
 
+    def test_invalid_bounds_and_controls(self):
+        for value in ('nan', 'inf', '-inf'):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'paired bound'):
+                gate([dict(self.rows[0], paired_upper=value)] + self.rows[1:], self.control)
+        for update in (dict(balanced=1.1), dict(p=-0.1)):
+            with self.assertRaisesRegex(ValueError, 'reference validation'):
+                gate(self.rows, dict(self.control, **update))
+
+    def test_nonselected_direct_audio_matters(self):
+        self.rows[0].update(eligible='0', audio_after='nan', weighted_before='', weighted_after='')
+        with self.assertRaisesRegex(ValueError, 'direct audio'):
+            gate(self.rows, dict(self.control, styles=149))
+
     def test_missing_genre(self):
         with self.assertRaises(ValueError):
             gate(self.rows[:-1], self.control)

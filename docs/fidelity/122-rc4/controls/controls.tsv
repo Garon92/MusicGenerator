@@ -1,0 +1,17 @@
+edition	test	field	styles	songs	worse	same	better	points
+old	fill_break	focus	22	1940	1940	0	0	-27.947
+old	flat_activity	shape	79	7900	7900	0	0	-96.676
+old	force_floor	groove	23	2300	2300	0	0	-96.415
+old	pad_avoid	clean	81	8100	7887	213	0	-24.43
+old	pad_bed	clean	10	1000	0	1000	0	0.0
+old	remove_floor	groove	19	1900	1900	0	0	-99.626
+old	reverse_sections	shape	150	15000	0	15000	0	0.0
+old	tempo_x2	core	150	15000	0	15000	0	0.0
+new	fill_break	focus	22	1940	1940	0	0	-27.762
+new	flat_activity	shape	79	7900	7900	0	0	-97.182
+new	force_floor	groove	23	2300	2298	2	0	-98.223
+new	pad_avoid	clean	81	8100	7781	319	0	-24.143
+new	pad_bed	clean	10	1000	0	1000	0	0.0
+new	remove_floor	groove	19	1900	1900	0	0	-99.626
+new	reverse_sections	shape	150	15000	0	15000	0	0.0
+new	tempo_x2	core	150	15000	0	15000	0	0.0

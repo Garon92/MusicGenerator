@@ -1,0 +1,28 @@
+{
+  "engine": "b87d2fb8bb57e52d3848a49eebae966524d2e58a1e268521ca442ed3f9b4cef3",
+  "previous_rules": true,
+  "weights": {
+    "groove": 20,
+    "tone": 20,
+    "melody": 15,
+    "production": 15,
+    "players": 10,
+    "form": 10,
+    "separation": 10
+  },
+  "styles": 150,
+  "status": {
+    "no_votes": 150
+  },
+  "fresh_decline_over_3": [
+    "jungle"
+  ],
+  "candidate_votes": 0,
+  "reference_votes": 0,
+  "evidence": {
+    "measurements": "3ca32060086ad79978db28e02be1af64f4d12cb3a62fd430993fc443b6a9ae18",
+    "listening": "e84dabbac3809bac7e8e7e72f1d1203297feb53f7c9a8bf125840d9c8f5f5b5e",
+    "scoring": "e040fa2c50087124a45dd5192a3262d5848fa3afec48c80994c5cdcdbbe09532"
+  },
+  "all_observed": false
+}

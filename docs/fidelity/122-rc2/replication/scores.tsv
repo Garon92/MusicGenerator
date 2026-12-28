@@ -1,0 +1,151 @@
+style	name	sections_changed	base	rc	trial
+acidjazz	Acid jazz	0	90.7946	90.865	90.8703
+acousticpop	Akustický pop	0	89.1945	89.6357	89.6589
+afrobeat	Afrobeat	0	89.6643	90.103	90.1099
+afrobeats	Afrobeats	0	91.1301	91.2596	91.2665
+afrohouse	Afro house	0	92.5087	92.5749	92.5746
+alternativemetal	Alternativní metal	0	90.1961	92.2338	92.2339
+alternativerock	Alternativní rock	0	83.3759	85.8495	85.8352
+amapiano	Amapiano	0	91.9202	92.2308	92.2352
+ambient	Ambient	0	94.1809	94.2151	94.2335
+arabpop	Arabský pop	0	84.522	88.5173	88.5367
+bachata	Bachata	0	82.4636	86.4023	86.4031
+banda	Banda	0	89.9914	93.203	93.2169
+baroque	Baroko	0	80.4375	87.9328	87.9249
+bebop	Bebop	0	88.2092	88.2649	88.2669
+bedroompop	Bedroom pop	0	92.1686	91.8994	91.9039
+bigband	Big band	0	89.4305	89.7279	89.7307
+bigbeat	Big beat	0	90.3838	91.2118	91.4248
+bigroom	Big room	0	91.4264	91.2243	91.2246
+blackmetal	Black metal	0	88.8917	88.9415	88.9373
+bluegrass	Bluegrass	0	90.4073	90.6426	90.6671
+blues	Blues	0	91.5547	91.5838	91.5627
+bossa	Bossa nova	0	90.5948	90.5528	90.5527
+celtic	Keltská hudba	0	84.9097	85.214	85.2519
+chiptune	Chiptune	1	86.7307	86.8773	91.7574
+citypop	City pop	0	93.9099	93.8677	93.885
+classical	Klasika	0	81.8676	86.659	86.6511
+classicalguitar	Klasická kytara	0	83.6751	89.5336	89.556
+corrido	Corridos	0	89.3638	90.4859	90.5042
+country	Country	0	91.2182	91.0827	91.1054
+countrypop	Country pop	0	90.4787	90.2263	90.2489
+cumbia	Cumbia	0	91.2594	91.1822	91.183
+dancehall	Dancehall	0	92.1053	93.1526	93.1806
+dancepop	Dance-pop	0	90.3326	89.9541	89.941
+dangdut	Dangdut	0	89.1202	89.3415	89.3401
+deathmetal	Death metal	0	89.2633	88.568	88.5639
+deephouse	Deep house	0	89.5799	89.7398	89.777
+disco	Disco	0	84.4772	89.3291	89.338
+dixieland	Dixieland	0	89.4914	89.4809	89.4909
+dnb	Drum & bass	1	86.8187	87.0705	86.5346
+downtempo	Downtempo	0	89.6387	89.9422	89.9499
+drill	Drill	0	90.3011	90.1787	90.1734
+dub	Dub	0	94.5064	94.54	94.5508
+dubstep	Dubstep	0	88.2319	88.1953	88.1965
+edm	EDM	0	89.678	89.4759	89.4762
+electro	Electro	0	93.6963	93.5587	93.5839
+electrohouse	Electro house	0	94.1949	94.2861	94.299
+electropop	Elektropop	0	87.7195	92.1375	92.1561
+electroswing	Electro swing	0	91.1042	91.5511	91.5567
+fado	Fado	0	81.4885	85.5168	85.5214
+film	Soundtrack	0	87.2565	88.266	88.2825
+filmi	Bollywood	0	85.9198	88.3488	88.385
+flamenco	Flamenco	1	88.3111	90.0499	94.2412
+folk	Folk	0	86.9321	86.9672	87.0002
+folkrock	Folk rock	0	83.1238	84.7235	84.7118
+funk	Funk	0	94.2262	94.3131	94.3244
+funkcarioca	Baile funk	0	94.1087	94.0736	94.0934
+fusion	Jazz fusion	0	90.3633	90.7043	90.7096
+futurebass	Future bass	0	90.0785	90.0139	90.0282
+gangsterrap	Gangsta rap	0	89.0511	88.6824	88.6843
+garage	UK garage	1	84.904	87.3668	88.4741
+gospel	Gospel	0	90.525	90.5749	90.5895
+grime	Grime	0	86.1867	86.0974	86.098
+grunge	Grunge	0	88.5245	88.9932	88.9978
+hardrock	Hard rock	0	86.931	86.812	86.8132
+hardstyle	Hardstyle	0	94.6524	94.8109	94.8262
+highlife	Highlife	0	91.1264	93.0225	93.0302
+hindustaniclassical	Hindustánská klasika	0	92.8628	92.6527	92.6511
+hiphop	Boom bap	0	90.1778	90.2873	90.2873
+house	House	0	89.889	90.0475	90.0847
+hyperpop	Hyperpop	0	87.8789	87.85	87.8464
+indie	Indie rock	0	87.7649	87.5124	87.4981
+indiefolk	Indie folk	0	89.9415	91.3272	91.3542
+indiepop	Indie pop	0	86.7194	88.0146	87.9959
+industrial	Industrial	0	88.191	88.1529	88.1767
+irishfolk	Irský folk	0	84.5985	84.9876	85.0254
+jazz	Jazz	0	90.9688	90.8457	90.8665
+jazzballad	Jazzová balada	0	91.3373	91.3229	91.3206
+jazzrap	Jazz rap	0	88.7799	89.3147	89.3077
+jpop	J-pop	0	82.8164	84.2831	84.2994
+jungle	Jungle	0	89.8834	87.7382	88.1072
+kizomba	Kizomba	0	86.3909	86.6462	86.6587
+kpop	K-pop	0	83.2112	90.1145	90.146
+latinjazz	Latin jazz	0	95.3347	95.2971	95.3108
+latinpop	Latin pop	0	88.5064	88.4876	88.488
+latinrock	Latinský rock	0	92.7357	92.7443	92.7393
+liquidfunk	Liquid funk	0	91.5332	92.3661	92.4994
+lofi	Lo-fi beaty	0	89.0815	89.6162	89.6093
+mandopop	Mandopop	0	85.3163	90.1096	90.1301
+mariachi	Mariachi	0	84.625	84.6146	84.6183
+merengue	Merengue	0	94.2193	94.1678	94.1713
+metal	Metal	0	80.4767	87.1795	87.2079
+metalcore	Metalcore	0	82.4852	83.4165	83.4161
+minimal	Minimalismus	0	91.5461	91.6116	91.632
+modernhiphop	Hip-hop	0	87.2212	87.6994	87.6994
+motown	Motown	0	90.7638	90.518	90.5404
+neosoul	Neo-soul	0	88.7153	88.6064	88.6226
+newage	New age	0	93.4844	93.5485	93.567
+newjackswing	New jack swing	0	90.1671	89.8476	89.8555
+newwave	New wave	0	82.0191	86.1971	86.2106
+norteno	Norteño	0	90.8982	94.1468	94.1567
+nudisco	Nu disco	0	85.9295	89.5031	89.512
+numetal	Nu metal	0	89.2026	91.3315	91.3316
+opera	Opera	0	90.2493	90.3766	90.3903
+orchestra	Orchestr	0	87.9588	88.3134	88.3299
+pagode	Pagode	0	92.5523	92.5054	92.5213
+phonk	Phonk	0	91.7351	91.8113	91.8172
+piano	Sólový klavír	0	91.5117	92.4468	92.4699
+polka	Polka	0	90.7805	90.7796	90.7894
+pop	Pop	0	93.5065	93.3356	93.3505
+popballad	Popová balada	0	82.272	90.2111	90.211
+poppunk	Pop punk	0	84.6346	89.1804	91.7567
+poprap	Pop rap	0	86.5379	90.5149	90.5116
+poprock	Pop rock	0	85.2843	85.3994	85.4027
+postrock	Post-rock	0	90.1604	90.7189	90.7147
+progressivehouse	Progressive house	0	87.1067	87.1615	87.1479
+progressiverock	Progresivní rock	0	87.7064	90.6995	90.6953
+psychedelicrock	Psychedelický rock	0	85.0226	86.6922	86.6989
+psytrance	Psytrance	0	89.9596	89.5327	89.5147
+punk	Punk rock	1	84.0519	88.5541	91.2556
+ragtime	Ragtime	1	85.3666	90.6612	90.4252
+ranchera	Ranchera	0	84.1823	87.0756	87.0793
+rap	Rap	0	86.5661	86.6322	86.6305
+rb	R&B	0	90.1141	89.9612	89.9775
+reggae	Reggae	0	92.6914	92.6708	92.6773
+reggaeton	Reggaeton	0	86.2036	94.4351	94.4631
+rock	Rock	0	87.4562	87.4875	87.4887
+salsa	Salsa	0	93.9634	93.8215	93.8352
+samba	Samba	0	93.6376	93.7774	93.7933
+sertanejo	Sertanejo	0	85.6239	86.4284	86.4453
+singersongwriter	Písničkářská tvorba	0	82.8004	91.7884	91.8214
+ska	Ska	0	93.6254	93.7112	93.7177
+smoothjazz	Smooth jazz	0	93.7942	93.7797	93.7774
+soca	Soca	0	95.0825	95.4214	95.4311
+soul	Soul	0	86.0202	87.2067	87.2291
+swing	Swing	0	90.0353	90.2968	90.2996
+symphonicmetal	Symfonický metal	0	83.8534	83.4829	83.4847
+synthpop	Synth-pop	0	86.6136	87.0341	87.0083
+synthwave	Synthwave	0	89.5465	89.9749	89.9492
+tango	Tango	0	93.6425	93.5617	93.0843
+techhouse	Tech house	0	92.4501	92.5258	92.5271
+techno	Techno	0	92.7808	93.0473	93.0527
+trance	Trance	0	86.415	86.5185	86.5049
+trap	Trap	0	87.8051	88.2285	88.2233
+traplatino	Latinský trap	0	90.447	91.2477	91.2478
+triphop	Trip hop	0	89.808	90.1285	90.1361
+tropicalhouse	Tropical house	0	89.1285	88.7335	88.7428
+turkishpop	Turecký pop	0	83.9858	87.3154	87.3348
+vaporwave	Vaporwave	0	90.4011	90.4388	90.4425
+videogamemusic	Herní hudba	1	90.4727	90.4966	92.4878
+westcoastrap	West Coast rap	0	88.2234	87.8055	87.8075

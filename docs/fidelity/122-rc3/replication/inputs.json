@@ -1,0 +1,26 @@
+{
+  "variant": "app",
+  "start": 2000,
+  "scores_per_style": 100,
+  "audio_per_target": 12,
+  "references": "59cf13e4a64d09feeb90e705b5f8c068058f4320e9ba54ae1fea1144681c92ea",
+  "observations": {
+    "base": "74b2f8e4594619a4a25bf442576d7eb2c1b63742b98c96a8224c181fc6f9a2b8",
+    "rc": "7f1c31725f84bb2e7f8336b5abe517a315292e3b3298825aa0df570de8f3ec45",
+    "trial": "9d8b706eff02f85aab0b6242f2eee1617df6f127a907854bdd46cfb0379cb8f5"
+  },
+  "section_changes": [
+    "chiptune",
+    "dnb",
+    "flamenco",
+    "garage",
+    "punk",
+    "ragtime",
+    "videogamemusic"
+  ],
+  "average_score": {
+    "base": 88.86846,
+    "rc": 89.93383,
+    "trial": 90.05791
+  }
+}

@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Poslech naslepo · Music Generator</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1d2332;--paper:#f6f5f0;--accent:#ff9968;--rust:#a93605;--rule:#e4e3df;--muted:#626772;--panel:#192335;--faint:#b5c2d5}
+body{background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:0 24px}
+button,input,textarea,select{font:inherit;color:inherit}
+button,select{cursor:pointer;touch-action:manipulation}
+button{border:0;background:transparent;padding:0;min-height:44px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.2}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #458dff;outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+main{width:min(1020px,100%);margin:0 auto}
+header,.row,.foot,.controls,.brand,.controls>div,.legend,.status{display:flex;align-items:center}
+header,.row,.foot,.legend,.status{justify-content:space-between;gap:12px}
+header{margin:36px 0 26px}
+.brand{gap:14px}
+.brand svg{height:44px;width:44px;background:var(--ink);color:var(--accent);border-radius:14px;padding:8px;stroke-width:2.5}
+.eyebrow{font-size:11px;letter-spacing:1.8px;font-weight:750;text-transform:uppercase;line-height:1.45}
+.brand .eyebrow{color:var(--muted)}
+h1{font-size:24px;line-height:1.25;letter-spacing:-.7px}
+#download{border:1px solid #cfd1d2;border-radius:12px;padding:0 16px;font-size:14px;min-width:44px}
+#download:hover,aside button:hover,.rating button:hover{background:#eeefed}
+#help{width:44px}
+.grid{display:grid;grid-template-columns:256px minmax(0,1fr);gap:20px;align-items:start}
+aside,.rating{background:white;border:1px solid var(--rule);border-radius:20px;box-shadow:0 3px 8px #2b283303}
+aside{padding:22px 12px 12px}
+aside .status{padding:0 10px 16px;color:var(--muted);font-size:13px}
+aside .status .eyebrow{color:var(--ink)}
+#list{display:grid;gap:2px}
+#list button{border-radius:10px;justify-content:flex-start;min-height:52px;padding:0 10px;gap:12px;text-align:left}
+#list button[aria-current=true]{background:#ffede1;color:var(--rust)}
+.num,#count,.stamp,.clock,kbd{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums}
+.num{color:var(--muted);font-size:12px}
+#list button[aria-current=true] .num{color:var(--rust)}
+.ticks{margin-left:auto;display:flex;gap:3px}
+.ticks i{display:block;width:6px;height:6px;border-radius:50%;background:#c9cdd2}
+.ticks i.done{background:var(--rust)}
+.tip{margin:20px 10px 8px;padding-top:18px;border-top:1px solid var(--rule);color:var(--muted);font-size:14px;line-height:1.55}
+.tip p+p{margin-top:10px}
+kbd{font-size:12px;display:inline-block;background:#f6f5f1;color:var(--ink);padding:1px 5px;border-bottom:1px solid #d6d6d6;border-radius:4px}
+#mobile{display:none}
+.player{color:white;background:var(--panel);border-radius:20px;padding:26px 30px 20px;--muted:var(--faint)}
+.player .eyebrow{color:var(--accent)}
+h2{font-size:clamp(28px,3vw,38px);font-weight:700;letter-spacing:-1.3px;line-height:1.2;margin-top:3px}
+#reveal{color:#e5e9f2;font-size:14px;padding:0 12px;border-radius:10px;border:1px solid #4d586b}
+#reveal:hover,.player button.icon:hover,#cue:hover{background:#2e394b}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:24px}
+.choices button{padding:12px 4px;min-height:72px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;border:1px solid #47556b;border-radius:13px;background:#243145;color:white;font-size:16px}
+.choices button:hover{border-color:var(--accent)}
+.choices button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.choices small{font-size:12px;font-weight:500;opacity:.86;overflow-wrap:anywhere;min-width:0}
+.choices b{font-weight:650}
+#timeline{position:relative;margin:20px 0 0;height:74px;padding:4px 0}
+#timeline svg{width:100%;height:100%;stroke:none;display:block}
+#timeline input{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;margin:0;opacity:0}
+#timeline:focus-within{outline:2px solid white;outline-offset:3px}
+#marker,#needle{position:absolute;top:0;bottom:0;background:var(--accent);width:2px;pointer-events:none}
+#marker{background:transparent;border-left:1px dashed #edf2faa3}
+#marker:before{content:"";position:absolute;left:-5px;border:4px solid transparent;border-top:6px solid white}
+.clock{display:flex;justify-content:space-between;font-size:12px;color:var(--faint);margin-top:6px}
+#elapsed{color:var(--accent)}
+.controls{justify-content:center;gap:20px;margin-top:2px}
+.controls>div{flex:1}
+.controls>div:last-child{justify-content:flex-end}
+.icon{color:var(--faint);width:44px;border-radius:12px}
+#cue{color:#e2e8f4;font-size:13px;padding:0 6px;border-radius:8px}
+#cue svg{width:16px}
+#play{background:var(--accent);color:var(--panel);border-radius:50%;height:58px;width:58px;flex-shrink:0}
+#play:hover{background:#ffb18b}
+#play svg{width:25px;height:25px;fill:currentColor;stroke-width:1}
+#loop[aria-pressed=true]{color:var(--accent);background:#ff996815}
+#soundStatus{font-size:13px;text-align:center;color:var(--muted);margin:14px 0 0}
+#soundStatus.error,#saved.error{color:#ffb997;background:#6c2615;border-radius:6px;padding:6px 10px}
+.rating{margin-top:16px;padding:22px 28px}
+h3{font-size:17px;font-weight:650;letter-spacing:-.25px}
+.rating>.row{min-height:36px}
+.clear{font-weight:550;font-size:13px;min-height:36px;color:var(--rust)}
+.scores{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.scores button{border:1px solid #d9dbde;border-radius:10px;font-size:16px}
+.scores button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+.legend,.status{font-size:13px;color:var(--muted);margin-top:5px}
+aside .status{margin-top:0}
+textarea{display:block;resize:vertical;border-radius:10px;background:#fafaf9;padding:12px;width:100%;border:1px solid #dedfe0;min-height:64px;margin:16px 0 8px}
+textarea::placeholder{color:#737681}
+.rating .status{align-items:center}
+#next{color:var(--rust);font-weight:650;white-space:nowrap;min-height:40px}
+#next svg{width:17px}
+.foot{font-size:13px;color:var(--muted);margin:18px 4px 36px}
+.foot strong{font-weight:600}
+dialog{background:white;color:var(--ink);width:min(480px,95vw);max-height:86dvh;border:0;border-radius:18px;padding:24px 26px;box-shadow:0 22px 70px #19233540}
+dialog::backdrop{background:#192335b0}
+dialog p{margin:14px 0}
+dialog h2{font-size:22px}
+dialog button{background:var(--ink);color:white;padding:0 20px;border-radius:10px}
+@media(max-width:850px){
+ main{max-width:680px}header{margin:20px 0}
+ .grid{display:block}aside{display:none}
+ #mobile{display:flex;margin-bottom:12px}
+ select{min-width:0;flex:1;border:1px solid #d4d7da;border-radius:10px;background:white;padding:10px;font-size:16px}
+ #mobile span{font-size:13px;color:var(--muted)}
+}
+@media(max-width:540px){
+ body{padding:0 12px}header{margin:14px 0 16px}
+ #download span{display:none}#download{padding:0}.brand{gap:10px}.brand svg{height:38px;width:38px}
+ h1{font-size:20px}.brand .eyebrow{font-size:10px}
+ .player,.rating{border-radius:16px;padding:18px 16px 14px}
+ .choices{margin-top:16px;gap:6px}.choices button{min-height:60px;font-size:14px;padding:9px 0}
+ .choices small{font-size:11px}
+ #timeline{margin-top:16px;height:58px}
+ #reveal{font-size:13px;padding:0 9px;gap:6px}
+ .controls{gap:6px}#cue{font-size:12px;gap:3px;padding:0 2px}
+ .rating{margin-top:12px}h3{font-size:16px}
+ textarea{font-size:16px;margin-top:12px}
+ #soundStatus{font-size:12px;margin:10px 0 0}
+ .foot{font-size:12px;align-items:flex-start;flex-direction:column;gap:5px;margin-bottom:20px}
+}
+@media(max-width:380px){
+ body{padding:0 8px}.player,.rating{padding:15px 11px 12px}
+ #reveal svg,#cue svg{display:none}#reveal{max-width:68px}
+ .icon{width:38px}#play{width:50px;height:50px}h2{font-size:24px}
+ .choices small{font-size:10px}.choices button{font-size:13px}
+ header,.row,.status{gap:6px}.brand{gap:7px}.brand svg{width:32px;height:32px;padding:6px}
+ .brand .eyebrow{font-size:9px}h1{font-size:18px}
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0">
+<symbol id="i-ask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 1 1 4.5 2.6C12 13.4 12 14 12 14.5M12 17v.1"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M7 10l5 5 5-5M12 4v11"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM15 4h4v16h-4z"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M6 5v14M19 5v14L8 12z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+<symbol id="i-loop" viewBox="0 0 24 24"><path d="M20 11V9a3 3 0 0 0-3-3H4l3-3M4 13v2a3 3 0 0 0 3 3h13l-3 3M4 6l3 3M20 18l-3-3"/></symbol>
+<symbol id="i-cue" viewBox="0 0 24 24"><path d="M5 4v17M6 5h13l-3 4 3 4H6"/></symbol>
+</svg>
+<main>
+<header>
+ <div class="brand"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/></svg><div><div class="eyebrow">Music Generator</div><h1>Poslech naslepo</h1></div></div>
+ <div class="row"><button id="help" aria-label="Jak porovnávat" title="Jak porovnávat"><svg aria-hidden="true"><use href="#i-ask"/></svg></button>
+ <button id="download" aria-label="Stáhnout hodnocení" title="Stáhnout hodnocení v souboru JSON"><svg aria-hidden="true"><use href="#i-save"/></svg><span>Stáhnout hodnocení</span></button></div>
+</header>
+<div class="grid">
+<aside>
+ <div class="status"><span class="eyebrow">Žánry</span><span id="count"></span></div>
+ <nav id="list" aria-label="Výběr žánru"></nav>
+ <div class="tip"><p>Pořadí verzí se u každého žánru mění. Hlasitost je vyrovnaná.</p>
+ <p><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> přepnou ukázku<br><kbd>mezerník</kbd> spustí či zastaví<br><kbd>←</kbd> <kbd>→</kbd> posunou o 3 s</p></div>
+</aside>
+<div>
+ <div id="mobile" class="row"><select id="style" aria-label="Výběr žánru"></select><span id="total"></span></div>
+ <section class="player" aria-labelledby="name">
+  <div class="row">
+   <div><p class="eyebrow" id="number"></p><h2 id="name"></h2></div>
+   <button id="reveal" aria-pressed="false"><svg aria-hidden="true"><use href="#i-eye"/></svg><span>Odhalit verze</span></button>
+  </div>
+  <div role="group" aria-label="Vybrat ukázku" class="choices" id="choices"></div>
+  <div id="timeline">
+    <svg aria-hidden="true" viewBox="0 0 960 100" preserveAspectRatio="none">
+     <defs><clipPath id="progress"><rect id="played" width="0" height="100"/></clipPath></defs>
+     <g fill="#8696af"><path id="wave"/></g><use href="#wave" clip-path="url(#progress)" fill="#ff9968" id="elapsedWave"/>
+    </svg>
+    <div id="marker"></div><div id="needle"></div>
+    <input id="seek" type="range" min="0" max="24" step="0.05" value="0" aria-label="Pozice v ukázce">
+  </div>
+  <div class="clock"><span id="elapsed">0:00</span><span id="end">0:24</span></div>
+  <div class="controls">
+   <div><button id="cue" title="Přejít na společný nástup"><svg aria-hidden="true"><use href="#i-cue"/></svg><span>Nástup 0:08</span></button></div>
+   <button class="icon" id="restart" aria-label="Od začátku" title="Od začátku"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+   <button id="play" aria-label="Přehrát"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
+   <button id="loop" class="icon" aria-label="Opakovat" aria-pressed="false" title="Opakovat"><svg aria-hidden="true"><use href="#i-loop"/></svg></button>
+   <div></div>
+  </div>
+  <p id="soundStatus" role="status">Ukázky můžeš přepínat za běhu. Čas zůstane stejný.</p>
+ </section>
+ <section class="rating" aria-labelledby="question">
+  <div class="row"><h3 id="question"></h3><button class="clear" id="clear" hidden>Zrušit známku</button></div>
+  <div class="scores" id="scores" role="group" aria-labelledby="question"></div>
+  <div class="legend"><span>Vůbec</span><span>Přesně sedí</span></div>
+  <textarea id="note" spellcheck="false" autocomplete="off" rows="2" maxlength="1600" aria-label="Poznámka k ukázce" placeholder="Co ti sedí, co chybí nebo přebývá?"></textarea>
+  <div class="status"><span id="saved"></span><button id="next"><span>Další ukázka</span><svg aria-hidden="true"><use href="#i-next"/></svg></button></div>
+ </section>
+</div>
+</div>
+<div class="foot"><strong>Hodnocení zůstává u tebe.</strong><span>7 žánrů · 21 ukázek · Stereo 48 kHz</span></div>
+</main>
+<dialog id="info" aria-labelledby="guide">
+ <h2 id="guide">Jak porovnávat</h2>
+ <p>U každého žánru dostaly tři verze generátoru stejné zadání. Poslechni si všechny tři ukázky a ohodnoť, nakolik vystihují žánr. Pětka znamená, že sedí přesně.</p>
+ <p>U každého žánru jsme vyrovnali hlasitost všech tří ukázek. V čase 0:08 nastupuje refrén nebo drop. Tempo a průběh se mohou lišit. Při přepínání zůstáváš na stejném čase.</p>
+ <p>„Odhalit verze“ odkryje pořadí pouze u aktuálního žánru. Pozdější změny hodnocení se v souboru označí jako provedené po odhalení.</p>
+ <p>Známky a poznámky zůstávají v tomto prohlížeči. Nikam se neodesílají. Tlačítkem se šipkou nahoře si stáhneš kopii do souboru JSON. Ten obsahuje i názvy verzí.</p>
+ <button id="close">Rozumím</button>
+</dialog>
+<noscript>Přehrávač vyžaduje povolený JavaScript.</noscript>
+<script id="data" type="application/json">__PAYLOAD__</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const data=JSON.parse($('data').textContent)
+$('data').remove()
+const {duration,cue,styles}=data, size=styles.length
+const storageKey='mg-audition-v1-'+data.id
+const stamp=()=>new Date().toISOString()
+const clock=t=>'0:'+String(Math.floor(t)).padStart(2,'0')
+function shuffle(values){
+  for(let n=values.length;n>1;n--){
+    let i=Math.floor(Math.random()*n)
+    ;[values[n-1],values[i]]=[values[i],values[n-1]]
+  }
+  return values
+}
+function fresh(){
+  let orders=shuffle(['012','021','102','120','201','210'])
+  orders.push(shuffle(orders.slice(0,5))[0])
+  return {genre:0,take:0,styles:styles.map((s,i)=>({
+    order:orders[i],revealedAt:null,ratings:[0,1,2].map(()=>({score:null,note:'',ratedAt:null,editedAt:null,blind:null}))
+  }))}
+}
+function restore(){
+  try {
+    let v=JSON.parse(localStorage.getItem(storageKey))
+    if (v && styles[v.genre] && [0,1,2].includes(v.take) && v.styles.length===size &&
+        v.styles.every(r=>r.order.split('').sort().join('')==='012' && r.ratings.length===3 &&
+          r.ratings.every(t=>typeof t.note==='string' && [null,1,2,3,4,5].includes(t.score)))) return v
+  } catch {}
+  return fresh()
+}
+const state=restore(), group=()=>state.styles[state.genre]
+const rating=()=>group().ratings[state.take]
+const trio=()=>[...group().order].map(i=>styles[state.genre].clips[+i])
+const changed=()=>state.styles.some(s=>s.ratings.some(r=>r.editedAt))
+function save(){
+  try{
+    localStorage.setItem(storageKey,JSON.stringify(state))
+    $('saved').textContent=changed()?'Uloženo v prohlížeči':'Ukládá se v prohlížeči'
+    $('saved').classList.remove('error')
+  }catch{
+    $('saved').textContent='Jen v této kartě. Stáhni si kopii.'
+    $('saved').classList.add('error')
+  }
+}
+function download(){
+  const output={id:data.id,seed:data.seed,index:data.index,versions:data.versions,exportedAt:stamp(),
+    scale:'1 vůbec, 5 přesně sedí',
+    styles:styles.map((s,i)=>{
+      const g=state.styles[i]
+      return {style:s.id,name:s.name,revealedAt:g.revealedAt,ratings:g.ratings.map((r,j)=>{
+        const c=s.clips[+g.order[j]]
+        return {take:j+1,version:c.version,sha256:c.sha256,...r}
+      })}
+    })}
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(output,null,2)],{type:'application/json'}))
+  a.download='poslech-'+data.index+'-'+data.id.slice(0,6)+'.json'
+  document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('download').onclick=download
+$('help').onclick=()=>$('info').showModal()
+$('close').onclick=()=>$('info').close()
+let revealed=false
+function button(parent,click){
+  const node=document.createElement('button')
+  node.onclick=click;$(parent).append(node)
+  return node
+}
+const items=styles.map((s,i)=>{
+  const b=button('list',()=>selectStyle(i))
+  b.innerHTML='<span class="num">0'+(i+1)+'</span><span></span><span class="ticks" aria-hidden="true"><i></i><i></i><i></i></span>'
+  b.children[1].textContent=s.name
+  const o=new Option(s.name,String(i));$('style').add(o)
+  return b
+})
+$('style').onchange=e=>selectStyle(+e.target.value)
+const choices=[0,1,2].map(i=>{
+  let b=button('choices',()=>selectTake(i))
+  b.innerHTML='<b></b><small></small>'
+  return b
+})
+const scores=[1,2,3,4,5].map(i=>{
+  let b=button('scores',()=>setScore(i))
+  b.textContent=i
+  return b
+})
+function updateCounts(){
+  let total=0
+  state.styles.forEach((g,i)=>{
+    const done=g.ratings.filter(r=>r.score!==null).length
+    total+=done
+    items[i].setAttribute('aria-current',i===state.genre)
+    items[i].setAttribute('aria-label',styles[i].name+', hodnoceno '+done+' ze 3')
+    items[i].querySelectorAll('i').forEach((el,j)=>el.classList.toggle('done',!!g.ratings[j].score))
+    $('style').options[i].textContent=styles[i].name+(done===3?' ✓':'')
+  })
+  $('total').textContent=$('count').textContent=total+' / '+(size*3)
+}
+function updateLabels(){
+  $('reveal').setAttribute('aria-pressed',revealed)
+  $('reveal').querySelector('span').textContent=revealed?'Skrýt verze':'Odhalit verze'
+  const clips=trio()
+  choices.forEach((b,i)=>{
+    const c=clips[i], score=group().ratings[i].score
+    b.setAttribute('aria-pressed',i===state.take)
+    b.children[0].textContent=revealed?'Verze '+c.version:'Ukázka '+(i+1)
+    b.children[1].textContent=revealed?data.versions[c.version]:(score?'Hodnocení '+score+'/5':'Bez známky')
+  })
+  $('number').textContent=group().revealedAt?'Žánr 0'+(state.genre+1)+' · '+(revealed?'Odhaleno':'Již odkryto'):'Žánr 0'+(state.genre+1)+' / 0'+size
+  $('question').textContent='Jak věrně zní '+(revealed?'verze '+clips[state.take].version:'ukázka '+(state.take+1))+'?'
+  $('clear').hidden=rating().score===null
+  scores.forEach((b,i)=>b.setAttribute('aria-pressed',rating().score===i+1))
+  $('next').querySelector('span').textContent=state.take===2?(state.genre===size-1?'První žánr':'Další žánr'):'Další ukázka'
+  updateCounts()
+}
+function draw(){
+  $('style').value=state.genre
+  $('name').textContent=styles[state.genre].name
+  $('note').value=rating().note
+  const wave=trio()[state.take].wave.map((v,i)=>{
+    const h=Math.max(2,v*.48)
+    return 'M'+(4*i)+' '+(50-h)+'h2.7v'+(2*h)+'h-2.7z'
+  }).join('')
+  $('wave').setAttribute('d',wave)
+  updateLabels()
+  save()
+}
+function selectTake(i){
+  if(i===state.take)return
+  state.take=i
+  if(voices.length) setGains()
+  draw()
+}
+function selectStyle(i){
+  if(i===state.genre)return
+  stop(0)
+  buffers=null;pending=null
+  state.genre=i;state.take=0;revealed=false
+  draw()
+}
+$('next').onclick=()=>state.take<2?selectTake(state.take+1):selectStyle((state.genre+1)%size)
+$('reveal').onclick=()=>{
+  revealed=!revealed
+  if(!group().revealedAt)group().revealedAt=stamp()
+  updateLabels();save()
+}
+function setScore(value){
+  Object.assign(rating(),{score:value,blind:value===null?null:!group().revealedAt,ratedAt:value===null?null:stamp(),editedAt:stamp()})
+  updateLabels();save()
+}
+$('clear').onclick=()=>setScore(null)
+$('note').oninput=e=>{
+  Object.assign(rating(),{note:e.target.value,editedAt:stamp(),noteBlind:!group().revealedAt})
+  save()
+}
+
+// One shared Web Audio clock. Switching takes changes gains, never playback offsets.
+let context, buffers, pending, voices=[], generation=0, position=0, when=0, loop=false, loading=false, frame, idleTimer
+const initial=$('soundStatus').textContent
+function message(text,error=false){
+  $('soundStatus').textContent=text
+  $('soundStatus').classList.toggle('error',error)
+}
+$('marker').style.left=cue/duration*100+'%'
+$('seek').max=duration
+$('end').textContent=clock(duration)
+function now(){
+  if(!voices.length)return position
+  let t=position+Math.max(0,context.currentTime-when)
+  return loop?t%duration:Math.min(t,duration)
+}
+function paint(){
+  const t=now()
+  $('elapsed').textContent=clock(t)
+  $('seek').value=t
+  $('seek').setAttribute('aria-valuetext',clock(t)+' z '+clock(duration))
+  $('needle').style.left=(t/duration*100)+'%'
+  $('played').setAttribute('width',960*t/duration)
+}
+function tick(){
+  paint()
+  if(voices.length) frame=requestAnimationFrame(tick)
+}
+function playIcon(active){
+  $('play').querySelector('use').setAttribute('href',active?'#i-pause':'#i-play')
+  $('play').setAttribute('aria-label',active?'Pozastavit':'Přehrát')
+  $('play').setAttribute('aria-busy',loading)
+}
+function stop(t=now()){
+  generation++;loading=false
+  cancelAnimationFrame(frame)
+  for(const v of voices){
+    v.source.onended=null
+    const at=context.currentTime,p=v.volume.gain
+    p.cancelScheduledValues(at)
+    p.setValueAtTime(p.value,at)
+    p.linearRampToValueAtTime(0,at+.008)
+    v.source.stop(at+.01)
+    v.source.onended=()=>{v.source.disconnect();v.volume.disconnect()}
+  }
+  voices=[];position=t
+  clearTimeout(idleTimer)
+  idleTimer=setTimeout(()=>{
+    if(!voices.length&&!loading&&context?.state==='running')context.suspend().catch(()=>{})
+  },120)
+  playIcon(false);paint();message(initial)
+}
+function setGains(){
+  const at=context.currentTime
+  voices.forEach(({volume},i)=>{
+    const p=volume.gain
+    p.cancelScheduledValues(at)
+    p.setValueAtTime(p.value,at)
+    p.linearRampToValueAtTime(i===state.take?1:0,at+.018)
+  })
+}
+function launch(t){
+  if(voices.length)stop(t)
+  position=t>=duration?0:t
+  loading=false
+  const request=++generation
+  voices=buffers.map(buffer=>{
+    const source=context.createBufferSource(),volume=context.createGain()
+    source.buffer=buffer;source.loop=loop;source.loopEnd=duration
+    volume.gain.value=0
+    source.connect(volume);volume.connect(context.destination)
+    return {source,volume}
+  })
+  when=context.currentTime+.012
+  voices.forEach(({source,volume},i)=>{
+    source.start(when,position)
+    volume.gain.setValueAtTime(0,when)
+    volume.gain.linearRampToValueAtTime(i===state.take?1:0,when+.009)
+    if(i===0)source.onended=()=>{if(request===generation)stop(duration)}
+  })
+  message(initial);playIcon(true);tick()
+}
+async function decode(c){
+  const binary=atob(c.audio)
+  const bytes=new Uint8Array(binary.length)
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i)
+  const buffer=await context.decodeAudioData(bytes.buffer)
+  if(buffer.numberOfChannels!==2||Math.abs(buffer.duration-duration)>.1)throw new Error('Délka zvuku neodpovídá')
+  return buffer
+}
+async function toggle(){
+  if(loading||voices.length){stop();return}
+  clearTimeout(idleTimer)
+  const request=++generation
+  try{
+    loading=true;playIcon(true);message('Připravuji tři ukázky…')
+    if(!context)context=new (window.AudioContext||window.webkitAudioContext)()
+    await context.resume()
+    if(request!==generation)return
+    if(!buffers){
+      if(!pending)pending=Promise.all(trio().map(decode))
+      const decoded=await pending
+      if(request!==generation)return
+      buffers=decoded;pending=null
+    }
+    launch(position)
+  }catch(e){
+    if(request!==generation)return
+    pending=null;stop()
+    message('Zvuk nejde přehrát. Otevři soubor v běžném prohlížeči a zkus to znovu.',true)
+  }
+}
+function seek(t){
+  t=Math.min(duration,Math.max(0,t))
+  if(voices.length&&t<duration){launch(t);return}
+  if(voices.length)stop(t)
+  position=t;paint()
+}
+$('seek').oninput=e=>seek(+e.target.value)
+$('play').onclick=toggle
+$('restart').onclick=()=>seek(0)
+$('cue').onclick=()=>seek(cue)
+$('loop').onclick=()=>{
+  const t=now()
+  loop=!loop;$('loop').setAttribute('aria-pressed',loop)
+  if(voices.length)launch(t)
+}
+let focusFromTab=false
+document.addEventListener('pointerdown',()=>{focusFromTab=false})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Tab')focusFromTab=true
+  if(e.ctrlKey||e.altKey||e.metaKey||$('info').open||e.target.matches('textarea,select'))return
+  if(e.key===' ' && e.target.matches('button') && focusFromTab)return
+  if(e.key===' '){e.preventDefault();if(!e.repeat)toggle()}
+  if(['1','2','3'].includes(e.key)){focusFromTab=false;selectTake(+e.key-1)}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();seek(now()+(e.key==='ArrowLeft'?-3:3))
+  }
+})
+window.addEventListener('pagehide',()=>stop())
+draw();paint()
+</script>
+</body>
+</html>

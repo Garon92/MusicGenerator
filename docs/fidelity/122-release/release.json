@@ -1,0 +1,70 @@
+{
+  "artifacts": {
+    "engine": "6a5ca1a1c2a634a06bae8c1dd0d986a9326ffac4293b3c75ab2dbdf75195943b",
+    "measurement": "d4201aa5263f98c8382003f435c67b04982cb1d146ec7caf6414faa27cd3f37b",
+    "checks": "840173016cec74b1bd9655ae4a2e12a9c1e639899ae2a39c465aa84cacf6cf1a",
+    "tables": "8e497540c4600599e6a9c573502c0003222f37486d7fdd3892420cfbfb9a77f8"
+  },
+  "results": {
+    "batches": {
+      "0": {
+        "songs": 15000,
+        "improved": 108,
+        "before": 88.854393,
+        "after": 90.043555
+      },
+      "410": {
+        "songs": 6000,
+        "improved": 102,
+        "before": 88.818143,
+        "after": 90.003835
+      },
+      "2000": {
+        "songs": 15000,
+        "improved": 105,
+        "before": 88.868463,
+        "after": 90.060613
+      }
+    },
+    "tempo_direct": 147,
+    "rho": {
+      "base": 0.5018204,
+      "candidate": 0.5576486
+    },
+    "coverage": {
+      "direct": 104,
+      "missing": 38,
+      "insufficient": 4,
+      "proxy": 4
+    },
+    "closer": 93,
+    "all": {
+      "base": {
+        "median_rank": 19.0,
+        "top1": 9,
+        "ahead_of_most": 84,
+        "fraction": 0.7448656
+      },
+      "candidate": {
+        "median_rank": 12.0,
+        "top1": 13,
+        "ahead_of_most": 93,
+        "fraction": 0.793876
+      }
+    },
+    "family": {
+      "base": {
+        "median_rank": 3.0,
+        "top1": 22,
+        "ahead_of_most": 72,
+        "fraction": 0.668391
+      },
+      "candidate": {
+        "median_rank": 3.0,
+        "top1": 23,
+        "ahead_of_most": 77,
+        "fraction": 0.7104232
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+style	low	mid	air	change	closer_than_rc	closer_than_base	total_base	total_rc	total_trial	spectrum_base	spectrum_rc	spectrum_trial	production_base	production_rc	production_trial	rhythm_base	rhythm_rc	rhythm_trial	tonality_base	tonality_rc	tonality_trial	decision
+chiptune	1.5	-0.5	0.0	1	0	0	2.10267	2.19591	2.2273	2.01334	2.22326	2.36596	1.35644	1.26524	1.1944	2.77402	2.76198	2.7679	3.694	4.06161	4.13307	hold
+dnb	1.5	-0.5	-0.5	1	0	0	1.34004	1.54075	1.57515	1.5547	1.47606	1.75093	1.59895	2.35841	2.28879	1.82613	1.14958	1.1487	1.06405	1.47245	1.49423	hold
+flamenco	-1.5	0.5	-1.0	1	2	2	1.08135	1.1164	1.06596	0.71615	0.78954	0.79653	0.48969	0.408	0.43083	0.72057	0.72314	0.72768	2.6678	2.92081	2.69236	hold
+garage	-0.5	1.5	-0.5	1	2	1	1.36847	1.40166	1.36211	2.04846	2.45396	2.18748	1.5591	1.35998	1.25835	1.54065	1.57015	1.68449	1.15034	1.13558	1.1837	listen
+punk	0.0	0.0	0.0	0																		unchanged
+ragtime	0.0	1.0	1.0	1	2	2	2.56251	2.48852	2.4031	4.98579	5.06726	4.80952	2.44048	2.19006	2.11895	1.75417	1.86412	1.88119	3.30621	3.46271	3.32035	listen
+videogamemusic	0.0	0.0	0.0	0																		unchanged

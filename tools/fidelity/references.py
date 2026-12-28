@@ -95,13 +95,30 @@ def family_neighbours(mapping, train):
             yield k, sorted(family, key=lambda j: np.linalg.norm(centers[k]-centers[j]))[:3]
 
 
-def evaluate(mapping, source, data, final):
+def stable_acoustic(rows):
+    # MusicRhythmDescriptors.cpp in Essentia 36ec3d92 maps spread and
+    # weight to the same output field. Older archived scalar-only rows
+    # cannot be reliably repaired. Drop that column on BOTH sides before
+    # fitting scales and rebalance the two remaining rhythm features.
+    if GROUPS[2] != ('onsets','pulse','tempo') or AUDIO[9]!='pulse':
+        raise ValueError('Update stable acoustic projection for new schema')
+    groups = tuple(tuple(k for k in g if k!='pulse') for g in GROUPS)
+    convert = transform(rows,groups)
+    # Keep AXES addresses, including the second tempo coordinate, stable.
+    # No pulse value is read. The constant coordinate contributes zero.
+    return lambda current: np.insert(convert(current),9,0.,axis=1)
+
+
+def evaluate(mapping, source, data, final, *, omit_pulse=False):
     # Only training data determine which styles are separable. The list is
     # frozen before doing any comparison with output from the generator.
     splits = ['train', 'test'] if final else ['train']
     groups = GROUPS if source == 'acoustic' else (FIELDS,)
     active = {s: part for s, part in data.items() if len(part['train']) >= 6 and len(part['test']) >= 4}
-    project = transform([r for part in active.values() for r in part['train']], groups)
+    fit = [r for part in active.values() for r in part['train']]
+    if omit_pulse and source!='acoustic':
+        raise ValueError('Expected acoustic inputs')
+    project = stable_acoustic(fit) if omit_pulse else transform(fit, groups)
     matrices = {fold: {s: project(part[fold]) for s, part in active.items()} for fold in splits}
     train = matrices['train']
     rivals = dict(family_neighbours(mapping, train))

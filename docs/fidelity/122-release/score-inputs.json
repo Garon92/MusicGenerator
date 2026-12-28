@@ -1,0 +1,20 @@
+{
+  "variant": "d",
+  "engine": "6a5ca1a1c2a634a06bae8c1dd0d986a9326ffac4293b3c75ab2dbdf75195943b",
+  "measurement": "d4201aa5263f98c8382003f435c67b04982cb1d146ec7caf6414faa27cd3f37b",
+  "rc4_inputs": "5be42476a8052bce8a5193606d9a75f745763feed800aee3a188bd1038c338d5",
+  "base_inputs": "efed0a952152e67e7e8eaf6e2905dc83420579f351891b237fe5c2a00893bdac",
+  "new_inputs": "77399e0f63ca63d10237bbd281a4927ac5672a7685faa3028fa3288607569faa",
+  "reused_descriptors": 296,
+  "replaced_descriptors": [
+    "flamenco-4222521.json",
+    "flamenco-4230440.json",
+    "popballad-4222521.json",
+    "popballad-4230440.json"
+  ],
+  "candidate_sections": {
+    "0": "f59c59006b1f29f97fafb43ccb2b7b73d70cc350ecfebb2711f4206a96e1ac4a",
+    "410": "3523541204eeca00560562cdfcb36b1a1c4d81cc5981fc69e18ec5e08ea3a8ae",
+    "2000": "14022fa0afc23fd0ec5c14ff6484fb8fd48a598634e7ee244de42008050ce6aa"
+  }
+}

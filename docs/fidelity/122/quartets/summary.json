@@ -1,0 +1,78 @@
+{
+  "exploratory_only": true,
+  "inputs": {
+    "reference": "59cf13e4a64d09feeb90e705b5f8c068058f4320e9ba54ae1fea1144681c92ea",
+    "old": "efed0a952152e67e7e8eaf6e2905dc83420579f351891b237fe5c2a00893bdac",
+    "new": "627264ed692d6cff2d5fdfcbfddb2a76a0581dd85c3760d6d9ea92c36fdad416",
+    "pilot_and_labels": "bd91fcbf59e6d550c3db24f3b7f743b518edd36605031e2c7d9eebcd72c9c6b7"
+  },
+  "coverage": {
+    "included": 80,
+    "no_complete_quartet": 24,
+    "insufficient": 42,
+    "proxy": 4
+  },
+  "pilot_questions": 150,
+  "pilot_sets": 130,
+  "pilot_unique_targets": 116,
+  "eligible_questions": 53,
+  "quartets": 50,
+  "targets": 80,
+  "artists": 1178,
+  "songs_per_version": 160,
+  "uniform_guess": 0.25,
+  "by_quartet": {
+    "best_using_options_only": 0.25,
+    "reference": 0.47359598,
+    "v121": 0.4175,
+    "rc1": 0.47,
+    "rc1_minus_v121": 0.0525,
+    "rc1_minus_reference": -0.00359598,
+    "reference_bootstrap_95": [
+      0.44828912,
+      0.49851444
+    ],
+    "paired_by_seed": {
+      "4222521": {
+        "v121": 0.445,
+        "rc1": 0.49,
+        "rc1_minus_v121": 0.045
+      },
+      "4230440": {
+        "v121": 0.39,
+        "rc1": 0.45,
+        "rc1_minus_v121": 0.06
+      }
+    },
+    "higher": 22,
+    "lower": 9,
+    "unchanged": 49
+  },
+  "by_target": {
+    "best_using_options_only": 0.34791667,
+    "reference": 0.46133969,
+    "v121": 0.40750744,
+    "rc1": 0.46296131,
+    "rc1_minus_v121": 0.05545387,
+    "rc1_minus_reference": 0.00162162,
+    "reference_bootstrap_95": [
+      0.43667978,
+      0.48571096
+    ],
+    "paired_by_seed": {
+      "4222521": {
+        "v121": 0.43470238,
+        "rc1": 0.47160714,
+        "rc1_minus_v121": 0.03690476
+      },
+      "4230440": {
+        "v121": 0.3803125,
+        "rc1": 0.45431548,
+        "rc1_minus_v121": 0.07400298
+      }
+    },
+    "higher": 22,
+    "lower": 9,
+    "unchanged": 49
+  }
+}

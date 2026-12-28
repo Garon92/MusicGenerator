@@ -1,0 +1,283 @@
+{
+  "artifacts": {
+    "reference": "59cf13e4a64d09feeb90e705b5f8c068058f4320e9ba54ae1fea1144681c92ea",
+    "measurement": "995142b8c5748990283deb6309872d1de9203febfaa91957ca1772b60876006c",
+    "engine": "6eacb283ebcfd24ab168b8b7fcbbe569e02cc7297c6d081a942b6e7bc3d873de",
+    "old_renderer": "70a1402d30019213078dcb9fca08555e4c5591578028eca3f11ea9be40e09df3",
+    "old": "efed0a952152e67e7e8eaf6e2905dc83420579f351891b237fe5c2a00893bdac",
+    "new_renderer": "58d1d8c0c2204adc6818feb71749e9803e6b46711a5289ee7687ef9df5c631f2",
+    "new": "60b4148539c91b9cfc5258857ffdf5af99cc8d4c82547cf27b1976552a7d383a"
+  },
+  "validation": {
+    "source": "acoustic",
+    "styles": 64,
+    "balanced": 0.6886865110298377,
+    "shuffled": 0.499982035230365,
+    "chance": 0.5,
+    "shuffles": 999,
+    "p": 0.001,
+    "without_proxies": {
+      "source": "acoustic",
+      "styles": 66,
+      "balanced": 0.6910195154654062,
+      "shuffled": 0.5002710785844084,
+      "chance": 0.5,
+      "shuffles": 999,
+      "p": 0.001
+    },
+    "spectrum_neighbor": 0.603911,
+    "production_neighbor": 0.624821,
+    "rhythm_neighbor": 0.638974,
+    "tonality_neighbor": 0.631029
+  },
+  "stats": [
+    {
+      "metric": "all_score",
+      "count": 150,
+      "before": 88.8544,
+      "after": 90.041,
+      "delta": 1.1866,
+      "lo": 0.8533,
+      "hi": 1.5417,
+      "improved": 108
+    },
+    {
+      "metric": "all_fresh",
+      "count": 150,
+      "before": 88.8181,
+      "after": 90.0011,
+      "delta": 1.1829,
+      "lo": 0.8468,
+      "hi": 1.5458,
+      "improved": 102
+    },
+    {
+      "metric": "weakest38_score",
+      "count": 38,
+      "before": 84.164,
+      "after": 87.5358,
+      "delta": 3.3718,
+      "lo": 2.4861,
+      "hi": 4.2663,
+      "improved": 35
+    },
+    {
+      "metric": "weakest38_fresh",
+      "count": 38,
+      "before": 84.0001,
+      "after": 87.3863,
+      "delta": 3.3863,
+      "lo": 2.499,
+      "hi": 4.3044,
+      "improved": 35
+    },
+    {
+      "metric": "selected_audio",
+      "count": 64,
+      "before": 45.344,
+      "after": 47.6422,
+      "delta": 2.2982,
+      "lo": 1.7532,
+      "hi": 2.8491,
+      "improved": 55
+    },
+    {
+      "metric": "selected_relative",
+      "count": 64,
+      "before": 1.9575,
+      "after": 1.7688,
+      "delta": -0.1887,
+      "lo": -0.236,
+      "hi": -0.1437,
+      "improved": 55,
+      "outside_new": 25,
+      "outside_old": 36
+    },
+    {
+      "metric": "selected_spectrum",
+      "count": 64,
+      "before": 2.1255,
+      "after": 1.773,
+      "delta": -0.3525,
+      "lo": -0.4739,
+      "hi": -0.2268,
+      "improved": 54,
+      "outside_new": 13,
+      "outside_old": 20
+    },
+    {
+      "metric": "selected_production",
+      "count": 64,
+      "before": 1.837,
+      "after": 1.4858,
+      "delta": -0.3512,
+      "lo": -0.4483,
+      "hi": -0.2504,
+      "improved": 57,
+      "outside_new": 11,
+      "outside_old": 19
+    },
+    {
+      "metric": "selected_rhythm",
+      "count": 64,
+      "before": 2.3637,
+      "after": 2.3553,
+      "delta": -0.0084,
+      "lo": -0.0795,
+      "hi": 0.0604,
+      "improved": 32,
+      "outside_new": 34,
+      "outside_old": 37
+    },
+    {
+      "metric": "selected_tonality",
+      "count": 64,
+      "before": 2.3065,
+      "after": 2.1556,
+      "delta": -0.151,
+      "lo": -0.2338,
+      "hi": -0.0726,
+      "improved": 41,
+      "outside_new": 30,
+      "outside_old": 33
+    },
+    {
+      "metric": "direct_audio",
+      "count": 104,
+      "before": 44.7956,
+      "after": 46.9254,
+      "delta": 2.1298,
+      "lo": 1.6988,
+      "hi": 2.5818,
+      "improved": 89
+    },
+    {
+      "metric": "direct_relative",
+      "count": 104,
+      "before": 1.9495,
+      "after": 1.7778,
+      "delta": -0.1716,
+      "lo": -0.2073,
+      "hi": -0.1365,
+      "improved": 89,
+      "outside_new": 43,
+      "outside_old": 61
+    },
+    {
+      "metric": "direct_spectrum",
+      "count": 104,
+      "before": 2.0441,
+      "after": 1.7189,
+      "delta": -0.3252,
+      "lo": -0.4127,
+      "hi": -0.2367,
+      "improved": 86,
+      "outside_new": 18,
+      "outside_old": 30
+    },
+    {
+      "metric": "direct_production",
+      "count": 104,
+      "before": 1.8372,
+      "after": 1.4933,
+      "delta": -0.3439,
+      "lo": -0.4168,
+      "hi": -0.2691,
+      "improved": 91,
+      "outside_new": 18,
+      "outside_old": 30
+    },
+    {
+      "metric": "direct_rhythm",
+      "count": 104,
+      "before": 2.3848,
+      "after": 2.3722,
+      "delta": -0.0126,
+      "lo": -0.0611,
+      "hi": 0.0327,
+      "improved": 55,
+      "outside_new": 62,
+      "outside_old": 66
+    },
+    {
+      "metric": "direct_tonality",
+      "count": 104,
+      "before": 2.2721,
+      "after": 2.1729,
+      "delta": -0.0992,
+      "lo": -0.1589,
+      "hi": -0.0401,
+      "improved": 61,
+      "outside_new": 51,
+      "outside_old": 54
+    }
+  ],
+  "previous_rules": {
+    "passed": true,
+    "metrics": [
+      {
+        "metric": "score",
+        "count": 150,
+        "before": 88.8544,
+        "after": 90.041,
+        "delta": 1.1866,
+        "lo": 0.8533,
+        "hi": 1.5417
+      },
+      {
+        "metric": "weakest38",
+        "count": 38,
+        "before": 84.164,
+        "after": 87.5358,
+        "delta": 3.3718,
+        "lo": 2.4861,
+        "hi": 4.2663
+      },
+      {
+        "metric": "fresh40",
+        "count": 150,
+        "before": 88.8181,
+        "after": 90.0011,
+        "delta": 1.1829,
+        "lo": 0.8468,
+        "hi": 1.5458
+      },
+      {
+        "metric": "fresh40_weakest38",
+        "count": 38,
+        "before": 84.0001,
+        "after": 87.3863,
+        "delta": 3.3863,
+        "lo": 2.499,
+        "hi": 4.3044
+      },
+      {
+        "metric": "audio",
+        "count": 64,
+        "before": 45.344,
+        "after": 47.6422,
+        "delta": 2.2982,
+        "lo": 1.7532,
+        "hi": 2.8491
+      },
+      {
+        "metric": "weighted",
+        "count": 64,
+        "before": 74.0209,
+        "after": 75.3599,
+        "delta": 1.339,
+        "lo": 1.0296,
+        "hi": 1.6904
+      },
+      {
+        "metric": "audio_all_direct",
+        "count": 104,
+        "before": 44.7956,
+        "after": 46.9254,
+        "delta": 2.1298,
+        "lo": 1.6988,
+        "hi": 2.5818
+      }
+    ]
+  }
+}

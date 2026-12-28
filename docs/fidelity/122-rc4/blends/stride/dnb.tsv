@@ -1,0 +1,4 @@
+first	second	block	sets	leftCorrect	rightCorrect	pureAccuracy	pureOrdered	middleForward	bothForward	allLeft	allRight	firstHalfForward	secondHalfForward	medianMiddleShift	medianPureShift	median0	closerRight0	median25	closerRight25	medianStepTo25	median50	closerRight50	medianStepTo50	median75	closerRight75	medianStepTo75	median100	closerRight100	medianStepTo100
+dnb	ragtime	joint	5	5.0	5.0	1.0	5	5	5	0	0	5	5	0.18421097	0.9850552	-0.00682342	0.0	0.35497902	0.0	0.83188526	0.41232827	0.0	0.21888341	0.55696432	5.0	0.66767646	0.98350502	5.0	0.88404071
+dnb	ragtime	rhythm	5	5.0	5.0	1.0	5	5	2	5	0	2	5	0.09674207	1.00872647	-0.00036783	0.0	0.17658678	0.0	0.97219081	0.12185546	0.0	0.2562341	0.30607429	0.0	0.90128451	0.93149524	5.0	1.23078166
+dnb	ragtime	spectrum	5	5.0	5.0	1.0	5	5	5	0	2	5	5	0.22181876	1.02700396	-0.01179046	0.0	0.47465793	2.0	0.73339148	0.60677771	5.0	0.25543039	0.72392168	5.0	0.39882651	0.99438047	5.0	0.47679083
