@@ -9,6 +9,8 @@ enum Trait : int { Energy, Dance, Acoustic, Harmony, Melody, Density, Valence, I
 enum MixPar : int { MRev, MDec, MDly, MSide, MKick, MBass, MBright, MWide, MGlue, MDrive, MixCount };
 enum Role : int { RKick, RSnare, RHats, RPerc, RBass, RComp, RComp2, RPad, RArp, RLead, RStab, RTex, RHarm, RForm, RoleCount };
 enum class Fill { None, Soft, Edm, Break, Trap, Tom, Drum, Reggae, Rock, Jazz, Latin, Film };
+// How strongly a score needs its original drummer, bass and tempo when mixed.
+enum class Pulse { Flexible, Band, Beat, Tight, Club, Breaks, Industrial };
 enum class LeadKind { Hook, Head, Riff, Solo, Drift, Tune, Theme, Sequence };
 
 struct Step { float pos; char c; float len; };          // beats, in straight time; len of one step
@@ -25,6 +27,10 @@ using SongForm = std::vector<std::pair<char, int>>;
 
 struct Style {
     std::string id, name, family;
+    Pulse pulse = Pulse::Flexible;
+    bool club() const { return pulse == Pulse::Club || pulse == Pulse::Breaks || pulse == Pulse::Industrial; }
+    bool beat() const { return club() || pulse == Pulse::Beat || pulse == Pulse::Tight; }
+    bool tight() const { return pulse == Pulse::Tight || pulse == Pulse::Club || pulse == Pulse::Breaks; }
     float bpm = 120, bpmLo = 100, bpmHi = 140, s8 = 0, s16 = 0, hum = 0.2f, lay = 0;
     float traits[TraitCount]{0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.4f};
     float mix[MixCount]{0.4f, 1.6f, 0.2f, 0, 1, 1, 0.5f, 0.6f, 0.4f, 0};

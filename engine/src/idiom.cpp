@@ -8,6 +8,10 @@ std::vector<Style> readIdioms(const char* text);
 const std::vector<Style>& idioms() {
     static const char* const text =
 #include "../data/idioms.inc"
+#include "../data/beats-idioms.inc"
+#include "../data/bands-idioms.inc"
+#include "../data/world-idioms.inc"
+#include "../data/songs-idioms.inc"
         ;
     static const std::vector<Style> book = readIdioms(text);
     return book;

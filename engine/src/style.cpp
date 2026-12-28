@@ -1,10 +1,15 @@
 #include "style.h"
 #include <map>
+#include <unordered_map>
 
 namespace mg {
 
 static const char* kText =
 #include "../data/styles.inc"
+#include "../data/beats.inc"
+#include "../data/bands.inc"
+#include "../data/world.inc"
+#include "../data/songs.inc"
     ;
 
 static std::vector<std::string> gErrors;
@@ -123,6 +128,25 @@ struct Parser {
     }
 };
 
+// Shared by arrangement and tempo selection. No shared notes or samples are implied.
+Pulse pulseFor(std::string_view id) {
+    auto any = [id](std::initializer_list<std::string_view> ids) {
+        return std::find(ids.begin(), ids.end(), id) != ids.end();
+    };
+    if (any({"dnb", "jungle", "liquidfunk"})) return Pulse::Breaks;
+    if (id == "industrial") return Pulse::Industrial;
+    if (any({"techno", "dubstep", "psytrance", "hardstyle", "bigroom"})) return Pulse::Club;
+    if (any({"hiphop", "trap", "garage", "modernhiphop", "rap", "grime", "phonk", "drill",
+             "traplatino", "amapiano", "techhouse", "funkcarioca"})) return Pulse::Tight;
+    if (any({"house", "deephouse", "trance", "electro", "reggaeton", "futurebass", "edm", "electrohouse",
+             "progressivehouse", "tropicalhouse", "bigbeat", "triphop", "electroswing", "nudisco", "dancepop",
+             "gangsterrap", "jazzrap", "westcoastrap", "poprap", "afrohouse", "afrobeats", "soca", "dancehall"}))
+        return Pulse::Beat;
+    if (any({"metal", "punk", "metalcore", "deathmetal", "blackmetal", "numetal", "poppunk",
+             "alternativemetal", "symphonicmetal"})) return Pulse::Band;
+    return Pulse::Flexible;
+}
+
 std::vector<Style> parse() {
     Parser P;
     std::vector<Style> out;
@@ -138,10 +162,29 @@ std::vector<Style> parse() {
         if (line.empty() || line[0] == '#') continue;
         if (line[0] == '@') {
             auto a = split(line.substr(1), '|');
-            out.emplace_back();
-            s = &out.back();
-            s->id = a[0]; s->name = a[1]; s->family = a[2];
             P.where = a[0];
+            s = nullptr;
+            if (a.size() != 3 && a.size() != 4) { P.fail("bad style header"); continue; }
+            auto find = [&](const std::string& id) {
+                return std::find_if(out.begin(), out.end(), [&](const Style& other) { return other.id == id; });
+            };
+            if (find(a[0]) != out.end()) { P.fail("duplicate style"); continue; }
+            Style next;
+            // A fourth field borrows a production setup and arrangements.
+            // Notes, grooves, chords and instrumentation always belong to the new score.
+            if (a.size() == 4) {
+                auto base = find(a[3]);
+                if (base == out.end()) { P.fail("unknown base " + a[3]); continue; }
+                next = *base;
+                next.grooves.clear(); next.percs.clear();
+                next.kickPhrases.clear(); next.hatPhrases.clear();
+                next.rimPhrases.clear(); next.peakHats.clear();
+                for (auto& part : next.part) part = {};
+                next.cells.clear(); next.progs.clear();
+            }
+            next.id = a[0]; next.name = a[1]; next.family = a[2];
+            next.pulse = pulseFor(next.id);
+            s = &out.emplace_back(std::move(next));
             continue;
         }
         size_t sp = line.find(' ');
@@ -172,7 +215,7 @@ std::vector<Style> parse() {
         else if (key == "char") P.pairs(rest, [&](auto k, auto v) { int i = idx(T, TraitCount, k); if (i < 0) P.fail("char " + k); else s->traits[i] = num(v); });
         else if (key == "mix") P.pairs(rest, [&](auto k, auto v) { int i = idx(M, MixCount, k); if (i < 0) P.fail("mix " + k); else s->mix[i] = num(v); });
         else if (key == "sig") P.pairs(rest, [&](auto k, auto v) { int i = idx(S, RoleCount, k); if (i < 0) P.fail("sig " + k); else s->sig[i] = num(v); });
-        else if (key == "kit") { for (auto& w : words(rest)) { auto kv = split(w, ':'); float x = num(kv[1]); s->kits.push_back({kv[0], std::max(0.01f, x)}); } }
+        else if (key == "kit") { s->kits.clear(); for (auto& w : words(rest)) { auto kv = split(w, ':'); float x = num(kv[1]); s->kits.push_back({kv[0], std::max(0.01f, x)}); } }
         else if (key == "pkit") s->percKit = rest;
         else if (key == "hats" || key == "kicks" || key == "rims" || key == "peak") {
             auto it = rhythms.find(rest);
@@ -219,7 +262,7 @@ std::vector<Style> parse() {
                     P.fail("bad transition in " + rest);
             }
         }
-        else if (key == "metre") { for (auto& w : words(rest)) s->metres.push_back({w[0] - '0', num(w.substr(2))}); }
+        else if (key == "metre") { s->metres.clear(); for (auto& w : words(rest)) s->metres.push_back({w[0] - '0', num(w.substr(2))}); }
         else if (key == "acid") s->acid = num(rest);
         else if (key == "wob") s->wob = num(rest);
         else if (key == "hroll") s->hroll = num(rest);
@@ -282,9 +325,16 @@ const std::vector<Pattern>& metreCells(int metre) {
 }
 const std::vector<Progression>& commonProgressions() { static const std::vector<Progression> p = common(); return p; }
 int styleIndex(std::string_view id) {
-    auto& s = styles();
-    for (size_t i = 0; i < s.size(); i++) if (s[i].id == id) return (int)i;
-    return -1;
+    // The catalog is immutable. Its strings outlive these views.
+    static const auto index = [] {
+        std::unordered_map<std::string_view, int> map;
+        const auto& all = styles();
+        map.reserve(all.size());
+        for (size_t i = 0; i < all.size(); ++i) map.emplace(all[i].id, (int)i);
+        return map;
+    }();
+    auto it = index.find(id);
+    return it == index.end() ? -1 : it->second;
 }
 
 }  // namespace mg

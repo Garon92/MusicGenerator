@@ -7,17 +7,18 @@
 [![Testy](https://github.com/Garon92/MusicGenerator/actions/workflows/android.yml/badge.svg)](https://github.com/Garon92/MusicGenerator/actions/workflows/android.yml)
 [![Vydání](https://github.com/Garon92/MusicGenerator/actions/workflows/release.yml/badge.svg)](https://github.com/Garon92/MusicGenerator/actions/workflows/release.yml)
 
-**Telefon skládá a hraje instrumentální hudbu přímo při poslechu.** Vyber si jeden z **50 žánrů**
+**Telefon skládá a hraje instrumentální hudbu přímo při poslechu.** Vyber si jeden ze **150 žánrů**
 nebo smíchej až pět. Po dohrání jedné skladby následuje další. Hudba funguje i bez internetu.
 Aplikace je zdarma, bez účtu a reklam.
 
-Ve verzi **1.19.0** si poslechni, jak kytara v metalu drží rytmus s basou nebo jak se v UK garage
-střídá kopák s krátkými akordy. V hip hopu a trapu se v mezihře ozývá úryvek
-hlavní melodie. V mixech se doprovod přizpůsobí melodii až poté, co každý hráč dostane svůj part.
-Kvůli [nižší spotřebě](docs/spotreba-119.md) se při pauze zastaví vizualizace a při poslechu
-se zhasnutým displejem přehrávač doplňuje zvuk po delších úsecích.
-[Porovnej obě verze naslepo](https://garon.cz/musicgenerator/naslepo.html) nebo si přečti,
-[co jsme slyšeli před úpravami a po nich](docs/poslech/poslech-119.md).
+Ve verzi **1.20.0** máš po ruce 13 žánrů. Klepni na **Zobrazit všech 150 žánrů**
+a přibude dalších 137 v jedenácti skupinách. Hledat můžeš i bez diakritiky.
+Po sbalení zůstanou vybrané žánry viditelné a jejich podíly se nezmění.
+
+**Popová balada** staví na pomalejším tempu a klavíru. V **dance-popu** se basa
+střídá s pravidelným kopákem.
+Všechny styly včetně rapu a opery hrají instrumentálně. Pro nástroje, které v bance chybí,
+používá skladatel podobné zvuky. Týká se to třeba sitáru a bubnů tabla.
 
 Oblíbené skladby zůstávají v telefonu. Aplikace je při přehrávání znovu skládá, takže po
 aktualizaci se může změnit i melodie, harmonie nebo obsazení. Pokud chceš zachovat přesný zvuk,
@@ -26,7 +27,7 @@ vyexportuj si skladbu ještě ve staré verzi.
 <p>
   <img src="docs/obrazky/prehravac.png" width="200" alt="Přehrávač s poměry žánrů a posuvníkem pod názvem skladby">
   <img src="docs/obrazky/styly.png" width="200" alt="Výběr žánrů a posuvníky jejich podílů">
-  <img src="docs/obrazky/jeden.png" width="200" alt="Přehrávání jednoho žánru a možnost přidat další">
+  <img src="docs/obrazky/katalog.png" width="200" alt="Rozbalená nabídka 150 žánrů s vyhledáváním">
   <img src="docs/obrazky/knihovna.png" width="200" alt="Oblíbené skladby v knihovně a tlačítka pro export">
 </p>
 
@@ -35,7 +36,7 @@ vyexportuj si skladbu ještě ve staré verzi.
 ## Ukázky
 
 [**Poslech naslepo pro 1.18.0 a 1.19.0**](https://garon.cz/musicgenerator/naslepo.html)
-obsahuje všech 50 stylů a 10 mixů. Přepínej A a B během přehrávání nebo si oba úryvky pusť od začátku.
+obsahuje tehdejších 50 stylů a 10 mixů. Přepínej A a B během přehrávání nebo si oba úryvky pusť od začátku.
 Každý trvá 16 sekund. U každé dvojice jsou shodná počáteční čísla, čísla taktů a hlasitost po vyrovnání.
 Automatické tempo, výběr nástrojů a průběh skladby se mohou lišit. Žánr a verzi zjistíš až po odhalení.
 
@@ -63,7 +64,8 @@ Jde o krátké výběry z konkrétních skladeb. U další skladby se stejným n
 ## Jak začít
 
 1. Klepni na názvy uvnitř kruhu nebo na **Změnit žánry**. Chceš jen techno? Na kartě **Jeden žánr**
-   vyber **Techno** a stiskni **Hrát**. Když už hudba hraje, výběrem jednoho žánru začne nová skladba.
+   klepni na **Zobrazit všech 150 žánrů**, vyber **Techno** a stiskni **Hrát**. Když už hudba hraje,
+   výběrem jednoho žánru začne nová skladba.
 2. Pro kombinaci otevři **Mix žánrů**. Klepnutím žánr přidáš nebo odebereš. Vyber až pět žánrů,
    nastav jejich poměry posuvníky a klepni na **Hotovo**. Tempo, nástroje i doprovod vybere telefon.
 3. Během hraní táhni za hranici mezi barvami v pruhu s procenty. Měníš tím podíly dvou sousedních
@@ -201,9 +203,11 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.19.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
-Pravidla vycházejí z [popisu stylů](engine/data/styles.inc), [frází a akordických postupů](engine/data/idioms.inc)
-a [úprav pro jednotlivé žánry](engine/src/idiom.cpp). Při [rozdělení rolí](engine/src/arrangement.cpp)
+**Verze 1.20.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
+K [původním stylům](engine/data/styles.inc) přibyly [elektronika, soul a hip-hop](engine/data/beats.inc),
+[rock, folk a jazz](engine/data/bands.inc), [regionální styly](engine/data/world.inc)
+a [pop a orchestrální hudba](engine/data/songs.inc). Soubory s příponou `-idioms.inc` obsahují
+další fráze a akordické postupy. Při [rozdělení rolí](engine/src/arrangement.cpp)
 se vybírá také stavba skladby a způsob frázování. Při [skládání partů](engine/src/fusion.cpp)
 vycházejí hráči ze společného zápisu taktu včetně pauz a změn akordů.
 [Způsob hry](engine/src/players.cpp) pak ovlivní časování, sílu i délku jednotlivých tónů.
@@ -248,7 +252,7 @@ build-engine/mgen --styles techno:55,industrial:45 --seed 13 --sec 60 --out indu
 build-engine/mgen --styles piano:50,pop:50 --seed 15 --sec 60 --events noty.tsv --chords akordy.tsv --out klavir.wav
 ```
 
-[Testy skladatele](engine/tests/test.cpp) procházejí jednotlivé styly, všech 1 225 dvojic při poměru
+[Testy skladatele](engine/tests/test.cpp) procházejí jednotlivé styly, všech 11 175 dvojic při poměru
 50/50 a 1 200 náhodných nastavení. U dvojic sledují, které styly se skutečně podílejí na zahraných
 partech. Testy dále kontrolují opakované přehrání, změny tempa, špičky a hlasitost.
 [Testy nástrojů](engine/tests/samples.h) při 44,1 i 48 kHz přehrají různé úhozy, přechody mezi
@@ -363,14 +367,18 @@ Hudbu, kterou si uložíš, můžeš používat podle svého.
 
 **[Download the APK for Android 8 or later](https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk)**
 
-**Music Generator** composes and plays instrumental music on your phone. Choose one of **50 genres**
+**Music Generator** composes and plays instrumental music on your phone. Choose one of **150 genres**
 or combine up to five. A new piece starts when the last one ends. The app works offline, with no ads
 or account. It only goes online when you check for or download an update.
 
 Open the downloaded APK and allow installation from that source if Android asks. The app follows
 your phone’s language and supports Czech and English.
 
-Version 1.19.0 regenerates favourites when you play them. A saved piece can sound different
+Version 1.20.0 opens with 13 genres. Tap **Show all genres (150)** to reveal the other 137 in
+11 groups or search the whole list. Collapsing the list keeps your selections and mix levels.
+All genres are instrumental. The app uses similar sounds for instruments missing from the bank.
+
+The app regenerates favourites when you play them. A saved piece can sound different
 after the update. Export it first if you want to keep the exact performance.
 
 The visualizer stops when playback pauses, the screen turns off or Android Battery Saver is on.
@@ -407,7 +415,7 @@ The app does not generate lyrics or vocals.
 
 ### Pick genres and play
 
-1. Tap **Change genres** in the circle. For techno alone, tap **One genre**, choose **Techno** and
+1. Tap **Change genres** in the circle. For techno alone, tap **One genre**, then **Show all genres (150)**. Choose **Techno** and
    press **Play**. Choosing a single genre during playback starts a new piece.
 2. On the **Mix genres** tab, tap a genre to add or remove it. Adjust the sliders and tap **Done**.
    During playback, drag the boundary between two colours in the percentage bar to adjust just those
@@ -465,7 +473,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 
 ### Implementation and listening notes
 
-Version **1.19.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
+Version **1.20.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

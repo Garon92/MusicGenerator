@@ -264,14 +264,13 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
         // in proportion to the drummer's weight, including the random drift.
         int kit = o.src[RKick];
         const Style& pulse = st[kit];
-        bool tight = pulse.id == "dnb" || pulse.id == "techno" || pulse.id == "dubstep" ||
-                     pulse.id == "hiphop" || pulse.id == "trap" || pulse.id == "garage";
+        bool tight = pulse.tight();
         float focus = tight ? 0.97f : pulse.family == "electronic" ? 0.79f : 0.48f;
         float pull = clamp01((w[kit] / sum - 0.19f) / 0.26f);
         // Even a small share can provide the whole rhythm section in
         // a piano arrangement. Slow breaks lose their double-time feel.
         if (tight && kit == o.src[RForm] && kit == o.src[RBass])
-            pull = std::max(pull, pulse.id == "dnb" ? 0.965f : 0.86f);
+            pull = std::max(pull, pulse.pulse == Pulse::Breaks ? 0.965f : 0.86f);
         focus *= pull;
         float width = u > 0 ? pulse.bpmHi / pulse.bpm : pulse.bpm / pulse.bpmLo;
         float target = pulse.bpm * std::pow(width, clampf(u, -1, 1) * 0.85f);

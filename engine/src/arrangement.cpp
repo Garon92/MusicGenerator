@@ -123,25 +123,16 @@ void Composer::arrangeStyles(Spec& o, const std::vector<float>& w, float sum) {
     if (o.produced && !o.pianoPop) {
         // The music with the strongest rhythmic identity gets a rhythm
         // section, even if its partner supplies the tune and harmony.
-        auto club = [&](int i) {
-            if (i < 0) return false;
-            auto& id = st[i].id;
-            return id == "techno" || id == "dnb" || id == "dubstep" || id == "industrial";
-        };
-        auto beat = [&](int i) {
-            auto& id = st[i].id;
-            return club(i) || id == "hiphop" || id == "trap" || id == "garage" ||
-                id == "house" || id == "deephouse" || id == "trance" || id == "electro" ||
-                id == "reggaeton" || id == "futurebass";
-        };
+        auto club = [&](int i) { return i >= 0 && st[i].club(); };
+        auto beat = [&](int i) { return st[i].beat(); };
         int pulse = choose([&](int i) {
             if (amount(i) < top * 0.32f || !st[i].has(RKick)) return 0.f;
             if (club(i)) return 3.2f;
             if (beat(i)) return 2.8f;
-            if (st[i].id == "metal" || st[i].id == "punk") return 2.1f;
+            if (st[i].pulse == Pulse::Band) return 2.1f;
             return st[i].sig[RKick] + 0.6f * st[i].sig[RSnare];
         });
-        if (pulse >= 0 && (beat(pulse) || st[pulse].id == "metal" || st[pulse].id == "punk")) {
+        if (pulse >= 0 && (beat(pulse) || st[pulse].pulse == Pulse::Band)) {
             for (Role r : {RKick, RSnare, RHats, RBass, RForm}) put(r, pulse);
             if (beat(pulse)) {
                 // A swung guest phrases over the beat. Its eighths must
@@ -184,9 +175,21 @@ void Composer::arrangeStyles(Spec& o, const std::vector<float>& w, float sum) {
             });
             if (other >= 0 && club(pulse)) {
                 if (st[other].id == "industrial") put(RPerc, other);
-                if (st[other].id == "dnb" || st[other].id == "industrial") put(RSnare, other);
+                if (st[other].pulse == Pulse::Breaks || st[other].id == "industrial") put(RSnare, other);
                 else put(RHats, other);
                 if (tune < 0 && guitar < 0 && !twoHands) put(RComp, other);
+            }
+        }
+        // A sparse soloist may rest until the chorus. Give it the backing
+        // figure too when the other style already has the rhythm section.
+        // Conversely a club guest can lose every part to a louder band.
+        if (active.size() == 2 && !twoHands) {
+            for (int i : active) {
+                if (amount(i) < 0.15f || i == o.src[RKick] || i == o.src[RBass]) continue;
+                if (i != o.src[RLead] || st[i].kind == LeadKind::Drift ||
+                    st[i].id == "minimal" || st[i].id == "downtempo") {
+                    if (st[i].has(RComp)) put(RComp, i);
+                }
             }
         }
         // Give each substantial guest a sounding part, where available.

@@ -1028,6 +1028,9 @@ void Composer::lead(BarOut& o) {
     float from2 = (float)tb * beats, to2 = from2 + beats;
     Rng r(combine(combine(pieceSeed, 7000 + (uint64_t)sec), (uint64_t)bar));
     float improv = spec.traits[Improv], change = develop ? 0.f : (float)std::min(3, S.turn + bar / M.themeBars) * (0.05f + 0.18f * improv * spec.variety * 2);
+    // State the hook clearly before ornamenting its answer. Random grace
+    // notes here used to obscure the link between verse and chorus.
+    const bool openingCall = generation >= StyleGeneration && !bar && std::strchr("abd", L);
     float orn = s.orn * (0.5f + 0.6f * improv), loud = (0.84f + 0.2f * intensity) * (L == 'k' || L == 'i' || L == 'o' ? 0.86f : 1.f);
     uint16_t km = keyMask(M.mode);
     bool harmony = s.harm > 0 && (L == 'b' || L == 'c') && S.turn + (bar >= 8) > 0 && Rng(combine(pieceSeed, 311)).chance(s.harm);
@@ -1056,7 +1059,7 @@ void Composer::lead(BarOut& o) {
             note(o, CLead, at + d * 0.75f, d * 0.25f, (float)k, v * 0.88f);
             continue;
         }
-        if (s.kind == LeadKind::Tune && d >= 0.45f && (!develop || (&n != &melody.back() && at + 0.12f < beats)) && r.chance(orn * 0.35f)) {
+        if (!openingCall && s.kind == LeadKind::Tune && d >= 0.45f && (!develop || (&n != &melody.back() && at + 0.12f < beats)) && r.chance(orn * 0.35f)) {
             int cut = stepInMask(k, sc, 1);
             if (develop && cut > range) cut = stepInMask(k, sc, -1);
             note(o, CLead, at, 0.12f, (float)cut, v * 0.7f);

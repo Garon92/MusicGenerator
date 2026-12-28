@@ -300,7 +300,7 @@ altform i8 a8 b16 a8 c16 b16 a8 o8
 altform i8 a16 c8 b16 a16 b8 c8 o8
 altform i8 a8 c16 a8 b16 c8 b8 a8 o8
 
-@downtempo|Trip hop / downtempo|electronic
+@downtempo|Downtempo|electronic
 bpm 88 76 98
 feel s16=.3 hum=.25 lay=10
 char en=.42 da=.4 ac=.4 ha=.55 me=.4 de=.5 va=.3 im=.4
@@ -406,7 +406,7 @@ altform i8 a8 b16 k8 u4 d16 a16 b16 k8 u8 d16 o8
 altform i8 a16 k8 u8 d16 b8 a8 k8 b16 u4 d16 o8
 altform i8 a8 k8 u4 d16 a16 b16 k8 u8 d16 b8 o8
 
-@chiptune|Chiptune (8bit)|electronic
+@chiptune|Chiptune|electronic
 bpm 150 130 170
 feel hum=0
 char en=.75 da=.6 ac=0 ha=.25 me=.7 de=.6 va=.8 im=.25
@@ -489,7 +489,7 @@ altform i8 a8 b8 a16 b16 s16 c8 b8 s8 b8 o4
 altform i8 a16 c8 b8 a8 s16 b8 c8 b16 o4
 altform i8 b8 a16 s8 b8 a16 c8 s8 b16 o4
 
-@soul|Soul / Motown|groove
+@soul|Soul|groove
 metre 4:7 6:1
 bpm 108 84 124
 feel s8=.18 hum=.3 lay=6
@@ -518,7 +518,7 @@ altform i4 a8 p8 b16 a16 b16 s8 p8 b16 o4
 altform i4 a16 b16 a8 p8 b16 c8 s8 b16 o4
 altform i4 b8 a16 p8 b16 c8 a8 p8 b16 b8 o4
 
-@neosoul|Neo-soul / R&B|groove
+@neosoul|Neo-soul|groove
 bpm 82 70 96
 feel s16=.5 hum=.45 lay=22
 char en=.42 da=.6 ac=.6 ha=.95 me=.5 de=.5 va=.55 im=.55
@@ -544,7 +544,7 @@ altform i4 a8 b16 a16 c8 b8 s16 b16 o4
 altform i4 a16 c8 b8 s8 a16 b16 b8 o4
 altform i4 b8 a16 b16 s16 c8 a8 b16 o4
 
-@hiphop|Hip-hop (boom bap)|groove
+@hiphop|Boom bap|groove
 bpm 90 82 98
 feel s16=.45 hum=.25 lay=10
 char en=.58 da=.65 ac=.5 ha=.5 me=.35 de=.45 va=.4 im=.35
@@ -679,7 +679,7 @@ altform i8 a8 s8 a16 b16 s8 b8 c8 s16 b8 o8
 
 # ------------------------------------------------------------------ jazz, blues
 
-@swing|Swing / jazz|jazz
+@swing|Swing|jazz
 metre 4:9 3:1
 bpm 148 120 200
 feel s8=1 hum=.35
@@ -781,7 +781,7 @@ altform i4 b12 s12 s12 b12 s12 s12 b12 e4
 altform i4 b12 b12 s12 s12 b12 s12 b12 b12 e4
 altform i4 b12 s12 b12 s12 s12 s12 b12 b12 e4
 
-@fusion|Fusion / acid jazz|jazz
+@fusion|Jazz fusion|jazz
 metre 4:9 7:1
 bpm 108 96 122
 feel s16=.3 hum=.25 lay=4
@@ -837,7 +837,7 @@ altform i8 a8 p8 b16 a16 b16 s16 c8 p8 b16 e4
 altform i8 a16 b16 a8 p8 b16 c8 s16 b16 b8 e4
 altform i8 b8 a16 p8 b16 a16 c8 s16 b16 e4
 
-@indie|Indie / alternativa|rock
+@indie|Indie rock|rock
 metre 4:9 3:1
 bpm 118 98 138
 feel hum=.2
@@ -976,7 +976,7 @@ altform i8 a8 b16 a16 b16 s16 a8 c8 b16 e4
 altform i8 a16 c8 b16 a8 s16 b16 c8 b16 e4
 altform i8 b8 a16 b16 a16 s8 c8 b16 b8 e4
 
-@folk|Folk / akustika|rock
+@folk|Folk|rock
 metre 4:5 6:2 3:1
 bpm 100 78 124
 feel s16=.1 hum=.35
@@ -1154,7 +1154,7 @@ altform i8 a8 b16 a16 b8 c16 b8 a16 b8 e4
 altform i8 a16 c8 b16 a16 b16 c8 b16 e4
 altform i8 a8 c8 a8 b16 a8 b16 s16 b16 e4
 
-@polka|Dechovka / polka|world
+@polka|Polka|world
 metre 4:4 3:1
 bpm 118 106 128
 feel hum=.25
@@ -1182,7 +1182,7 @@ altform i4 a8 c16 b16 a16 c8 b16 a8 e4
 
 # ------------------------------------------------------------------ orchestra, piano
 
-@film|Filmová / epická|orchestral
+@film|Soundtrack|orchestral
 metre 4:6 6:1 3:1
 bpm 98 72 132
 feel hum=.25
@@ -1209,7 +1209,7 @@ altform i8 a8 p8 b16 c16 a16 p8 b16 e8
 altform i8 a16 c8 p8 b16 a16 c8 b16 b8 e8
 altform i8 a16 b8 a8 c16 p8 b16 b16 e8
 
-@classical|Klasická hudba|orchestral
+@classical|Klasika|orchestral
 metre 4:3 3:2
 bpm 108 72 144
 feel hum=.35
@@ -1326,7 +1326,7 @@ altform i4 a8 p8 b16 a16 b16 c8 p8 b16 b8 o4
 altform i4 a16 b16 a8 p8 b16 c8 a8 b16 b8 o4
 altform i4 b8 a16 p8 b16 a8 c8 p8 b16 b8 o4
 
-@synthpop|Synth-pop (80s)|pop
+@synthpop|Synth-pop|pop
 bpm 120 108 132
 feel hum=.05
 char en=.7 da=.82 ac=.05 ha=.35 me=.65 de=.62 va=.68 im=.25

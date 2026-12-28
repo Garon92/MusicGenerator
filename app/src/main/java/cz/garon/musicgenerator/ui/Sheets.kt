@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,14 +57,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.garon.musicgenerator.BuildConfig
 import cz.garon.musicgenerator.R
 import cz.garon.musicgenerator.engine.Export
-import cz.garon.musicgenerator.engine.Family
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.engine.SleepTimer
 import cz.garon.musicgenerator.model.Tuning
@@ -95,61 +91,6 @@ internal fun Panel(title: String, onClose: () -> Unit, trailing: @Composable () 
 
 @Composable
 internal fun Hint(text: String) = Text(text, Modifier.padding(top = 2.dp, bottom = 6.dp), color = Ink.quiet, style = MaterialTheme.typography.bodyMedium)
-
-@Composable
-fun StylesSheet(playback: Playback, tuning: Tuning, onClose: () -> Unit) {
-    val catalog = playback.catalog
-    var single by rememberSaveable { mutableStateOf(false) }
-    Panel(stringResource(R.string.styles), onClose, trailing = {
-        TextButton(onClick = onClose) { Text(stringResource(R.string.done), color = Ink.paper) }
-    }, whole = true) {
-        Row(Modifier.fillMaxWidth().selectableGroup().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (one in listOf(false, true)) {
-                val selected = single == one
-                Box(
-                    Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape)
-                        .background(if (selected) Ink.paper else Ink.raised)
-                        .selectable(selected, role = Role.Tab) { single = one },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(stringResource(if (one) R.string.styles_single else R.string.styles_mix),
-                        color = if (selected) Ink.night else Ink.paper, style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
-        val full = !single && tuning.mix.size >= Tuning.MAX_STYLES
-        Hint(stringResource(when {
-            single -> R.string.styles_single_hint
-            full -> R.string.styles_full
-            else -> R.string.styles_hint
-        }))
-        val percents = tuning.percents()
-        if (!single && tuning.mix.size > 1) tuning.mix.forEachIndexed { i, s ->
-            val style = catalog.style(s.style) ?: return@forEachIndexed
-            val name = stringResource(style.title)
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(name, Modifier.width(112.dp), color = style.color, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Track(s.weight, name, { playback.tune(playback.library.tuning.value.withShare(s.style, it)) }, Modifier.weight(1f), style.color)
-                Text("${percents[i]} %", Modifier.width(48.dp).padding(start = 4.dp), style = MaterialTheme.typography.labelMedium, color = Ink.quiet, maxLines = 1)
-                RoundButton(Icons.Close, stringResource(R.string.remove_style, name), { playback.toggleGenre(s.style) }, size = 48.dp, tint = Ink.quiet)
-            }
-        }
-        Family.entries.forEach { f ->
-            SectionTitle(stringResource(f.title))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                catalog.styles.filter { it.family == f }.forEach { s ->
-                    val on = tuning.has(s.id) && (!single || tuning.mix.size == 1)
-                    Pill(stringResource(s.title), on, {
-                        if (single) {
-                            playback.selectGenres(Tuning.of(s.id to 1))
-                            onClose()
-                        } else playback.toggleGenre(s.id)
-                    }, color = s.color, dot = s.color, enabled = on || !full)
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, onClose: () -> Unit) {

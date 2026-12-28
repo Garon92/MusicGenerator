@@ -1,7 +1,7 @@
 // Inspect complete songs including the alternate soloist and the end.
 // A profile must never borrow a random voice at a section boundary.
 static void testGenres() {
-    CHECK(genres().size() == 50, "neúplný katalog stylů");
+    CHECK(genres().size() == 150, "neúplný katalog stylů");
     for (const auto& error : styleErrors()) CHECK(false, "%s", error.c_str());
     for (size_t i = 0; i < genres().size(); ++i) {
         const auto& style = genres()[i];

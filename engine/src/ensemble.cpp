@@ -62,7 +62,18 @@ void Composer::fitVoices(BarOut& o) {
     // adjacent keys. Leave the melody intact and move the accompaniment.
     // The lead can be silent even in a section where its layer is enabled.
     std::vector<const NoteOut*> tune;
-    for (const auto& n : o.notes) if (n.ch / 2 == CLead) tune.push_back(&n);
+    for (auto& n : o.notes) {
+        const int ch = n.ch / 2;
+        if (ch < CBass || ch > CStab) continue;
+        // A wide voicing or passing tone can exceed the range of a guest's
+        // instrument. Keep its pitch class before checking for collisions.
+        if (spec.produced && slots[ch].patch >= 0) {
+            const auto& patch = patches()[slots[ch].patch];
+            while (n.key < patch.lo) n.key += 12;
+            while (n.key > patch.hi) n.key -= 12;
+        }
+        if (ch == CLead) tune.push_back(&n);
+    }
     if (tune.empty()) return;
     const auto& written = chordsAt(bar);
     const auto next = chordsAfter();

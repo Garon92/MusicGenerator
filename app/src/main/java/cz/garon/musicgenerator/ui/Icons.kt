@@ -34,6 +34,7 @@ object Icons {
     val Trash = icon("trash", line = "M5 7h14M10 7V4.8h4V7M7 7l.8 12.2h8.4L17 7")
     val Save = icon("save", line = "M12 4.5v10.5M7.6 11L12 15.4 16.4 11M5 19.5h14")
     val Refresh = icon("refresh", line = "M18.6 9.2A7.4 7.4 0 1 0 19.4 12.6M19 4.8v4.6h-4.6")
+    val Check = icon("check", line = "M3 12l6 6 12-12")
     val Down = icon("down", line = "M6 9.5l6 6 6-6")
     val Piano = icon("piano", line = "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 12v7M15 12v7", fill = "M7 5h4v8H7zM13 5h4v8h-4z")
     val Map = icon("songMap", line = "M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13M15 7v13")

@@ -18,7 +18,7 @@ internal data class LibraryHit(val piece: Piece, val change: TuningChange? = nul
 
 private val marks = Regex("\\p{M}+")
 private val separators = Regex("[^\\p{L}\\p{N}]+")
-private fun String.searchable(): String =
+internal fun String.searchable(): String =
     Normalizer.normalize(lowercase(Locale.ROOT), Normalizer.Form.NFD)
         .replace(marks, "").replace(separators, " ").trim()
 

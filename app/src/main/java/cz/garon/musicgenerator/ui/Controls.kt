@@ -83,13 +83,17 @@ fun Pill(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Mo
     Row(
         modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(back)
             .toggleable(on, enabled = enabled, role = Role.Checkbox) { onClick() }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = if (dot == null) 16.dp else 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        if (dot != null && !on) {
-            Box(Modifier.size(9.dp).background(dot, CircleShape))
-            Spacer(Modifier.width(9.dp))
+        if (dot != null) {
+            // Reserve the same space in both states so a tap cannot reflow the row.
+            Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+                if (on) Icon(Icons.Check, null, Modifier.size(16.dp), tint = front)
+                else Box(Modifier.size(9.dp).background(dot, CircleShape))
+            }
+            Spacer(Modifier.width(4.dp))
         }
         Text(text, color = front, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

@@ -76,8 +76,10 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
                         // A recognisable step or skip matters more here than
                         // the exact height. Match repeated syllables as well.
                         cost += 5 * std::abs(interval - delta);
-                        if (delta * interval < 0) cost += 46;
-                        if ((delta == 0) != (interval == 0)) cost += 28;
+                        // Prefer moving the whole phrase to reversing a step
+                        // or flattening a repeated hook on a different chord.
+                        if (delta * interval < 0) cost += idiomatic ? 72 : 46;
+                        if ((delta == 0) != (interval == 0)) cost += idiomatic ? 54 : 28;
                         if (std::abs(delta) >= 3 && std::abs(interval) <= 2) cost += 9;
                     }
                     if (ensemble && !c.has(k) && std::abs(interval) > 2) cost += 9;

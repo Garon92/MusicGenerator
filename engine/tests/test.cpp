@@ -325,7 +325,8 @@ static void variety() {
         size_t n = tune.size();
         CHECK(n >= 20 && n <= 130, "%s: %zu skladeb za 3 hodiny", styles()[(size_t)i].id.c_str(), n);
         CHECK(keys.size() >= 5, "%s: jen %zu tónin", styles()[(size_t)i].id.c_str(), keys.size());
-        bool few = styles()[(size_t)i].id == "piano" || styles()[(size_t)i].id == "chiptune";     // one instrument on purpose
+        const auto& id = styles()[(size_t)i].id;
+        bool few = id == "piano" || id == "chiptune" || id == "classicalguitar";     // one instrument on purpose
         CHECK(few || sounds.size() >= std::min<size_t>(n / 4, 12), "%s: jen %zu různých obsazení z %zu skladeb", styles()[(size_t)i].id.c_str(), sounds.size(), n);
         CHECK(tempi.size() >= 4, "%s: jen %zu temp", styles()[(size_t)i].id.c_str(), tempi.size());
     });
@@ -443,9 +444,7 @@ static void blends() {
             CHECK(!o.notes.empty(), "%s + %s: ticho v taktu %d", styles()[(size_t)a].id.c_str(), styles()[(size_t)b].id.c_str(), k);
             auto& src = o.info.assigned;
             auto machine = [](int i) {
-                if (i < 0) return false;
-                const auto& id = styles()[i].id;
-                return id == "techno" || id == "industrial" || id == "dnb" || id == "dubstep";
+                return i >= 0 && styles()[i].club();
             };
             // Only a second club sequencer can lend a snare or hats.
             // Salsa uses just the hat line, cumbia has no hats.

@@ -216,7 +216,13 @@ class EngineTest {
 
     @Test
     fun everyStyleAndInstrumentHasAName() {
-        assertTrue(catalog.styles.size >= 50)
+        assertEquals(150, catalog.styles.size)
+        val menu = catalog.featured + catalog.more.values.flatten()
+        assertEquals(13, catalog.featured.size)
+        assertEquals(catalog.styles.size, menu.size)
+        assertEquals(catalog.styles.toSet(), menu.toSet())
+        assertEquals(menu.size, menu.map { context.getString(it.title) }.toSet().size)
+        menu.forEach { assertEquals(it.index, catalog.index(it.id)) }
         assertEquals(catalog.styles.size, catalog.styles.map { it.color }.toSet().size)
         val nameless = Native.patches().trim().lines().withIndex().filter { (i, l) -> catalog.instrument(i) == 0 && l.substringAfter('\t') !in listOf("drums", "perc", "fx") }
         assertEquals(emptyList<IndexedValue<String>>(), nameless)
