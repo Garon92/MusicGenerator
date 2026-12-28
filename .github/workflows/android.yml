@@ -28,7 +28,7 @@ jobs:
       - name: Tests of the music
         run: |
           # In parallel, but the one that measures speed goes alone.
-          printf '%s\n' data repeatable theory variety blends settings sound mixer charts morphs again little \
+          printf '%s\n' data repeatable theory variety blends settings sound mixer charts morphs again little atomicSkip \
             | xargs -P 4 -I{} sh -c 'build-engine/mgtest app/src/main/assets/bank {} > {}.log 2>&1 || touch failed; cat {}.log'
           build-engine/mgtest app/src/main/assets/bank live || touch failed
           test ! -e failed

@@ -1,0 +1,151 @@
+styl	kód	skupina	změna	přímí_interpreti_zvuk_test	partitura_1.22	partitura_1.23	vzdálenost_1.22	vzdálenost_1.23	mez_p95	pořadí_1.22	pořadí_1.23	nejbližší_jiný_styl	další_4_před	další_4_po	kontrola_4_před	kontrola_4_po	medián_BPM	medián_BPM_interpretů	akustické_zdroje_podíl_tónů	podklad
+Baroko	baroque	Klasika, film a klavír	0	8	87.3525	87.3824	1.97059	1.97059	1.5231	46.0	46.0	fusion					91.3302	97.637	1.0	exploratory
+Fado	fado	Asie a další tradice	0		85.9376	85.9978											78.3873	104.7065	1.0	jen tempo a obsazení
+Metal	metal	Rock a metal	0	20	87.4542	87.8233	1.16296	1.16296	2.05008	1.0	1.0	metalcore					155.124	125.465	0.000633	exploratory
+Klasika	classical	Klasika, film a klavír	0	16	85.5785	85.6084	2.05432	2.05432	1.59783	3.0	3.0	baroque					106.7311	90.615	1.0	selected
+New wave	newwave	Rock a metal	0	16	86.2537	86.2868	1.25455	1.25455	1.62973	4.0	4.0	latinrock					131.7402	125.247	0.0	exploratory
+Popová balada	popballad	Pop	0	12	90.2918	90.3598	1.92109	1.92109	1.72071	28.0	28.0	postrock					71.5431	131.4129	0.79344	exploratory
+Folk rock	folkrock	Folk a country	0	15	83.9935	85.3042	1.20086	1.20086	2.20522	23.0	23.0	latinrock					114.2789	119.344	0.746329	exploratory
+Bachata	bachata	Latinská Amerika	0		86.9192	86.8531											125.8512	128.532	0.687626	jen tempo a obsazení
+Písničkářská tvorba	singersongwriter	Folk a country	0	16	91.59	91.7104	1.64034	1.64034	1.66596	26.0	26.0	indiefolk					80.4135	110.123	0.968635	exploratory
+J-pop	jpop	Asie a další tradice	0	12	84.0876	84.1371	1.4825	1.4825	1.92309	3.0	3.0	edm					151.2125	116.513	0.379689	selected
+K-pop	kpop	Asie a další tradice	0		90.1029	90.1839											118.7711	122.4635	0.025136	jen tempo a obsazení
+Metalcore	metalcore	Rock a metal	1	13	83.9064	85.0214	1.89401	1.5741	1.8256	52.0	8.0	metal	2.044655	1.588805	1.89909	1.528025	153.2954	127.473	0.0	exploratory
+Klasická kytara	classicalguitar	Klasika, film a klavír	0		88.7452	88.7265											88.0224	96.307	1.0	jen tempo a obsazení
+Symfonický metal	symphonicmetal	Rock a metal	0	12	82.8381	82.88	1.92345	1.92345	2.32644	40.0	40.0	edm					147.2487	124.006	0.318123	exploratory
+Punk rock	punk	Rock a metal	0	18	91.2986	91.4312	1.36903	1.36903	1.6585	6.0	6.0	metal					188.1623	138.5935	0.0	selected
+Ranchera	ranchera	Latinská Amerika	0		87.26	87.2723											98.3441	119.282	1.0	jen tempo a obsazení
+Alternativní rock	alternativerock	Rock a metal	1	19	86.6295	90.7091	1.88138	1.56189	1.62857	74.0	65.0	latinrock	1.59454	1.33227	1.720335	1.380855	121.5829	121.0225	0.0	exploratory
+Keltská hudba	celtic	Folk a country	0	15	84.6065	84.5976	1.25371	1.25371	1.68902	1.0	1.0	indiefolk					131.356	116.3205	1.0	exploratory
+UK garage	garage	Elektronika	0	13	87.7225	88.8495	1.33358	1.33358	1.55435	3.0	3.0	deephouse					131.942	135.8215	0.0	selected
+Turecký pop	turkishpop	Asie a další tradice	0		87.7535	87.771											111.8027	103.5375	0.671966	jen tempo a obsazení
+Disco	disco	Funk, soul a R&B	0	14	89.5869	89.6527	1.23602	1.23602	1.58514	9.0	9.0	synthpop					116.8969	119.0175	0.240237	selected
+Mariachi	mariachi	Latinská Amerika	0		84.9278	84.9401											144.6762	100.8205	1.0	jen tempo a obsazení
+Pop punk	poppunk	Rock a metal	0	17	92.4962	92.6288	1.68325	1.68325	1.73047	12.0	12.0	dancehall					170.217	138.4195	0.0	exploratory
+Arabský pop	arabpop	Asie a další tradice	0		88.9059	88.9234											103.7854	125.9075	0.818418	jen tempo a obsazení
+Mandopop	mandopop	Asie a další tradice	0		90.2058	90.2902											81.4535	131.078	0.740689	jen tempo a obsazení
+Irský folk	irishfolk	Folk a country	0	14	85.5369	85.528	1.23826	1.23826	1.8148	2.0	2.0	bluegrass					131.6904	87.528	1.0	selected
+Pop rock	poprock	Pop	0	15	85.4108	87.5615	1.4146	1.4146	1.5058	40.0	40.0	edm					133.2265	112.9955	0.07958	exploratory
+Psychedelický rock	psychedelicrock	Rock a metal	0	17	86.7967	86.8359	1.37656	1.37656	2.06793	5.0	5.0	vaporwave					103.6474	119.0735	0.016515	exploratory
+Reggaeton	reggaeton	Latinská Amerika	1	5	94.3109	93.5338	3.57943	2.27532	1.40262	63.0	28.0	gospel	3.79451	2.44321	3.631685	2.092925	93.8806	95.0285	0.029816	selected
+Nu disco	nudisco	Funk, soul a R&B	0		89.6446	89.7104											116.912	119.5055	0.0	jen tempo a obsazení
+Sertanejo	sertanejo	Latinská Amerika	0		86.5748	86.6117											115.7707	101.9765	0.786191	jen tempo a obsazení
+Ragtime	ragtime	Jazz a blues	0	12	90.3498	90.5534	2.52363	2.52363	1.63346	12.0	12.0	baroque					105.7185	115.354	1.0	exploratory
+Kizomba	kizomba	Afrika a Karibik	0		86.5319	86.548											90.8647	117.4905	0.047842	jen tempo a obsazení
+Drum & bass	dnb	Elektronika	0	13	86.3751	86.7133	1.11656	1.11656	1.5969	1.0	1.0	jungle					173.9128	173.9835	0.0	selected
+Bollywood	filmi	Asie a další tradice	0		88.7393	88.7676											113.7034		0.839667	nepřímý
+Trance	trance	Elektronika	0	18	86.1112	86.2058	1.24482	1.24482	1.61453	1.0	1.0	reggaeton					137.9124	135.5795	0.0	selected
+Grime	grime	Hip-hop	0	16	86.2445	86.3251	0.83207	0.83207	1.60805	1.0	1.0	reggae					139.9567	107.072	0.460057	selected
+Soul	soul	Funk, soul a R&B	1	16	87.7163	87.7095	2.1825	1.89646	1.57251	38.0	23.0	latinrock	1.85564	1.61814	1.9935	1.678955	107.6129	112.5635	0.274531	exploratory
+Folk	folk	Folk a country	0	16	86.782	86.9025	1.14076	1.14076	1.93862	2.0	2.0	folkrock					99.3024	103.3205	1.0	selected
+Synth-pop	synthpop	Pop	0	14	87.0498	87.1531	1.43067	1.43067	1.71749	16.0	16.0	progressivehouse					119.8195	123.0585	0.0	exploratory
+Chiptune	chiptune	Elektronika	1	16	91.3684	91.5549	2.22029	2.0805	1.62186	77.0	77.0	bossa	1.939635	1.819705	2.00063	1.85307	129.532	120.012	0.0	selected
+Hard rock	hardrock	Rock a metal	0	14	86.902	87.718	1.78735	1.78735	1.80776	30.0	30.0	rock					125.3389	123.333	0.0	selected
+Indie pop	indiepop	Pop	0	11	87.7809	87.9065	1.55081	1.55081	1.70746	27.0	27.0	bluegrass					111.72	119.9765	0.0	exploratory
+Progressive house	progressivehouse	Elektronika	0	19	86.6908	86.7855	1.5079	1.5079	1.75727	2.0	2.0	trance					124.9271	129.576	0.0	selected
+Progresivní rock	progressiverock	Rock a metal	0	16	90.4283	90.4248	1.59698	1.59698	1.8233	44.0	44.0	indie					125.3166	133.3345	0.146523	exploratory
+Rap	rap	Hip-hop	1	19	87.033	93.9801	2.31528	1.74996	1.59943	62.0	64.0	countrypop	3.1391	2.41984	3.004665	2.25944	98.8652	136.019	0.655488	exploratory
+Soundtrack	film	Klasika, film a klavír	0		87.9972	88.056											97.2678	91.8075	1.0	jen tempo a obsazení
+Bebop	bebop	Jazz a blues	0	6	87.3642	87.379	1.25998	1.25998	1.41683	22.0	22.0	samba					203.1204	117.4415	0.776247	exploratory
+Rock	rock	Rock a metal	1	15	87.5528	89.2147	1.74829	1.52633	1.68188	12.0	11.0	metal	1.227475	1.030535	1.24421	1.005795	123.3549	126.595	0.0	exploratory
+West Coast rap	westcoastrap	Hip-hop	0	12	87.19	94.6218	1.77029	1.77029	1.86605	58.0	58.0	neosoul					95.8962	91.7995	0.0	selected
+Pop rap	poprap	Hip-hop	1	12	91.3412	96.2049	2.65771	2.26066	1.56963	82.0	83.0	reggae	2.378745	2.239785	2.45275	2.29602	100.8654	118.8975	0.126218	exploratory
+Elektropop	electropop	Pop	0	13	92.1163	92.1772	1.59885	1.59885	1.87312	31.0	31.0	triphop					107.8658	114.502	0.0	exploratory
+Industrial	industrial	Elektronika	0	18	87.7372	88.4281	1.18712	1.18712	1.71891	39.0	39.0	funk					111.8027	124.9855	0.0	selected
+Orchestr	orchestra	Klasika, film a klavír	0		88.0042	88.0631											118.1992	88.3435	1.0	jen tempo a obsazení
+Black metal	blackmetal	Rock a metal	0	19	87.952	88.0268	2.26393	2.26393	2.29827	30.0	30.0	edm					183.6655	129.02	0.0	selected
+Hip-hop	modernhiphop	Hip-hop	1	15	88.4131	91.2538	2.83886	2.18132	1.69312	29.0	22.0	neosoul	2.4816	2.362555	2.38004	2.13256	93.8167	98.503	0.08213	exploratory
+Trap	trap	Hip-hop	0	14	88.6099	88.6178	2.53746	2.53746	2.6077	30.0	30.0	garage					139.8208	132.9575	0.531255	selected
+Gangsta rap	gangsterrap	Hip-hop	1	10	88.0666	95.4984	2.27463	1.54288	1.44379	89.0	51.0	indiepop	2.149165	1.70633	1.94449	1.589445	87.8958	96.3675	0.449363	exploratory
+Nu metal	numetal	Rock a metal	1	11	90.8713	92.3074	2.65334	2.45873	1.59373	90.0	74.0	progressiverock	2.3919	2.31851	2.38848	2.28768	93.8167	128.396	0.0	selected
+Latin pop	latinpop	Latinská Amerika	0	15	88.3616	88.4223	0.92454	0.92454	1.66728	1.0	1.0	countrypop					99.8653	125.0275	0.831274	exploratory
+Flamenco	flamenco	Asie a další tradice	0	10	95.107	95.22	1.60026	1.60026	2.2109	5.0	5.0	celtic	1.462205	1.462205	1.53539	1.53539	118.7547	104.091	1.0	selected
+Neo-soul	neosoul	Funk, soul a R&B	0	14	88.5984	88.6409	1.37772	1.37772	1.52597	2.0	2.0	bossa					81.8148	103.454	0.052273	selected
+Indie rock	indie	Rock a metal	0	19	88.3267	89.9282	1.50606	1.50606	1.60626	2.0	2.0	vaporwave					117.6873	123.841	0.0	exploratory
+Akustický pop	acousticpop	Pop	0		89.2213	89.2905											94.3461	116.3625	0.92354	jen tempo a obsazení
+Death metal	deathmetal	Rock a metal	0	20	87.9212	87.996	2.03799	2.03799	1.55919	12.0	12.0	electropop					197.0814	116.162	0.0	selected
+Hyperpop	hyperpop	Pop	0		88.7026	88.7674											163.7278	124.8655	0.0	jen tempo a obsazení
+Grunge	grunge	Rock a metal	0	19	89.9486	88.2475	1.3349	1.3349	2.03448	12.0	12.0	countrypop					98.3783	123.059	0.0	exploratory
+Dangdut	dangdut	Asie a další tradice	0		89.0043	89.047											125.7557	131.0195	0.22377	jen tempo a obsazení
+Jazz rap	jazzrap	Hip-hop	0	14	89.292	89.3827	1.77674	1.77674	1.87452	46.0	46.0	neosoul					89.9113	92.245	0.562092	exploratory
+Alternativní metal	alternativemetal	Rock a metal	0	13	91.578	92.0206	1.7079	1.7079	2.17117	47.0	47.0	rock					115.3454	125.137	0.0	exploratory
+Deep house	deephouse	Elektronika	0	11	89.3835	90.4047	1.33624	1.33624	1.5681	2.0	2.0	techhouse					119.927	123.9955	0.010444	selected
+Opera	opera	Klasika, film a klavír	0	14	89.3681	89.3812	2.10571	2.10571	1.73623	25.0	25.0	indiefolk					84.0345	83.275	0.756891	exploratory
+House	house	Elektronika	0	18	89.5064	90.5275	1.31187	1.31187	1.40119	2.0	2.0	dubstep					123.9271	125.04	0.412612	selected
+Lo-fi beaty	lofi	Elektronika	0		89.6237	89.7144											77.8472	95.116	0.29896	jen tempo a obsazení
+Jungle	jungle	Elektronika	0	18	87.8681	88.2063	1.5461	1.5461	1.58118	8.0	8.0	gangsterrap					161.8828	169.2205	0.129704	selected
+Big beat	bigbeat	Elektronika	0	13	90.9353	91.2476	1.77078	1.77078	1.50526	33.0	33.0	house					124.788	127.403	0.022486	exploratory
+Synthwave	synthwave	Elektronika	0	13	90.0317	90.1349	1.18414	1.18414	1.56309	13.0	13.0	cumbia					103.6831	118.9495	0.0	exploratory
+Dixieland	dixieland	Jazz a blues	0	12	89.5879	89.6148	1.19288	1.19288	1.87915	10.0	10.0	bluegrass					163.596	105.38	0.902805	selected
+EDM	edm	Elektronika	0	10	89.3739	89.438	1.26949	1.26949	2.12565	9.0	9.0	reggaeton					125.9419	127.0275	0.250442	exploratory
+Tropical house	tropicalhouse	Elektronika	0		89.2772	89.3432											107.8966	118.999	0.773029	jen tempo a obsazení
+Big band	bigband	Jazz a blues	0	13	89.5963	89.9595	1.43187	1.43187	1.48869	52.0	52.0	newwave					153.1285	106.2075	0.709942	selected
+Indie folk	indiefolk	Folk a country	0	15	91.5888	91.6671	1.43497	1.43497	1.74068	10.0	10.0	rb					90.7315	125.4825	1.0	exploratory
+Dubstep	dubstep	Elektronika	0	15	89.7075	89.7685	0.96487	0.96487	1.63953	1.0	1.0	grime					141.942	149.7055	0.0	selected
+R&B	rb	Funk, soul a R&B	0	12	89.9873	90.0298	1.78702	1.78702	2.12305	7.0	7.0	bossa					76.8794	106.1855	0.0	exploratory
+Corridos	corrido	Latinská Amerika	0		90.794	90.8417											115.3159	117.716	0.888963	jen tempo a obsazení
+Afrobeat	afrobeat	Afrika a Karibik	0	10	90.4158	90.4689	1.99855	1.99855	1.54057	4.0	4.0	samba					111.8188	115.0745	0.218956	selected
+Jazz fusion	fusion	Jazz a blues	0	17	90.3617	90.4204	0.97742	0.97742	1.79794	8.0	8.0	samba					107.8184	128.3575	0.067241	exploratory
+Psytrance	psytrance	Elektronika	0	18	89.8764	89.9836	1.85163	1.85163	1.61108	5.0	5.0	trance					144.9125	140.5235	0.0	selected
+Bossa nova	bossa	Jazz a blues	0	8	90.1771	90.2319	1.30124	1.30124	1.58736	1.0	1.0	jazz					131.272	104.2195	0.892981	selected
+Trip hop	triphop	Elektronika	0	14	90.0399	90.1057	1.12294	1.12294	1.44105	1.0	1.0	neosoul					81.8639	125.928	0.07061	exploratory
+Downtempo	downtempo	Elektronika	0	16	90.0127	90.0784	1.73605	1.73605	1.87314	11.0	11.0	newage					80.9263	116.997	0.282464	exploratory
+Post-rock	postrock	Rock a metal	0	17	90.8191	90.8156	1.76154	1.76154	1.85993	29.0	29.0	indie					115.6164	130.739	0.087932	selected
+Herní hudba	videogamemusic	Klasika, film a klavír	0	11	92.1391	92.2496	1.23562	1.23562	1.56045	24.0	24.0	bossa					127.4365	120.0325	0.652071	selected
+Latinský trap	traplatino	Latinská Amerika	0		91.1601	91.1182											137.8207	135.0135	0.692404	jen tempo a obsazení
+Swing	swing	Jazz a blues	1	13	90.2431	90.6376	1.7696	1.53597	1.52511	59.0	37.0	bossa	1.59503	1.406105	1.69058	1.511225	147.1431	109.9865	0.853508	exploratory
+Bluegrass	bluegrass	Folk a country	0	15	90.6218	90.6514	1.58044	1.58044	1.99712	4.0	4.0	countrypop					155.6945	114.1065	1.0	selected
+Acid jazz	acidjazz	Jazz a blues	0	15	90.5227	90.5814	0.80448	0.80448	2.07534	2.0	2.0	fusion					101.8338	101.343	0.131093	selected
+New jack swing	newjackswing	Funk, soul a R&B	0	7	90.257	90.2543	1.42364	1.42364	1.47626	70.0	70.0	samba					107.8813	100.3105	0.059264	selected
+Dance-pop	dancepop	Pop	0	14	90.1237	90.0601	1.6174	1.6174	1.46891	25.0	25.0	progressivehouse					121.897	122.8745	0.223521	selected
+Motown	motown	Funk, soul a R&B	0	14	90.0969	90.2461	1.20015	1.20015	1.45129	33.0	33.0	rock					120.7876	123.1425	0.223551	selected
+Gospel	gospel	Funk, soul a R&B	1	17	90.5757	90.261	2.18099	2.02786	1.56645	44.0	52.0	rb	1.890545	1.861565	1.87088	1.94718	101.2911	107.5165	0.593296	exploratory
+Banda	banda	Latinská Amerika	0		93.1722	93.1935											135.7407	126.5755	1.0	jen tempo a obsazení
+Jazz	jazz	Jazz a blues	0	12	90.6937	90.9344	0.90029	0.90029	2.42826	23.0	23.0	bossa					131.224	121.5145	0.767444	selected
+Boom bap	hiphop	Hip-hop	0		90.6442	91.3185											89.8804	91.0315	0.510377	jen tempo a obsazení
+Drill	drill	Hip-hop	0		90.655	90.6629											140.9273	141.091	0.70427	jen tempo a obsazení
+Vaporwave	vaporwave	Elektronika	0	9	90.9601	91.0687	1.27721	1.27721	1.6934	27.0	27.0	indiepop					75.8633	111.4905	0.022867	selected
+Jazzová balada	jazzballad	Jazz a blues	0		90.7801	90.854											63.5892		0.83209	nepřímý
+Norteño	norteno	Latinská Amerika	0		93.9547	93.9742											117.8193	120.6415	0.836193	jen tempo a obsazení
+Polka	polka	Folk a country	0		90.8901	90.9096											117.8193	127.4445	1.0	jen tempo a obsazení
+Cumbia	cumbia	Latinská Amerika	1	6	91.2181	91.152	2.18005	1.8057	1.61195	37.0	37.0	fusion	1.382545	1.30403	1.548805	1.37186	97.8494	109.576	0.765119	exploratory
+Highlife	highlife	Afrika a Karibik	0		93.5762	93.626											115.835	111.609	0.342946	jen tempo a obsazení
+Sólový klavír	piano	Klasika, film a klavír	0		91.9051	92.0177											73.0238		1.0	nepřímý
+Phonk	phonk	Elektronika	0		91.181	91.291											133.8205	138.032	0.20521	jen tempo a obsazení
+Minimalismus	minimal	Klasika, film a klavír	0		91.2513	91.405											123.6194	100.278	0.991446	jen tempo a obsazení
+Country pop	countrypop	Folk a country	0	15	91.0122	91.0547	1.20564	1.20564	2.08766	1.0	1.0	latinrock					108.2989	142.9955	0.647603	selected
+Liquid funk	liquidfunk	Elektronika	0		92.5477	92.8434											173.9275	172.528	0.370962	jen tempo a obsazení
+Big room	bigroom	Elektronika	0		91.1355	91.1996											127.9712	126.9085	0.0	jen tempo a obsazení
+Country	country	Folk a country	0	13	91.2853	91.3279	1.7217	1.7217	1.75537	5.0	5.0	bluegrass					121.1568	122.521	0.714987	selected
+Electro swing	electroswing	Elektronika	0		91.1363	91.029											121.8665	119.9745	0.480033	jen tempo a obsazení
+Blues	blues	Jazz a blues	0	20	91.5068	91.4669	1.38714	1.38714	1.66712	30.0	30.0	neosoul					91.2652	113.097	0.153219	exploratory
+Afrobeats	afrobeats	Afrika a Karibik	0		91.5221	91.5752											103.8811	110.022	0.216679	jen tempo a obsazení
+Dancehall	dancehall	Afrika a Karibik	1	15	92.9616	92.7457	4.08512	2.49582	1.37607	62.0	38.0	reggae	3.66509	2.157045	4.018525	2.55401	96.8651	97.8165	0.056052	selected
+Bedroom pop	bedroompop	Pop	0		91.9153	92.0765											82.8316	119.2625	0.0	jen tempo a obsazení
+Future bass	futurebass	Elektronika	0		91.9905	92.3652											149.8522	129.9895	0.0	jen tempo a obsazení
+Latinský rock	latinrock	Latinská Amerika	0	14	92.3048	93.0539	1.09955	1.09955	1.8774	3.0	3.0	rock					114.803	117.6155	0.018727	selected
+Amapiano	amapiano	Afrika a Karibik	0		92.5036	92.6226											111.9418	112.984	0.361389	jen tempo a obsazení
+Reggae	reggae	Afrika a Karibik	1	16	92.5773	92.783	1.92698	1.52255	1.49548	23.0	5.0	indiepop	2.08028	1.64962	2.13846	1.691805	75.8793	100.0085	0.072081	selected
+Afro house	afrohouse	Afrika a Karibik	0		92.5835	92.8484											120.9271	121.9985	0.423581	jen tempo a obsazení
+Tech house	techhouse	Elektronika	0	17	92.5712	92.7325	1.2547	1.2547	2.01978	3.0	3.0	garage					127.9419	123.4825	0.0	selected
+Hindustánská klasika	hindustaniclassical	Asie a další tradice	0		92.4507	92.5807											81.3575	99.497	1.0	jen tempo a obsazení
+Techno	techno	Elektronika	0	18	92.7644	92.7614	1.19019	1.19019	1.53024	12.0	12.0	techhouse					135.8517	125.642	0.0	selected
+Pagode	pagode	Latinská Amerika	0		93.2716	93.3335											95.865	109.5365	0.879042	jen tempo a obsazení
+New age	newage	Klasika, film a klavír	0	16	93.1132	93.2638	1.77325	1.77325	1.49528	4.0	4.0	baroque					67.6163	94.6815	0.778321	selected
+City pop	citypop	Asie a další tradice	0		93.3589	93.459											110.7864	106.0465	0.18037	jen tempo a obsazení
+Smooth jazz	smoothjazz	Jazz a blues	0	13	93.4264	93.5003	1.24667	1.24667	1.7343	7.0	7.0	neosoul					89.7828	99.981	0.175152	exploratory
+Ambient	ambient	Elektronika	0	16	93.5629	93.7135	2.05755	2.05755	1.59509	2.0	2.0	newage					71.7419	86.7285	0.3994	selected
+Pop	pop	Pop	0	14	93.5128	93.5868	1.3867	1.3867	1.64414	29.0	29.0	latinrock					111.6856	113.0215	0.555416	exploratory
+Salsa	salsa	Latinská Amerika	1	16	93.5871	94.7136	2.58091	1.96291	1.61543	36.0	11.0	fusion	2.41867	1.911035	2.193195	1.725855	183.761	103.0205	0.949401	selected
+Ska	ska	Afrika a Karibik	0	13	93.848	94.031	0.53506	0.53506	1.87413	1.0	1.0	reggae					155.727	100.529	0.224955	selected
+Funk	funk	Funk, soul a R&B	0	16	93.8688	93.9745	1.45343	1.45343	1.64919	1.0	1.0	disco					103.8499	113.151	0.086829	selected
+Tango	tango	Latinská Amerika	0	14	93.5321	93.6451	0.69919	0.69919	1.87981	3.0	3.0	indiefolk					121.1896	118.472	1.0	selected
+Samba	samba	Latinská Amerika	0	13	94.0764	94.1383	1.15192	1.15192	1.71744	1.0	1.0	fusion					103.8499	101.6155	0.873582	selected
+Baile funk	funkcarioca	Latinská Amerika	0		94.2155	93.9942											131.9123	129.986	0.22262	jen tempo a obsazení
+Electro	electro	Elektronika	0	16	94.1907	94.8755	1.51552	1.51552	1.91556	10.0	10.0	techhouse					125.882	120.2585	0.0	exploratory
+Electro house	electrohouse	Elektronika	0	14	94.4832	94.6866	1.40701	1.40701	1.68314	12.0	12.0	house					127.9419	126.016	0.0	exploratory
+Merengue	merengue	Latinská Amerika	0		94.4687	94.4194											157.7591	135.167	0.837526	jen tempo a obsazení
+Hardstyle	hardstyle	Elektronika	0	19	94.7268	94.9958	2.12125	2.12125	1.71349	6.0	6.0	trance					152.9274	150.0185	0.0	selected
+Dub	dub	Afrika a Karibik	1	13	94.8065	94.9493	2.53387	1.83461	1.42379	41.0	29.0	triphop	2.347385	1.727325	2.28192	1.7381	73.8791	138.0315	0.024699	selected
+Latin jazz	latinjazz	Jazz a blues	0	15	95.0556	95.1105	1.59557	1.59557	1.84879	48.0	48.0	fusion					165.63	111.325	0.951973	exploratory
+Soca	soca	Afrika a Karibik	0		95.6048	95.697											141.8519	127.54	0.495594	jen tempo a obsazení

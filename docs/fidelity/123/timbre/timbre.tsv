@@ -1,0 +1,151 @@
+style	name	family	audio_status	artist_status	artist_test	artist_acousticness_median	artists_median_meter_three	old_acoustic_source_share	old_triple_bar_share	new_acoustic_source_share	new_triple_bar_share
+acidjazz	Acid jazz	Jazz a blues	selected	direct	6	0.18425	0.0	0.13230582616677583	0.0	0.1310929331035144	0.0
+acousticpop	Akustický pop	Pop	insufficient	direct	20	0.50725	0.05	0.9239599566474382	0.0	0.9235404400835115	0.0
+afrobeat	Afrobeat	Afrika a Karibik	selected	direct	16	0.175875	0.0	0.21895595468667892	0.0	0.21895595468667892	0.0
+afrobeats	Afrobeats	Afrika a Karibik	insufficient	direct	20	0.217	0.0	0.2173288942127612	0.0	0.2166794830236202	0.0
+afrohouse	Afro house	Afrika a Karibik	insufficient	direct	18	0.012199999999999999	0.0	0.42388791058008557	0.0	0.4235810855072959	0.0
+alternativemetal	Alternativní metal	Rock a metal	exploratory	direct	20	0.0018049999999999997	0.05	0.0	0.0	0.0	0.0
+alternativerock	Alternativní rock	Rock a metal	exploratory	direct	20	0.070625	0.0	0.0	0.0	0.0	0.0
+amapiano	Amapiano	Afrika a Karibik	insufficient	direct	20	0.0288	0.0	0.3617347243963127	0.0	0.3613885696786415	0.0
+ambient	Ambient	Elektronika	selected	direct	20	0.8767499999999999	0.2	0.39799048661097486	0.175	0.3994000663140437	0.175
+arabpop	Arabský pop	Asie a další tradice	insufficient	direct	20	0.35775	0.0	0.8304110115013614	0.0	0.818418396124373	0.0
+bachata	Bachata	Latinská Amerika	insufficient	direct	20	0.32875	0.0	0.5924930489617715	0.0	0.687626193728092	0.0
+banda	Banda	Latinská Amerika	insufficient	direct	20	0.4525	0.2	1.0	0.0	1.0	0.0
+baroque	Baroko	Klasika, film a klavír	exploratory	direct	20	0.9125000000000001	0.2	1.0	0.3	1.0	0.3
+bebop	Bebop	Jazz a blues	exploratory	direct	20	0.812	0.0	0.775937137055843	0.0	0.7762468453247332	0.0
+bedroompop	Bedroom pop	Pop	insufficient	direct	20	0.639	0.0	0.0	0.0	0.0	0.0
+bigband	Big band	Jazz a blues	selected	direct	20	0.9025000000000001	0.05	0.7128050634510368	0.0	0.7099421821837091	0.0
+bigbeat	Big beat	Elektronika	exploratory	direct	20	0.006895	0.0	0.022408475793375293	0.0	0.02248582240579007	0.0
+bigroom	Big room	Elektronika	insufficient	direct	20	0.03585	0.05	0.0	0.0	0.0	0.0
+blackmetal	Black metal	Rock a metal	selected	direct	20	1.9999999999999998e-05	0.0	0.0	0.0	0.0	0.0
+bluegrass	Bluegrass	Folk a country	selected	direct	20	0.625	0.0	1.0	0.0	1.0	0.0
+blues	Blues	Jazz a blues	exploratory	direct	20	0.49724999999999997	0.0	0.15334902541564538	0.0	0.15321878669534048	0.0
+bossa	Bossa nova	Jazz a blues	selected	direct	20	0.5552499999999999	0.0	0.8929813123818114	0.0	0.8929813123818114	0.0
+celtic	Keltská hudba	Folk a country	exploratory	direct	20	0.8665	0.05	1.0	0.0	1.0	0.0
+chiptune	Chiptune	Elektronika	selected	direct	8	0.07705000000000001	0.0	0.0	0.0	0.0	0.0
+citypop	City pop	Asie a další tradice	insufficient	direct	12	0.22799999999999998	0.0	0.1821043716262291	0.0	0.1803696643221843	0.0
+classical	Klasika	Klasika, film a klavír	selected	direct	20	0.95325	0.0	1.0	0.425	1.0	0.425
+classicalguitar	Klasická kytara	Klasika, film a klavír	insufficient	direct	20	0.97075	0.2	1.0	0.225	1.0	0.225
+corrido	Corridos	Latinská Amerika	insufficient	direct	20	0.359	0.5	0.8883755326044455	1.0	0.8889627434726244	1.0
+country	Country	Folk a country	selected	direct	20	0.14750000000000002	0.0	0.7132635502149121	0.125	0.714986984399782	0.125
+countrypop	Country pop	Folk a country	selected	direct	20	0.1135	0.0	0.6461550909984718	0.0	0.6476026238710098	0.0
+cumbia	Cumbia	Latinská Amerika	exploratory	direct	20	0.40900000000000003	0.05	0.7671398072113899	0.0	0.7651192188819731	0.0
+dancehall	Dancehall	Afrika a Karibik	selected	direct	20	0.1545	0.05	0.08523197921295582	0.0	0.056051976566485875	0.0
+dancepop	Dance-pop	Pop	selected	direct	20	0.051949999999999996	0.0	0.2229420609825555	0.0	0.22352109883634125	0.0
+dangdut	Dangdut	Asie a další tradice	insufficient	direct	20	0.3165	0.0	0.21164634021318557	0.0	0.22376997459065878	0.0
+deathmetal	Death metal	Rock a metal	selected	direct	20	4.065000000000001e-05	0.0	0.0	0.0	0.0	0.0
+deephouse	Deep house	Elektronika	selected	direct	20	0.00316625	0.05	0.010442368509103054	0.0	0.010443745200448445	0.0
+disco	Disco	Funk, soul a R&B	selected	direct	20	0.0408	0.0	0.28006618704847625	0.0	0.24023707488049256	0.0
+dixieland	Dixieland	Jazz a blues	selected	direct	7	0.854	0.0	0.902708958324293	0.0	0.9028052835249921	0.0
+dnb	Drum & bass	Elektronika	selected	direct	20	0.00238	0.0	0.0	0.0	0.0	0.0
+downtempo	Downtempo	Elektronika	exploratory	direct	20	0.1675	0.0	0.28516712627391033	0.0	0.2824637435011957	0.0
+drill	Drill	Hip-hop	insufficient	direct	20	0.2445	0.0	0.7043641186641795	0.0	0.7042702462651729	0.0
+dub	Dub	Afrika a Karibik	selected	direct	20	0.06440000000000001	0.0	0.02243395697726164	0.0	0.024699076277894	0.0
+dubstep	Dubstep	Elektronika	selected	direct	20	0.00406	0.05	0.0	0.0	0.0	0.0
+edm	EDM	Elektronika	exploratory	direct	20	0.01085	0.0	0.2491616728360173	0.0	0.25044209336880496	0.0
+electro	Electro	Elektronika	exploratory	direct	20	0.021400000000000002	0.0	0.0	0.0	0.0	0.0
+electrohouse	Electro house	Elektronika	exploratory	direct	20	0.0114	0.0	0.0	0.0	0.0	0.0
+electropop	Elektropop	Pop	exploratory	direct	20	0.09029999999999999	0.0	0.0	0.0	0.0	0.0
+electroswing	Electro swing	Elektronika	insufficient	direct	20	0.0608	0.0	0.4767081685617094	0.0	0.48003312967431455	0.0
+fado	Fado	Asie a další tradice	insufficient	direct	20	0.858	0.05	1.0	0.0	1.0	0.0
+film	Soundtrack	Klasika, film a klavír	proxy	direct	20	0.759	0.05	1.0	0.125	1.0	0.125
+filmi	Bollywood	Asie a další tradice	insufficient	proxy	20			0.8383106009883814	0.0	0.8396666352794	0.0
+flamenco	Flamenco	Asie a další tradice	selected	direct	20	0.664	0.25	0.9706627963999361	0.0	1.0	0.0
+folk	Folk	Folk a country	selected	direct	20	0.696	0.0	1.0	0.125	1.0	0.125
+folkrock	Folk rock	Folk a country	exploratory	direct	20	0.38949999999999996	0.0	0.7367343440173493	0.0	0.74632939641767	0.0
+funk	Funk	Funk, soul a R&B	selected	direct	20	0.1565	0.0	0.08682906292325333	0.0	0.08682906292325333	0.0
+funkcarioca	Baile funk	Latinská Amerika	insufficient	direct	20	0.2505	0.0	0.22189855424663887	0.0	0.22262002057232372	0.0
+fusion	Jazz fusion	Jazz a blues	exploratory	direct	20	0.36350000000000005	0.15	0.06724057559727938	0.0	0.06724057559727938	0.0
+futurebass	Future bass	Elektronika	insufficient	direct	20	0.05255	0.0	0.0	0.0	0.0	0.0
+gangsterrap	Gangsta rap	Hip-hop	exploratory	direct	20	0.067575	0.1	0.6342028943259899	0.0	0.4493631458996267	0.0
+garage	UK garage	Elektronika	selected	insufficient	3	0.06344999999999999	0.0	0.0	0.0	0.0	0.0
+gospel	Gospel	Funk, soul a R&B	exploratory	direct	20	0.2755	0.1	0.586579039018058	0.0	0.5932964289405229	0.0
+grime	Grime	Hip-hop	selected	direct	20	0.12525	0.0	0.45861867560045777	0.0	0.4600569826831271	0.0
+grunge	Grunge	Rock a metal	exploratory	direct	20	0.007125	0.0	0.0	0.0	0.0	0.0
+hardrock	Hard rock	Rock a metal	selected	direct	20	0.027025	0.0	0.0	0.0	0.0	0.0
+hardstyle	Hardstyle	Elektronika	selected	direct	16	0.0193	0.0625	0.0	0.0	0.0	0.0
+highlife	Highlife	Afrika a Karibik	insufficient	direct	7	0.34550000000000003	0.14285714285714285	0.3406937657289272	0.0	0.34294621085127774	0.0
+hindustaniclassical	Hindustánská klasika	Asie a další tradice	insufficient	direct	12	0.7875	0.25	1.0	0.0	1.0	0.0
+hiphop	Boom bap	Hip-hop	insufficient	direct	20	0.1965	0.0	0.5103524852582363	0.0	0.5103770939092163	0.0
+house	House	Elektronika	selected	direct	20	0.013667499999999999	0.0	0.41242717228388726	0.0	0.41261180006626397	0.0
+hyperpop	Hyperpop	Pop	insufficient	direct	20	0.09670000000000001	0.0	0.0	0.0	0.0	0.0
+indie	Indie rock	Rock a metal	exploratory	direct	20	0.18985	0.0	0.0	0.125	0.0	0.125
+indiefolk	Indie folk	Folk a country	exploratory	direct	20	0.7497499999999999	0.05	1.0	0.125	1.0	0.125
+indiepop	Indie pop	Pop	exploratory	direct	20	0.37975000000000003	0.0	0.0	0.125	0.0	0.125
+industrial	Industrial	Elektronika	selected	direct	20	0.01865	0.0	0.0	0.0	0.0	0.0
+irishfolk	Irský folk	Folk a country	selected	direct	20	0.878	0.05	1.0	0.0	1.0	0.0
+jazz	Jazz	Jazz a blues	selected	direct	20	0.82	0.05	0.7678778577402186	0.125	0.7674442750967707	0.125
+jazzballad	Jazzová balada	Jazz a blues	proxy	missing	0			0.8324592634789761	0.125	0.832089744139845	0.125
+jazzrap	Jazz rap	Hip-hop	exploratory	direct	12	0.263	0.0	0.5619862522918362	0.0	0.5620918933386332	0.0
+jpop	J-pop	Asie a další tradice	selected	direct	20	0.1385	0.0	0.3807863180790606	0.0	0.3796887764389177	0.0
+jungle	Jungle	Elektronika	selected	direct	20	0.001142	0.0	0.17287254173927616	0.0	0.12970404156614698	0.0
+kizomba	Kizomba	Afrika a Karibik	insufficient	direct	20	0.17060000000000003	0.0	0.04889565225140183	0.0	0.04784199944223519	0.0
+kpop	K-pop	Asie a další tradice	insufficient	direct	20	0.24765	0.05	0.025153607804402588	0.0	0.02513623263968383	0.0
+latinjazz	Latin jazz	Jazz a blues	exploratory	direct	20	0.67225	0.0	0.952068978083393	0.0	0.9519733053021862	0.0
+latinpop	Latin pop	Latinská Amerika	exploratory	direct	20	0.2555	0.05	0.8318137852358563	0.0	0.8312738793169572	0.0
+latinrock	Latinský rock	Latinská Amerika	selected	direct	20	0.02525	0.0	0.01872188724754589	0.0	0.018727414185314022	0.0
+liquidfunk	Liquid funk	Elektronika	insufficient	direct	20	0.001395	0.0	0.37227332336186664	0.0	0.3709617899065397	0.0
+lofi	Lo-fi beaty	Elektronika	insufficient	direct	20	0.7205	0.0	0.3001033733572068	0.0	0.2989595204706691	0.0
+mandopop	Mandopop	Asie a další tradice	insufficient	direct	20	0.4115	0.0	0.7528727641140538	0.0	0.7406885095470334	0.0
+mariachi	Mariachi	Latinská Amerika	insufficient	direct	20	0.6597500000000001	0.25	1.0	0.0	1.0	0.0
+merengue	Merengue	Latinská Amerika	insufficient	direct	20	0.42674999999999996	0.0	0.8376560727273141	0.0	0.8375259757918725	0.0
+metal	Metal	Rock a metal	exploratory	direct	20	0.0047775000000000005	0.0	0.0006892598307208285	0.0	0.0006331262445235079	0.0
+metalcore	Metalcore	Rock a metal	exploratory	direct	20	0.00043299999999999995	0.0	0.0	0.0	0.0	0.0
+minimal	Minimalismus	Klasika, film a klavír	insufficient	direct	12	0.9804999999999999	0.16666666666666666	0.9914196827730587	0.0	0.9914462075968442	0.0
+modernhiphop	Hip-hop	Hip-hop	exploratory	direct	20	0.091375	0.0	0.3535582742792793	0.0	0.08213031557970465	0.0
+motown	Motown	Funk, soul a R&B	selected	direct	20	0.35525	0.1	0.2259291857832478	0.0	0.2235508612110319	0.0
+neosoul	Neo-soul	Funk, soul a R&B	selected	direct	20	0.1885	0.0	0.05244472940804083	0.0	0.052272851811974684	0.0
+newage	New age	Klasika, film a klavír	selected	direct	20	0.907	0.15	0.7778120166967672	0.0	0.7783208478018365	0.0
+newjackswing	New jack swing	Funk, soul a R&B	selected	direct	20	0.14625	0.0	0.05909378828177778	0.0	0.05926384849504116	0.0
+newwave	New wave	Rock a metal	exploratory	direct	20	0.077475	0.0	0.0	0.0	0.0	0.0
+norteno	Norteño	Latinská Amerika	insufficient	direct	20	0.33499999999999996	0.25	0.8347823589631312	0.0	0.8361933421319694	0.0
+nudisco	Nu disco	Funk, soul a R&B	insufficient	direct	20	0.0484	0.0	0.0	0.0	0.0	0.0
+numetal	Nu metal	Rock a metal	selected	direct	20	0.0012950000000000001	0.0	0.0	0.0	0.0	0.0
+opera	Opera	Klasika, film a klavír	exploratory	direct	12	0.956	0.25	0.7655102222920065	0.2	0.756890813608914	0.2
+orchestra	Orchestr	Klasika, film a klavír	proxy	direct	20	0.9245000000000001	0.15	1.0	0.325	1.0	0.325
+pagode	Pagode	Latinská Amerika	insufficient	direct	20	0.49275	0.0	0.8783509778538017	0.0	0.8790418906722814	0.0
+phonk	Phonk	Elektronika	insufficient	direct	15	0.098	0.0	0.20599226765454887	0.0	0.20520987394312598	0.0
+piano	Sólový klavír	Klasika, film a klavír	proxy	proxy	7			1.0	0.175	1.0	0.175
+polka	Polka	Folk a country	insufficient	direct	8	0.4955	0.0	1.0	0.0	1.0	0.0
+pop	Pop	Pop	exploratory	direct	20	0.276	0.05	0.5577789979115237	0.0	0.5554158574658062	0.0
+popballad	Popová balada	Pop	exploratory	missing	0			0.7844057401728445	0.0	0.7934396760452873	0.0
+poppunk	Pop punk	Rock a metal	exploratory	direct	20	0.0045525	0.0	0.0	0.0	0.0	0.0
+poprap	Pop rap	Hip-hop	exploratory	direct	20	0.09515000000000001	0.0	0.34367800553060246	0.0	0.12621782945623372	0.0
+poprock	Pop rock	Pop	exploratory	direct	20	0.0645	0.0	0.08111947347689871	0.0	0.07957953123634144	0.0
+postrock	Post-rock	Rock a metal	selected	direct	20	0.23372500000000002	0.05	0.09469909264070166	0.0	0.08793221572152836	0.0
+progressivehouse	Progressive house	Elektronika	selected	direct	20	0.0017575	0.0	0.0	0.0	0.0	0.0
+progressiverock	Progresivní rock	Rock a metal	exploratory	direct	20	0.14324499999999998	0.0	0.14995218617213857	0.0	0.14652274172346966	0.0
+psychedelicrock	Psychedelický rock	Rock a metal	exploratory	direct	20	0.3265	0.05	0.016510081682362145	0.0	0.01651485285929158	0.0
+psytrance	Psytrance	Elektronika	selected	direct	20	0.0018305	0.05	0.0	0.0	0.0	0.0
+punk	Punk rock	Rock a metal	selected	direct	20	0.004562500000000001	0.0	0.0	0.0	0.0	0.0
+ragtime	Ragtime	Jazz a blues	exploratory	insufficient	2	0.9755	0.5	1.0	0.0	1.0	0.0
+ranchera	Ranchera	Latinská Amerika	insufficient	direct	20	0.4525	0.2	1.0	1.0	1.0	1.0
+rap	Rap	Hip-hop	exploratory	direct	20	0.10855000000000001	0.05	0.5548640457979835	0.0	0.655487643938454	0.0
+rb	R&B	Funk, soul a R&B	exploratory	direct	20	0.22175	0.1	0.0	0.0	0.0	0.0
+reggae	Reggae	Afrika a Karibik	selected	direct	20	0.1215	0.0	0.07314754924991518	0.0	0.07208104147381876	0.0
+reggaeton	Reggaeton	Latinská Amerika	selected	direct	20	0.16305000000000003	0.0	0.4614659690524909	0.0	0.029816266610739155	0.0
+rock	Rock	Rock a metal	exploratory	direct	20	0.0175	0.0	0.0207652122718286	0.0	0.0	0.0
+salsa	Salsa	Latinská Amerika	selected	direct	20	0.4635	0.0	0.946671294012486	0.0	0.9494006833782869	0.0
+samba	Samba	Latinská Amerika	selected	direct	20	0.5805	0.0	0.8741310978141931	0.0	0.8735816695098351	0.0
+sertanejo	Sertanejo	Latinská Amerika	insufficient	direct	20	0.48750000000000004	0.2	0.7859991929185648	0.0	0.7861910655793782	0.0
+singersongwriter	Písničkářská tvorba	Folk a country	exploratory	direct	20	0.46599999999999997	0.0	0.9680518142907906	0.15	0.9686349854420978	0.15
+ska	Ska	Afrika a Karibik	selected	direct	20	0.03855	0.0	0.22433774024086514	0.0	0.2249546715708642	0.0
+smoothjazz	Smooth jazz	Jazz a blues	exploratory	direct	20	0.36024999999999996	0.0	0.1831037417387747	0.0	0.17515214236229554	0.0
+soca	Soca	Afrika a Karibik	insufficient	direct	20	0.097575	0.0	0.4960202710457365	0.0	0.49559430061245147	0.0
+soul	Soul	Funk, soul a R&B	exploratory	direct	20	0.3025	0.05	0.24908854461630744	0.0	0.27453056689417493	0.0
+swing	Swing	Jazz a blues	exploratory	direct	20	0.753	0.0	0.8562633900777727	0.125	0.8535084411037432	0.125
+symphonicmetal	Symfonický metal	Rock a metal	exploratory	direct	20	0.0006075	0.05	0.3179325707695442	0.0	0.318122608966215	0.0
+synthpop	Synth-pop	Pop	exploratory	direct	20	0.0448	0.0	0.0	0.0	0.0	0.0
+synthwave	Synthwave	Elektronika	exploratory	direct	20	0.0052075	0.0	0.0	0.0	0.0	0.0
+tango	Tango	Latinská Amerika	selected	direct	20	0.84775	0.1	1.0	0.0	1.0	0.0
+techhouse	Tech house	Elektronika	selected	direct	20	0.0049225	0.05	0.0	0.0	0.0	0.0
+techno	Techno	Elektronika	selected	direct	20	0.01282	0.0	0.0	0.0	0.0	0.0
+trance	Trance	Elektronika	selected	direct	20	0.0018700000000000001	0.0	0.0	0.0	0.0	0.0
+trap	Trap	Hip-hop	selected	direct	20	0.11125	0.0	0.5337355364574631	0.0	0.5312548013086925	0.0
+traplatino	Latinský trap	Latinská Amerika	insufficient	direct	20	0.2215	0.0	0.6903912236893869	0.0	0.6924035727436124	0.0
+triphop	Trip hop	Elektronika	exploratory	direct	20	0.15650000000000003	0.0	0.07156662480190183	0.0	0.07060961356422471	0.0
+tropicalhouse	Tropical house	Elektronika	insufficient	direct	20	0.09872500000000001	0.0	0.7738067587607798	0.0	0.7730292195847205	0.0
+turkishpop	Turecký pop	Asie a další tradice	insufficient	direct	20	0.3885	0.05	0.6859286474628175	0.0	0.6719659232333266	0.0
+vaporwave	Vaporwave	Elektronika	selected	direct	20	0.24	0.1	0.024034204188062968	0.0	0.022867076848685525	0.0
+videogamemusic	Herní hudba	Klasika, film a klavír	selected	direct	20	0.40499999999999997	0.0	0.5720516512691385	0.0	0.6520706311683396	0.0
+westcoastrap	West Coast rap	Hip-hop	selected	direct	20	0.059925	0.0	0.0	0.0	0.0	0.0

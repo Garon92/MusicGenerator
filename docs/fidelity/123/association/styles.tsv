@@ -1,0 +1,151 @@
+style	family	train	test	all_n	family_n	base_distance	base_all_rank	base_all_fraction_beaten	base_all_nearest_other	base_family_rank	base_family_fraction_beaten	base_family_nearest_other	candidate_distance	candidate_all_rank	candidate_all_fraction_beaten	candidate_all_nearest_other	candidate_family_rank	candidate_family_fraction_beaten	candidate_family_nearest_other	status
+house	Elektronika	28	18	104	23	0.7460532	2.0	0.9902913	dubstep	2.0	0.9545455	dubstep	0.7460532	2.0	0.9902913	dubstep	2.0	0.9545455	dubstep	direct
+deephouse	Elektronika	20	11	104	23	0.9146543	2.0	0.9902913	techhouse	2.0	0.9545455	techhouse	0.9146543	2.0	0.9902913	techhouse	2.0	0.9545455	techhouse	direct
+techno	Elektronika	28	18	104	23	0.8751637	12.0	0.8932039	techhouse	9.0	0.6363636	techhouse	0.8751637	12.0	0.8932039	techhouse	9.0	0.6363636	techhouse	direct
+trance	Elektronika	29	18	104	23	0.7029225	1.0	1.0	reggaeton	1.0	1.0	progressivehouse	0.7029225	1.0	1.0	reggaeton	1.0	1.0	progressivehouse	direct
+dnb	Elektronika	21	13	104	23	0.7791895	1.0	1.0	jungle	1.0	1.0	jungle	0.7791895	1.0	1.0	jungle	1.0	1.0	jungle	direct
+dubstep	Elektronika	24	15	104	23	0.5977459	1.0	1.0	grime	1.0	1.0	house	0.5977459	1.0	1.0	grime	1.0	1.0	house	direct
+futurebass	Elektronika	0	0																	missing
+synthwave	Elektronika	20	13	104	23	0.9570618	13.0	0.8834951	cumbia	3.0	0.9090909	downtempo	0.9570618	13.0	0.8834951	cumbia	3.0	0.9090909	downtempo	direct
+ambient	Elektronika	25	16	104	23	1.9452128	2.0	0.9902913	newage	1.0	1.0	triphop	1.9452128	2.0	0.9902913	newage	1.0	1.0	triphop	direct
+downtempo	Elektronika	25	16	104	23	1.2701166	11.0	0.9029126	newage	3.0	0.9090909	triphop	1.2701166	11.0	0.9029126	newage	3.0	0.9090909	triphop	direct
+lofi	Elektronika	0	0																	missing
+electro	Elektronika	24	16	104	23	1.0025885	10.0	0.9126214	techhouse	10.0	0.5909091	techhouse	1.0025885	10.0	0.9126214	techhouse	10.0	0.5909091	techhouse	direct
+garage	Elektronika	20	13	104	23	0.8968061	3.0	0.9805825	deephouse	3.0	0.9090909	deephouse	0.8968061	3.0	0.9805825	deephouse	3.0	0.9090909	deephouse	direct
+chiptune	Elektronika	26	16	104	23	1.720185	77.0	0.2621359	bossa	16.0	0.3181818	triphop	1.612473	77.0	0.2621359	bossa	16.0	0.3181818	triphop	direct
+industrial	Elektronika	27	18	104	23	0.8293776	39.0	0.631068	funk	12.0	0.5	progressivehouse	0.8293776	39.0	0.631068	funk	12.0	0.5	progressivehouse	direct
+edm	Elektronika	20	10	104	23	0.9468388	9.0	0.9223301	reggaeton	4.0	0.8636364	progressivehouse	0.9468388	9.0	0.9223301	reggaeton	4.0	0.8636364	progressivehouse	direct
+techhouse	Elektronika	26	17	104	23	0.9685046	3.0	0.9805825	garage	3.0	0.9090909	garage	0.9685046	3.0	0.9805825	garage	3.0	0.9090909	garage	direct
+electrohouse	Elektronika	22	14	104	23	0.7614571	12.0	0.8932039	house	6.0	0.7727273	house	0.7614571	12.0	0.8932039	house	6.0	0.7727273	house	direct
+progressivehouse	Elektronika	30	19	104	23	0.9771055	2.0	0.9902913	trance	2.0	0.9545455	trance	0.9771055	2.0	0.9902913	trance	2.0	0.9545455	trance	direct
+tropicalhouse	Elektronika	0	0																	missing
+hardstyle	Elektronika	29	19	104	23	0.9850122	6.0	0.9514563	trance	2.0	0.9545455	trance	0.9850122	6.0	0.9514563	trance	2.0	0.9545455	trance	direct
+psytrance	Elektronika	28	18	104	23	0.9484021	5.0	0.961165	trance	5.0	0.8181818	trance	0.9484021	5.0	0.961165	trance	5.0	0.8181818	trance	direct
+bigroom	Elektronika	0	0																	missing
+triphop	Elektronika	21	14	104	23	0.8117618	1.0	1.0	neosoul	1.0	1.0	downtempo	0.8117618	1.0	1.0	neosoul	1.0	1.0	downtempo	direct
+jungle	Elektronika	27	18	104	23	1.09814	8.0	0.9320388	gangsterrap	3.0	0.9090909	garage	1.09814	8.0	0.9320388	gangsterrap	3.0	0.9090909	garage	direct
+vaporwave	Elektronika	20	9	104	23	1.2197262	27.0	0.7475728	indiepop	5.0	0.8181818	triphop	1.2197262	27.0	0.7475728	indiepop	5.0	0.8181818	triphop	direct
+liquidfunk	Elektronika	0	0																	missing
+phonk	Elektronika	0	0																	missing
+electroswing	Elektronika	15	0																	insufficient
+bigbeat	Elektronika	21	13	104	23	1.0233721	33.0	0.6893204	house	9.0	0.6363636	house	1.0233721	33.0	0.6893204	house	9.0	0.6363636	house	direct
+disco	Funk, soul a R&B	23	14	104	8	0.7117424	9.0	0.9223301	synthpop	2.0	0.8571429	funk	0.7117424	9.0	0.9223301	synthpop	2.0	0.8571429	funk	direct
+funk	Funk, soul a R&B	24	16	104	8	0.7618573	1.0	1.0	disco	1.0	1.0	disco	0.7618573	1.0	1.0	disco	1.0	1.0	disco	direct
+soul	Funk, soul a R&B	24	16	104	8	1.1314946	38.0	0.6407767	rb	3.0	0.7142857	rb	0.982829	23.0	0.7864078	latinrock	3.0	0.7142857	rb	direct
+neosoul	Funk, soul a R&B	21	14	104	8	0.8312231	2.0	0.9902913	bossa	1.0	1.0	rb	0.8312231	2.0	0.9902913	bossa	1.0	1.0	rb	direct
+rb	Funk, soul a R&B	20	12	104	8	1.1137985	7.0	0.9417476	bossa	2.0	0.8571429	neosoul	1.1137985	7.0	0.9417476	bossa	2.0	0.8571429	neosoul	direct
+gospel	Funk, soul a R&B	27	17	104	8	1.3823566	44.0	0.5825243	rb	4.0	0.5714286	rb	1.2860333	52.0	0.5048544	rb	5.0	0.4285714	rb	direct
+motown	Funk, soul a R&B	23	14	104	8	0.8279019	33.0	0.6893204	rock	3.0	0.7142857	disco	0.8279019	33.0	0.6893204	rock	3.0	0.7142857	disco	direct
+newjackswing	Funk, soul a R&B	20	7	104	8	1.1803683	70.0	0.3300971	samba	7.0	0.1428571	funk	1.1803683	70.0	0.3300971	samba	7.0	0.1428571	funk	direct
+nudisco	Funk, soul a R&B	0	0																	missing
+hiphop	Hip-hop	17	0																	insufficient
+trap	Hip-hop	23	14	104	8	1.7049186	30.0	0.7184466	garage	5.0	0.4285714	grime	1.7049186	30.0	0.7184466	garage	5.0	0.4285714	grime	direct
+modernhiphop	Hip-hop	23	15	104	8	1.6494345	29.0	0.7281553	neosoul	1.0	1.0	jazzrap	1.2654331	22.0	0.7961165	neosoul	1.0	1.0	grime	direct
+rap	Hip-hop	30	19	104	8	1.5011072	62.0	0.407767	singersongwriter	5.0	0.4285714	gangsterrap	1.1257757	64.0	0.3883495	countrypop	5.0	0.4285714	westcoastrap	direct
+drill	Hip-hop	0	0																	missing
+grime	Hip-hop	25	16	104	8	0.5404884	1.0	1.0	reggae	1.0	1.0	trap	0.5404884	1.0	1.0	reggae	1.0	1.0	trap	direct
+poprap	Hip-hop	20	12	104	8	1.6657439	82.0	0.2135922	neosoul	8.0	0.0	modernhiphop	1.4166182	83.0	0.2038835	reggae	8.0	0.0	westcoastrap	direct
+jazzrap	Hip-hop	23	14	104	8	1.0489057	46.0	0.5631068	neosoul	6.0	0.2857143	modernhiphop	1.0489057	46.0	0.5631068	neosoul	6.0	0.2857143	modernhiphop	direct
+gangsterrap	Hip-hop	20	10	104	8	1.7345466	89.0	0.1456311	countrypop	6.0	0.2857143	westcoastrap	1.1792501	51.0	0.5145631	indiepop	6.0	0.2857143	grime	direct
+westcoastrap	Hip-hop	20	12	104	8	1.125492	58.0	0.4466019	neosoul	7.0	0.1428571	modernhiphop	1.125492	58.0	0.4466019	neosoul	7.0	0.1428571	modernhiphop	direct
+reggae	Afrika a Karibik	24	16	104	5	0.9918142	23.0	0.7864078	indiefolk	1.0	1.0	afrobeat	0.7818384	5.0	0.961165	indiepop	1.0	1.0	afrobeat	direct
+dub	Afrika a Karibik	21	13	104	5	1.636952	41.0	0.6116505	postrock	2.0	0.75	reggae	1.183237	29.0	0.7281553	triphop	2.0	0.75	reggae	direct
+afrobeat	Afrika a Karibik	20	10	104	5	1.2307303	4.0	0.9708738	samba	1.0	1.0	reggae	1.2307303	4.0	0.9708738	samba	1.0	1.0	reggae	direct
+afrobeats	Afrika a Karibik	0	0																	missing
+amapiano	Afrika a Karibik	0	0																	missing
+afrohouse	Afrika a Karibik	0	0																	missing
+dancehall	Afrika a Karibik	24	15	104	5	2.166012	62.0	0.407767	newage	5.0	0.0	reggae	1.3195071	38.0	0.6407767	reggae	2.0	0.75	reggae	direct
+ska	Afrika a Karibik	21	13	104	5	0.4279575	1.0	1.0	reggae	1.0	1.0	reggae	0.4279575	1.0	1.0	reggae	1.0	1.0	reggae	direct
+soca	Afrika a Karibik	0	0																	missing
+highlife	Afrika a Karibik	0	0																	missing
+kizomba	Afrika a Karibik	0	0																	missing
+swing	Jazz a blues	20	13	104	12	1.2365154	59.0	0.4368932	bossa	12.0	0.0	bossa	1.0720388	37.0	0.6504854	bossa	11.0	0.0909091	bossa	direct
+jazzballad	Jazz a blues	20	11																	proxy
+bossa	Jazz a blues	20	8	104	12	0.8788258	1.0	1.0	jazz	1.0	1.0	jazz	0.8788258	1.0	1.0	jazz	1.0	1.0	jazz	direct
+blues	Jazz a blues	30	20	104	12	1.0631636	30.0	0.7184466	neosoul	6.0	0.5454545	fusion	1.0631636	30.0	0.7184466	neosoul	6.0	0.5454545	fusion	direct
+fusion	Jazz a blues	27	17	104	12	0.7290265	8.0	0.9320388	samba	2.0	0.9090909	acidjazz	0.7290265	8.0	0.9320388	samba	2.0	0.9090909	acidjazz	direct
+jazz	Jazz a blues	20	12	104	12	0.8206929	23.0	0.7864078	bossa	5.0	0.6363636	bossa	0.8206929	23.0	0.7864078	bossa	5.0	0.6363636	bossa	direct
+smoothjazz	Jazz a blues	21	13	104	12	0.8175974	7.0	0.9417476	neosoul	3.0	0.8181818	bossa	0.8175974	7.0	0.9417476	neosoul	3.0	0.8181818	bossa	direct
+latinjazz	Jazz a blues	23	15	104	12	1.1666575	48.0	0.5436893	fusion	6.0	0.5454545	fusion	1.1666575	48.0	0.5436893	fusion	6.0	0.5454545	fusion	direct
+bebop	Jazz a blues	20	6	104	12	1.1706067	22.0	0.7961165	samba	7.0	0.4545455	fusion	1.1706067	22.0	0.7961165	samba	7.0	0.4545455	fusion	direct
+ragtime	Jazz a blues	20	12	104	12	1.9753804	12.0	0.8932039	baroque	3.0	0.8181818	jazz	1.9753804	12.0	0.8932039	baroque	3.0	0.8181818	jazz	direct
+acidjazz	Jazz a blues	24	15	104	12	0.562965	2.0	0.9902913	fusion	2.0	0.9090909	fusion	0.562965	2.0	0.9902913	fusion	2.0	0.9090909	fusion	direct
+bigband	Jazz a blues	21	13	104	12	0.9954661	52.0	0.5048544	newwave	7.0	0.4545455	acidjazz	0.9954661	52.0	0.5048544	newwave	7.0	0.4545455	acidjazz	direct
+dixieland	Jazz a blues	20	12	104	12	0.7838238	10.0	0.9126214	bluegrass	2.0	0.9090909	fusion	0.7838238	10.0	0.9126214	bluegrass	2.0	0.9090909	fusion	direct
+rock	Rock a metal	24	15	104	18	1.0939097	12.0	0.8932039	metal	9.0	0.5294118	metal	0.953868	11.0	0.9029126	metal	9.0	0.5294118	metal	direct
+indie	Rock a metal	30	19	104	18	0.9613013	2.0	0.9902913	vaporwave	1.0	1.0	rock	0.9613013	2.0	0.9902913	vaporwave	1.0	1.0	rock	direct
+metal	Rock a metal	30	20	104	18	0.7119676	1.0	1.0	metalcore	1.0	1.0	metalcore	0.7119676	1.0	1.0	metalcore	1.0	1.0	metalcore	direct
+punk	Rock a metal	27	18	104	18	0.9385348	6.0	0.9514563	metal	6.0	0.7058824	metal	0.9385348	6.0	0.9514563	metal	6.0	0.7058824	metal	direct
+postrock	Rock a metal	26	17	104	18	1.353755	29.0	0.7281553	indie	5.0	0.7647059	indie	1.353755	29.0	0.7281553	indie	5.0	0.7647059	indie	direct
+hardrock	Rock a metal	21	14	104	18	0.9699239	30.0	0.7184466	rock	6.0	0.7058824	rock	0.9699239	30.0	0.7184466	rock	6.0	0.7058824	rock	direct
+alternativerock	Rock a metal	29	19	104	18	1.391259	74.0	0.2912621	latinrock	10.0	0.4705882	indie	1.1521485	65.0	0.3786408	latinrock	8.0	0.5882353	rock	direct
+grunge	Rock a metal	29	19	104	18	0.9355192	12.0	0.8932039	countrypop	3.0	0.8823529	progressiverock	0.9355192	12.0	0.8932039	countrypop	3.0	0.8823529	progressiverock	direct
+poppunk	Rock a metal	26	17	104	18	0.9022753	12.0	0.8932039	dancehall	3.0	0.8823529	rock	0.9022753	12.0	0.8932039	dancehall	3.0	0.8823529	rock	direct
+progressiverock	Rock a metal	24	16	104	18	1.135884	44.0	0.5825243	indie	7.0	0.6470588	indie	1.135884	44.0	0.5825243	indie	7.0	0.6470588	indie	direct
+psychedelicrock	Rock a metal	26	17	104	18	1.1095993	5.0	0.961165	vaporwave	2.0	0.9411765	indie	1.1095993	5.0	0.961165	vaporwave	2.0	0.9411765	indie	direct
+newwave	Rock a metal	24	16	104	18	0.7625017	4.0	0.9708738	latinrock	2.0	0.9411765	rock	0.7625017	4.0	0.9708738	latinrock	2.0	0.9411765	rock	direct
+alternativemetal	Rock a metal	20	13	104	18	0.9814179	47.0	0.5533981	rock	10.0	0.4705882	rock	0.9814179	47.0	0.5533981	rock	10.0	0.4705882	rock	direct
+metalcore	Rock a metal	20	13	104	18	1.1886772	52.0	0.5048544	edm	12.0	0.3529412	psychedelicrock	0.9863331	8.0	0.9320388	metal	6.0	0.7058824	metal	direct
+numetal	Rock a metal	20	11	104	18	1.9447852	90.0	0.1359223	progressiverock	14.0	0.2352941	progressiverock	1.8020376	74.0	0.2912621	progressiverock	13.0	0.2941176	progressiverock	direct
+deathmetal	Rock a metal	30	20	104	18	1.297154	12.0	0.8932039	electropop	3.0	0.8823529	metal	1.297154	12.0	0.8932039	electropop	3.0	0.8823529	metal	direct
+blackmetal	Rock a metal	30	19	104	18	1.3455018	30.0	0.7184466	edm	11.0	0.4117647	metal	1.3455018	30.0	0.7184466	edm	11.0	0.4117647	metal	direct
+symphonicmetal	Rock a metal	20	12	104	18	1.4138174	40.0	0.6213592	edm	7.0	0.6470588	psychedelicrock	1.4138174	40.0	0.6213592	edm	7.0	0.6470588	psychedelicrock	direct
+country	Folk a country	20	13	104	9	0.9280026	5.0	0.961165	bluegrass	4.0	0.625	bluegrass	0.9280026	5.0	0.961165	bluegrass	4.0	0.625	bluegrass	direct
+folk	Folk a country	25	16	104	9	0.9703292	2.0	0.9902913	folkrock	2.0	0.875	folkrock	0.9703292	2.0	0.9902913	folkrock	2.0	0.875	folkrock	direct
+celtic	Folk a country	23	15	104	9	0.969874	1.0	1.0	indiefolk	1.0	1.0	indiefolk	0.969874	1.0	1.0	indiefolk	1.0	1.0	indiefolk	direct
+polka	Folk a country	0	0																	missing
+bluegrass	Folk a country	24	15	104	9	0.8880922	4.0	0.9708738	countrypop	3.0	0.75	countrypop	0.8880922	4.0	0.9708738	countrypop	3.0	0.75	countrypop	direct
+folkrock	Folk a country	23	15	104	9	1.0403195	23.0	0.7864078	latinrock	4.0	0.625	countrypop	1.0403195	23.0	0.7864078	latinrock	4.0	0.625	countrypop	direct
+indiefolk	Folk a country	23	15	104	9	0.8505304	10.0	0.9126214	rb	4.0	0.625	bluegrass	0.8505304	10.0	0.9126214	rb	4.0	0.625	bluegrass	direct
+countrypop	Folk a country	23	15	104	9	0.7937895	1.0	1.0	latinrock	1.0	1.0	country	0.7937895	1.0	1.0	latinrock	1.0	1.0	country	direct
+singersongwriter	Folk a country	24	16	104	9	1.0675888	26.0	0.7572816	indiefolk	8.0	0.125	indiefolk	1.0675888	26.0	0.7572816	indiefolk	8.0	0.125	indiefolk	direct
+irishfolk	Folk a country	22	14	104	9	1.0002518	2.0	0.9902913	bluegrass	2.0	0.875	bluegrass	1.0002518	2.0	0.9902913	bluegrass	2.0	0.875	bluegrass	direct
+salsa	Latinská Amerika	25	16	104	7	1.2829254	36.0	0.6601942	fusion	6.0	0.1666667	cumbia	0.9734679	11.0	0.9029126	fusion	3.0	0.6666667	cumbia	direct
+samba	Latinská Amerika	21	13	104	7	0.8051015	1.0	1.0	fusion	1.0	1.0	cumbia	0.8051015	1.0	1.0	fusion	1.0	1.0	cumbia	direct
+reggaeton	Latinská Amerika	20	5	104	7	1.9904052	63.0	0.3980583	newage	5.0	0.3333333	tango	1.2640787	28.0	0.7378641	gospel	2.0	0.8333333	latinpop	direct
+tango	Latinská Amerika	23	14	104	7	0.6092954	3.0	0.9805825	indiefolk	1.0	1.0	latinrock	0.6092954	3.0	0.9805825	indiefolk	1.0	1.0	latinrock	direct
+cumbia	Latinská Amerika	20	6	104	7	1.4867037	37.0	0.6504854	tango	2.0	0.8333333	tango	1.2304441	37.0	0.6504854	fusion	3.0	0.6666667	tango	direct
+latinpop	Latinská Amerika	23	15	104	7	0.5162218	1.0	1.0	countrypop	1.0	1.0	latinrock	0.5162218	1.0	1.0	countrypop	1.0	1.0	latinrock	direct
+latinrock	Latinská Amerika	22	14	104	7	0.5921489	3.0	0.9805825	rock	2.0	0.8333333	cumbia	0.5921489	3.0	0.9805825	rock	2.0	0.8333333	cumbia	direct
+funkcarioca	Latinská Amerika	0	0																	missing
+traplatino	Latinská Amerika	0	0																	missing
+bachata	Latinská Amerika	0	0																	missing
+merengue	Latinská Amerika	0	0																	missing
+corrido	Latinská Amerika	0	0																	missing
+norteno	Latinská Amerika	0	0																	missing
+banda	Latinská Amerika	0	0																	missing
+ranchera	Latinská Amerika	0	0																	missing
+mariachi	Latinská Amerika	0	0																	missing
+sertanejo	Latinská Amerika	0	0																	missing
+pagode	Latinská Amerika	0	0																	missing
+film	Klasika, film a klavír	20	2																	proxy
+classical	Klasika, film a klavír	25	16	104	5	1.7559948	3.0	0.9805825	baroque	3.0	0.5	baroque	1.7559948	3.0	0.9805825	baroque	3.0	0.5	baroque	direct
+baroque	Klasika, film a klavír	20	8	104	5	1.642018	46.0	0.5631068	fusion	3.0	0.5	newage	1.642018	46.0	0.5631068	fusion	3.0	0.5	newage	direct
+minimal	Klasika, film a klavír	0	0																	missing
+piano	Klasika, film a klavír	20	10																	proxy
+opera	Klasika, film a klavír	21	14	104	5	1.7814089	25.0	0.7669903	indiefolk	3.0	0.5	newage	1.7814089	25.0	0.7669903	indiefolk	3.0	0.5	newage	direct
+orchestra	Klasika, film a klavír	11	0																	proxy
+videogamemusic	Klasika, film a klavír	20	11	104	5	1.095201	24.0	0.776699	bossa	1.0	1.0	newage	1.095201	24.0	0.776699	bossa	1.0	1.0	newage	direct
+newage	Klasika, film a klavír	26	16	104	5	1.4623638	4.0	0.9708738	baroque	4.0	0.25	baroque	1.4623638	4.0	0.9708738	baroque	4.0	0.25	baroque	direct
+classicalguitar	Klasika, film a klavír	0	0																	missing
+pop	Pop	21	14	104	7	1.0369186	29.0	0.7281553	latinrock	4.0	0.5	popballad	1.0369186	29.0	0.7281553	latinrock	4.0	0.5	popballad	direct
+synthpop	Pop	23	14	104	7	0.8838181	16.0	0.8543689	progressivehouse	2.0	0.8333333	electropop	0.8838181	16.0	0.8543689	progressivehouse	2.0	0.8333333	electropop	direct
+popballad	Pop	20	12	104	7	1.5286515	28.0	0.7378641	postrock	3.0	0.6666667	indiepop	1.5286515	28.0	0.7378641	postrock	3.0	0.6666667	indiepop	direct
+dancepop	Pop	21	14	104	7	0.9536112	25.0	0.7669903	progressivehouse	3.0	0.6666667	electropop	0.9536112	25.0	0.7669903	progressivehouse	3.0	0.6666667	electropop	direct
+poprock	Pop	24	15	104	7	1.0459948	40.0	0.6213592	edm	6.0	0.1666667	synthpop	1.0459948	40.0	0.6213592	edm	6.0	0.1666667	synthpop	direct
+indiepop	Pop	20	11	104	7	1.0681574	27.0	0.7475728	bluegrass	2.0	0.8333333	electropop	1.0681574	27.0	0.7475728	bluegrass	2.0	0.8333333	electropop	direct
+hyperpop	Pop	0	0																	missing
+electropop	Pop	20	13	104	7	1.103755	31.0	0.7087379	triphop	2.0	0.8333333	indiepop	1.103755	31.0	0.7087379	triphop	2.0	0.8333333	indiepop	direct
+acousticpop	Pop	0	0																	missing
+bedroompop	Pop	0	0																	missing
+kpop	Asie a další tradice	0	0																	missing
+jpop	Asie a další tradice	20	12	104	2	0.9582494	3.0	0.9805825	edm	1.0	1.0	flamenco	0.9582494	3.0	0.9805825	edm	1.0	1.0	flamenco	direct
+mandopop	Asie a další tradice	0	0																	missing
+citypop	Asie a další tradice	0	0																	missing
+filmi	Asie a další tradice	0	0																	missing
+hindustaniclassical	Asie a další tradice	18	0																	insufficient
+arabpop	Asie a další tradice	0	0																	missing
+turkishpop	Asie a další tradice	0	0																	missing
+dangdut	Asie a další tradice	0	0																	missing
+flamenco	Asie a další tradice	20	10	104	2	1.1973141	5.0	0.961165	celtic	1.0	1.0	jpop	1.1973141	5.0	0.961165	celtic	1.0	1.0	jpop	direct
+fado	Asie a další tradice	17	0																	insufficient

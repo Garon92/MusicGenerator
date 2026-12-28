@@ -11,14 +11,14 @@
 nebo smíchej až pět. Po dohrání jedné skladby následuje další. Hudba funguje i bez internetu.
 Aplikace je zdarma, bez účtu a reklam.
 
-Ve verzi **1.22.0** máš po ruce 13 žánrů. Klepni na **Zobrazit všech 150 žánrů**
+Ve verzi **1.23.0** máš po ruce 13 žánrů. Klepni na **Zobrazit všech 150 žánrů**
 a přibude dalších 137 v jedenácti skupinách. Hledat můžeš i bez diakritiky.
 Po sbalení zůstanou vybrané žánry viditelné a jejich podíly se nezmění.
 
-**Popová balada** začíná komorně. Když se vrátí refrén, klavír odpovídá hlavní melodii
-ve vyšším rejstříku. Ve **flamencu** si dvě kytary nechávají místo pro sólové fráze.
-V **dance-popu** se basa
-střídá s pravidelným kopákem.
+U **18 samostatně vybraných žánrů** se změnila hra kapely. V **rocku** nechává
+sólová kytara ve sloce vyniknout riff. V **pop rapu** melodie ve sloce ustupuje do pozadí a vrací se v refrénu.
+V **dancehallu** se kopák střídá s basou, v **reggaetonu** proti pravidelnému kopáku
+hraje synkopovaný virbl. V **gospelu** odpovídá sbor klávesám.
 Všechny styly včetně rapu a opery hrají instrumentálně. Techno nechává prostor samotnému
 rytmu, v junglu se mění střihy virblu a v hardstylu přebírá basovou linku laděný dozvuk kopáku.
 V hindustánské klasice uslyšíš [modely sitáru a tanpúry a nahrané údery na tabla](docs/fidelity/bank.md).
@@ -43,7 +43,7 @@ obsahuje všech 150 žánrů. Každá dvojice trvá dvakrát 16 sekund. Přepín
 zkus určit žánr a vyber, která ukázka zní věrohodněji. Přes **Vybrat žánr** můžeš
 přeskočit hádání a porovnat konkrétní styl. Verze zůstanou skryté a hlasitosti jsou vyrovnané.
 
-[Měření verze 1.22.0 pro všech 150 stylů](docs/fidelity/122-release/README.md) · [Archiv 1.21.0](docs/fidelity/README.md)
+[Měření verze 1.23.0 pro všech 150 stylů](docs/fidelity/123/README.md) · [Předchozí verze 1.22.0](docs/fidelity/122-release/README.md)
 
 [**Poslech naslepo pro 1.18.0 a 1.19.0**](https://garon.cz/musicgenerator/naslepo.html)
 obsahuje tehdejších 50 stylů a 10 mixů. Přepínej A a B během přehrávání nebo si oba úryvky pusť od začátku.
@@ -75,14 +75,16 @@ Jde o krátké výběry z konkrétních skladeb. U další skladby se stejným n
 
 1. Klepni na názvy uvnitř kruhu nebo na **Změnit žánry**. Chceš jen techno? Na kartě **Jeden žánr**
    klepni na **Zobrazit všech 150 žánrů**, vyber **Techno** a stiskni **Hrát**. Když už hudba hraje,
-   výběrem jednoho žánru začne nová skladba.
+   výběrem žánru začne nová skladba.
 2. Pro kombinaci otevři **Mix žánrů**. Klepnutím žánr přidáš nebo odebereš. Vyber až pět žánrů,
    nastav jejich poměry posuvníky a klepni na **Hotovo**. Tempo, nástroje i doprovod vybere telefon.
 3. Během hraní táhni za hranici mezi barvami v pruhu s procenty. Měníš tím podíly dvou sousedních
    žánrů. Ostatní zůstanou stejné. Tlačítko **+** otevře výběr žánrů.
    Změny poměrů uslyšíš během několika taktů.
 4. Tlačítkem **Další skladba** vpravo od **Hrát** spustíš novou skladbu ze stejného mixu. Vlevo se vrátíš
-   k předchozí skladbě. Kostka vybere jiný mix. Tlačítkem **Zpět** se vrátíš k původnímu.
+   k předchozí skladbě. Kostka vybere jiný mix. Tlačítkem **Zpět** obnovíš předchozí mix.
+   Kostka, návrat k mixu i přidání nebo odebrání žánru při přehrávání rovnou spustí novou skladbu,
+   jakmile jsou připravené nástroje prvního taktu. Další nástroje se načítají během hraní.
 5. Posuň jezdec pod názvem skladby a pusť ho v místě, odkud chceš poslouchat. Pro výběr
    přesného taktu klepni na název a otevře se [mapa skladby](#jak-najít-skladbu-a-pustit-si-ji-od-konkrétního-taktu).
 
@@ -154,7 +156,7 @@ Podrobnější poznámky z poslechu obsahují nastavení skladeb, hudební podkl
 ## Jak si uložit mix, skladbu nebo zvukový soubor
 
 - **Mix žánrů** si pojmenuj v **Knihovně → Mixy → Uložit aktuální mix**. Příště na něj klepni
-  a telefon bude skládat podle uložených poměrů.
+  a telefon začne novou skladbu podle uložených poměrů.
 - **Konkrétní skladbu** přidáš do **Knihovny → Oblíbené** srdcem vpravo dole. Jestli jsi během
   poslechu změnil poměr žánrů, počkej, až změnu uslyšíš, a pak na srdce klepni. Při dalším
   přehrání se změna zopakuje od stejného taktu.
@@ -213,7 +215,7 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.22.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
+**Verze 1.23.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
 K [původním stylům](engine/data/styles.inc) přibyly [elektronika, soul a hip-hop](engine/data/beats.inc),
 [rock, folk a jazz](engine/data/bands.inc), [regionální styly](engine/data/world.inc)
 a [pop a orchestrální hudba](engine/data/songs.inc). Soubory s příponou `-idioms.inc` obsahují
@@ -386,7 +388,7 @@ or account. It only goes online when you check for or download an update.
 Open the downloaded APK and allow installation from that source if Android asks. The app follows
 your phone’s language and supports Czech and English.
 
-Version 1.22.0 opens with 13 genres. Tap **Show all genres (150)** to reveal the other 137 in
+Version 1.23.0 opens with 13 genres. Tap **Show all genres (150)** to reveal the other 137 in
 11 groups or search the whole list. Collapsing the list keeps your selections and mix levels.
 All genres are instrumental. The app uses similar sounds for instruments missing from the bank.
 
@@ -438,6 +440,8 @@ The app does not generate lyrics or vocals.
    two shares. Changes take effect over the next few bars. Tap **+** to add another genre.
 3. Tap **Next piece** to hear a new composition with the same mix. **Previous piece** takes you back.
    Tap the dice to try a new mix. Tap **Undo** to restore the previous one.
+   Rolling the dice, restoring a mix or adding or removing a genre during playback starts a new piece
+   as soon as the instruments for the first bar are ready. The others load while the music plays.
 4. Drag the slider below the title and release to jump within a piece. For a particular bar,
    tap the title to open the song map.
 
@@ -489,11 +493,13 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 
 ### Implementation and listening notes
 
-[Offline evaluation of 1.22.0](docs/fidelity/122-release/README.md) compares scores for all
+[Offline evaluation of 1.23.0](docs/fidelity/123/README.md) compares scores for all
 150 styles and audio features for 104 styles with sufficient direct reference data.
-The measurements describe similarity to artist profiles. Listener recognition remains unmeasured.
+Eighteen solo styles have revised arrangements. The tests include two additional sets of
+four pieces per style and an unchanged control. The measurements describe similarity to artist
+profiles. Listener recognition remains unmeasured.
 
-Version **1.22.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
+Version **1.23.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

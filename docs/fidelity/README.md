@@ -1,6 +1,6 @@
 # Zvuk 150 žánrů ve verzi 1.21.0
 
-[Aktuální měření verze 1.22.0](122-release/README.md) včetně odhadu podobnosti se skutečnými interprety.
+[Aktuální měření 1.23.0](123/README.md) · [Předchozí verze 1.22.0](122-release/README.md)
 
 [Vyzkoušet naslepo](https://garon.cz/musicgenerator/poslech/121/) · [Pořadí a výsledky](results.md) · [Jednotlivá měření](results.tsv) · [Spotřeba výpočetního času](cost.md)
 

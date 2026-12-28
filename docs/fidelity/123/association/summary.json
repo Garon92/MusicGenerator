@@ -1,0 +1,59 @@
+{
+  "candidate": "app",
+  "coverage": {
+    "direct": 104,
+    "missing": 38,
+    "insufficient": 4,
+    "proxy": 4
+  },
+  "families": 11,
+  "artists": {
+    "train": 2421,
+    "test": 1489
+  },
+  "audio_seeds": [
+    "4222521",
+    "4230440"
+  ],
+  "excluded": [
+    "pulse"
+  ],
+  "shuffle_seed": 312201,
+  "draws": 999,
+  "inputs": {
+    "labels": "930f860633dc857d8e2c4ecd68dbd79426d1f853a15f3f2caf41983d748d4c17",
+    "reference": "6b53e799aea587dbaf280e6dd6e037de1f4a6b120ab8e711747a29ee88022791",
+    "base": "00f2e92267d9cac2f22b9b8eb6462d56ecf41e8e84e0bc7a4c1bd6bc0c6b8345",
+    "candidate": "18476748832e4cb14405fd691a8a3566d08d2912fd0648eca7c4cbebdcc5f33c"
+  },
+  "retrieval": {
+    "all": {
+      "styles": 104,
+      "base": {
+        "median_rank": 12.0,
+        "mean_fraction_beaten": 0.793876
+      },
+      "candidate": {
+        "median_rank": 11.5,
+        "mean_fraction_beaten": 0.8176811
+      },
+      "better": 13,
+      "worse": 3,
+      "same": 88
+    },
+    "family": {
+      "styles": 104,
+      "base": {
+        "median_rank": 3.0,
+        "mean_fraction_beaten": 0.7104232
+      },
+      "candidate": {
+        "median_rank": 3.0,
+        "mean_fraction_beaten": 0.7302385
+      },
+      "better": 7,
+      "worse": 2,
+      "same": 95
+    }
+  }
+}

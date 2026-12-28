@@ -1,0 +1,5 @@
+order	selection	styles	elapsed_ms	new_bar	old_bar_seconds	supersedes_other_selection
+1	first	2	568	0	1.7563344	0
+2	first	3	799	0	1.6132147	0
+3	warm	2	796	0	1.7563344	0
+4	warm	3	808	0	1.6132147	1

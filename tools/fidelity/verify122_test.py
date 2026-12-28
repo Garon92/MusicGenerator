@@ -49,7 +49,7 @@ class ListeningRelease(unittest.TestCase):
     def test_offline_verifier(self):
         # Exercise the actual scoring code and current comparison, without reading
         # any private files or writing fixtures into the release measurements.
-        data = ROOT / 'docs/fidelity/122-release'
+        data = ROOT / 'docs/fidelity/123'
         with TemporaryDirectory() as tmp:
             out = Path(tmp)
             (out/'legacy17').mkdir()

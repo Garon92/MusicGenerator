@@ -1,10 +1,52 @@
 #pragma once
 #include <future>
 
+// Exercise the preview across consecutive switches. The bank for a note
+// may still be in the channel slot from the preceding piece.
+static void testOpeningBanks() {
+    Composer live(421603);
+    std::string bank[ChanCount*2];
+    auto select=[&](const Settings& selection) {
+        Composer warm=live;
+        warm.ready={};
+        warm.set(selection);
+        warm.skip();
+        const auto expected=warm.next();
+        const auto names=live.openingBanks(selection);
+        live.ready=[names](const std::string& name) {
+            return std::find(names.begin(),names.end(),name)!=names.end();
+        };
+        live.set(selection);
+        live.skip();
+        const auto first=live.next();
+        for (const auto& setup:first.sets) bank[setup.ch]=setup.bank;
+        std::set<std::string> used;
+        for (const auto& note:first.notes) if (!bank[note.ch].empty()) used.insert(bank[note.ch]);
+        CHECK(first.info.pieceBar==0 && first.info.morph==1 && sameBar(first,expected) &&
+              used.size()==names.size() && used==std::set<std::string>(names.begin(),names.end()),
+              "přednačtení prvního taktu nesouhlasí, skladba %d",first.info.piece);
+    };
+    const int count=(int)styles().size();
+    for (int i=0;i<count;++i) {
+        Settings solo;
+        solo.styles={{i,1.f}};
+        select(solo);
+        for (int j=i+1;j<count;++j) {
+            Settings pair;
+            pair.styles={{i,.5f},{j,.5f}};
+            select(pair);
+        }
+        Settings five;
+        for (int j=0;j<5;++j) five.styles.push_back({(i+j*17)%count,.2f});
+        select(five);
+    }
+}
+
 // The first mix should reach the output frame shortly after the last
 // instrument is ready, even if a slow four-second bar has just begun.
 // Use the Android refill cadence, without depending on wall-clock speed.
 static void testPromptSwitch() {
+    testOpeningBanks();
     for (int rate : {44100,48000}) for (int when : {300,3650}) {
         Engine e(reader(),rate,42491,2,170u << 20);
         e.slack=[] { return .25; };

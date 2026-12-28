@@ -1,0 +1,181 @@
+{
+  "artifacts": {
+    "engine": "c46dc4c97066daba3bbd0bd15798dd161a126822ea2bafedef287dbcce94d011",
+    "measurement": "d4201aa5263f98c8382003f435c67b04982cb1d146ec7caf6414faa27cd3f37b",
+    "checks": "e312290c0d27a1729c5f33e465f79adbd2e15dc34367fbdc2d05e33d3b0db3eb",
+    "previous": "8e497540c4600599e6a9c573502c0003222f37486d7fdd3892420cfbfb9a77f8",
+    "helpers": "840173016cec74b1bd9655ae4a2e12a9c1e639899ae2a39c465aa84cacf6cf1a",
+    "tables": "cc01d1099c7ebe4de4158c119df1a3b74b97cde483858d268f2b550c9d7e9a97"
+  },
+  "results": {
+    "unchanged_arrangements": 264,
+    "performance_pairs": 2432,
+    "scores": {
+      "0": {
+        "songs": 15000,
+        "improved": 122,
+        "before": 88.854393,
+        "after": 90.434585,
+        "target": {
+          "metric": "target",
+          "count": 18,
+          "before": 90.1766,
+          "after": 91.9017,
+          "delta": 1.7251,
+          "lo": 0.6881,
+          "hi": 2.9423
+        },
+        "target_music": {
+          "metric": "target_music",
+          "count": 18,
+          "before": 43.9829,
+          "after": 44.2711,
+          "delta": 0.2881,
+          "lo": 0.0407,
+          "hi": 0.5728
+        }
+      },
+      "410": {
+        "songs": 6000,
+        "improved": 122,
+        "before": 88.818143,
+        "after": 90.368563,
+        "target": {
+          "metric": "target",
+          "count": 18,
+          "before": 90.0239,
+          "after": 91.6636,
+          "delta": 1.6397,
+          "lo": 0.6277,
+          "hi": 2.7465
+        },
+        "target_music": {
+          "metric": "target_music",
+          "count": 18,
+          "before": 43.9276,
+          "after": 44.2115,
+          "delta": 0.2839,
+          "lo": -0.0098,
+          "hi": 0.6033
+        }
+      },
+      "2000": {
+        "songs": 15000,
+        "improved": 124,
+        "before": 88.868463,
+        "after": 90.445356,
+        "target": {
+          "metric": "target",
+          "count": 18,
+          "before": 90.0644,
+          "after": 91.6506,
+          "delta": 1.5862,
+          "lo": 0.6252,
+          "hi": 2.7021
+        },
+        "target_music": {
+          "metric": "target_music",
+          "count": 18,
+          "before": 43.9354,
+          "after": 44.2141,
+          "delta": 0.2787,
+          "lo": 0.0206,
+          "hi": 0.5752
+        }
+      }
+    },
+    "association": {
+      "base": 0.5576486,
+      "candidate": 0.5812567
+    },
+    "ranks": {
+      "all": {
+        "base": {
+          "median_rank": 12.0,
+          "first": 13,
+          "ahead_of_most": 93,
+          "fraction": 0.793876
+        },
+        "candidate": {
+          "median_rank": 11.5,
+          "first": 13,
+          "ahead_of_most": 97,
+          "fraction": 0.8176811
+        }
+      },
+      "family": {
+        "base": {
+          "median_rank": 3.0,
+          "first": 23,
+          "ahead_of_most": 77,
+          "fraction": 0.7104232
+        },
+        "candidate": {
+          "median_rank": 3.0,
+          "first": 23,
+          "ahead_of_most": 81,
+          "fraction": 0.7302385
+        }
+      }
+    },
+    "main": {
+      "metric": "main",
+      "count": 18,
+      "before": 2.4168,
+      "after": 1.9052,
+      "delta": -0.5116,
+      "lo": -0.702,
+      "hi": -0.358,
+      "closer": 18
+    },
+    "pairs": {
+      "metric": "pairs",
+      "count": 18,
+      "before": 2.2431,
+      "after": 1.8276,
+      "delta": -0.4156,
+      "lo": -0.6248,
+      "hi": -0.2491,
+      "closer": 18,
+      "both_pairs": 15,
+      "rank": {
+        "metric": "pairs_rank",
+        "count": 18,
+        "before": 52.2778,
+        "after": 39.4444,
+        "delta": -12.8333,
+        "lo": -18.8889,
+        "hi": -6.9444
+      }
+    },
+    "check": {
+      "metric": "check",
+      "count": 18,
+      "before": 2.2446,
+      "after": 1.8136,
+      "delta": -0.431,
+      "lo": -0.6437,
+      "hi": -0.2592,
+      "closer": 17,
+      "both_pairs": 15,
+      "rank": {
+        "metric": "check_rank",
+        "count": 18,
+        "before": 53.1667,
+        "after": 40.8889,
+        "delta": -12.2778,
+        "lo": -17.5,
+        "hi": -7.3889
+      }
+    },
+    "repeat": {
+      "observations": 54,
+      "max_distance_delta": 4e-05,
+      "rank_changes": 0
+    },
+    "mean_cpu_seconds_per_64": {
+      "base": 1.237618,
+      "app": 1.181133
+    }
+  }
+}
