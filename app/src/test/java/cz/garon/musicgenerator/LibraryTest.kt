@@ -1,8 +1,6 @@
 package cz.garon.musicgenerator
 
-import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.CURRENT_GENERATION
-import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.Library
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Tuning
@@ -27,13 +25,13 @@ class LibraryTest {
     @Test
     fun comesBackAfterRestart() {
         val a = open()
-        a.set(Tuning.of("folk" to 60, "dub" to 40).copy(bpm = 90))
+        a.set(Tuning.of("folk" to 60, "dub" to 40))
         a.savePreset("Můj „mix“", a.tuning.value, 1)
         assertTrue(a.toggleFavourite(piece(-9_000_000_000_000_000_001L)))
         a.played(piece(3))
         a.write()
         val b = open()
-        assertEquals(90, b.tuning.value.bpm)
+        assertEquals(a.tuning.value, b.tuning.value)
         assertEquals("Můj „mix“", b.presets.value.single().name)
         assertEquals(-9_000_000_000_000_000_001L, b.favourites.value.single().seed)
         assertEquals(3L, b.history.value.single().seed)
@@ -44,8 +42,8 @@ class LibraryTest {
     @Test
     fun keepsIntroTempoAndEveryAppliedChange() {
         val initial = Tuning.of("dub" to 3, "folk" to 1).withShare("dub", 0.71123457f)
-        val slower = initial.copy(bpm = 85)
-        val last = slower.with(Dial.Energy, 0.12345678f)
+        val slower = initial.withShare("folk", 0.73f)
+        val last = slower.withShare("folk", 0.12345678f)
         val p = piece(42).copy(
             tuning = initial, startMode = 2, startBpm = 101.23456789012345,
             changes = listOf(TuningChange(1, slower), TuningChange(29, last)),
@@ -63,7 +61,7 @@ class LibraryTest {
     @Test
     fun variantsOfOnePieceCanBeKeptAndRemovedSeparately() {
         val original = piece(42)
-        val variation = original.copy(changes = listOf(TuningChange(8, original.tuning.copy(bpm = 85))))
+        val variation = original.copy(changes = listOf(TuningChange(8, original.tuning.toggle("funk"))))
         assertFalse(original.sameVersion(variation))
         assertFalse(original.sameVersion(original.copy(key = 2)))
         assertFalse(original.sameVersion(original.copy(tuning = variation.finalTuning)))
@@ -84,60 +82,23 @@ class LibraryTest {
     }
 
     @Test
-    fun keepsBandChoicesInPresetsFavouritesAndChanges() {
-        val original = piece(12)
-        val locked = original.tuning.withPart(BandPart.Bass, "funk")
-        val variant = original.copy(tuning = locked)
-        val lead = locked.withPart(BandPart.Lead, "folk")
-        val edited = variant.copy(changes = listOf(TuningChange(8, lead), TuningChange(12, locked)))
-        val a = open()
-        a.set(lead)
-        a.savePreset("Band", lead, 1)
-        assertTrue(a.toggleFavourite(original))
-        assertTrue(a.toggleFavourite(variant))
-        assertTrue(a.toggleFavourite(edited))
-        a.played(edited)
-        a.write()
-
-        val b = open()
-        assertEquals(lead, b.tuning.value)
-        assertEquals(lead, b.presets.value.single().tuning)
-        assertEquals(listOf(edited, variant, original), b.favourites.value)
-        assertEquals(edited, b.history.value.single())
-
-        // A style removed from the catalogue should free its part without discarding the song.
-        val limited = Library(folder.root.resolve("library.json"), scope) { it != "folk" }
-        assertEquals(locked, limited.tuning.value)
-        assertEquals(locked, limited.presets.value.single().tuning)
-        assertEquals(locked, limited.favourites.value.first().changes.first().tuning)
-        assertEquals(locked, limited.history.value.single().changes.first().tuning)
-    }
-
-    @Test
-    fun dropsUnsupportedPartsWithoutLosingTheirStyleOrOtherChanges() {
-        val valid = Tuning.of("dub" to 1).withPart(BandPart.Lead, "dub")
-        val outdated = valid.withPart(BandPart.Bass, "dub")
-        val other = valid.withPart(BandPart.Bass, "funk")
-        val saved = piece(42).copy(
-            tuning = outdated,
-            changes = listOf(TuningChange(8, other), TuningChange(12, outdated.copy(mood = 3))),
-        )
-        val a = open()
-        a.set(outdated)
-        a.savePreset("Band", outdated, 1)
-        a.toggleFavourite(saved)
-        a.played(saved)
-        a.write()
-
-        val b = Library(folder.root.resolve("library.json"), scope, hasPart = { part, id ->
-            part != BandPart.Bass || id != "dub"
-        })
-        val expected = saved.copy(tuning = valid, changes = listOf(TuningChange(8, other), TuningChange(12, valid.copy(mood = 3))))
-        assertEquals(valid, b.tuning.value)
-        assertEquals(valid, b.presets.value.single().tuning)
-        assertEquals(expected, b.favourites.value.single())
-        assertEquals(expected, b.history.value.single())
-        assertTrue(b.isFavourite(expected))
+    fun ignoresOldManualSettingsInEveryStoredMix() {
+        val intro = Tuning.of("dnb" to 1)
+        val change = Tuning.of("techno" to 3, "dnb" to 2)
+        val old = intro.toJson().put("band", JSONObject().put("lead", "folk")).put("bpm", 75)
+        val newer = change.toJson().put("families", 7).put("mood", 3)
+        val song = """{"seed":"12","tuning":$old,"changes":[{"bar":8,"tuning":$newer}]}"""
+        val file = folder.root.resolve("library.json")
+        file.writeText("""{"version":3,"tuning":$old,"presets":[{"name":"My mix","tuning":$newer}],
+            "favourites":[$song],"history":[$song]}""")
+        val library = open()
+        assertEquals(intro, library.tuning.value)
+        assertEquals(change, library.presets.value.single().tuning)
+        assertEquals(intro, library.favourites.value.single().tuning)
+        assertEquals(change, library.history.value.single().finalTuning)
+        library.write()
+        assertEquals(library.favourites.value, open().favourites.value)
+        for (field in listOf("families", "band", "mood", "bpm")) assertFalse(file.readText().contains(field))
     }
 
     @Test
@@ -147,7 +108,7 @@ class LibraryTest {
         folder.root.resolve("library.json").writeText(
             """{"version":1,"tuning":$old,"presets":[{"name":"old","tuning":$old}],"favourites":[$song],"history":[$song]}""",
         )
-        val t = Tuning.of("folk" to 70, "dub" to 30).with(Dial.Energy, 0.35f)
+        val t = Tuning.of("folk" to 70, "dub" to 30)
         val expected = piece(-8).copy(tuning = t, generation = 1)
         val a = open()
         assertEquals(t, a.favourites.value.single().finalTuning)
@@ -161,7 +122,7 @@ class LibraryTest {
 
     @Test
     fun olderRecordingsKeepTheirComposerAlongsideNewOnes() {
-        val target = Tuning.of("folk" to 1).withPart(BandPart.Lead, "swing")
+        val target = Tuning.of("folk" to 1).toggle("swing")
         val fresh = piece(42).copy(startMode = 2, startBpm = 145.25, changes = listOf(TuningChange(8, target)))
         assertEquals(CURRENT_GENERATION, fresh.generation)
         val old = fresh.copy(generation = 1)
@@ -188,13 +149,13 @@ class LibraryTest {
 
     @Test
     fun allComposerGenerationsCoexistInTheSameLibraryFormat() {
-        val drums = Tuning.of("dub" to 1).withPart(BandPart.Drums, "house")
+        val drums = Tuning.of("dub" to 1).toggle("house")
         val current = piece(42).copy(changes = listOf(TuningChange(8, drums)))
-        assertEquals(9, current.generation)
+        assertEquals(11, current.generation)
         val older = (1 until CURRENT_GENERATION).map { current.copy(generation = it) }
         val history = older.mapIndexed { index, p -> p.copy(seed = current.seed + index) }
 
-        // A library from 1.13 can already contain eight versions of the same favourite.
+        // A library from 1.16 can already contain ten versions of the same favourite.
         // History keeps just the last version per seed.
         fun songs(pieces: List<Piece>) = pieces.joinToString { p ->
             """{"seed":"${p.seed}","key":4,"valence":0.3,"energy":0.8,"at":5,"tuning":${p.tuning.toJson()},
@@ -225,7 +186,7 @@ class LibraryTest {
     fun damagedChangesDoNotLoseThePiece() {
         val t = piece(42).tuning
         val json = t.toJson()
-        val faster = t.copy(bpm = 180)
+        val faster = t.toggle("dnb")
         val changes = listOf(-1, 0, 1.5, 4294967297L, 4097, 4096, 1).joinToString { """{"bar":$it,"tuning":$json}""" }
         folder.root.resolve("library.json").writeText(
             """{"favourites":[{"seed":"42","tuning":$json,"startMode":9,"startBpm":"Infinity","generation":-1,
@@ -265,7 +226,7 @@ class LibraryTest {
         a.savePreset("Dub", t, 1)
         val second = a.suggestPresetName("Dub")
         assertEquals("Dub (2)", second)
-        a.savePreset(second, t.withPart(BandPart.Bass, "funk"), 2)
+        a.savePreset(second, t.toggle("funk"), 2)
         assertEquals("Dub (3)", a.suggestPresetName("Dub"))
         assertEquals(t, a.presets.value.last().tuning)
         a.delete(a.presets.value.first())

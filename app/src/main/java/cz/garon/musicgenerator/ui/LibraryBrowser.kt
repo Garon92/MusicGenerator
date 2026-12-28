@@ -1,6 +1,5 @@
 package cz.garon.musicgenerator.ui
 
-import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -72,7 +71,7 @@ import java.time.format.FormatStyle
 import java.util.Date
 
 private enum class LibraryTab(@param:StringRes val title: Int) {
-    Presets(R.string.tab_presets), Favourites(R.string.tab_favourites), History(R.string.tab_history)
+    Favourites(R.string.tab_favourites), History(R.string.tab_history), Presets(R.string.tab_presets)
 }
 
 @Composable
@@ -85,7 +84,7 @@ internal fun LibraryBrowser(
     onExport: (Piece) -> Unit,
 ) {
     // These states outlive the list while a map is open.
-    var tab by rememberSaveable { mutableStateOf(LibraryTab.Presets) }
+    var tab by rememberSaveable { mutableStateOf(LibraryTab.Favourites) }
     var favouriteQuery by rememberSaveable { mutableStateOf("") }
     var historyQuery by rememberSaveable { mutableStateOf("") }
     val presetList = rememberLazyListState()
@@ -135,8 +134,6 @@ internal fun LibraryBrowser(
         LibrarySearch(
             title = { Words.title(res, it) },
             style = { id -> catalog.style(id)?.let { res.getString(it.title) } ?: id },
-            mood = { res.getString(MOODS[it]) },
-            part = { res.getString(it.title) },
         ).find(pieces, query)
     }
     val context = LocalContext.current
@@ -146,7 +143,7 @@ internal fun LibraryBrowser(
     val date = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
 
     fun use(t: Tuning) {
-        playback.tune(t)
+        playback.selectGenres(t)
         playback.play()
         onClose()
     }
@@ -275,16 +272,6 @@ private fun LibraryTabs(tab: LibraryTab, select: (LibraryTab) -> Unit) {
     }
 }
 
-private fun description(res: Resources, catalog: Catalog, t: Tuning): String = buildList {
-    add(Words.mix(res, catalog, t))
-    if (t.bpm > 0) add("${t.bpm} BPM")
-    if (t.mood >= 0) add(res.getString(MOODS[t.mood]).lowercase())
-    for ((part, id) in t.band) {
-        val style = catalog.style(id) ?: continue
-        add(res.getString(part.title) + " – " + res.getString(style.title))
-    }
-}.joinToString(" · ")
-
 @Composable
 private fun Item(
     catalog: Catalog, title: String, t: Tuning, current: Boolean, onClick: () -> Unit,
@@ -306,10 +293,10 @@ private fun Item(
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     if (!stack && time != null) Text(time, style = MaterialTheme.typography.labelMedium, color = Ink.quiet)
                     Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(description(res, catalog, t), style = MaterialTheme.typography.bodySmall, color = Ink.quiet, maxLines = if (t.band.isEmpty()) 2 else 4, overflow = TextOverflow.Ellipsis)
+                    Text(Words.mix(res, catalog, t), style = MaterialTheme.typography.bodySmall, color = Ink.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (change != null) {
-                        val destination = stringResource(R.string.change_from_bar, change.bar + 1, description(res, catalog, change.tuning))
-                        Text(destination, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = if (change.tuning.band.isEmpty()) 2 else 4, overflow = TextOverflow.Ellipsis)
+                        val destination = stringResource(R.string.change_from_bar, change.bar + 1, Words.mix(res, catalog, change.tuning))
+                        Text(destination, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (!stack) actions()

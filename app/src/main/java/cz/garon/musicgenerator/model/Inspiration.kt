@@ -8,6 +8,7 @@ object Inspiration {
     internal val circles = listOf(
         listOf("house", "deephouse", "disco", "funk", "garage", "soul"),
         listOf("techno", "trance", "electro", "minimal", "ambient", "dub"),
+        listOf("industrial", "techno", "electro", "metal", "dubstep"),
         listOf("synthwave", "synthpop", "electro", "chiptune", "pop", "indie"),
         listOf("lofi", "jazzballad", "neosoul", "downtempo", "bossa", "hiphop"),
         listOf("swing", "blues", "soul", "funk", "fusion", "bossa"),
@@ -40,9 +41,8 @@ object Inspiration {
                 2 -> listOf(50, 60, 65, 70, 75).random(random).let { listOf(it, 100 - it) }
                 else -> listOf(listOf(50, 30, 20), listOf(40, 35, 25), listOf(60, 25, 15)).random(random)
             }
-            val mood = if (random.nextInt(3) == 0) random.nextInt(8) else Tuning.AUTO
-            return Tuning.of(*picked.zip(weights).toTypedArray()).copy(mood = mood, morph = now.morph, band = now.band)
+            return Tuning.of(*picked.zip(weights).toTypedArray())
         }
-        return Tuning.of(styles.random(random) to 100).copy(morph = now.morph, band = now.band)
+        return Tuning.of(styles.random(random) to 100)
     }
 }

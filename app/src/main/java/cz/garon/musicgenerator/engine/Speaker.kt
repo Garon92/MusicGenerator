@@ -43,7 +43,6 @@ class Speaker(private val source: Source) {
     @Volatile private var alive = true
 
     @Volatile var looking = true
-    @Volatile var mixing = false
     @Volatile var underruns = 0
         private set
     @Volatile var restarts = 0
@@ -214,9 +213,7 @@ class Speaker(private val source: Source) {
 
     /** The buffer the system uses, longer after every dropout. */
     private fun resize(t: AudioTrack): Int {
-        // Keep enough room for the start threshold (rate / 6) even on the mixer screen.
-        val foreground = if (mixing) 18 else 30
-        val want = if (looking) rate * (foreground + 25 * t.underrunCount.coerceAtMost(4)) / 100 else rate * 2
+        val want = if (looking) rate * (30 + 25 * t.underrunCount.coerceAtMost(4)) / 100 else rate * 2
         if (t.bufferSizeInFrames != want.coerceAtMost(t.bufferCapacityInFrames)) t.setBufferSizeInFrames(want)
         return t.bufferSizeInFrames
     }

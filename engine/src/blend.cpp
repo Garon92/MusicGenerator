@@ -182,9 +182,10 @@ Spec Composer::preview(const Settings& s, int version) {
 }
 
 Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, int generation, bool plain) {
-    auto& st = generation >= StyleGeneration ? idioms() : styles();
+    auto& st = generation >= GenreGeneration ? genres() : generation >= StyleGeneration ? idioms() : styles();
     Spec o;
     o.currentBook = generation >= StyleGeneration;
+    o.produced = generation >= GenreGeneration;
     float sum = 0;
     for (size_t i = 0; i < w.size(); i++) { sum += w[i]; if (w[i] > w[(size_t)o.lead]) o.lead = (int)i; }
     if (sum <= 0) sum = 1;
@@ -257,6 +258,25 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
     if (o.currentBook) arrangeStyles(o, w, sum);
     else if (generation >= MixGeneration) arrangeMix(o, w, sum, rate);
     else legacyMix(o, w, sum, rate, seed);
+    if (o.produced && o.blend && !o.pianoPop && s.bpm <= 0 && o.src[RKick] >= 0) {
+        // A genuine break, half-time beat or four-on-the-floor groove has
+        // a fairly narrow tempo window. Pull the ensemble into that window
+        // in proportion to the drummer's weight, including the random drift.
+        int kit = o.src[RKick];
+        const Style& pulse = st[kit];
+        bool tight = pulse.id == "dnb" || pulse.id == "techno" || pulse.id == "dubstep" ||
+                     pulse.id == "hiphop" || pulse.id == "trap" || pulse.id == "garage";
+        float focus = tight ? 0.97f : pulse.family == "electronic" ? 0.79f : 0.48f;
+        float pull = clamp01((w[kit] / sum - 0.19f) / 0.26f);
+        // Even a small share can provide the whole rhythm section in
+        // a piano arrangement. Slow breaks lose their double-time feel.
+        if (tight && kit == o.src[RForm] && kit == o.src[RBass])
+            pull = std::max(pull, pulse.id == "dnb" ? 0.965f : 0.86f);
+        focus *= pull;
+        float width = u > 0 ? pulse.bpmHi / pulse.bpm : pulse.bpm / pulse.bpmLo;
+        float target = pulse.bpm * std::pow(width, clampf(u, -1, 1) * 0.85f);
+        o.bpm *= std::pow(target / o.bpm, focus);
+    }
     // A guest style lends a whole part without voting on the mix, tempo or form.
     // Missing layers stay silent, including those the automatic fallbacks filled.
     for (int part = 0; part < BandCount; part++) {
@@ -297,7 +317,7 @@ int Composer::choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t se
         ids.push_back(patch);
         lot.add(combine(hashStr(p.id), salt), w);
     };
-    if (sp.src[r] >= 0) for (auto& x : (sp.currentBook ? idioms() : styles())[(size_t)sp.src[r]].part[r].patches) add(x.patch, x.w, (uint64_t)sp.src[r]);
+    if (sp.src[r] >= 0) for (auto& x : (sp.produced ? genres() : sp.currentBook ? idioms() : styles())[(size_t)sp.src[r]].part[r].patches) add(x.patch, x.w, (uint64_t)sp.src[r]);
     // When the user asks for other instruments than the style knows, these stand in.
     struct Alt { Role r; const char* ids; };
     static const Alt alts[] = {
@@ -308,7 +328,7 @@ int Composer::choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t se
         {RArp, "harp gtr_nylon piano marimba pluck_soft arp_square strings_pizz kalimba arp_saw"},
         {RLead, "violin flute clarinet trumpet sax_tenor piano gtr_clean vibes voice_ooh lead_soft lead_saw harmonica accordion marimba organ"},
         {RStab, "brass_stab strings_spic synth_stab piano organ choir"}};
-    if ((s.families || ac >= 0) && sp.src[r] >= 0) for (auto& a : alts) if (a.r == r) {
+    if ((s.families || (!sp.produced && ac >= 0)) && sp.src[r] >= 0) for (auto& a : alts) if (a.r == r) {
         std::string_view v(a.ids);
         while (!v.empty()) { size_t e = v.find(' '); int i = patchIndex(v.substr(0, e)); if (i >= 0) add(i, 0.05f, 9999); v = e == v.npos ? "" : v.substr(e + 1); }
     }
@@ -337,12 +357,24 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     Slot& s = slots[chan];
     s.planned = patch;  // the score is independent of how fast the sample bank becomes available
     gainDb += kTweak[chan];
-    if (generation >= EnsembleGeneration) {
+    if (generation >= EnsembleGeneration && !spec.produced) {
         // A loud backbeat can bury the tune, especially over electronic kits.
         float drive = clamp01((spec.traits[Energy] + spec.traits[Dance] - 0.8f) * 1.4f);
         if (chan == CKick || chan == CSnare) gainDb -= 2.5f * drive;
         if (chan == CLead) gainDb += 1.5f * drive + (bank.empty() && patch == patchIndex("voice_ooh") ? 1.5f : 0.f);
     }
+    if (spec.produced && chan == CSnare && bank.starts_with("syn:"))
+        gainDb -= bank.starts_with("syn:warehouse:") ? 3.2f : 1.5f;
+    if (spec.produced && chan == CHats && bank.starts_with("syn:warehouse:"))
+        gainDb -= 1.5f;
+    if (spec.produced && chan == CHats && (bank.starts_with("syn:trap:") || bank.starts_with("syn:garage:")))
+        gainDb += 3.7f;
+    if (spec.produced && chan == CSnare && (bank.starts_with("syn:garage:") || bank.starts_with("syn:trap:")))
+        gainDb -= 2.f;
+    if (spec.produced && bank.starts_with("syn:factory:"))
+        gainDb += chan == CCym ? 7.f : chan == CSnare ? -3.8f : 0.f;
+    if (spec.produced && chan == CComp && spec.src[RComp] == styleIndex("industrial") && bank == "gtr_di")
+        gainDb += 6.f;
     // Give exposed piano the level formerly supplied by the string bed.
     if (spec.pianoShare && bank == "piano" && spec.src[RBass] < 0 && spec.src[RKick] < 0)
         gainDb += 3.f;
@@ -368,17 +400,37 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
         for (auto [role, channel] : {std::pair{RComp, CComp}, {RLead, CLead}, {RComp2, CComp2},
                  {RPad, CPad}, {RArp, CArp}, {RStab, CStab}, {RPerc, CPerc}}) {
             if (channel != chan || spec.locked[roleBand[role]]) continue;
-            gainDb -= 8.f * clamp01((0.38f - spec.share[role]) / 0.38f);
+            float accent = clamp01((0.38f - spec.share[role]) / 0.38f);
+            gainDb -= 8.f * accent;
+            if (spec.produced && spec.src[role] >= 0 && spec.src[RKick] >= 0 && spec.src[RLead] != styleIndex("piano")) {
+                const auto& guest = book()[spec.src[role]];
+                const auto& drums = book()[spec.src[RKick]];
+                // A quiet real orchestra needs presence above a compressed
+                // kit. Small guitar parts enter less often, at playing level.
+                if (guest.family == "orchestral" && (drums.family == "electronic" || drums.id == "metal"))
+                    gainDb += role == RLead ? 3.2f : role == RPad ? 5.2f : 4.3f;
+                if (guest.id == "metal" && drums.id != "metal" && role == RComp)
+                    gainDb += 1.5f + 7.f * accent;
+                if (guest.id == "folk" && drums.family == "electronic" && role == RComp)
+                    gainDb += 2.8f;
+            }
         }
     }
-    if (patch >= 0 && s.on && s.patch == patch && s.bank == bank) {
+    // The production can rebalance the setup after the instruments are
+    // chosen. A solo style and its blends can share a patch but differ
+    // by several dB. Reopen it once when that profile changes.
+    const int profile = !spec.produced ? -1 : spec.blend ? -3 - producerOf(chan) : spec.lead;
+    if (patch >= 0 && s.on && s.patch == patch && s.bank == bank && s.profile == profile) {
         if (std::fabs(gainDb - s.gain) > 0.6f) { s.gain = gainDb; o.autos.push_back({0, chan, AutoKind::Gain, gainDb, 4}); }
         return;
     }
-    if (patch >= 0 && !bank.empty() && ready && !ready(bank)) { if (s.on) return; }  // keep the old instrument until the new one is loaded
+    // Never let an unavailable sample give a part to a different
+    // instrument. The renderer attaches the requested bank when ready.
+    if (patch >= 0 && !bank.empty() && ready && !ready(bank) && s.on && !spec.produced) return;
     s.on = patch >= 0;
     if (!s.on) { s.patch = -1; s.bank.clear(); return; }       // a previous kit must not affect clap routing
     s.side ^= 1;
+    s.profile = profile;
     s.gain = gainDb;
     s.patch = patch;
     s.bank = bank;
@@ -414,6 +466,8 @@ void Composer::pickInstruments(BarOut& o, bool all) {
     setSlot(o, CSnare, sn.empty() ? -1 : drumsPatch, sn, kLevel[CSnare] + 14 * std::log10(spec.mix[MKick]));
     setSlot(o, CHats, h.empty() ? -1 : drumsPatch, h, kLevel[CHats] + 14 * std::log10(spec.mix[MKick]));
     std::string cy = !k.empty() ? k : (!h.empty() ? h : "kit_jazz");
+    if (spec.produced && spec.blend && spec.src[RPerc] == styleIndex("industrial"))
+        cy = kitFor(RPerc, "kit");
     const bool solo = spec.pianoShare > 0 && k.empty() && h.empty() && sn.empty();
     setSlot(o, CCym, solo ? -1 : drumsPatch, cy, kLevel[CCym]);
     if (spec.src[RPerc] >= 0) { bool orch = styles()[(size_t)spec.src[RPerc]].percKit == "orch_perc"; setSlot(o, CPerc, orch ? patchIndex("orch_perc") : percPatch, orch ? "orch_perc" : "perc", kLevel[CPerc] + (orch ? 7.f : 0.f)); }
@@ -433,6 +487,19 @@ void Composer::pickInstruments(BarOut& o, bool all) {
     }
     // The second voice: a warm companion that is not already playing.
     if (spec.blend || spec.pianoShare > 0) setSlot(o, CCounter, -1, "", 0);
+    else if (spec.produced) {
+        // Only a second player from the actual ensemble can answer a solo.
+        // Leave the space open in riff driven or electronic music.
+        const auto& style = book()[spec.lead];
+        int p = -1;
+        if (style.family != "electronic" && style.family != "rock" && style.family != "pop" &&
+            style.id != "trap" && style.id != "hiphop" && style.kind != LeadKind::Riff &&
+            style.part[RLead].patches.size() > 1) {
+            p = choosePatch(have, spec, RLead, combine(pieceSeed, 555), slots[CLead].patch, &b);
+            if (p == slots[CLead].patch || p == slots[CPad].patch || p == slots[CComp].patch) p = -1;
+        }
+        setSlot(o, CCounter, p, p < 0 ? "" : b, kLevel[CCounter]);
+    }
     else {
         bool electronic = spec.traits[Acoustic] < 0.35f;
         static const char* ac[] = {"cello", "strings", "horns", "clarinet", "vibes"};

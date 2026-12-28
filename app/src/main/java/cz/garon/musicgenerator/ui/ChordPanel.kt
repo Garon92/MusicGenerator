@@ -28,7 +28,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,8 +66,6 @@ import cz.garon.musicgenerator.engine.Phase
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.model.ChordChart
 import cz.garon.musicgenerator.model.ChordCue
-import cz.garon.musicgenerator.model.ListeningMix
-import cz.garon.musicgenerator.model.MixPart
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.SongMap
 import kotlinx.coroutines.delay
@@ -152,7 +149,6 @@ internal fun ChordPanel(playback: Playback, piece: Piece, initial: Int?, back: (
             val res = LocalResources.current
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(Words.title(res, target), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                MuteMelody(playback)
             }
             if (!narrow) ChordCard(map, chart, shown, live, english) { if (live) phase.floatValue else shown.phase }
             if (!live || browsing) {
@@ -199,30 +195,6 @@ internal fun ChordPanel(playback: Playback, piece: Piece, initial: Int?, back: (
                 grid(Modifier.fillMaxWidth().weight(1f))
             }
         }
-    }
-}
-
-@Composable
-private fun MuteMelody(playback: Playback) {
-    val mix by playback.mix.collectAsState()
-    val lead = MixPart.Lead
-    val solo = mix.solo
-    val label = when {
-        mix.silent -> R.string.chords_unmute
-        mix.solo != null -> R.string.chords_unsolo
-        mix.effective(lead) == 0 -> R.string.chords_restore
-        else -> R.string.chords_mute
-    }
-    TextButton({
-        playback.setMix(when {
-            mix.silent -> ListeningMix()
-            solo != null -> mix.toggleSolo(solo)
-            else -> mix.toggleMute(lead)
-        })
-    }) {
-        Icon(if (mix.effective(lead) == 0) Icons.Mute else Icons.Sound, null, Modifier.size(19.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(stringResource(label))
     }
 }
 

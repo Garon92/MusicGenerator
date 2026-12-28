@@ -1,6 +1,5 @@
 package cz.garon.musicgenerator
 
-import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.model.TuningChange
@@ -18,8 +17,8 @@ import java.time.ZoneOffset
 
 class LibrarySearchTest {
     private val opening = Tuning.of("dnb" to 70, "techno" to 30)
-    private val change = TuningChange(8, Tuning.of("piano" to 1).copy(mood = 1).withPart(BandPart.Bass, "funk"))
-    private val end = TuningChange(16, Tuning.of("dub" to 1).withPart(BandPart.Lead, "swing"))
+    private val change = TuningChange(8, Tuning.of("piano" to 1, "funk" to 1))
+    private val end = TuningChange(16, Tuning.of("dub" to 1, "swing" to 1))
     private val piece = Piece(8, 3, 0.4f, 0.8f, opening, changes = listOf(change, end))
     private val search = LibrarySearch(
         title = { if (it.seed == 8L) "Noční jízda" else "Jaro" },
@@ -30,8 +29,6 @@ class LibrarySearchTest {
                 else -> it
             }
         },
-        mood = { if (it == 1) "Vřelá" else "Klidná" },
-        part = { if (it == BandPart.Bass) "Basa" else "Melodie" },
     )
 
     @Test
@@ -43,10 +40,10 @@ class LibrarySearchTest {
 
     @Test
     fun findsTheFirstMatchingBarEvenWhenTheSettingDisappears() {
-        for (q in listOf("klavir", "KLAVÍR", "VRELA", "Basa Funk", "nocni piano", "techno funk", "piano swing")) {
+        for (q in listOf("klavir", "KLAVÍR", "Funk", "nocni piano", "techno funk", "piano swing")) {
             assertEquals(q, listOf(LibraryHit(piece, change)), search.find(listOf(piece), q))
         }
-        assertEquals(end, search.find(listOf(piece), "melodie swing").single().change)
+        assertEquals(end, search.find(listOf(piece), "dub swing").single().change)
         assertTrue(search.find(listOf(piece), "jizda rock").isEmpty())
     }
 

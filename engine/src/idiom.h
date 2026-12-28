@@ -4,4 +4,12 @@
 
 namespace mg {
 const std::vector<Style>& idioms();
+const std::vector<Style>& genres();
+void clubBook(std::vector<Style>& book);
+void electronicBook(std::vector<Style>& book);
+void songBook(std::vector<Style>& book);
+void bandBook(std::vector<Style>& book);
+void recitalBook(std::vector<Style>& book);
+void rootsBook(std::vector<Style>& book);
+void guitarBook(std::vector<Style>& book);
 }

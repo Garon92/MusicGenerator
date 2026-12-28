@@ -90,6 +90,7 @@ const KitSpec kKits[] = {
     {"electro", 180, 45, 0.036f, 0.46f, 0.45f, 1.5f, 0.75f, 0.80f, 0.16f, 1.5f, 190, 0.18f, 0.034f, 0.30f, 7600, 0.80f, 0},
     {"garage", 190, 50, 0.024f, 0.22f, 0.55f, 1.5f, 0.55f, 0.65f, 0.12f, 1.3f, 215, 0.15f, 0.036f, 0.22f, 8000, 0.55f, 0},
     {"chip", 320, 60, 0.050f, 0.16f, 0.10f, 6.0f, 0.10f, 1.00f, 0.12f, 1.0f, 220, 0.12f, 0.030f, 0.14f, 6500, 0.0f, 0.9f},
+    {"dembow", 205, 48, 0.017f, 0.24f, 0.56f, 2.2f, 0.62f, 0.9f, 0.107f, 1.55f, 268, 0.12f, 0.028f, 0.15f, 7750, 0.35f, 0},
 };
 constexpr float SR = 44100;
 
@@ -194,14 +195,265 @@ std::vector<float> shaker(uint64_t take, float len) {
     for (int i = 0; i < d.n(); i++) { float t = (float)i / SR; d.x[(size_t)i] = h.high(d.r.range(-1, 1)) * std::min(1.f, t / (len * 0.35f)) * std::exp(-t / (len * 0.6f)); }
     return d.x;
 }
+
+// Feed the saturated kick back through a dark, diffuse room. Offsetting
+// the paths by fractions of a bass cycle keeps the tail moving. Duck the
+// return under the direct hit, then clear it before the next downbeat.
+void rumble(std::vector<float>& kick, float hz) {
+    std::vector<float> wet(kick.size());
+    for (float cycles : {4.1f, 5.85f, 7.24f, 9.02f}) {
+        size_t delay = (size_t)(cycles * SR / hz);
+        for (size_t i = delay; i < wet.size(); i++)
+            wet[i] += kick[i - delay] * 0.34f + wet[i - delay] * 0.12f;
+    }
+    Biquad hp, lp;
+    hp.highpass(SR, 32);
+    lp.lowpass(SR, 149);
+    hp.run(wet.data(), (int)wet.size(), 0);
+    lp.run(wet.data(), (int)wet.size(), 0);
+    for (size_t i = 0; i < wet.size(); ++i) {
+        float t = (float)i / SR;
+        float x = clamp01((t - 0.134f) / 0.107f);
+        float pump = x * x * (3 - 2 * x) * clamp01((0.433f - t) / 0.123f);
+        kick[i] += 0.69f * pump * fastTanh(2.1f * wet[i]);
+    }
+}
+
+std::vector<float> clubKick(bool breaks, uint64_t seed) {
+    Drum d(breaks ? 0.25f : 0.44f, seed);
+    float hz = breaks ? d.r.range(53, 59) : d.r.range(45, 49);
+    float slope = d.r.range(0.94f, 1.06f) * (breaks ? 0.0125f : 0.017f);
+    Svf click;
+    click.set(SR, d.r.range(2650, 3800), 0.58f);
+    float phase = 0;
+    for (int i = 0; i < d.n(); i++) {
+        float t = (float)i / SR;
+        // A very fast beater impact followed by the slower fall of the
+        // head. The octave adds weight on speakers that cannot play 46 Hz.
+        float fall = std::exp(-t / slope);
+        phase += 2 * kPi / SR * (hz + 146 * fall + 610 * std::exp(-t / 0.0016f));
+        float tone = std::sin(phase) + (breaks ? 0.39f : 0.25f) * std::sin(2 * phase);
+        float body = fastTanh(tone * ((breaks ? 1.5f : 2.45f) + 1.7f * fall));
+        float env = breaks ? std::exp(-std::max(0.f, t - 0.034f) / 0.042f)
+                           : std::exp(-std::max(0.f, t - 0.080f) / 0.043f);
+        float tick = fastTanh(2.3f * click.band(d.r.range(-1, 1))) * std::exp(-t / 0.005f);
+        d.x[i] = std::min(t * 4000, 1.f) * (body * env + 0.57f * tick);
+    }
+    if (!breaks) rumble(d.x, hz);
+    return d.x;
+}
+
+// Independently tuned drum head, shell, stick and snare wires. The two
+// delayed wire bursts spread the crack over the front of the stroke.
+std::vector<float> clubSnare(bool breaks, bool ghost, uint64_t seed, uint64_t take) {
+    Drum d(breaks ? 0.32f : 0.28f, take);
+    Rng tune(seed);
+    float hz = tune.range(184, 203) * (breaks ? 1.f : 1.15f);
+    float decay = tune.range(0.052f, 0.065f) * (ghost ? 0.6f : 1);
+    Svf wire, stick, mid;
+    wire.set(SR, 1700, 0.23f);
+    stick.set(SR, tune.range(3100, 3950), 0.68f);
+    mid.set(SR, tune.range(1120, 1500), 0.56f);
+    float phase = 0;
+    for (int i = 0; i < d.n(); ++i) {
+        float t = (float)i / SR;
+        phase += 2 * kPi * hz / SR * (1 + (ghost ? 0.23f : 0.74f) * std::exp(-t / 0.009f));
+        float shell = std::sin(phase) + 0.64f * std::sin(1.69f * phase) * std::exp(-t / 0.042f);
+        float w = d.r.range(-1, 1);
+        float crack = (1.55f * stick.band(w) + 1.2f * mid.band(w)) * std::exp(-t / 0.018f);
+        float tail = std::exp(-t / decay);
+        float buzz = 0.85f * tail + 0.63f * std::exp(-std::fabs(t - 0.008f) / 0.003f)
+                                 + 0.38f * std::exp(-std::fabs(t - 0.023f) / 0.007f);
+        float body = shell * std::exp(-t / (breaks ? 0.047f : 0.032f));
+        float dry = body + wire.high(w) * buzz + crack * (ghost ? 0.2f : 1);
+        d.x[i] = std::min(t * 5000, 1.f) * fastTanh(dry * (ghost ? 1.f : breaks ? 2.7f : 1.9f));
+    }
+    return d.x;
+}
+
+// A narrow, lower stick hit gives fast hats definition under a noisy
+// lead. The brighter wash and the darker strike decay independently.
+std::vector<float> clubHat(const KitSpec& k, bool breaks, float length, uint64_t seed, uint64_t take) {
+    float hz = breaks ? 6900.f : 7850.f;
+    auto x = metal(k, length, take, seed, hz, 0, breaks ? 0.86f : 0.58f);
+    Svf edge, wash;
+    Rng r(take);
+    edge.set(SR, r.range(3800, 4950), 0.74f);
+    wash.set(SR, hz, 0.56f);
+    for (size_t i = 0; i < x.size(); i++) {
+        float t = (float)i / SR;
+        float stick = edge.band(r.range(-1, 1)) * std::exp(-t / (breaks ? 0.012f : 0.007f));
+        x[i] = fastTanh(2.3f * x[i] + wash.band(x[i]) + (breaks ? 0.94f : 0.62f) * stick);
+    }
+    return x;
+}
+
+// A dry rim and a short layer of wires make the two syncopations
+// audible above the long sub bass in a dembow pattern.
+std::vector<float> dembow(const KitSpec& k, uint64_t seed, uint64_t take) {
+    Rng q(seed);
+    auto x = snare(k, q, take);
+    auto rim = tonal(1460, 815, 0.003f, 0.022f, 0.55f, take + 1);
+    for (size_t i = 0; i < rim.size(); ++i)
+        x[i] = fastTanh(1.2f * x[i] + 1.15f * rim[i]);
+    return x;
+}
+
+// syn:factory:<seed> uses the regular drum lanes, with steel in the
+// rim, clap and tom slots. 36 kick, 37 anvil, 38 snare and steel lid,
+// 39 sheet, 41 barrel, 45 pipe, 50 wrench, 42/44/46 pneumatic hats.
+// The crash (49), ride (51) and auxiliary percussion use the techno palette.
+//
+// Keep the low sine in parallel with a heavily overdriven
+// beater and shell. The grit falls away before the pressure does.
+std::vector<float> factoryKick(uint64_t seed) {
+    Drum d(0.255f, seed);
+    float phase = 0, hz = d.r.range(49, 53), slope = d.r.range(0.011f, 0.015f);
+    Svf click, grit;
+    click.set(SR, d.r.range(2050, 3150), 0.69f);
+    grit.set(SR, 5800, 0.28f);
+    for (int i = 0; i < d.n(); ++i) {
+        float t = (float)i / SR, drop = std::exp(-t / slope);
+        phase += 2 * kPi / SR * (hz + 180 * drop + 820 * std::exp(-t / 0.0015f));
+        float body = std::sin(phase);
+        float rasp = std::sin(3 * phase) + 0.82f * std::sin(8.7f * phase);
+        float attack = click.band(d.r.range(-1, 1)) * std::exp(-t / 0.010f);
+        float crush = fastTanh(3.9f * body + 5.2f * rasp * std::exp(-t / 0.076f) + 12 * attack);
+        float env = std::exp(-std::max(0.f, t - 0.078f) / 0.034f);
+        d.x[i] = std::min(t * 5000, 1.f) * env * (0.72f * body + grit.low(crush) + 1.15f * attack);
+    }
+    return d.x;
+}
+
+// Strike the same piece of metal at different points. Its inharmonic
+// modes stay put across takes, but their weights and the rebound vary.
+// Each triplet is frequency (Hz), amplitude and decay constant (ms).
+struct Steel {
+    int key;
+    float level, seconds, bounceMs, rebound;
+    struct Mode { float hz, amp, decay; } modes[10];
+};
+constexpr Steel factorySteel[] = {
+    {37, 0.67f, 0.36f, 12, 0.13f, { // hammer on a thick anvil
+        {320, .4f, 15}, {582, .5f, 22}, {903, .75f, 36}, {1322, .5f, 68}, {1836, .9f, 74},
+        {2534, .55f, 71}, {3280, .7f, 54}, {3988, .45f, 36}, {5475, .5f, 22}, {7389, .3f, 11}}},
+    {38, 1.f, 0.38f, 14, 0.3f, { // snare over a steel lid
+        {288, .65f, 46}, {409, .75f, 70}, {605, .45f, 57}, {877, .7f, 54}, {1231, .6f, 65},
+        {1492, .65f, 58}, {2031, .47f, 34}, {2670, .46f, 42}, {3305, .5f, 54}, {4711, .5f, 24}}},
+    {39, 0.74f, 0.57f, 27, 0.57f, { // loose sheet rattling against its frame
+        {179, .6f, 67}, {232, .55f, 56}, {366, .73f, 95}, {481, .65f, 122}, {716, .78f, 86},
+        {921, .75f, 72}, {1141, .6f, 101}, {1678, .54f, 72}, {2934, .54f, 53}, {4276, .55f, 40}}},
+    {41, 1.f, 0.61f, 21, 0.18f, { // empty oil drum
+        {95, 1.2f, 115}, {137, .85f, 117}, {186, .62f, 62}, {246, .8f, 96}, {390, .5f, 79},
+        {516, .4f, 99}, {733, .37f, 42}, {1100, .39f, 28}, {1630, .3f, 23}, {2307, .23f, 19}}},
+    {45, 0.81f, 0.52f, 19, 0.14f, { // hollow pipe
+        {208, .75f, 67}, {294, .95f, 98}, {570, .72f, 128}, {807, .58f, 89}, {1121, .36f, 61},
+        {1542, .6f, 69}, {1911, .36f, 87}, {2697, .32f, 28}, {3730, .3f, 23}, {5428, .2f, 21}}},
+    {50, 0.61f, 0.51f, 49, 0.43f, { // a wrench bouncing on the floor
+        {491, .55f, 15}, {872, .46f, 37}, {1438, .84f, 106}, {1925, .52f, 77}, {2394, .69f, 61},
+        {3188, .48f, 69}, {3868, .67f, 73}, {4678, .35f, 42}, {6242, .38f, 23}, {7583, .26f, 16}}}
+};
+
+// Short, hard reflections from the shop floor and walls. The same
+// room also scatters the initial crack of the metal snare.
+void shopFloor(Drum& d) {
+    std::vector<float> wet(d.x.size(), 0.f);
+    for (int delay : {523, 791, 1133, 1511}) {
+        float lp = 0;
+        for (int i = delay; i < d.n(); ++i) {
+            lp += 0.58f * (d.x[i - delay] - lp);
+            wet[i] += 0.19f * lp;
+        }
+    }
+    for (int i = 0; i < d.n(); ++i) d.x[i] = fastTanh(d.x[i] + wet[i]);
+}
+
+std::vector<float> steelStrike(const Steel& s, uint64_t seed, uint64_t take) {
+    Drum d(s.seconds, take);
+    Rng tune(seed);
+    float scale = tune.range(0.91f, 1.09f);
+    // A damped resonator with a nearby, weaker mode produces a beating tail.
+    auto ring = [&](float hz, float amp, float ms) {
+        double w = 2 * kPi * hz / SR, radius = std::exp(-1000. / (ms * SR));
+        double a = 2 * std::cos(w) * radius, b = radius * radius;
+        double x = 0, y = -amp * std::sin(w);
+        int n = std::min(d.n(), (int)(0.007f * ms * SR));
+        for (int i = 0; i < n; ++i) {
+            double v = a * x - b * y;
+            d.x[i] += (float)v;
+            y = x;
+            x = v;
+        }
+    };
+    for (auto& m : s.modes) {
+        float hz = scale * m.hz * tune.range(0.985f, 1.015f);
+        float amp = m.amp * d.r.range(0.68f, 1.26f) * (d.r.chance(0.5f) ? 1.f : -1.f);
+        ring(hz, amp, m.decay);
+        ring(hz + tune.range(4, 17), amp * d.r.range(-0.63f, 0.48f), m.decay * 0.82f);
+        if (s.key == 39) { // many more short bending modes on the thin sheet
+            for (int j = 0; j < 5; ++j)
+                ring(hz * tune.range(1.05f, 1.85f), amp * d.r.range(-0.58f, 0.58f), m.decay * 0.78f);
+        }
+    }
+    Svf blow, edge, scrape;
+    blow.set(SR, s.key == 41 ? 320 : 905, 0.55f);
+    edge.set(SR, d.r.range(2430, 4160), 0.65f);
+    scrape.set(SR, s.key == 41 ? 895 : 1940, 0.57f);
+    float rattle = s.key == 39 ? 0.73f : s.key == 38 ? 0.84f : s.key == 41 ? 0.6f : 0.32f;
+    for (int i = 0; i < d.n(); ++i) {
+        float t = (float)i / SR, w = d.r.range(-1, 1);
+        float contact = (2 * blow.band(w) + edge.band(w)) * std::exp(-t / 0.013f);
+        float shell = d.x[i] * (s.key == 38 ? 0.31f : 0.43f);
+        float chatter = (2.6f * scrape.band(w) + w) * rattle * std::exp(-t / (s.seconds * 0.132f));
+        d.x[i] = std::min(1.f, 7000 * t) * (shell + 1.58f * contact + chatter);
+    }
+    // The rebounding tool lands again at shorter intervals. Add the
+    // impacts backwards so that only the original strike is copied.
+    int gap = (int)(s.bounceMs * d.r.range(0.00087f, 0.00114f) * SR);
+    for (int i = d.n() - 1; i >= gap; --i) {
+        d.x[i] += s.rebound * d.x[i - gap];
+        if (i >= gap * 3 / 2) d.x[i] += s.rebound * s.rebound * d.x[i - gap * 3 / 2];
+    }
+    if (s.key == 38) {
+        auto wires = clubSnare(false, false, seed, take);
+        float phase = 0;
+        for (int i = 0; i < std::min(d.n(), (int)wires.size()); ++i) {
+            float t = (float)i / SR;
+            phase += 2 * kPi / SR * (159 * scale + 147 * std::exp(-t / 0.009f));
+            d.x[i] += 1.32f * wires[i] + 2.f * std::sin(phase) * std::exp(-t / 0.057f);
+        }
+    }
+    shopFloor(d);
+    return d.x;
+}
+
+// 42 / 44 / 46: tight, pedal and open. A rattling valve vents into
+// the cymbal wash, with a second short click as the valve closes.
+std::vector<float> factoryHat(const KitSpec& k, float length, uint64_t seed, uint64_t take) {
+    auto x = metal(k, length, take, seed, 8350, 0, 0.58f);
+    Rng r(take);
+    Svf valve, air;
+    valve.set(SR, r.range(3300, 4750), 0.8f);
+    air.set(SR, r.range(5100, 6200), 0.55f);
+    for (size_t i = 0; i < x.size(); i++) {
+        float t = (float)i / SR, w = r.range(-1, 1);
+        float tick = std::exp(-t / 0.006f) + 0.42f * std::exp(-std::fabs(t - 1.24f * length) / 0.005f);
+        float hiss = std::min(t * 90, 1.f) * std::exp(-t / length);
+        x[i] = fastTanh(2.4f * x[i] + 1.2f * valve.band(w) * tick + 0.91f * air.band(w) * hiss);
+    }
+    return x;
+}
 }  // namespace
 
 std::shared_ptr<Bank> renderKit(const std::string& name) {
     size_t c1 = name.find(':'), c2 = name.find(':', c1 + 1);
     std::string id = name.substr(c1 + 1, c2 == name.npos ? name.npos : c2 - c1 - 1);
     uint64_t seed = c2 == name.npos ? 1 : std::strtoull(name.c_str() + c2 + 1, nullptr, 10);
+    // Keep the existing tom, clap and auxiliary percussion palettes.
+    bool breaks = id == "breaks", factory = id == "factory", club = breaks || id == "warehouse" || factory;
+    std::string_view palette = !club ? std::string_view(id) : breaks ? "dnb" : "techno";
     const KitSpec* spec = nullptr;
-    for (auto& k : kKits) if (id == k.id) spec = &k;
+    for (auto& k : kKits) if (palette == k.id) spec = &k;
     if (!spec) return nullptr;
     const KitSpec& k = *spec;
     Rng r(combine(seed, hashStr(id)));
@@ -210,7 +462,7 @@ std::shared_ptr<Bank> renderKit(const std::string& name) {
     b->sr = (int)SR;
     b->channels = 1;
     b->pcm.assign(64, 0);
-    auto add = [&](int key, std::vector<std::vector<float>> takes, float level) {
+    auto add = [&](int key, std::vector<std::vector<float>> takes, float level, uint8_t lo = 0, uint8_t hi = 127) {
         for (size_t i = 0; i < takes.size(); i++) {
             auto& x = takes[i];
             if (k.crush > 0) {  // an old sampler: fewer steps, held samples
@@ -227,27 +479,72 @@ std::shared_ptr<Bank> renderKit(const std::string& name) {
             for (float v : x) { e += a * (v * v - e); m = std::max(m, e); }
             float lvl = std::max(0.89f * (key == 42 || key == 46 || key == 44 || key == 51 ? 0.8f : 0.55f), std::sqrt(m));
             fadeEnd(x);
-            Zone z{(uint8_t)key, (uint8_t)key, 0, 127, (uint8_t)i, (uint8_t)takes.size(), (float)key, 0.35f / lvl * level, (uint32_t)b->pcm.size(), (uint32_t)x.size(), 0, 0};
+            Zone z{(uint8_t)key, (uint8_t)key, lo, hi, (uint8_t)i, (uint8_t)takes.size(), (float)key, 0.35f / lvl * level, (uint32_t)b->pcm.size(), (uint32_t)x.size(), 0, 0};
             b->zones.push_back(z);
             for (float v : x) b->pcm.push_back((int16_t)std::lround(clampf(v, -1, 1) * 32000));
             b->pcm.insert(b->pcm.end(), 32, 0);
         }
     };
     uint64_t t = r.next();
-    { Rng q(t); add(36, {kick(k, q)}, 1); }
-    { Rng q(t + 1), q2(t + 1); add(38, {snare(k, q, t + 10), snare(k, q2, t + 11)}, 1); }
-    { Rng q(t + 2), q2(t + 2); add(39, {clap(k, q, t + 12), clap(k, q2, t + 13)}, 1); }
+    if (factory) {
+        add(36, {factoryKick(t)}, 1.07f);
+        for (auto& s : factorySteel) {
+            uint64_t tune = combine(t, s.key);
+            add(s.key, {steelStrike(s, tune, tune + 1), steelStrike(s, tune, tune + 2)}, s.level);
+        }
+    } else if (club) {
+        add(36, {clubKick(breaks, t)}, 1);
+        if (breaks) add(38, {clubSnare(true, true, t, t + 40), clubSnare(true, true, t, t + 41)}, 1, 0, 69);
+        add(38, {clubSnare(breaks, false, t, t + 10), clubSnare(breaks, false, t, t + 11)}, 1, breaks ? 70 : 0);
+    } else if (id == "dembow") {
+        Rng q(t);
+        add(36, {kick(k, q)}, 1);
+        add(38, {dembow(k, t + 1, t + 10), dembow(k, t + 1, t + 12)}, 1);
+    } else {
+        Rng q(t), a(t + 1), a2(t + 1);
+        add(36, {kick(k, q)}, 1);
+        add(38, {snare(k, a, t + 10), snare(k, a2, t + 11)}, 1);
+    }
+    auto hands = [&](uint64_t take) {
+        Rng q(t + 2);
+        auto x = clap(k, q, take);
+        if (id == "warehouse") {
+            // The techno score uses a clap for its backbeat. Put a short
+            // snare underneath the three hand strikes to carry the mids.
+            auto shell = clubSnare(false, false, t, take + 30);
+            for (size_t i = 0; i < std::min(x.size(), shell.size()); ++i)
+                x[i] = fastTanh(x[i] * 1.5f + 0.57f * shell[i]);
+        }
+        return x;
+    };
+    if (!factory) add(39, {hands(t + 12), hands(t + 13)}, 1);
     float hz = k.hatHz * r.range(0.9f, 1.1f), noise = 1.f - 0.6f * k.hatMetal;
-    add(42, {metal(k, k.hatLen, t + 14, t, hz, 0, noise), metal(k, k.hatLen, t + 15, t, hz, 0, noise), metal(k, k.hatLen * 0.85f, t + 16, t, hz, 0, noise)}, 1);
-    add(44, {metal(k, k.hatLen * 0.6f, t + 17, t, hz * 0.9f, 0, noise)}, 0.8f);
-    add(46, {metal(k, k.openLen, t + 18, t, hz * 0.95f, 0, noise)}, 1);
+    if (factory) {
+        add(42, {factoryHat(k, 0.032f, t, t + 14), factoryHat(k, 0.024f, t, t + 15),
+                 factoryHat(k, 0.036f, t, t + 16)}, 0.89f);
+        add(44, {factoryHat(k, 0.018f, t, t + 17)}, 0.72f);
+        add(46, {factoryHat(k, 0.132f, t, t + 18)}, 0.86f);
+    } else if (club) {
+        float len = breaks ? 0.022f : 0.037f;
+        add(42, {clubHat(k, breaks, len, t, t + 14), clubHat(k, breaks, len * 0.82f, t, t + 15),
+                 clubHat(k, breaks, len * 1.08f, t, t + 16)}, 1);
+    } else {
+        add(42, {metal(k, k.hatLen, t + 14, t, hz, 0, noise), metal(k, k.hatLen, t + 15, t, hz, 0, noise), metal(k, k.hatLen * 0.85f, t + 16, t, hz, 0, noise)}, 1);
+    }
+    if (!factory) {
+        add(44, {metal(k, k.hatLen * 0.6f, t + 17, t, hz * 0.9f, 0, noise)}, 0.8f);
+        if (club) add(46, {clubHat(k, breaks, breaks ? 0.113f : 0.163f, t, t + 18)}, 1);
+        else add(46, {metal(k, k.openLen, t + 18, t, hz * 0.95f, 0, noise)}, 1);
+    }
     add(49, {metal(k, 0.85f, t + 19, t + 5, hz * 0.62f, 0, 1.0f)}, 1);
     add(51, {metal(k, 0.50f, t + 20, t + 6, hz * 0.75f, 1, 0.35f), metal(k, 0.50f, t + 21, t + 6, hz * 0.75f, 1, 0.35f)}, 0.9f);
-    float tm = r.range(0.9f, 1.12f);
-    add(41, {tonal(150 * tm, 82 * tm, 0.05f, 0.22f, 0.25f, t + 22)}, 1);
-    add(45, {tonal(205 * tm, 112 * tm, 0.05f, 0.19f, 0.25f, t + 23)}, 1);
-    add(50, {tonal(270 * tm, 150 * tm, 0.05f, 0.16f, 0.25f, t + 24)}, 1);
-    add(37, {tonal(2000, 1680 * tm, 0.004f, 0.012f, 0.7f, t + 25)}, 1);
+    if (!factory) {
+        float tm = r.range(0.9f, 1.12f);
+        add(41, {tonal(150 * tm, 82 * tm, 0.05f, 0.22f, 0.25f, t + 22)}, 1);
+        add(45, {tonal(205 * tm, 112 * tm, 0.05f, 0.19f, 0.25f, t + 23)}, 1);
+        add(50, {tonal(270 * tm, 150 * tm, 0.05f, 0.16f, 0.25f, t + 24)}, 1);
+        add(37, {tonal(2000, 1680 * tm, 0.004f, 0.012f, 0.7f, t + 25)}, 1);
+    }
     add(56, {cowbell(t + 26)}, 1);
     add(62, {tonal(400, 370, 0.02f, 0.06f, 0.2f, t + 27)}, 1);
     add(64, {tonal(240, 215, 0.02f, 0.09f, 0.2f, t + 28)}, 1);
@@ -269,7 +566,9 @@ BankStore::~BankStore() {
 }
 void BankStore::request(const std::string& name) {
     std::lock_guard l(m);
-    Entry& e = all[name];
+    requestLocked(name, all[name]);
+}
+void BankStore::requestLocked(const std::string& name, Entry& e) {
     e.used = ++clock;
     if (e.bank || e.loading || e.broken) return;
     e.loading = true;
@@ -291,10 +590,15 @@ std::shared_ptr<Bank> BankStore::get(const std::string& name) {
     return nullptr;
 }
 std::shared_ptr<Bank> BankStore::wait(const std::string& name) {
-    request(name);
     std::unique_lock l(m);
-    done.wait(l, [&] { return !all[name].loading; });
-    return all[name].bank;
+    auto& e = all[name];
+    requestLocked(name, e);
+    // Another loader may trim the cache before this thread wakes up.
+    // Pin the entry until the caller owns the returned shared pointer.
+    ++e.waiters;
+    done.wait(l, [&] { return !e.loading; });
+    --e.waiters;
+    return e.bank;
 }
 void BankStore::idle() {
     std::unique_lock l(m);
@@ -314,7 +618,8 @@ void BankStore::trim() {  // called with the lock held; drops what nobody plays,
         for (auto& [k, e] : all) {
             if (!e.bank) continue;
             n += e.bank->bytes();
-            if (e.bank.use_count() == 1 && e.used < when && std::find(needed.begin(), needed.end(), k) == needed.end()) when = e.used, oldest = k;
+            if (!e.waiters && e.bank.use_count() == 1 && e.used < when &&
+                std::find(needed.begin(), needed.end(), k) == needed.end()) when = e.used, oldest = k;
         }
         if (n <= budget || oldest.empty()) return;
         all.erase(oldest);

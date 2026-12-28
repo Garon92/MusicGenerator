@@ -10,11 +10,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -33,7 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -45,7 +43,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -58,15 +55,12 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import cz.garon.musicgenerator.R
 import cz.garon.musicgenerator.model.Tuning
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 @Composable
 fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 52.dp, tint: Color = Ink.paper, fill: Color = Color.Transparent, badge: Boolean = false) {
@@ -126,7 +120,7 @@ fun MixBar(tuning: Tuning, color: (String) -> Color, name: @Composable (String) 
     val change by rememberUpdatedState(onChange)
     val haptic = LocalHapticFeedback.current
     val percents = tuning.percents()
-    var held by remember { mutableStateOf(-1) }
+    var held by remember(tuning.mix.size) { mutableIntStateOf(-1) }
     Row(
         modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp))
             .pointerInput(tuning.mix.size) {
@@ -148,11 +142,11 @@ fun MixBar(tuning: Tuning, color: (String) -> Color, name: @Composable (String) 
                     if (best < 0) return@awaitEachGesture
                     held = best
                     haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                    var x = slop.position.x
+                    val original = now
+                    fun move(x: Float) = change(original.moveBorder(best, (x - down.position.x) / size.width))
+                    move(slop.position.x)
                     horizontalDrag(slop.id) {
-                        val d = it.position.x - x
-                        x = it.position.x
-                        change(now.moveBorder(best, d / size.width))
+                        move(it.position.x)
                         it.consume()
                     }
                     held = -1
@@ -185,109 +179,18 @@ fun MixBar(tuning: Tuning, color: (String) -> Color, name: @Composable (String) 
     }
 }
 
-/** Tempo as a ruler that slides under a needle. */
-@Composable
-fun TempoRuler(bpm: Float, auto: Boolean, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val change by rememberUpdatedState(onChange)
-    val shown by animateFloatAsState(bpm, label = "tempo")
-    val current by rememberUpdatedState(bpm)
-    val haptic = LocalHapticFeedback.current
-    val accent = MaterialTheme.colorScheme.primary
-    val said = stringResource(R.string.tempo_value, bpm.roundToInt())
-    val name = stringResource(R.string.tempo)
-    Box(
-        modifier.height(60.dp).pointerInput(Unit) {
-            var value = 0f
-            var last = 0
-            detectHorizontalDragGestures(onDragStart = {
-                value = current
-                last = value.roundToInt()
-            }) { c, d ->
-                c.consume()
-                value = (value - d / 5.dp.toPx()).coerceIn(Tuning.MIN_BPM.toFloat(), Tuning.MAX_BPM.toFloat())
-                val whole = value.roundToInt()
-                if (whole != last) {
-                    last = whole
-                    haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-                    change(whole)
-                }
-            }
-        }.semantics {
-            contentDescription = name
-            stateDescription = said
-            progressBarRangeInfo = ProgressBarRangeInfo(bpm, Tuning.MIN_BPM.toFloat()..Tuning.MAX_BPM.toFloat())
-            setProgress { v ->
-                change(v.roundToInt().coerceIn(Tuning.MIN_BPM, Tuning.MAX_BPM))
-                true
-            }
-        },
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val step = 5.dp.toPx()
-            val mid = size.width / 2
-            val from = (shown - mid / step).toInt() - 1
-            val to = (shown + mid / step).toInt() + 1
-            for (v in from.coerceAtLeast(Tuning.MIN_BPM)..to.coerceAtMost(Tuning.MAX_BPM)) {
-                val x = mid + (v - shown) * step
-                val far = 1f - abs(x - mid) / mid
-                val tall = v % 10 == 0
-                val h = (if (tall) 13 else if (v % 5 == 0) 9 else 5).dp.toPx()
-                drawLine(Ink.paper, Offset(x, size.height - h), Offset(x, size.height), 1.5.dp.toPx(), StrokeCap.Round, alpha = far.coerceIn(0f, 1f) * if (tall) 0.6f else 0.34f)
-            }
-            drawLine(if (auto) Ink.paper else accent, Offset(mid, size.height - 19.dp.toPx()), Offset(mid, size.height), 3.dp.toPx(), StrokeCap.Round)
-        }
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text("${bpm.roundToInt()}", color = Ink.paper, fontFamily = Loud, fontWeight = FontWeight.Medium, fontSize = 22.sp)
-            Text(" " + stringResource(R.string.bpm), Modifier.padding(bottom = 3.dp), color = Ink.quiet, style = MaterialTheme.typography.labelMedium)
-        }
-    }
-}
-
-/** A slider with "Auto": the value the engine picks is shown, and touching it takes over. */
-@Composable
-fun DialRow(title: String, low: String, high: String, value: Float?, automatic: Float, onChange: (Float?) -> Unit, modifier: Modifier = Modifier) {
-    val auto = value == null
-    Column(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Ink.paper)
-            AutoChip(auto) { onChange(if (auto) automatic else null) }
-        }
-        Track(value ?: automatic, auto, title, onChange = { onChange(it) })
-        Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-            Text(low, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Ink.quiet)
-            Text(high, style = MaterialTheme.typography.bodySmall, color = Ink.quiet)
-        }
-    }
-}
-
-@Composable
-fun AutoChip(on: Boolean, onClick: () -> Unit) {
-    val label = stringResource(R.string.auto)
-    Box(
-        Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).toggleable(on, role = Role.Checkbox) { onClick() }.padding(vertical = 5.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            Modifier.border(1.dp, if (on) Color.Transparent else Ink.line, RoundedCornerShape(16.dp)).background(if (on) Ink.raised else Color.Transparent, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 5.dp),
-            color = if (on) Ink.paper else Ink.faint, style = MaterialTheme.typography.labelMedium,
-        )
-    }
-}
-
 @Composable
 fun Track(
-    value: Float, dim: Boolean, name: String, onChange: (Float) -> Unit, modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary, unity: Float? = null,
+    value: Float, name: String, onChange: (Float) -> Unit, modifier: Modifier = Modifier,
+    color: Color,
 ) {
     val change by rememberUpdatedState(onChange)
     val shown by animateFloatAsState(value, label = "track")
     Canvas(
-        modifier.fillMaxWidth().height(40.dp)
+        modifier.fillMaxWidth().height(48.dp)
             .pointerInput(Unit) {
                 val pad = 12.dp.toPx()
-                fun at(x: Float) = ((x - pad) / (size.width - 2 * pad)).coerceIn(0f, 1f)
+                fun at(x: Float) = ((x - pad) / (size.width - 2 * pad).coerceAtLeast(1f)).coerceIn(0f, 1f)
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> c.consume() }
@@ -318,13 +221,8 @@ fun Track(
         val h = 6.dp.toPx()
         val x = pad + (size.width - 2 * pad) * shown
         drawRoundRect(Ink.raised, Offset(0f, y - h / 2), Size(size.width, h), CornerRadius(h / 2))
-        drawRoundRect(if (dim) Ink.faint.copy(alpha = 0.5f) else color, Offset(0f, y - h / 2), Size(x, h), CornerRadius(h / 2))
-        if (unity != null) {
-            val ref = pad + (size.width - 2 * pad) * unity
-            drawLine(Ink.paper, Offset(ref, y - h), Offset(ref, y + h), 2.dp.toPx())
-        }
-        drawCircle(if (dim) Ink.sheet else Ink.paper, (if (dim) 8 else 11).dp.toPx(), Offset(x, y))
-        if (dim) drawCircle(Ink.quiet, 8.dp.toPx(), Offset(x, y), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+        drawRoundRect(color, Offset(0f, y - h / 2), Size(x, h), CornerRadius(h / 2))
+        drawCircle(Ink.paper, 10.dp.toPx(), Offset(x, y))
     }
 }
 

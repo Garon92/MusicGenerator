@@ -36,7 +36,7 @@ Engine::Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders, size_t
     composer.ready = [this](const std::string& name) {
         if (store.get(name)) return true;
         // A live player must never sleep under the command lock. A missing bank
-        // simply leaves the previous instrument in place until the next bar.
+        // is retried at the next attack in Engine::start.
         return !slack && store.wait(name) != nullptr;
     };
 }
@@ -211,7 +211,10 @@ void Engine::configure(Channel& c, const ChannelSet& s) {
     c.p = &p;
     c.takes.fill(0);
     c.bank = s.bank;
-    c.data = s.bank.empty() ? nullptr : store.get(s.bank);
+    // An intermediate voice in a transition may already have left the
+    // lookahead set. Offline, attach it before scheduling early attacks.
+    // The phone's audio thread must never block on a loader.
+    c.data = s.bank.empty() ? nullptr : slack ? store.get(s.bank) : store.wait(s.bank);
     c.hp = c.lowS = c.midP = c.highS = Biquad();
     if (p.hp > 0) c.hp.highpass(f, p.hp, 0.65f);
     if (p.lowDb != 0) c.lowS.shelf(f, 110, p.lowDb, false);
@@ -230,6 +233,7 @@ void Engine::configure(Channel& c, const ChannelSet& s) {
     c.panR = std::sin(a) * 1.4142f;
     c.rev = s.rev;
     c.dly = s.dly;
+    c.cut.jump(1);
     c.wobRate = c.wobDepth = 0;
 }
 
@@ -325,6 +329,15 @@ void Engine::compose() {
     if (manual) releaseOld(at);
     if (b.info.pieceBar == 0) for (auto& channel : ch) channel.takes.fill(0);
     for (auto& s : b.sets) { configure(ch[s.ch], s); ch[s.ch].old = false; ch[s.ch ^ 1].old = true; }
+    // Removing a part sends no replacement setup. Retire both slots
+    // after any queued attacks and tails, even if a slot was quiet before
+    // the change. A player resting for a few bars still owns its slot.
+    for (int i = 0; i < ChanCount * 2; ++i) {
+        auto& c = ch[i];
+        if (!c.p || c.old || composer.enabledChannel(i / 2)) continue;
+        c.old = true;
+        c.quiet = std::min(c.quiet, 400);
+    }
     for (auto& a : b.autos) for (int k = 0; k < 2; k++) changes.push_back({at + (int64_t)(a.beat * bf), a.chan * 2 + k, a.kind, a.kind == AutoKind::Wobble && a.value > 0 ? (float)(1.0 / (a.value * bf)) : a.value, a.kind == AutoKind::Wobble ? a.beats : a.beats * (float)bf});
     for (auto& n : b.notes) {
         Channel& c = ch[n.ch];
@@ -337,6 +350,7 @@ void Engine::compose() {
         v.start = std::max(pos.load(), f);
         v.gate = std::max<int64_t>((int64_t)(n.dur * bf), 200);
         v.channel = n.ch; v.key = n.key; v.vel = n.vel; v.slide = n.slide; v.slideTime = n.slideTime; v.swell = n.swell; v.pan = n.pan; v.mute = n.mute;
+        v.legato = n.legato; v.arc = n.arc;
         // Alternate the takes of each string, key or drum independently.
         // A four-note chord must not use the same four recordings forever.
         int key = std::clamp((int)std::lround(v.key), 0, 127);
@@ -375,7 +389,7 @@ void Engine::start(const Note& n, int delay, uint32_t take) {
             // A slow bow or breath starts ahead of the beat. Carry the
             // preceding note through its attack on connected phrases.
             float overlap = c.data && c.data->lead > 0.012f ? c.data->lead * 0.85f : 0;
-            x.release(std::min(0.05f + overlap, p.r));
+            x.release(std::min(0.05f + overlap + 0.075f * n.legato, p.r + 0.045f * n.legato));
             continue;
         }
         if (x.key == (int)std::lround(n.key) && part > CPerc) x.release(0.08f);
@@ -487,6 +501,9 @@ void Engine::block() {
         custom |= ramp(faders[i], (float)((target >> (8 * i)) & 255) / 100.f, level[i]);
     // Shared effects decay naturally unless the listener mutes the whole band.
     bool muteEffects = ramp(effectReturn, target == 0 ? 0.f : 1.f, tail);
+    // Only the split-band circuit has a high-passed side signal.
+    // Keep every other bass, and the common sub oscillator, centred.
+    float growl[kBlock]{};
     float before = 0, after = 0, leadPeak = 0;
     for (int i = 0; i < ChanCount * 2; i++) {
         Channel& c = ch[i];
@@ -511,7 +528,7 @@ void Engine::block() {
         const float* volume = level[levelPart(part)];
         float g = c.gain.tick(), gl = g * c.panL, gr = g * c.panR;
         float (*bus)[kBlock] = part <= CPerc || part == CTimp ? drum : (part == CBass ? bassB : (part == CLead || part == CRiser || part == CImpact || part == CTex ? solo : body));
-        float rv = c.rev * (0.35f + 1.3f * mixNow[MRev]), rm = part <= CPerc ? 0.16f : 0.06f, dl = c.dly * (0.3f + 1.5f * mixNow[MDly]);
+        float rv = c.rev * (0.35f + 1.3f * mixNow[MRev]), rm = part <= CPerc ? 0.16f : 0.06f, dl = c.dly * (0.3f + 1.5f * mixNow[MDly]) + mix.echoSend[part];
         if (part == CKick || part == CBass) rm = 0.01f;
         float hallS = part <= CPerc ? rv * 0.7f : rv, pk = 0;
         for (int k = 0; k < kBlock; k++) {
@@ -523,6 +540,7 @@ void Engine::block() {
             }
             pk = std::max(pk, std::fabs(a) + std::fabs(b));
             bus[0][k] += a; bus[1][k] += b;
+            if (part == CBass && p.circuit == BassCircuit::Neuro) growl[k] += 0.5f * (a - b);
             hallIn[0][k] += a * hallS; hallIn[1][k] += b * hallS;
             roomIn[0][k] += a * rm; roomIn[1][k] += b * rm;
             dlyIn[0][k] += a * dl; dlyIn[1][k] += b * dl;
@@ -574,8 +592,8 @@ void Engine::block() {
         float mL = body[0][k] * d + (wet[0][k] + wetD[0][k]) * dw, mR = body[1][k] * d + (wet[1][k] + wetD[1][k]) * dw;
         float mid = 0.5f * (mL + mR), side = 0.5f * (mL - mR) * wide;
         float bs = 0.5f * (bassB[0][k] + bassB[1][k]) * db;
-        buf[0][k] = mid + side + solo[0][k] * ds + bs + drum[0][k];
-        buf[1][k] = mid - side + solo[1][k] * ds + bs + drum[1][k];
+        buf[0][k] = mid + side + growl[k] * db + solo[0][k] * ds + bs + drum[0][k];
+        buf[1][k] = mid - side - growl[k] * db + solo[1][k] * ds + bs + drum[1][k];
         lo = std::max(lo, std::fabs(bs) + std::fabs(drum[0][k]) * 0.5f);
         mi = std::max(mi, std::fabs(mid));
     }

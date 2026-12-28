@@ -13,4 +13,21 @@ const std::vector<Style>& idioms() {
     return book;
 }
 
+// Cache the production choices alongside the score. Loading, the live
+// composer and the offline renderer must resolve the same instruments.
+const std::vector<Style>& genres() {
+    static const std::vector<Style> book = [] {
+        auto result = idioms();
+        clubBook(result);
+        electronicBook(result);
+        songBook(result);
+        bandBook(result);
+        recitalBook(result);
+        rootsBook(result);
+        guitarBook(result);
+        return result;
+    }();
+    return book;
+}
+
 }  // namespace mg

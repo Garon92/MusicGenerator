@@ -119,6 +119,16 @@ static const std::vector<Patch> kPatches = {
     {.id="fx_impact", .fam="fx", .kind=Kind::Impact, .acoustic=0.2f, .r=1.5f, .dyn=6, .hp=26, .rev=0.35f, .poly=3},
     {.id="fx_vinyl", .fam="fx", .kind=Kind::Vinyl, .acoustic=0.3f, .a=1.0f, .r=1.5f, .dyn=6, .hp=120, .poly=2},
     {.id="fx_air", .fam="fx", .kind=Kind::Air, .acoustic=0.3f, .a=2.5f, .r=3.0f, .dyn=6, .hp=180, .rev=0.3f, .poly=3},
+
+    // Keep earlier patch indices stable for the saved arrangements.
+    {.id="bass_roll", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=28, .hi=48, .a=0.002f, .d=0.19f, .s=0.72f, .r=0.055f, .dyn=9, .cut=285, .cutVel=0.85f, .cutEnv=2.1f, .fd=0.052f, .res=0.47f, .track=0.5f, .sub=0.79f, .glide=0.020f, .drive=2.8f, .mono=true, .hp=28, .comp=0.37f, .poly=2, .circuit=BassCircuit::Roll},
+    {.id="bass_squelch", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=29, .hi=54, .a=0.002f, .d=0.40f, .s=0.69f, .r=0.058f, .dyn=10, .cut=158, .cutVel=1.1f, .cutEnv=3.6f, .fd=0.108f, .res=0.918f, .track=0.4f, .sub=0.64f, .glide=0.064f, .drive=2.2f, .mono=true, .hp=28, .comp=0.33f, .poly=2, .circuit=BassCircuit::Acid},
+    {.id="bass_neuro", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=28, .hi=48, .a=0.004f, .d=0.26f, .s=0.91f, .r=0.074f, .dyn=9, .cut=1070, .cutVel=0.66f, .cutEnv=0.9f, .fd=0.093f, .res=0.58f, .track=0.38f, .sub=0.79f, .glide=0.042f, .drive=2.6f, .mono=true, .hp=28, .comp=0.32f, .poly=2, .circuit=BassCircuit::Neuro},
+    // The same DI takes through four different guitar rigs.
+    {.id="gtr_heavy", .fam="guitar", .bank="gtr_di", .acoustic=0.7f, .lo=38, .hi=67, .r=0.052f, .dyn=12, .cut=4800, .strum=true, .voicing=Voicing::Power, .size=3, .hp=59, .lowDb=3.5f, .midHz=215, .midDb=2.7f, .highDb=-3, .amp=0.48f},
+    {.id="gtr_valve", .fam="guitar", .bank="gtr_di", .acoustic=0.8f, .lo=52, .hi=81, .r=0.13f, .dyn=15, .cut=5200, .vib=0.20f, .vibHz=5.1f, .vibDelay=0.20f, .mono=true, .hp=115, .midHz=1600, .midDb=1, .highDb=-2, .amp=0.245f, .rev=0.09f, .dly=0.10f, .poly=3},
+    {.id="gtr_echo", .fam="guitar", .bank="gtr_di", .acoustic=0.85f, .lo=43, .hi=81, .a=0.012f, .r=0.34f, .dyn=15, .cut=5600, .cutVel=0.6f, .strum=true, .voicing=Voicing::Open, .size=4, .hp=136, .highDb=1, .chorus=0.36f, .sat=0.14f, .comp=0.42f, .rev=0.28f, .dly=0.60f, .poly=20},
+    {.id="gtr_twang", .fam="guitar", .bank="gtr_di", .acoustic=0.9f, .lo=48, .hi=80, .r=0.085f, .dyn=16, .vib=0.15f, .vibDelay=0.19f, .mono=true, .hp=127, .midHz=2350, .midDb=3.0f, .highDb=1, .sat=0.10f, .comp=0.57f, .rev=0.065f, .dly=0.045f, .poly=3},
 };
 // clang-format on
 

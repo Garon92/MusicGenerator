@@ -5,7 +5,7 @@
 namespace mg {
 
 void Composer::arrangeStyles(Spec& o, const std::vector<float>& w, float sum) {
-    const auto& st = idioms();
+    const auto& st = o.produced ? genres() : idioms();
     const int piano = styleIndex("piano"), pop = styleIndex("pop");
     auto amount = [&](int i) { return i < 0 ? 0.f : w[i] / sum; };
     auto put = [&](Role r, int i) {
@@ -40,12 +40,16 @@ void Composer::arrangeStyles(Spec& o, const std::vector<float>& w, float sum) {
     };
     int partner = choose([&](int i) { return i == piano ? 0.f : 1.f; });
     bool recital = o.pianoShare >= 0.2f && o.pianoShare >= 0.32f * top;
-    bool duo = recital && amount(partner) >= 0.15f && o.pianoShare + amount(partner) >= 0.76f;
+    bool pianoSong = recital && amount(partner) >= 0.15f && o.pianoShare + amount(partner) >= 0.76f;
+    // Keep the partner's song when more players join. Under ten percent
+    // a guest can colour the pianist's accents. Above that, give the
+    // guest its own part instead of reducing the entire score to two hands.
+    bool duo = pianoSong && (!o.produced || o.pianoShare + amount(partner) > 0.905f);
     o.pianoPop = duo && partner == pop;
     bool jazz = st[partner].family == "jazz";
     // In a piano arrangement use the partner's language for the song,
     // including the melody cells, while keeping the piano sample.
-    int song = duo ? partner : choose([&](int i) {
+    int song = pianoSong ? partner : choose([&](int i) {
         auto& a = st[i];
         return (a.sig[RHarm] + a.sig[RForm]) * (a.family == "pop" ? 1.17f : 1.f);
     });
@@ -98,7 +102,7 @@ void Composer::arrangeStyles(Spec& o, const std::vector<float>& w, float sum) {
     }
     put(RLead, lead);
     put(RComp, comp);
-    o.tune = duo ? partner : lead;
+    o.tune = pianoSong ? partner : lead;
 
     auto unused = [&](int i) {
         return std::find(o.src, o.src + RoleCount, i) == o.src + RoleCount && i != o.tune;
@@ -115,6 +119,114 @@ void Composer::arrangeStyles(Spec& o, const std::vector<float>& w, float sum) {
             return a.sig[r] * (unused(i) ? 2.2f : 1.f);
         });
         put(r, source);
+    }
+    if (o.produced && !o.pianoPop) {
+        // The music with the strongest rhythmic identity gets a rhythm
+        // section, even if its partner supplies the tune and harmony.
+        auto club = [&](int i) {
+            if (i < 0) return false;
+            auto& id = st[i].id;
+            return id == "techno" || id == "dnb" || id == "dubstep" || id == "industrial";
+        };
+        auto beat = [&](int i) {
+            auto& id = st[i].id;
+            return club(i) || id == "hiphop" || id == "trap" || id == "garage" ||
+                id == "house" || id == "deephouse" || id == "trance" || id == "electro" ||
+                id == "reggaeton" || id == "futurebass";
+        };
+        int pulse = choose([&](int i) {
+            if (amount(i) < top * 0.32f || !st[i].has(RKick)) return 0.f;
+            if (club(i)) return 3.2f;
+            if (beat(i)) return 2.8f;
+            if (st[i].id == "metal" || st[i].id == "punk") return 2.1f;
+            return st[i].sig[RKick] + 0.6f * st[i].sig[RSnare];
+        });
+        if (pulse >= 0 && (beat(pulse) || st[pulse].id == "metal" || st[pulse].id == "punk")) {
+            for (Role r : {RKick, RSnare, RHats, RBass, RForm}) put(r, pulse);
+            if (beat(pulse)) {
+                // A swung guest phrases over the beat. Its eighths must
+                // not turn a sixteenth shuffle into a dotted break.
+                o.s8 = st[pulse].s8;
+                o.s16 = st[pulse].s16;
+                o.lay = st[pulse].lay;
+                for (MixPar m : {MKick, MBass, MSide, MDrive})
+                    o.mix[m] = lerp(o.mix[m], st[pulse].mix[m], 0.74f);
+            }
+            int tune = choose([&](int i) {
+                if (i == pulse || amount(i) < 0.15f || club(i) || !st[i].has(RLead)) return 0.f;
+                if (i == piano) return 2.8f;
+                if (st[i].family == "orchestral" || st[i].family == "jazz") return 1.8f;
+                return st[i].sig[RLead];
+            });
+            if (tune >= 0 && !duo && (amount(tune) >= 0.24f || club(pulse))) {
+                put(RLead, tune);
+                o.tune = pianoSong && tune == piano ? partner : tune;
+                if (!pianoSong && amount(tune) >= 0.30f && !beat(tune)) put(RHarm, tune);
+            }
+            // Keep the guitar riff on a separate staff from the
+            // orchestra, which can then answer with the long line.
+            int guitar = choose([&](int i) {
+                if (amount(i) < 0.12f || !st[i].has(RComp)) return 0.f;
+                if (st[i].id == "metal" || st[i].id == "folk") return 1.5f;
+                return st[i].family == "rock" ? st[i].sig[RComp] : 0.f;
+            });
+            if (!twoHands && guitar >= 0) put(RComp, guitar);
+            else if (!twoHands && tune >= 0 && club(pulse) && st[tune].has(RComp)) put(RComp, tune);
+            if (tune >= 0 && st[tune].family == "orchestral" && tune != piano) {
+                for (Role r : {RPad, RArp}) if (st[tune].has(r)) put(r, tune);
+                if (guitar >= 0 && st[guitar].has(RComp2) && amount(guitar) >= 0.4f)
+                    put(RComp2, guitar);
+            }
+            // In a hybrid break the main downbeat and sub stay together.
+            // A second drum machine may take the backbeat or offbeats.
+            int other = choose([&](int i) {
+                return i != pulse && amount(i) >= 0.12f && club(i) ? 1.f : 0.f;
+            });
+            if (other >= 0 && club(pulse)) {
+                if (st[other].id == "industrial") put(RPerc, other);
+                if (st[other].id == "dnb" || st[other].id == "industrial") put(RSnare, other);
+                else put(RHats, other);
+                if (tune < 0 && guitar < 0 && !twoHands) put(RComp, other);
+            }
+        }
+        // Give each substantial guest a sounding part, where available.
+        // Changes to the song form alone do not introduce a new voice.
+        auto sounding = [&](int i) {
+            return std::find(o.src, o.src + RStab + 1, i) != o.src + RStab + 1;
+        };
+        if (!twoHands && active.size() >= 3) for (int i : active) {
+            if (amount(i) < 0.095f || sounding(i)) continue;
+            // A second guitarist has more identity than a generic pad.
+            if ((st[i].id == "metal" || st[i].id == "folk") &&
+                o.src[RComp] == piano && o.src[RLead] == piano) {
+                put(RComp, i);
+                continue;
+            }
+            // Where two guests need the same chair, move the more
+            // versatile one to a compatible open part. Keep the pulse,
+            // principal melody and riff intact.
+            bool visited[RoleCount]{};
+            auto seat = [&](auto&& self, int guest) -> bool {
+                for (bool move : {false, true}) {
+                    constexpr Role melodic[] = {RPad, RArp, RComp2, RStab, RPerc};
+                    constexpr Role picked[] = {RComp2, RArp, RStab, RPerc, RPad};
+                    const auto& order = st[guest].family == "rock" || st[guest].id == "folk" ? picked : melodic;
+                    for (Role r : order) {
+                        int old = o.src[r];
+                        if (visited[r] || !st[guest].has(r) || old == guest) continue;
+                        bool last = old >= 0 && std::count(o.src, o.src + RStab + 1, old) == 1;
+                        if (move != last) continue;
+                        visited[r] = true;
+                        if (last && !self(self, old)) continue;
+                        put(r, guest);
+                        return true;
+                    }
+                }
+                return false;
+            };
+            if (!seat(seat, i) && st[i].has(RComp) &&
+                std::count(o.src, o.src + RStab + 1, o.src[RComp]) > 1) put(RComp, i);
+        }
     }
     o.colour = choose([&](int i) { return unused(i) ? 1.f : 0.f; });
     o.colourWeight = amount(o.colour);

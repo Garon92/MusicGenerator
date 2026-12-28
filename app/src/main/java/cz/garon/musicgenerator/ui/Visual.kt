@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import cz.garon.musicgenerator.engine.Now
 import cz.garon.musicgenerator.engine.Playback
-import cz.garon.musicgenerator.model.Tuning
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -44,18 +43,14 @@ class Pulse {
     var turn = 0f                                   // grows with the music, one per beat
     var frame by mutableLongStateOf(0L)
     var alive by mutableStateOf(false)
-    var bpm by mutableFloatStateOf(0f)
     var progress by mutableFloatStateOf(0f)
     var facts by mutableStateOf(Facts())
-    var band by mutableStateOf<Band?>(null)
-        private set
-    data class Band(val sources: List<Int>, val assigned: List<Int>, val patches: List<Int>, val chord: String)
     private var last = 0L
     private var told = 0L
 
-    data class Facts(val section: Char = ' ', val key: Int = 0, val mode: Int = 0, val patches: List<Int> = emptyList(), val morph: Float = 1f, val busy: Boolean = false, val metre: Int = 4)
+    data class Facts(val section: Char = ' ', val key: Int = 0, val mode: Int = 0, val patches: List<Int> = emptyList(), val morph: Float = 1f, val busy: Boolean = false)
 
-    fun step(time: Long, playback: Playback, playing: Boolean, inspectBand: Boolean) {
+    fun step(time: Long, playback: Playback, playing: Boolean) {
         val dt = if (last == 0L) 0.016f else ((time - last) / 1e9f).coerceIn(0f, 0.1f)
         last = time
         val has = playback.now(now)
@@ -74,24 +69,20 @@ class Pulse {
         if (time - told > 180_000_000L) {
             told = time
             if (has) {
-                bpm = now.bpm
                 progress = ((now.pieceBar + now.phase) / now.pieceBars.coerceAtLeast(1)).coerceIn(0f, 1f)
-                facts = Facts(now.section, now.key, now.mode, List(Now.PARTS) { now.patch(it) }, now.morph, playback.busy(), now.metre)
+                facts = Facts(now.section, now.key, now.mode, List(Now.PARTS) { now.patch(it) }, now.morph, playback.busy())
             }
-            band = if (inspectBand && has) {
-                Band(List(Now.ROLES, now::source), List(Now.ROLES, now::assigned), facts.patches, playback.chord())
-            } else null
         }
         frame = time
     }
 }
 
 @Composable
-fun rememberPulse(playback: Playback, playing: Boolean, still: Boolean, inspectBand: Boolean): Pulse {
+fun rememberPulse(playback: Playback, playing: Boolean, still: Boolean): Pulse {
     val pulse = remember { Pulse() }
-    LaunchedEffect(playing, still, inspectBand) {
+    LaunchedEffect(playing, still) {
         while (true) {
-            withFrameNanos { pulse.step(it, playback, playing, inspectBand) }
+            withFrameNanos { pulse.step(it, playback, playing) }
             // Nothing moves much while the music is quiet; the phone may rest between the pictures.
             if (still) kotlinx.coroutines.delay(500) else if (!playing) kotlinx.coroutines.delay(30)
         }
@@ -112,7 +103,7 @@ private val LAYERS = listOf(
 
 /** The moving picture behind the player: a wreath of lines, one for each part, in the colour of the style that plays it. */
 @Composable
-fun Aura(pulse: Pulse, tuning: Tuning, colorOf: (Int) -> Color?, colors: List<Pair<Color, Float>>, center: Offset, radius: Float, modifier: Modifier = Modifier) {
+fun Aura(pulse: Pulse, colorOf: (Int) -> Color?, colors: List<Pair<Color, Float>>, center: Offset, radius: Float, modifier: Modifier = Modifier) {
     val path = remember { Path() }
     val glows = remember(colors) { colors.map { (c, _) -> Brush.radialGradient(listOf(c.copy(alpha = 0.55f), c.copy(alpha = 0.16f), Color.Transparent), Offset.Zero, 1f) } }
     val main = colors.maxBy { it.second }.first

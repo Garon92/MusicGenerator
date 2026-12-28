@@ -9,7 +9,11 @@ endif()
 
 add_library(engine STATIC
   src/theory.cpp src/patches.cpp src/bank.cpp src/voice.cpp src/style.cpp src/titles.cpp
-  src/blend.cpp src/piano.cpp src/idiom.cpp src/performance.cpp src/arrangement.cpp src/compose.cpp src/form.cpp src/dynamics.cpp src/parts.cpp src/drums.cpp src/phrases.cpp src/motif.cpp src/ensemble.cpp src/score.cpp src/engine.cpp third_party/stb_vorbis.c)
+  src/electronic.cpp src/song.cpp src/band.cpp src/recital.cpp
+  src/fusion.cpp src/club.cpp src/roots.cpp src/guitars.cpp
+  src/blend.cpp src/piano.cpp src/idiom.cpp src/performance.cpp
+  src/players.cpp src/keyboard.cpp src/drummer.cpp src/picking.cpp src/bowing.cpp
+  src/arrangement.cpp src/compose.cpp src/form.cpp src/dynamics.cpp src/parts.cpp src/drums.cpp src/phrases.cpp src/motif.cpp src/ensemble.cpp src/score.cpp src/engine.cpp third_party/stb_vorbis.c)
 target_include_directories(engine PUBLIC src)
 # The same source must give the same notes everywhere, so no unsafe maths in the composer; the sound code may be fast.
 target_compile_options(engine PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wno-missing-field-initializers -Wno-missing-designated-field-initializers> -O3)

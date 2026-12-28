@@ -178,10 +178,9 @@ private fun MapPanel(playback: Playback, piece: Piece, map: SongMap, initial: In
             } else SectionTitle(stringResource(R.string.map_parts))
             LazyColumn(state = listState) {
                 if (changes && cues.isNotEmpty()) {
-                    itemsIndexed(cues) { i, cue ->
-                        val before = cues.getOrNull(i - 1)?.tuning ?: piece.tuning
+                    itemsIndexed(cues) { _, cue ->
                         MapRow(map, cue.bar, selected == cue.bar, stringResource(R.string.map_change, cue.bar + 1),
-                            describeChange(res, playback.catalog, before, cue.tuning), stringResource(R.string.map_play_change), play)
+                            Words.mix(res, playback.catalog, cue.tuning), stringResource(R.string.map_play_change), play)
                     }
                 } else {
                     itemsIndexed(map.sections) { i, start ->

@@ -366,4 +366,10 @@ arp arp_square:4 arp_saw:3 fm_bell:2 | 1.3.4.2.1.3.4.2. ; 1324132413241234
 l lead_square:4 lead_fm:4 lead_saw:3 fm_bell:2 sax_alto:1 voice_ooh:1 | X--x--x-X---x--- ; ..X---x-X---x-x- ; X---x-X---x-X--- ; X-x-X---..x-X-x- ; X-----x-X---..x- ; ..x-X-x-X-------
 h minor i v bVImaj7 bVII ; major I iii IV V ; dorian i7 bVII IV IV
 hb major IV I V vi ; minor bVI bIII i bVII
+
+@industrial
+b bass_roll:4 bass_squelch:2 bass_fm:1 | R..r..O.R..r..O. | R..r..O.R.rO.r.. ; R.rr..5.R..O..r. ; R.O.r..rR.rr..O.
+c synth_stab:3 gtr_heavy:3 | X..x..x.X..x.... | X..x....X..x..x. ; X--...x...x..x.. ; X.x...x.X..x....
+l synth_stab:3 arp_saw:2 arp_square:1 | X..x..x.X....... ; ..X...x....X..x. ; X.x.....X..x..x. ; X---..x.X--..... ; X..x....X.x...x. ; X-x...x...X--...
+h phrygian i bII i i ; minor i i i bVII ; phrygian i i i i bII i bII i
 )MG"

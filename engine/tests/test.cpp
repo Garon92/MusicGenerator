@@ -48,6 +48,21 @@ static Settings randomSettings(Rng& r) {
 }
 
 #include "samples.h"
+#include "bowing.h"
+#include "drummer.h"
+#include "picking.h"
+#include "interpretation.h"
+#include "clubbass.h"
+#include "clubkits.h"
+#include "club.h"
+#include "genres.h"
+#include "factory.h"
+#include "reset.h"
+#include "fusion.h"
+#include "guitars.h"
+#include "roots.h"
+#include "recital.h"
+#include "band.h"
 
 static void data() {
     for (auto& e : styleErrors()) CHECK(false, "%s", e.c_str());
@@ -67,6 +82,22 @@ static void data() {
         CHECK(!decodeBank("x", {}), "prázdný soubor prošel");
     });
     testSamples();
+    testDrummer();
+    testPicking();
+    testBowing();
+    testKeys();
+    testExpression();
+    testPlayers();
+    testClubBass();
+    testClubKits();
+    testClub();
+    testFactory();
+    testReset();
+    testGenres();
+    testGuitars();
+    testRoots();
+    testRecital();
+    testBand();
 }
 
 static void repeatable() {
@@ -229,6 +260,8 @@ static void theory() {
     testMotif(StyleGeneration);
     testDynamics(DynamicsGeneration);
     testDynamics(StyleGeneration);
+    testDynamics(PlayerGeneration);
+    testDynamics(GenreGeneration);
     std::atomic<long> strong{0}, good{0}, chordNotes{0}, inScale{0}, notes{0};
     spread((int)styles().size() * 3, [&](int job) {
         int i = job / 3;
@@ -393,6 +426,7 @@ static void blends() {
     bandParts();
     testMix();
     testArrangement();
+    testFusion();
     // Every pair of styles plays, and both of them are really heard in it.
     int n = (int)styles().size();
     std::vector<std::pair<int, int>> pairs;
@@ -408,15 +442,27 @@ static void blends() {
             BarOut o = c.next();
             CHECK(!o.notes.empty(), "%s + %s: ticho v taktu %d", styles()[(size_t)a].id.c_str(), styles()[(size_t)b].id.c_str(), k);
             auto& src = o.info.assigned;
-            int kit = std::max({src[RKick], src[RSnare], src[RHats]});
+            auto machine = [](int i) {
+                if (i < 0) return false;
+                const auto& id = styles()[i].id;
+                return id == "techno" || id == "industrial" || id == "dnb" || id == "dubstep";
+            };
+            // Only a second club sequencer can lend a snare or hats.
             // Salsa uses just the hat line, cumbia has no hats.
-            for (Role r : {RKick, RSnare, RHats})
-                CHECK(src[r] == (kit >= 0 && styles()[kit].has(r) ? kit : -1), "nesourodé bicí");
-            CHECK(src[RForm] == src[RHarm], "forma neodpovídá harmonii");
+            int kit = src[RKick] >= 0 ? src[RKick] : std::max(src[RSnare], src[RHats]);
+            for (Role r : {RKick, RSnare, RHats}) {
+                int who = src[r];
+                bool hybrid = machine(kit) && machine(who) && who != kit;
+                CHECK(hybrid ? (r != RKick && (who == a || who == b) && styles()[who].has(r)) :
+                      who == (kit >= 0 && styles()[kit].has(r) ? kit : -1), "nesourodé bicí");
+            }
+            CHECK((src[RHarm] == a || src[RHarm] == b) &&
+                  (src[RForm] == src[RHarm] || (kit >= 0 && src[RForm] == kit && src[RBass] == kit)),
+                  "formu neurčuje harmonie ani rytmická sekce");
             for (auto& note : o.notes) {
                 int ch = note.ch / 2;
                 if (ch != CLead && ch != CComp && ch != CBass && ch != CKick && ch != CSnare && ch != CHats) continue;
-                int player = ch == CLead ? src[RLead] : ch == CComp ? src[RComp] : ch == CBass ? src[RBass] : kit;
+                int player = ch == CLead ? src[RLead] : ch == CComp ? src[RComp] : ch == CBass ? src[RBass] : src[ch == CKick ? RKick : ch == CSnare ? RSnare : RHats];
                 ha |= player == a;
                 hb |= player == b;
                 // The pianist performs the pop lead and changes with two hands.
@@ -570,7 +616,8 @@ static bool sameMusic(const BarOut& a, const BarOut& b) {
     // The mixer's two slots per part may swap depending on what was ringing before the piece.
     return std::equal(a.notes.begin(), a.notes.end(), b.notes.begin(), b.notes.end(), [](const NoteOut& p, const NoteOut& q) {
         return p.ch / 2 == q.ch / 2 && p.beat == q.beat && p.dur == q.dur && p.key == q.key && p.vel == q.vel &&
-               p.slide == q.slide && p.slideTime == q.slideTime && p.swell == q.swell && p.pan == q.pan && p.ms == q.ms && p.mute == q.mute;
+               p.slide == q.slide && p.slideTime == q.slideTime && p.swell == q.swell && p.pan == q.pan && p.ms == q.ms && p.mute == q.mute &&
+               p.legato == q.legato && p.arc == q.arc;
     });
 }
 
@@ -608,7 +655,9 @@ static void replayTimeline(int generation) {
     auto replay = [&](Engine& target) {
         target.replay(last.info.seed, last.startKey, last.info.startMode, last.info.startBpm, score, 5, generation);
     };
-    Engine out(reader(), 48000, 97);
+    // With less cache than the instruments in a transition, an export
+    // must still match sample for sample, regardless of loader timing.
+    Engine out(reader(), 48000, 97, 3, 32u << 20);
     replay(out);
     // Check the export against a composer receiving the two settings changes
     // directly. Keep playing old recordings through the change of generation.

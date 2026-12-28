@@ -10,12 +10,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cz.garon.musicgenerator.engine.Catalog
 import cz.garon.musicgenerator.engine.Export
+import cz.garon.musicgenerator.engine.Family
 import cz.garon.musicgenerator.engine.Native
 import cz.garon.musicgenerator.engine.Now
 import cz.garon.musicgenerator.engine.Recording
-import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.CURRENT_GENERATION
-import cz.garon.musicgenerator.model.Dial
 import cz.garon.musicgenerator.model.ListeningMix
 import cz.garon.musicgenerator.model.MixPart
 import cz.garon.musicgenerator.model.Piece
@@ -23,6 +22,7 @@ import cz.garon.musicgenerator.model.READY_MADE
 import cz.garon.musicgenerator.model.SongMap
 import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.model.TuningChange
+import cz.garon.musicgenerator.ui.Words
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,7 +48,7 @@ class EngineTest {
     private fun listen(t: Tuning, seconds: Int, seed: Long = 5, offline: Boolean = true): Sound {
         val h = Native.create(context.assets, 48000, seed, 3, 170, offline)
         try {
-            Native.set(h, catalog.indices(t), FloatArray(t.mix.size) { t.mix[it].weight }, t.params(catalog::index))
+            Native.set(h, catalog.indices(t), FloatArray(t.mix.size) { t.mix[it].weight }, FloatArray(0))
             val b = ByteBuffer.allocateDirect(4800 * 8).order(ByteOrder.nativeOrder())
             val f = b.asFloatBuffer()
             var peak = 0f
@@ -107,6 +107,22 @@ class EngineTest {
     }
 
     @Test
+    fun thirdGenreCanColourThePianoOrSupplyTheBreak() {
+        val recording = Recording(catalog)
+        val accent = Tuning.of("piano" to 48, "pop" to 47, "funk" to 5)
+        val band = Tuning.of("piano" to 43, "pop" to 35, "dnb" to 22)
+        val drums = ListeningMix().toggleSolo(MixPart.Drums)
+        val solo = checkNotNull(recording.map(Piece(926, 4, 0.5f, 0.5f, accent)))
+        val trio = checkNotNull(recording.map(Piece(926, 4, 0.5f, 0.5f, band)))
+        assertFalse(solo.audible(drums))
+        assertTrue(trio.audible(drums))
+        assertTrue(trio.audible(ListeningMix().toggleSolo(MixPart.Bass)))
+        assertTrue(trio.audible(ListeningMix().toggleSolo(MixPart.Lead)))
+        assertTrue(trio.bars.first().bpm in 160.0..183.0)
+        assertNotEquals(listen(accent, 12, 926).print, listen(band, 12, 926).print)
+    }
+
+    @Test
     fun sameSeedSameSound() {
         val t = Tuning.of("funk" to 50, "house" to 50)
         val a = listen(t, 10).print
@@ -117,7 +133,7 @@ class EngineTest {
     @Test
     fun listeningMixChangesTheSoundAndMetersButLeavesTheScoreAlone() {
         val recording = Recording(catalog)
-        val piece = Piece(1701, 4, 0.5f, 0.5f, Tuning.of("house" to 1).copy(bpm = 120, metre = 4))
+        val piece = Piece(1701, 4, 0.5f, 0.5f, Tuning.of("house" to 1))
         val map = checkNotNull(recording.map(piece))
         val normal = ListeningMix()
         val silent = MixPart.entries.fold(normal) { mix, part -> mix.toggleMute(part) }
@@ -171,9 +187,8 @@ class EngineTest {
     }
 
     @Test
-    fun fastDrumsOnSlowMusicSurviveRecording() {
-        val t = Tuning.of("lofi" to 1).copy(metre = 4).withPart(BandPart.Drums, "dnb")
-            .with(Dial.Energy, 0.85f).with(Dial.Variety, 0f)
+    fun drumAndBassSurvivesRecording() {
+        val t = Tuning.of("dnb" to 1)
         val frames = 48000 * 12
         val recording = Recording(catalog)
         val live = Native.create(context.assets, 48000, 1701, 3, 170, true)
@@ -181,7 +196,7 @@ class EngineTest {
         try {
             val before = ByteBuffer.allocateDirect(frames * 8)
             val after = ByteBuffer.allocateDirect(frames * 8)
-            Native.set(live, catalog.indices(t), floatArrayOf(1f), t.params(catalog::index))
+            Native.set(live, catalog.indices(t), floatArrayOf(1f), FloatArray(0))
             Native.render(live, before, frames, 0f)
             val now = Now()
             val frame = frames - 1L
@@ -201,7 +216,7 @@ class EngineTest {
 
     @Test
     fun everyStyleAndInstrumentHasAName() {
-        assertTrue(catalog.styles.size >= 45)
+        assertTrue(catalog.styles.size >= 50)
         assertEquals(catalog.styles.size, catalog.styles.map { it.color }.toSet().size)
         val nameless = Native.patches().trim().lines().withIndex().filter { (i, l) -> catalog.instrument(i) == 0 && l.substringAfter('\t') !in listOf("drums", "perc", "fx") }
         assertEquals(emptyList<IndexedValue<String>>(), nameless)
@@ -211,44 +226,57 @@ class EngineTest {
     }
 
     @Test
-    fun fiveIndependentStylesOutsideTheMix() {
-        val band = mapOf(
-            BandPart.Drums to "house", BandPart.Bass to "funk", BandPart.Backing to "piano",
-            BandPart.Lead to "swing", BandPart.Harmony to "reggae",
-        )
-        for ((part, id) in band) assertTrue("$id supports $part", catalog.style(id)!!.supports(part))
-        assertTrue(!catalog.style("piano")!!.supports(BandPart.Drums))
-        assertTrue(!catalog.style("piano")!!.supports(BandPart.Bass))
-        val base = Tuning.of("rock" to 1)
-        val t = base.copy(band = band)
+    fun industrialPlaysAloneAndInATechnoMix() {
+        val style = checkNotNull(catalog.style("industrial"))
+        assertEquals(Family.Electronic, style.family)
+        val industrial = Tuning.of(style.id to 1)
+        val mix = industrial.toggle("techno").withShare("techno", 0.4f)
+        assertEquals("Industrial 60 % · Techno 40 %", Words.mix(context.resources, catalog, mix))
+        val indices = catalog.indices(mix)
+        assertEquals(style.index, indices[0])
+        assertEquals(catalog.index("techno"), indices[1])
+        val a = listen(industrial, 8)
+        val b = listen(mix, 8)
+        for (sound in listOf(a, b)) {
+            assertTrue("peak ${sound.peak}", sound.peak in 0.1f..0.9f)
+            assertTrue("silent for ${sound.gap} s", sound.gap < 1.0)
+        }
+        assertNotEquals(a.print, b.print)
+        assertNotEquals(listen(Tuning.of("techno" to 1), 8).print, b.print)
+    }
+
+    @Test
+    fun automaticArrangementDrawsOnlyFromSelectedGenres() {
+        val selected = Tuning.of("techno" to 45, "house" to 30, "dub" to 25)
+        val old = selected.toJson()
+            .put("bpm", 56).put("families", 256)
+            .put("band", org.json.JSONObject().put("lead", "celtic").put("bass", "funk"))
+        val t = checkNotNull(Tuning.from(old))
+        assertEquals(selected, t)
         val h = Native.create(context.assets, 48000, 13, 3, 170, true)
         try {
-            Native.set(h, catalog.indices(t), floatArrayOf(1f), t.params(catalog::index))
+            val indices = catalog.indices(t)
+            Native.set(h, indices, t.mix.map { it.weight }.toFloatArray(), FloatArray(0))
             val b = ByteBuffer.allocateDirect(48000 * 8)
             Native.render(h, b, 48000, 0f)
             val now = Now()
             assertTrue(Native.now(h, 0, now.v))
-            val roles = listOf(0, 4, 5, 9, 12)
-            for ((role, id) in roles.zip(band.values)) assertEquals(id, catalog.index(id), now.assigned(role))
-            val heard = checkNotNull(Recording(catalog).read(h, 0, now, 0))
-            assertEquals(t, heard.tuning)
+            assertTrue(now.bpm > 100)
+            for (role in 0 until Now.ROLES) {
+                val style = now.assigned(role)
+                assertTrue("role $role of $t used $style", style == -1 || style in indices)
+            }
+            assertEquals(t, checkNotNull(Recording(catalog).read(h, 0, now, 0)).tuning)
         } finally {
             Native.destroy(h)
         }
-        val sound = listen(t, 12)
-        assertTrue("peak ${sound.peak}", sound.peak in 0.1f..0.9f)
-        assertNotEquals(listen(base, 12).print, sound.print)
     }
 
     @Test
     fun recordingKeepsTheIntroAndChangesSampleForSample() {
         val recording = Recording(catalog)
-        val t = Tuning.of("synthwave" to 60, "deephouse" to 40).copy(bpm = 135, metre = 4).withPart(BandPart.Bass, "funk")
-        val target = Tuning.of("swing" to 30, "house" to 70).withShare("house", 0.7012345f).copy(
-            mood = 2, rhythm = 1, key = 7, mode = 5, morph = 4, families = 19,
-            dials = Dial.entries.associateWith { (it.ordinal + 1) / 15f },
-            band = mapOf(BandPart.Drums to "techno", BandPart.Lead to "piano", BandPart.Harmony to "salsa"),
-        )
+        val t = Tuning.of("synthwave" to 60, "deephouse" to 40)
+        val target = Tuning.of("swing" to 30, "house" to 70).withShare("house", 0.7012345f)
         val rate = 48000
         val frames = rate * 12
         val live = Native.create(context.assets, rate, 42, 3, 170, true)
@@ -257,9 +285,9 @@ class EngineTest {
             val now = Now()
             val before = ByteBuffer.allocateDirect(frames * 8)
             val after = ByteBuffer.allocateDirect(frames * 8)
-            Native.set(live, catalog.indices(t), t.mix.map { it.weight }.toFloatArray(), t.params(catalog::index), 9)
+            Native.set(live, catalog.indices(t), t.mix.map { it.weight }.toFloatArray(), FloatArray(0), 9)
             Native.render(live, before, rate * 2, 0f)
-            Native.set(live, catalog.indices(target), target.mix.map { it.weight }.toFloatArray(), target.params(catalog::index), 10)
+            Native.set(live, catalog.indices(target), target.mix.map { it.weight }.toFloatArray(), FloatArray(0), 10)
             before.position(rate * 2 * 8)
             Native.render(live, before.slice(), frames - rate * 2, 0f)
             before.rewind()
@@ -270,9 +298,10 @@ class EngineTest {
             val piece = checkNotNull(recording.read(live, frame, now, 0))
             assertEquals(CURRENT_GENERATION, piece.generation)
             assertEquals(1, piece.startMode)
-            assertEquals(135.0, piece.startBpm, 0.0)
+            assertTrue(piece.startBpm in 70.0..160.0)
             assertEquals(t, piece.tuning)
-            assertEquals(listOf(TuningChange(2, target)), piece.changes)
+            assertEquals(target, piece.changes.single().tuning)
+            assertTrue(piece.changes.single().bar in 1..2)
             recording.play(saved, piece, 11)
             Native.render(saved, after, frames, 0f)
             assertTrue(Native.now(saved, 0, now.v))
@@ -291,8 +320,8 @@ class EngineTest {
     @Test
     fun replayKeepsEachGenerationAcrossRecordedChanges() {
         val recording = Recording(catalog)
-        val t = Tuning.of("chiptune" to 1).copy(bpm = 180, metre = 4, morph = 2)
-        val changed = t.copy(mood = 2).withPart(BandPart.Drums, "house")
+        val t = Tuning.of("chiptune" to 1)
+        val changed = Tuning.of("house" to 1)
         val piece = Piece(42, 4, 0.5f, 0.5f, t, startBpm = 180.0, changes = listOf(TuningChange(2, changed)))
         val frames = 48000 * 5
         val buffer = ByteBuffer.allocateDirect(frames * 8)
@@ -309,7 +338,6 @@ class EngineTest {
                     assertEquals(17, now.revision)
                     assertEquals(cue, now.cue)
                     assertEquals(generation, now.generation)
-                    if (cue == 1) assertEquals(catalog.index("house"), now.assigned(Now.KICK))
                     val heard = checkNotNull(recording.read(h, frame, now, 0))
                     assertEquals(generation, heard.generation)
                     assertTrue(saved.sameVersion(heard))
@@ -334,7 +362,7 @@ class EngineTest {
     @Test
     fun soloMelodyAtTheSecondChorusUsesTheSavedComposer() {
         val recording = Recording(catalog)
-        val tuning = Tuning.of("pop" to 1).copy(metre = 4, bpm = 120).with(Dial.Melody, 1f)
+        val tuning = Tuning.of("pop" to 1)
         val fresh = Piece(1701, 4, 0.5f, 0.5f, tuning)
         val solo = ListeningMix().toggleSolo(MixPart.Lead)
         fun chorus(piece: Piece): ByteBuffer {
@@ -381,7 +409,7 @@ class EngineTest {
             section to (end - first)
         }
         for (style in listOf("pop", "house")) {
-            val tuning = Tuning.of(style to 1).with(Dial.Variety, 1f)
+            val tuning = Tuning.of(style to 1)
             val forms = mutableSetOf<List<Pair<Char, Int>>>()
             var differentFromDrumGeneration = false
             for (seed in 1L..12L) {
@@ -402,15 +430,15 @@ class EngineTest {
     @Test
     fun mapAndSeekAgreeAtARecordedChangeInEveryGeneration() {
         val recording = Recording(catalog)
-        val opening = Tuning.of("synthwave" to 1).copy(metre = 6, bpm = 140, morph = 2)
-        val middle = opening.copy(key = 7, bpm = 150).withPart(BandPart.Lead, "chiptune")
-        val later = opening.copy(key = 1, bpm = 125)
+        val opening = Tuning.of("synthwave" to 1)
+        val middle = Tuning.of("chiptune" to 1)
+        val later = Tuning.of("house" to 3, "techno" to 1)
         for (generation in 1..CURRENT_GENERATION) {
             val base = Piece(
                 1701, 3, 0.5f, 0.5f, opening, startMode = 1, startBpm = 137.25,
                 changes = listOf(TuningChange(4, middle)), generation = generation,
             )
-            // Choose a real section boundary in this version, leaving room for the first key change.
+            // Choose a real section boundary in this version, leaving room for the first genre change.
             val plan = checkNotNull(recording.map(base))
             val change = plan.sections.filter { it >= 10 }.minBy { abs(it - plan.bars.size / 2) }
             val target = change - 2
@@ -422,8 +450,8 @@ class EngineTest {
             assertEquals(0L, map.bars.first().startMs)
             assertTrue(map.bars.any { it.activity > 0f })
             for ((i, bar) in map.bars.withIndex()) {
-                // In 6/8 each bar spans three quarter notes. The two endpoints round independently.
-                assertEquals(180_000.0 / bar.bpm, (map.time(i + 1) - bar.startMs).toDouble(), 1.0)
+                // In 4/4 each bar spans four quarter notes. The two endpoints round independently.
+                assertEquals(240_000.0 / bar.bpm, (map.time(i + 1) - bar.startMs).toDouble(), 1.0)
             }
             val changeFrame = (map.time(change) - map.time(target)) * 48
             val frames = changeFrame.toInt() + 4800
@@ -449,7 +477,7 @@ class EngineTest {
                     assertEquals(bar.bpm, now.bpm.toDouble(), 0.001)
                     assertEquals(bar.energy, now.energy, 0.0001f)
                     assertEquals(if (index < change) 1 else 2, now.cue)
-                    assertEquals(if (index < change) middle.key else later.key, now.home)
+                    assertEquals(saved.key, now.startKey)
                     assertEquals(29, now.revision)
                     assertEquals(generation, now.generation)
                     val heard = checkNotNull(recording.read(h, frame, now, 0))
@@ -465,25 +493,23 @@ class EngineTest {
     @Test
     fun chordChartsMatchRecordedMapsAcrossTheCatalog() {
         val recording = Recording(catalog)
-        val metres = listOf(3, 4, 6, 7)
-        // Cover every generation/metre pair while scoring each style just once per JNI path.
+        // Check the metre chosen automatically for every genre.
         for ((i, style) in catalog.styles.withIndex()) {
-            val metre = metres[i % metres.size]
-            val generation = 1 + (i / metres.size) % CURRENT_GENERATION
-            val opening = Tuning.of(style.id to 1).copy(metre = metre)
-            val middle = opening.copy(key = 10, bpm = 133).withPart(BandPart.Harmony, "jazzballad")
+            val generation = 1 + i % CURRENT_GENERATION
+            val opening = Tuning.of(style.id to 1)
+            val middle = opening.toggle("jazzballad")
             val saved = Piece(
                 8100L + i, 5, 0.5f, 0.5f, opening, startMode = i % 3, startBpm = 121.25,
                 changes = listOf(TuningChange(4, middle), TuningChange(12, opening)), generation = generation,
             )
-            val label = "${style.id}, generation $generation, metre $metre"
+            val label = "${style.id}, generation $generation"
             val map = checkNotNull(recording.map(saved)) { label }
             val chart = checkNotNull(recording.chords(saved)) { label }
             assertEquals(label, map.bars.size, chart.bars.size)
             for ((bar, changes) in chart.bars.withIndex()) {
                 assertEquals(label, 0f, changes.first().phase, 0f)
                 for (cue in changes) {
-                    assertEquals(label, metre, cue.metre)
+                    assertTrue(label, cue.metre in listOf(3, 4, 6, 7))
                     assertEquals(label, cue, chart.at(bar, cue.phase))
                     val tones = cue.tones(english = true)
                     assertTrue(label, cue.name.startsWith(tones.first()))
@@ -494,18 +520,18 @@ class EngineTest {
     }
 
     @Test
-    fun seekingToTheFinalChordKeepsTheTonicAfterAModeChange() {
+    fun seekingToTheFinalChordKeepsTheTonicAfterAGenreChange() {
         val recording = Recording(catalog)
-        val opening = Tuning.of("rock" to 1).copy(bpm = 120, metre = 4, mode = 0)
+        val opening = Tuning.of("rock" to 1)
         val piece = Piece(1, 4, 0.5f, 0.5f, opening, startMode = 1)
         val map = checkNotNull(recording.map(piece))
         val ending = map.bars.indexOfFirst { it.section == 'e' }
         assertTrue(ending > 0)
-        val minor = opening.copy(mode = 5, morph = 1).withPart(BandPart.Harmony, "soul")
-        val saved = piece.copy(changes = listOf(TuningChange(ending, minor)))
+        val outro = Tuning.of("soul" to 1)
+        val saved = piece.copy(changes = listOf(TuningChange(ending, outro)))
         val chart = checkNotNull(recording.chords(saved))
         val attack = map.bars.size - 2
-        assertEquals(listOf("Em", "Em"), chart.bars.takeLast(2).map { it.single().name })
+        assertEquals(listOf(piece.key, piece.key), chart.bars.takeLast(2).map { it.single().root })
         val h = Native.create(context.assets, 48000, 13, 3, 170, true)
         try {
             recording.play(h, saved, 29, attack)
@@ -514,8 +540,7 @@ class EngineTest {
             assertTrue(Native.now(h, 0, now.v))
             assertEquals(attack, now.pieceBar)
             assertEquals(piece.key, now.key)
-            assertEquals(minor.mode, now.mode)
-            assertEquals("Em", Native.chordAt(h, 0))
+            assertEquals(chart.bars[attack].single().name, Native.chordAt(h, 0))
         } finally {
             Native.destroy(h)
         }
@@ -525,36 +550,33 @@ class EngineTest {
     fun chordAtChangesOnTheCorrectSampleAfterSeeking() {
         val recording = Recording(catalog)
         val rate = 48000
-        val target = 7
-        // Same D to A change as in engine/tests/charts.h. The placement depends on swing and generation.
-        for (generation in 1..CURRENT_GENERATION) for (metre in listOf(6, 7)) {
-            val swing = if (generation == 2) 0f else 1f
-            val opening = Tuning.of("ambient" to 1).copy(key = 2, mode = 0, metre = metre, bpm = 120)
-                .with(Dial.Swing, swing).with(Dial.Energy, 1f).with(Dial.Density, 1f)
-                .with(Dial.Surprise, 1f).with(Dial.Harmony, 0f).withPart(BandPart.Harmony, "chiptune")
-            val later = opening.copy(key = 5, mode = 5, bpm = 155, morph = 4)
-                .with(Dial.Harmony, 0.8f).withPart(BandPart.Harmony, "jazzballad")
-            val saved = Piece(
-                1, 2, 0.5f, 0.5f, opening, startMode = 2, startBpm = 118.25,
-                changes = listOf(TuningChange(9, later)), generation = generation,
-            )
-            val label = "generation $generation, $metre/8"
+        for (generation in 1..CURRENT_GENERATION) {
+            // Swing has turnarounds with two chords in a bar. Pick one without
+            // overriding the composer's tempo, metre or harmonic rhythm.
+            val opening = Tuning.of("swing" to 1)
+            val later = Tuning.of("jazzballad" to 1)
+            val label = "generation $generation"
+            val (original, target) = (1L..8L).firstNotNullOfOrNull { seed ->
+                val song = Piece(seed, 2, 0.5f, 0.5f, opening, startMode = 2, generation = generation)
+                val bars = checkNotNull(recording.chords(song)).bars
+                val bar = bars.indexOfFirst { it.size > 1 && it[0].name != it[1].name }
+                if (bar >= 0 && bar + 2 < bars.size) song to bar else null
+            } ?: error("No chord changes in $label")
+            val change = target + 2
+            val saved = original.copy(changes = listOf(TuningChange(change, later)))
             val map = checkNotNull(recording.map(saved)) { label }
             val chart = checkNotNull(recording.chords(saved)) { label }
             val cues = chart.bars[target]
-            assertEquals(label, listOf("D", "A"), cues.map { it.name })
-            val split = when {
-                metre == 7 -> 4f / 7
-                generation == 1 -> 2f / 3
-                else -> (1.5f + swing / 6) / 3
+            val beats = when (cues.first().metre) {
+                4 -> 4.0
+                7 -> 3.5
+                else -> 3.0
             }
-            assertEquals(label, split, cues[1].phase, 0.000001f)
-
             // The first sample at or beyond the stored float phase belongs to the new chord.
-            val length = (if (metre == 6) 3.0 else 3.5) * 60 / map.bars[target].bpm * rate
+            val length = beats * 60 / map.bars[target].bpm * rate
             val estimate = (length * cues[1].phase).toLong()
             val boundary = (estimate - 1..estimate + 2).first { (it / length).toFloat() >= cues[1].phase }
-            val editFrame = (map.time(9) - map.time(target)) * 48
+            val editFrame = (map.time(change) - map.time(target)) * 48
             val frames = editFrame.toInt() + 2400
             val buffer = ByteBuffer.allocateDirect(frames * 8).order(ByteOrder.nativeOrder())
             val h = Native.create(context.assets, rate, 13, 3, 170, true)
@@ -568,16 +590,16 @@ class EngineTest {
                     assertTrue(label, Native.now(h, frame, now.v))
                     assertEquals(label, generation, now.generation)
                     assertEquals(label, bar, now.pieceBar)
-                    assertEquals(label, if (bar < 9) 0 else 1, now.cue)
+                    assertEquals(label, if (bar < change) 0 else 1, now.cue)
                     val name = Native.chordAt(h, frame)
                     assertEquals(label, chart.at(bar, now.phase).name, name)
                     return name
                 }
-                assertEquals(label, "D", chord(0, target))
-                assertEquals(label, "D", chord(boundary - 1, target))
-                assertEquals(label, "A", chord(boundary, target))
-                chord(editFrame - 480, 8)
-                chord(editFrame + 480, 9)
+                assertEquals(label, cues[0].name, chord(0, target))
+                assertEquals(label, cues[0].name, chord(boundary - 1, target))
+                assertEquals(label, cues[1].name, chord(boundary, target))
+                chord(editFrame - 480, change - 1)
+                chord(editFrame + 480, change)
             } finally {
                 Native.destroy(h)
             }
@@ -636,11 +658,17 @@ class EngineTest {
     @Test
     fun savesAGenerationEightPiece() = checkExport(8)
 
+    @Test
+    fun savesAGenerationNinePiece() = checkExport(9)
+
+    @Test
+    fun savesAGenerationTenPiece() = checkExport(10)
+
     private fun checkExport(generation: Int, mix: ListeningMix = ListeningMix()) = runBlocking {
         val file = File(context.cacheDir, "piece-$generation.m4a").apply { createNewFile() }
         val piece = Piece(
             123456789, 4, 0.5f, 0.5f, Tuning.of("punk" to 1),
-            changes = listOf(TuningChange(4, Tuning.of("rock" to 1).copy(bpm = 150).withPart(BandPart.Bass, "funk"))),
+            changes = listOf(TuningChange(4, Tuning.of("rock" to 1))),
             generation = generation,
         )
         var last = 0f
@@ -691,7 +719,7 @@ class EngineTest {
     fun nowTellsWhatIsHeard() {
         val t = Tuning.of("salsa" to 1)
         val h = Native.create(context.assets, 48000, 1, 3, 100, true)
-        Native.set(h, catalog.indices(t), floatArrayOf(1f), t.params(catalog::index))
+        Native.set(h, catalog.indices(t), floatArrayOf(1f), FloatArray(0))
         val b = ByteBuffer.allocateDirect(48000 * 8).order(ByteOrder.nativeOrder())
         repeat(20) { Native.render(h, b, 48000, 0f) }
         val n = Now()

@@ -34,11 +34,18 @@ const std::vector<const char*>& familyNames();                 // order of the b
 // Channels of the mixer: every part has two, so a new instrument comes in while the old one still rings.
 enum Chan : int { CKick, CSnare, CHats, CCym, CPerc, CBass, CComp, CComp2, CPad, CArp, CLead, CCounter, CStab, CTex, CRiser, CImpact, CTimp, ChanCount };
 
-struct NoteOut { float beat, dur; int ch; float key, vel, slide = 0, slideTime = 0.06f, swell = 0, pan = 0, ms = 0, mute = 0; };
+struct NoteOut {
+    float beat, dur;
+    int ch;
+    float key, vel, slide = 0, slideTime = 0.06f, swell = 0, pan = 0, ms = 0, mute = 0;
+    float legato = 0, arc = 0;   // connected attack and a swell within one bow or breath
+    float scatter = 0;           // independent velocity noise in the original written part
+};
 struct ChannelSet { int ch; int patch; std::string bank; float gain, pan, rev, dly; };
 enum class AutoKind : uint8_t { Cut, Gain, Wobble };
 struct Auto { float beat; int chan; AutoKind kind; float value, beats; };   // chan = part, both slots follow
 struct MixState {
+    float echoSend[ChanCount]{}; // additive throws on individual instruments, scoped to this bar
     float v[MixCount]{}, delayBeats = 0.75f, expressionDb = 0;
     bool breakdown = false, clarity = false;
 };
@@ -50,7 +57,9 @@ inline constexpr int ClassicGeneration = 1, PhraseGeneration = 2, DrumGeneration
 inline constexpr int EnsembleGeneration = 5, MotifGeneration = 6, DynamicsGeneration = 7;
 inline constexpr int MixGeneration = 8;
 inline constexpr int StyleGeneration = 9;
-inline constexpr int CurrentGeneration = StyleGeneration;
+inline constexpr int PlayerGeneration = 10;
+inline constexpr int GenreGeneration = 11;
+inline constexpr int CurrentGeneration = GenreGeneration;
 
 struct ChordChange {
     float phase;                     // position within the sounding bar, including swing
@@ -101,7 +110,7 @@ struct Spec {   // the settings with everything automatic filled in
     float stretch[RoleCount]{};
     bool blend = false, pianoPop = false;
     float pianoShare = 0;
-    bool currentBook = false;
+    bool currentBook = false, produced = false;
     int tune = -1;                          // phrasing can belong to a different style than the performer
     int colour = -1;                        // a smaller influence, expressed as phrasing or articulation
     float colourWeight = 0, rhythmLevel = 1;
@@ -126,6 +135,7 @@ public:
     uint64_t seedOf(int piece) const { return combine(root, (uint64_t)piece + 1); }
     int version() const { return generation; }
     int pieceIndex() const { return pieceNo; }
+    bool enabledChannel(int chan) const { return slots[chan].on; }
     std::function<bool(const std::string&)> ready;             // asked before an instrument changes; empty = always
 
 private:
@@ -149,7 +159,14 @@ private:
         int leadSrc = -1, harmSrc = -1, leadPatch = -1;
         bool themed = false, lockedHarmony = false;
     };
-    struct Slot { int patch = -1, planned = -1; std::string bank; int side = 0; bool on = false; float gain = 0; };
+    struct Slot {
+        int patch = -1, planned = -1;
+        std::string bank;
+        int side = 0;
+        bool on = false;
+        float gain = 0;
+        int profile = -1;
+    };
     struct Unit { std::vector<Mel> n; };
     struct MotifNote { float pos, dur; int steps; bool accent = false; };
 
@@ -176,7 +193,20 @@ private:
     void pianoBacking(BarOut& o);
     void stagePiano();
     void perform(BarOut& o);
-    const std::vector<Style>& book() const { return generation >= StyleGeneration ? idioms() : styles(); }
+    int producerOf(int channel) const;
+    void productionFor(BarOut& o, int owner);
+    void combineParts(BarOut& o);
+    bool club(BarOut& o, int owner);
+    void electronic(BarOut& o, int owner);
+    void song(BarOut& o, int owner);
+    void band(BarOut& o, int owner);
+    void recital(BarOut& o, int owner);
+    void roots(BarOut& o, int owner);
+    void guitars(BarOut& o, int owner);
+    void interpret(BarOut& o);
+    struct LastTouch { NoteOut note{}; int patch = -1; };
+    LastTouch lastTouch[ChanCount];
+    const std::vector<Style>& book() const { return generation >= GenreGeneration ? genres() : generation >= StyleGeneration ? idioms() : styles(); }
     int recallMotif(Material& m, const Style& style, const Patch& patch, int first, int previous);
     void fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch& patch, int start, int previous, int shift, bool cadence, int head);
 

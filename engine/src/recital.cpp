@@ -1,0 +1,337 @@
+#include "production.h"
+
+namespace mg {
+using production::palette;
+using production::progression;
+using production::registerAt;
+
+void recitalBook(std::vector<Style>& styles) {
+    auto& chamber = styles[styleIndex("classical")];
+    palette(chamber, RComp, {{"piano", 5}, {"strings_pizz", 3}, {"strings_spic", 2}});
+    palette(chamber, RLead, {{"violin", 3}, {"clarinet", 4}, {"flute", 4}, {"oboe", 3}, {"piano", 2}});
+    palette(chamber, RBass, {{"cello", 5}, {"bassoon", 3}});
+    chamber.traits[Harmony] = 0.30f;
+    chamber.rubato = 0.42f;
+    chamber.mix[MRev] = 0.54f;
+    progression(chamber, Ionian, {"I","V7/7","I/3","V","I","IV","V7","I"});
+    auto& baroque = styles[styleIndex("baroque")];
+    palette(baroque, RBass, {{"cello", 6}, {"bassoon", 3}, {"cellos_bass", 1}});
+    palette(baroque, RComp, {{"harpsi", 7}, {"pipeorgan", 2}});
+    palette(baroque, RLead, {{"violin", 4}, {"oboe", 3}, {"flute", 3}});
+    palette(baroque, RArp, {{"strings_spic", 1}});
+    baroque.traits[Harmony] = 0.31f;
+    baroque.mix[MRev] = 0.48f;
+    baroque.mix[MDec] = 1.8f;
+    progression(baroque, HarmonicMinor, {"i","iv","bVII","bIII","bVI","iio","V7","i"});
+    auto& film = styles[styleIndex("film")];
+    palette(film, RComp, {{"horns", 6}, {"brass", 2}});
+    palette(film, RLead, {{"strings", 5}, {"violin", 3}, {"cello", 3}, {"horns", 3}, {"oboe", 1}});
+    palette(film, RArp, {{"strings_spic", 4}, {"strings_pizz", 1}});
+    film.rise = 0.16f;
+    film.mix[MRev] = 0.75f;
+    progression(film, Aeolian, {"i","i","bVImaj7","bVImaj7","iv","iv","Vsus4","V"});
+    auto& minimal = styles[styleIndex("minimal")];
+    palette(minimal, RBass, {{"cellos_bass", 4}, {"contrabass", 3}});
+    palette(minimal, RComp, {{"marimba", 4}, {"piano", 5}, {"piano_soft", 2}});
+    palette(minimal, RArp, {{"harp", 3}, {"marimba", 4}, {"piano", 3}, {"strings_pizz", 2}});
+    palette(minimal, RLead, {{"clarinet", 3}, {"flute", 2}, {"cello", 3}, {"strings", 2}});
+    minimal.mix[MDly] = 0.07f;
+    minimal.mix[MRev] = 0.44f;
+    minimal.dens = 0.16f;
+    auto& piano = styles[styleIndex("piano")];
+    piano.mix[MDly] = 0;
+    piano.mix[MRev] = 0.52f;
+    piano.mix[MDec] = 2.2f;
+    piano.leap = 0.32f;
+    progression(piano, Ionian, {"I","I/3","IVmaj7","V7","vi7","IVadd9","V7","I"});
+}
+
+// A solo pianist keeps the existing two-hand score. Weight a phrase
+// towards its destination and give the right thumb an inner voice on
+// longer arrivals. Do not double a held key or reach across the left hand.
+static void cantabile(BarOut& out, bool peak, int bar, bool closing, const std::vector<float>& changes) {
+    std::vector<NoteOut> inner;
+    const bool settle = bar % 4 == 3 || closing;
+    for (auto& n : out.notes) {
+        float phase = (bar % 4 + n.beat / out.beats) * 0.25f;
+        float arch = std::sin(kPi * phase);
+        bool treble = n.ch/2 == CLead;
+        if (!treble && n.ch/2 != CComp) continue;
+        n.vel *= treble ? (0.92f + 0.10f * arch) : (1.f + 0.068f * arch);
+        if (!treble && !closing && n.key <= 51 && n.beat == 0) n.vel *= 1.055f;
+        if (settle && n.beat > out.beats * 0.67f) n.vel *= 0.91f;
+        if (!treble || n.key < 66 || n.dur < 0.70f || (!peak && !settle)) continue;
+        if (!inner.empty() && (!peak || n.beat - inner.back().beat < 1.5f)) continue;
+        int target = (int)n.key;
+        for (int step : {4, 3, 8, 9}) {
+            int pitch = target-step;
+            if (pitch < 62) continue;
+            bool available = false, crossing = false;
+            float release = n.beat + std::min(n.dur * 0.82f, 0.85f);
+            for (float end : changes) if (end > n.beat) release = std::min(release, end);
+            for (const auto& k : out.notes) {
+                if (k.beat >= release || k.beat+k.dur <= n.beat) continue;
+                if (k.ch/2 == CComp && k.beat <= n.beat && mod((int)k.key-pitch,12) == 0) available = true;
+                if (&k != &n && std::abs(k.key-pitch) <= 1) crossing = true;
+            }
+            if (!available || crossing || release < n.beat + 0.25f) continue;
+            NoteOut copy = n;
+            copy.key = (float)pitch;
+            copy.vel *= 0.73f;
+            copy.dur = release - n.beat;
+            copy.slide = 0;
+            inner.push_back(copy);
+            break;
+        }
+    }
+    out.notes.insert(out.notes.end(), inner.begin(), inner.end());
+}
+
+void Composer::recital(BarOut& o, int owner) {
+    if ((!spec.blend && spec.src[RComp] != owner) || !slots[CComp].on || have.families) return;
+    if (std::any_of(std::begin(spec.locked), std::end(spec.locked), [](bool lock){ return lock; })) return;
+    const auto& id = book()[owner].id;
+    const bool classical = id == "classical", baroque = id == "baroque";
+    const bool film = id == "film", minimal = id == "minimal", piano = id == "piano";
+    if (!classical && !baroque && !film && !minimal && !piano) return;
+    const auto& section = form[sec];
+    const char letter = section.letter;
+    const bool opening = letter == 'i' || letter == 'k';
+    const bool peak = letter == 'b' || letter == 'd';
+    const bool closing = letter == 'e' || letter == 'o';
+    const bool cadence = bar % 4 == 3;
+    const bool last = closing && bar >= section.bars - 2;
+    const float growth = (bar + 1.f) / section.bars;
+    const int shape = int(combine(pieceSeed, 652) % 4);
+    if (piano) {
+        std::vector<float> lifts{beats};
+        for (auto& [pos, chord] : chordsAt(bar)) lifts.push_back(warp(pos));
+        cantabile(o, peak, bar, closing, lifts);
+        return;
+    }
+
+    auto balance = [&](int part) {
+        if (part == CLead) return minimal ? -8.f : film ? -1.5f : -3.2f;
+        if (part == CComp) return minimal ? 4.5f : classical ? 2.0f : baroque ? -3.5f : -1.5f;
+        if (part == CArp) return minimal ? 1.f : film ? 3.5f : -3.f;
+        if (part == CPad || part == CCounter) return minimal ? -5.f : -2.5f;
+        if (part == CBass) return minimal ? -3.f : baroque ? -1.f : -2.f;
+        return 0.f;
+    };
+    for (auto& s : o.sets) s.gain += balance(s.ch/2);
+    for (auto& a : o.autos) if (a.kind == AutoKind::Gain) a.value += balance(a.chan);
+    if (last) return;
+    const auto& harmony = chordsAt(bar);
+    bool active[ChanCount]{};
+    for (auto& n : o.notes) {
+        int ch = n.ch/2;
+        active[ch] = true;
+        if (ch == CLead) {
+            if (film && n.dur > 0.88f) n.swell = cadence ? -0.29f : 0.43f;
+            if (minimal) n.vel *= 0.86f;
+            if (classical) n.vel *= cadence ? 1.f - 0.16f * n.beat / beats : 0.93f;
+            if (baroque && n.dur < 0.60f) n.dur *= 0.91f;
+        }
+        if (ch == CPad && film) n.swell = 0.55f;
+    }
+    // At a cadence a sustained pitch can take a short trill. Split the
+    // original gate so the resolution and the following rest stay put.
+    if (baroque && cadence && active[CLead]) {
+        std::vector<NoteOut> turn;
+        for (auto& n : o.notes) {
+            if (n.ch/2 != CLead || n.dur < 0.85f || n.beat < beats*0.4f || n.beat+0.55f >= beats) continue;
+            int upper = stepInMask((int)n.key, keyMask(material(letter).mode), 1);
+            if (upper > patches()[slots[CLead].patch].hi || upper-n.key > 2) continue;
+            float len = clampf((float)o.bpm * 0.00155f, 0.11f, 0.18f);
+            for (int i = 0; i < 3; ++i) {
+                NoteOut grace = n;
+                grace.key = i == 1 ? n.key : (float)upper;
+                grace.beat += len*i;
+                grace.dur = len;
+                grace.vel *= i == 0 ? 0.91f : 0.80f;
+                grace.slide = 0;
+                turn.push_back(grace);
+            }
+            n.beat += 3*len;
+            n.dur -= 3*len;
+            break;
+        }
+        o.notes.insert(o.notes.end(), turn.begin(), turn.end());
+    }
+    bool pulse = minimal || (film && active[CArp]);
+    bool rewrite = active[CComp] || minimal || (baroque && active[CBass]);
+    // Keep an instrumental break if the arrangement has no continuo.
+    if (!rewrite && !pulse) return;
+    std::erase_if(o.notes, [&](const NoteOut& n) {
+        int ch = n.ch/2;
+        if (ch == CComp && rewrite) return true;
+        if (ch == CArp && (pulse || ((classical || baroque) && !spec.blend))) return true;
+        if (ch == CBass && (baroque || classical || minimal)) return true;
+        if (ch == CPad) {
+            if (minimal) return !peak || growth < 0.40f;
+            if (classical || baroque) return !spec.blend;
+        }
+        if (minimal) {
+            if (ch == CLead) return opening || (!peak && bar % 4 < 2);
+            if (ch == CComp2 || ch == CCounter) return true;
+        }
+        if (baroque || classical) {
+            if (ch == CCounter || ch == CComp2) return classical || !peak || bar % 4 < 2;
+            if (ch == CTimp) return !peak || !cadence;
+        }
+        if (film && !peak) {
+            if (ch == CStab || ch == CComp2) return true;
+            if (ch == CPerc && !cadence && (opening || growth < 0.48f)) return true;
+        }
+        return false;
+    });
+
+    // Keep the new voicings inside the real range, avoid doubling the
+    // soloist at a semitone, and lift each part at the harmony change.
+    auto put = [&](int ch, float at, float gate, int key, float vel, float arc = 0.f) {
+        if (!slots[ch].on || at >= beats - 0.01f) return;
+        auto& p = patches()[slots[ch].patch];
+        while (key < p.lo) key += 12;
+        while (key > p.hi) key -= 12;
+        if (key < p.lo) return;
+        float end = std::min(beats, at + gate);
+        for (const auto& [pos, chord] : harmony) if (pos > at) end = std::min(end, pos);
+        if (end < at+0.02f) return;
+        for (const auto& n : o.notes) {
+            if (n.ch/2 != CLead || std::abs(n.key-key) != 1) continue;
+            if (std::min(warp(end), n.beat+n.dur) - std::max(warp(at), n.beat) > 0.16f) return;
+        }
+        note(o, ch, at, end-at, (float)key, vel);
+        o.notes.back().swell = arc;
+    };
+    auto tones = [](const Chord& c, int low) {
+        std::array<int, 4> shape{};
+        int k = low;
+        for (int& target : shape) {
+            while (!c.has(k)) ++k;
+            target = k++;
+        }
+        return shape;
+    };
+    float touch = 0.51f + 0.26f * intensity;
+    float pulseLen = metre == 6 ? 1.5f : 1.f;
+    if (minimal) {
+        // Repeat a short cell continuously across the barline. Add one
+        // attack every two bars. A second player enters between attacks
+        // and keeps the original cycle as the first player expands it.
+        constexpr int contour[4][8] = {{0,2,1,3,2,1,2,0}, {1,0,2,1,3,0,2,3},
+                                       {0,1,3,2,0,2,1,2}, {2,1,0,1,3,2,1,0}};
+        int core = 3 + shape%2;
+        int length = std::min(8, core + (bar/2)%5 + (peak ? 1 : 0));
+        int count = (int)std::lround(2*beats);
+        for (int i = 0; i < count; ++i) {
+            int tick = bar * count + i;
+            int index = tick % length;
+            float at = i*0.5f;
+            Chord c = chordAt(harmony, at);
+            auto pitches = tones(c, 56);
+            float strength = touch * (index == 0 ? 1.08f : index == length-1 ? 0.84f : 0.94f);
+            put(CComp, at, 0.46f, pitches[contour[shape][index]], strength);
+            if (i == 0 && active[CBass]) put(CBass, at, beats * 0.95f, registerAt(c.bass, 33), touch*0.86f, 0.31f);
+            if (!opening && !closing && slots[CArp].on && (peak || bar >= 2)) {
+                if (peak || tick % core != 1) {
+                    auto upper = tones(c, 66);
+                    int turn = (tick+core-1)%core;
+                    put(CArp, at+0.25f, 0.35f, upper[contour[shape][turn]], strength*0.83f);
+                }
+            }
+        }
+        return;
+    }
+
+    for (size_t j = 0; j < harmony.size(); ++j) {
+        const auto& [at, chord] = harmony[j];
+        float end = j+1 < harmony.size() ? harmony[j+1].first : beats;
+        float span = end-at;
+        int bass = registerAt(chord.bass, 38);
+        auto hand = tones(chord, 51);
+        if (classical) {
+            bool plucked = slots[CComp].bank == "strings_pizz";
+            if (active[CBass]) {
+                bool change = span >= 3 && !cadence && plucked;
+                put(CBass, at, span*(change ? 0.70f : 0.87f), bass, touch*0.91f);
+                if (change)
+                    put(CBass, at+span*0.75f, span*0.21f, registerAt(chord.root+chord.fifth,40), touch*0.75f);
+            }
+            // A second chamber player picks up a fragment after the
+            // theme leaves a rest. Keep the answering line below it.
+            if (slots[CCounter].on && !cadence && (bar % 2 || peak) && span >= 2.f) {
+                float reply = end-1.f;
+                bool free = std::none_of(o.notes.begin(), o.notes.end(), [&](const NoteOut& n) {
+                    return n.ch/2 == CLead && n.beat < warp(end) && n.beat+n.dur > warp(reply)+0.08f;
+                });
+                if (free) {
+                    put(CCounter, reply, 0.46f, hand[2], touch*0.94f);
+                    put(CCounter, reply+0.5f, 0.43f, hand[1], touch*0.85f);
+                }
+            }
+            if (metre == 3 && (plucked || shape%2)) {
+                put(CComp, at, 0.86f, hand[0], touch);
+                for (int beat = 1; beat < span; ++beat) {
+                    put(CComp, at+beat, 0.38f, hand[1], touch*0.78f);
+                    put(CComp, at+beat, 0.38f, hand[2], touch*0.84f);
+                }
+            } else {
+                // A low-high-middle-high broken chord, answered by
+                // paired inner voices at the punctuation of the phrase.
+                constexpr int pattern[4] = {0,2,1,2};
+                for (int i = 0; i*0.5f < span; ++i) {
+                    float pos = at+i*0.5f;
+                    if (cadence && pos >= beats-1) {
+                        if (pos == beats-1) for (int k : {0,1,2}) put(CComp, pos, 0.60f, hand[k], touch*0.80f);
+                        break;
+                    }
+                    int tone = pattern[i%4];
+                    if (peak && i%4 == 3 && bar%2 == 0) tone = 3;
+                    put(CComp, pos, plucked ? 0.36f : 0.52f, hand[tone], touch*(i%4 == 0 ? 1.f : 0.83f));
+                }
+            }
+        } else if (baroque) {
+            // The cellist and keyboard player's left hand share one
+            // bass, while the right hand moves between compact inversions.
+            bool organ = slots[CComp].bank == "pipeorgan";
+            for (int i = 0; i*pulseLen < span; ++i) {
+                float pos = at+i*pulseLen;
+                int low = i == 0 ? bass : registerAt(chord.root + (i%2 ? chord.fifth : std::max(chord.third,0)), 39);
+                bool land = cadence && pos >= beats-pulseLen;
+                if (active[CBass]) put(CBass, pos, pulseLen*0.87f, low, touch);
+                if (!active[CBass] || i%2 == 0 || land)
+                    put(CComp, pos, pulseLen*0.87f, low, touch*0.77f);
+                int inner = i%2 ? 1 : 0;
+                bool run = !land && !organ && (!active[CLead] || (i+shape+bar)%3 == 1);
+                put(CComp, pos, pulseLen*(run ? 0.42f : 0.80f), hand[inner], touch*0.86f);
+                if (organ || land || i == 0) put(CComp, pos, pulseLen*0.83f, hand[2], touch*0.95f);
+                if (!organ && !land) {
+                    int high = i == 0 ? 1 : i%2 ? 2 : 3;
+                    if (run) put(CComp, pos+pulseLen*0.25f, pulseLen*0.24f, hand[i ? 1-inner : 3], touch*0.76f);
+                    put(CComp, pos+pulseLen*0.5f, pulseLen*(run ? 0.22f : 0.42f), hand[high], touch*0.85f);
+                    if (run) put(CComp, pos+pulseLen*0.75f, pulseLen*0.21f, hand[inner], touch*0.79f);
+                }
+            }
+        } else if (film) {
+            // Low brass answers the tune in the gaps. Wait for the
+            // reprise to add the upper octave and heavier string pulse.
+            if (active[CComp] && (peak || !opening || growth > 0.5f)) {
+                float cue = !peak && active[CLead] && span >= 2 ? at + span * 0.5f : at;
+                put(CComp, cue, end-cue, hand[0], touch*0.88f, 0.48f);
+                put(CComp, cue, end-cue, hand[2], touch*0.81f, 0.53f);
+                if (peak && growth > 0.36f) put(CComp, cue, end-cue, hand[0]+12, touch*0.78f, 0.36f);
+            }
+            if (active[CArp]) for (int i = 0; i*0.5f < span; ++i) {
+                float pos = at + i*0.5f;
+                bool stress = std::fmod(pos, pulseLen) < 0.01f;
+                if ((opening || (!peak && growth < 0.35f)) && !stress) continue;
+                int index = (i + shape + bar/2) % 3;
+                put(CArp, pos, 0.31f, hand[index], touch * (stress ? 1.06f : 0.86f));
+                if (peak && !stress && growth > 0.42f && pos+0.25f < end)
+                    put(CArp, pos+0.25f, 0.19f, hand[0], touch*0.82f);
+            }
+        }
+    }
+}
+} // namespace mg

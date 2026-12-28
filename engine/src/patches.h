@@ -5,6 +5,7 @@
 namespace mg {
 
 enum class Kind : uint8_t { Sample, Analog, Fm, Pluck, Organ, Choir, Riser, Impact, Vinyl, Air };
+enum class BassCircuit : uint8_t { None, Roll, Acid, Neuro };
 
 struct Patch {
     const char* id;
@@ -29,6 +30,7 @@ struct Patch {
     float amp = 0, chorus = 0, trem = 0, tremHz = 5, leslie = 0, sat = 0, comp = 0;
     float rev = 0, dly = 0, width = 1;
     int poly = 14;
+    BassCircuit circuit = BassCircuit::None;
 };
 
 const std::vector<Patch>& patches();

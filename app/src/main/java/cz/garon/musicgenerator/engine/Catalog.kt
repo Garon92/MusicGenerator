@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import cz.garon.musicgenerator.R
-import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.Tuning
 
 enum class Family(@param:StringRes val title: Int) {
@@ -17,9 +16,7 @@ enum class Family(@param:StringRes val title: Int) {
     Orchestral(R.string.family_orchestral),
 }
 
-class Style(val id: String, val index: Int, val family: Family, @param:StringRes val title: Int, val color: Color, private val parts: Int) {
-    fun supports(part: BandPart) = parts and (1 shl part.ordinal) != 0
-}
+class Style(val id: String, val index: Int, val family: Family, @param:StringRes val title: Int, val color: Color)
 
 /** The styles and instruments of the engine with names and colours for people. */
 class Catalog(val styles: List<Style>, private val instruments: List<Int>) {
@@ -38,9 +35,9 @@ class Catalog(val styles: List<Style>, private val instruments: List<Int>) {
         fun load(context: Context): Catalog {
             check(context.packageName.isNotEmpty())
             val styles = Native.styles().trim().lines().mapIndexed { i, line ->
-                val (id, family, parts) = line.split('\t')
+                val (id, family) = line.split('\t')
                 val look = LOOKS[id] ?: error("style $id has no name")
-                Style(id, i, Family.entries.first { it.name.equals(family, ignoreCase = true) }, look.first, Color(look.second), parts.toInt())
+                Style(id, i, Family.entries.first { it.name.equals(family, ignoreCase = true) }, look.first, Color(look.second))
             }
             return Catalog(styles, Native.patches().trim().lines().map { NAMES[it.substringBefore('\t')] ?: 0 })
         }
@@ -60,6 +57,7 @@ class Catalog(val styles: List<Style>, private val instruments: List<Int>) {
             "electro" to (R.string.style_electro to 0xFF1FE3AA),
             "garage" to (R.string.style_garage to 0xFFC8F056),
             "chiptune" to (R.string.style_chiptune to 0xFF6BF58A),
+            "industrial" to (R.string.style_industrial to 0xFFFF7953),
             "disco" to (R.string.style_disco to 0xFFFFC93C),
             "funk" to (R.string.style_funk to 0xFFFF7A3D),
             "soul" to (R.string.style_soul to 0xFFF0646C),
@@ -108,10 +106,11 @@ class Catalog(val styles: List<Style>, private val instruments: List<Int>) {
             put(R.string.inst_accordion, "accordion")
             put(R.string.inst_upright, "bass_upright", "contrabass", "cellos_bass")
             put(R.string.inst_ebass, "bass_finger", "bass_pick", "bass_flat")
-            put(R.string.inst_synthbass, "bass_moog", "bass_sub", "bass_saw", "bass_acid", "bass_reese", "bass_wobble", "bass_fm", "bass_pluck", "bass_chip")
+            put(R.string.inst_synthbass, "bass_moog", "bass_sub", "bass_saw", "bass_acid", "bass_reese", "bass_wobble",
+                "bass_fm", "bass_pluck", "bass_chip", "bass_neuro", "bass_squelch", "bass_roll")
             put(R.string.inst_808, "bass_808")
-            put(R.string.inst_eguitar, "gtr_clean", "gtr_funk", "gtr_jazz")
-            put(R.string.inst_distguitar, "gtr_crunch", "gtr_dist", "gtr_lead")
+            put(R.string.inst_eguitar, "gtr_clean", "gtr_funk", "gtr_jazz", "gtr_valve", "gtr_echo", "gtr_twang")
+            put(R.string.inst_distguitar, "gtr_crunch", "gtr_dist", "gtr_lead", "gtr_heavy")
             put(R.string.inst_acguitar, "gtr_steel", "gtr_nylon")
             put(R.string.inst_banjo, "banjo")
             put(R.string.inst_harp, "harp")

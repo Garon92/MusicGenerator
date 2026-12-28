@@ -14,6 +14,7 @@ enum class LeadKind { Hook, Head, Riff, Solo, Drift, Tune, Theme, Sequence };
 struct Step { float pos; char c; float len; };          // beats, in straight time; len of one step
 struct Bar { std::vector<Step> steps; float beats = 4; };
 struct Pattern { int metre = 4; std::vector<Bar> bars; std::string raw; int notes() const; };
+Pattern genrePattern(const std::string& raw);
 struct DrumLine { int key; bool perc; Pattern pat; };
 struct Groove { int level = 1; std::vector<DrumLine> lines; };
 struct PatchWeight { int patch; float w; };

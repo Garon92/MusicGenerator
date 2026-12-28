@@ -7,325 +7,168 @@
 [![Testy](https://github.com/Garon92/MusicGenerator/actions/workflows/android.yml/badge.svg)](https://github.com/Garon92/MusicGenerator/actions/workflows/android.yml)
 [![Vydání](https://github.com/Garon92/MusicGenerator/actions/workflows/release.yml/badge.svg)](https://github.com/Garon92/MusicGenerator/actions/workflows/release.yml)
 
-**Nekonečný přehrávač hudby, která ještě neexistuje.** Vybereš styly, třeba 70 % elektra a 30 % jazzu, a telefon
-začne skládat a hrát. Skladby na sebe navazují, pořád se vyvíjejí a žádná se neopakuje.
-Všechno vzniká přímo v telefonu: nepotřebuje internet, účet ani reklamy.
+**Telefon skládá a hraje instrumentální hudbu přímo při poslechu.** Vyber si jeden z **50 žánrů**
+nebo smíchej až pět. Po dohrání jedné skladby následuje další. Hudba funguje i bez internetu.
+Aplikace je zdarma, bez účtu a reklam.
+
+Ve verzi **1.16.0** přibyl **Industrial**. Změnily se i rytmy, nástroje a způsob hry v ostatních
+žánrech. V technu uslyšíš za úderem kopáku hluboký dozvuk, v drum & bass vede hlavní linku basa.
+V industriálu se mezi údery zkresleného kopáku ozývají rány do kovu.
 
 <p>
-  <img src="docs/obrazky/prehravac.png" width="200" alt="Přehrávač: názvy stylů uvnitř věnce čar, pod nimi název skladby, poměr stylů, tempo a ovládání">
-  <img src="docs/obrazky/kapela.png" width="200" alt="Kapela a styly jednotlivých partů při přehrávání">
-  <img src="docs/obrazky/mixer.png" width="200" alt="Čtyři posuvníky mixéru a živé ukazatele hlasitosti">
-  <img src="docs/obrazky/knihovna.png" width="200" alt="Knihovna s hotovými předvolbami">
+  <img src="docs/obrazky/prehravac.png" width="200" alt="Přehrávač s poměry žánrů a posuvníkem pod názvem skladby">
+  <img src="docs/obrazky/styly.png" width="200" alt="Výběr žánrů a posuvníky jejich podílů">
+  <img src="docs/obrazky/jeden.png" width="200" alt="Přehrávání jednoho žánru a možnost přidat další">
+  <img src="docs/obrazky/knihovna.png" width="200" alt="Oblíbené skladby v knihovně a tlačítka pro export">
 </p>
 
-Stránka aplikace: **[garon.cz/musicgenerator](https://garon.cz/musicgenerator/)** · další věci od Garona: **[garon.cz](https://garon.cz/)**
+[Stránka aplikace](https://garon.cz/musicgenerator/) · [Další projekty od Garona](https://garon.cz/)
 
-## Co umí
+## Ukázky
 
-- **49 stylů** od house, techna a drum & bassu přes funk, soul, hip-hop, jazz, blues, rock a metal po klasiku, film,
-  folk, reggae, salsu nebo polku. Do základního mixu můžeš přidat až pět stylů.
-- **Míchání stylů.** Jeden styl může vést rytmus, druhý dodat melodii a třetí akordy.
-  Poměr měníš prstem. [Poslechni si čtyři kombinace před a po úpravě](https://garon.cz/musicgenerator/#styly).
-- **Vlastní kapela.** Vyber zvlášť styl bicích, basy, doprovodu, melodie a harmonie. U každého partu
-  uvidíš, který styl ho právě hraje. Zámkem si jeho styl podržíš i při hodu kostkou.
-- **Živý mixér.** Zesil basu, poslechni si bicí zvlášť nebo si ulož doprovod bez melodie a zahraj si s kapelou.
-- **Akordy.** Na klaviatuře sleduj tóny aktuálního akordu, podívej se, co přijde potom, a vrať se k libovolnému taktu.
-- **Plynulé proměny.** Změníš styl, tempo nebo náladu a hudba, která hraje, se během pár taktů promění.
-  Bez ticha a bez střihu.
-- **Motiv, který se rozvíjí.** Sloku a refrén spojuje krátká melodie. Při dalším návratu se
-  odpověď opozdí, zamíří výš nebo podrží poslední tón. [Poslechni si příklad](https://garon.cz/musicgenerator/#motiv).
-- **Výraznější refrény.** Kapela si část doprovodu schová na později. V posledním refrénu může
-  hlavní tóny motivu podpořit druhý hlas. [Porovnej tři refrény](https://garon.cz/musicgenerator/#gradace).
-- **Bicí se mezi skladbami obměňují.** V rocku zkus sledovat kopák, v housu si všimni, jak jinak
-  se při stejném pulsu otvírá hi-hat. Refrény a dropy mají vlastní výraznější rytmy.
-- **Každý styl má čtyři základní stavby skladby.** Pop může začít krátkým refrénem, jindy mu předchází
-  sloka a stupňování. V taneční hudbě se mění délka zklidnění a načasování vrcholu.
-- **Všechno je na Auto**, dokud to nechceš jinak: tempo, nálada, energie, tanečnost, akustický nebo elektronický zvuk,
-  hustota, melodie, rytmus a rychlost proměn. V pokročilých i tónina, stupnice, takt, swing, prostor a výběr nástrojů.
-- **Kostka** namíchá něco nečekaného a jde vrátit zpět.
-- **Rádio** samo rozvíjí mix během poslechu. Drž se oblíbeného stylu, objevuj nové nebo si pusť klidnější hudbu na práci.
-- **Mapa skladby.** Vrať se k refrénu, vyber libovolný takt nebo skoč přímo na místo, kde jsi změnil tempo či kapelu.
-- **Knihovna:** 20 hotových předvoleb, vlastní předvolby, oblíbené a naposledy hrané skladby. Oblíbenou si pustíš
-  kdykoli znovu nebo ji uložíš jako zvukový soubor (M4A).
-- **Hraje i se zhasnutým displejem,** s ovládáním na zamykací obrazovce, sluchátkách i hodinkách. Při hovoru ztichne
-  a pak pokračuje, po odpojení sluchátek se zastaví. Má časovač spánku.
-- Čeština a angličtina, na výšku i na šířku, na telefonu i tabletu.
+| Co si pustit | Na co se zaměřit |
+| --- | --- |
+| [Porovnání verzí 1.15 a 1.16](https://garon.cz/musicgenerator/#klub) | U techna, drum & bass, metalu a popu přepínej mezi **Před** a **Po**. Každá verze hraje 16 sekund. |
+| [Všech 50 žánrů](https://garon.cz/musicgenerator/#zanry) | Vyber si žánr nebo nech hrát celý desetiminutový přehled. Každý styl má 12 sekund, Industrial začíná v **9:48**. |
+| [Deset mixů](https://garon.cz/musicgenerator/#mixy) | Každá kombinace hraje 16 sekund. Porovnej techno s drum & bass v poměru 20/80 (**1:52**) a 80/20 (**2:08**). V **2:24** hraje techno s industriálem. |
+
+[Čtyři celé skladby s mapou](https://garon.cz/musicgenerator/#skladby) ukazují, jak se vyvíjí motiv.
+Klepnutím na barevný úsek přejdeš rovnou k té části. První a čtvrtá nahrávka mají stejné výchozí číslo.
+V první hraje čisté techno, ve čtvrté se přidá filmový orchestr a metalová kytara.
+
+Ve srovnání verzí 1.15 a 1.16 mají ukázky **Před** a **Po** stejné počáteční číslo i stejnou zvukovou banku.
+Ukázky začínají ve stejném taktu. Tempo si každá verze vybírá sama. Hlasitost úryvků je vyrovnaná.
+Jde o krátké výběry z konkrétních skladeb. U další skladby se stejným nastavením můžou hrát jiné nástroje.
+
+## Jak začít
+
+1. Klepni na názvy uvnitř kruhu nebo na **Změnit žánry**. Chceš jen techno? Na kartě **Jeden žánr**
+   vyber **Techno** a stiskni **Hrát**. Když už hudba hraje, výběrem jednoho žánru začne nová skladba.
+2. Pro kombinaci otevři **Mix žánrů**. Klepnutím žánr přidáš nebo odebereš. Vyber až pět žánrů,
+   nastav jejich poměry posuvníky a klepni na **Hotovo**. Tempo, nástroje i doprovod vybere telefon.
+3. Během hraní táhni za hranici mezi barvami v pruhu s procenty. Měníš tím podíly dvou sousedních
+   žánrů. Ostatní zůstanou stejné. Tlačítko **+** otevře výběr žánrů.
+   Změny poměrů uslyšíš během několika taktů.
+4. Tlačítkem **Další skladba** vpravo od **Hrát** spustíš novou skladbu ze stejného mixu. Vlevo se vrátíš
+   k předchozí skladbě. Kostka vybere jiný mix. Tlačítkem **Zpět** se vrátíš k původnímu.
+5. Posuň jezdec pod názvem skladby a pusť ho v místě, odkud chceš poslouchat. Pro výběr
+   přesného taktu klepni na název a otevře se [mapa skladby](#jak-najít-skladbu-a-pustit-si-ji-od-konkrétního-taktu).
+
+## Co znamenají procenta v mixu
+
+Podíly určují, jak žánry ovlivní společnou skladbu. Skladatel zvolí tempo a akordy a rozdělí
+mezi nástroje melodii, doprovod, basu a rytmus. Hráči se řídí stejnými změnami harmonie a drží
+společné tempo. Malá příměs může změnit jen frázování nebo přízvuky. Ani při poměru půl na půl
+nemusí oba styly znít stejně hlasitě.
+
+Zkus v **Mixu žánrů** vybrat **Sólový klavír** a **Pop**. Na začátku [ukázky mixů](https://garon.cz/musicgenerator/#mixy)
+hraje samotný klavír popovou skladbu. Pravá ruka vede melodii, levá drží basu a rozkládá akordy.
+Když v aplikaci zvýšíš podíl popu, postupně dostanou místo i baskytara a bicí.
+Od **0:16** v ukázce hraje klavír se swingem. Všimni si, kolik místa v hlubokých tónech
+nechá kráčející base.
 
 ## Jak znějí nástroje
 
-[Přepínej mezi verzemi 1.14 a 1.15](https://garon.cz/musicgenerator/#nastroje). V každé dvojici hrají
-stejné nástroje stejné čtyři takty. Hlasitost ukázek je vyrovnaná.
+Hráči ve verzi 1.16.0 sdílejí drobné změny pulsu. Kytarista volí hmaty na šesti strunách,
+smyčce střídají tahy a dechy nechávají místo na nádech. Bubeník mění důraz podle ruky
+a místa ve frázi. Elektronické beaty drží přesnější rytmus.
 
 - **Klavír** vybírá podle síly úhozu ze šesti nahrávek. Zkus se zaposlouchat do strun mezi akordy a do tichého návratu kláves.
 - **Kytara a basa** střídají nahrávky při opakování tónu. Kytara s kovovými strunami má i vlastní nahrávky tlumených úhozů.
 - **Akordeon** má oddělené zvuky stisku a puštění knoflíku. U **klarinetu** si všimni, jak na sebe navazují tóny.
 - **Bicí** nechávají činely doznít, zavření hi-hat zvuk zkrátí. U jazzu slyšíš delší tah štětkou po bláně.
 
-Nová sada hraje i ve starších oblíbených skladbách a při dalším exportu. Noty a stavba skladby se zachovají.
-Dříve uložené soubory M4A zůstávají beze změny.
+Zvuk vzniká z nahraných tónů a syntézy. Počet nahrávek jednoho úhozu je omezený a některé
+obraty se můžou opakovat. V tangu hraje part bandoneonu akordeon. V sambě zastupují
+brazilské bubny surdo velký buben a tom. Industrial vychází hlavně z tanečního směru EBM.
+Aplikace neskládá texty ani nezpívá.
 
-## Jak smíchat klavír s popem
+Podrobnější poznámky z poslechu obsahují nastavení skladeb, hudební podklady i omezení jednotlivých stylů.
 
-V nové skladbě nech v **Kapele** party na **Auto**. Zkus [čtyři mixy z verze 1.14](https://garon.cz/musicgenerator/#styly).
-Tlačítka **Před** a **Po** přehrají stejné čtyři takty podle pravidel verzí 1.13 a 1.14.
+- [Elektronika, beaty a pop](docs/poslech/elektronika.md) · [Kytarové styly](docs/poslech/kytary.md)
+- [Taneční rytmy](docs/poslech/rytmy.md) · [Disco, funk, soul a jazz](docs/poslech/kapela.md)
+- [Klavír, komorní a orchestrální hudba](docs/poslech/klasika.md) · [Kombinace žánrů](docs/poslech/mixy.md)
 
-- **50 % klavíru a 50 % popu**. Pop určí stavbu písně, akordy i frázování. Hraje jen klavír.
-  Pravá ruka vede melodii, levá drží basu a rozkládá akordy. V refrénu hraje důrazněji.
-- **45 % klavíru, 45 % popu a 10 % funku**. Zůstanou dvě ruce. Funk posune důraz na jiné úhozy v doprovodu.
-- **50 % klavíru a 50 % swingu**. Levá ruka nechá místo kráčející base a odpovídá krátkými akordy.
-- **55 % popu a 45 % funku**. Sleduj, jak se potkávají důrazy basy a kopáku.
+## Co dalšího aplikace umí
 
-Při 35 % klavíru a 65 % popu nastoupí po úvodu baskytara a bicí. Levá ruka se přesune výš.
-Při 10 % klavíru a 90 % popu dostane klavír jen doprovod. Při opačném poměru hraje sólový klavír
-s vlastní melodií a s popovými přízvuky.
-
-Ve starší [ukázce Klavír a pop](https://garon.cz/musicgenerator/#klavir) můžeš přepínat mezi dvěma verzemi
-stejného refrénu. Od **0:00** je poměr půl na půl. Od **0:20** hraje 35 % klavíru a 65 % popu.
-Při poslechu dříve uložené skladby zůstane původní obsazení. Na nové míchání přejdeš další skladbou.
-
-U všech směsí teď kopák, virbl a hi-hat drží rytmus jednoho stylu. Skladatel k nim vybírá basu,
-melodii a doprovod podle podílu stylů a toho, které party jsou pro ně typické.
-Akordy a stavba skladby pocházejí ze stejného stylu. Ruční výběr v Kapele má přednost.
-
-## Jak si sestavit kapelu
-
-1. Pusť třeba rock a klepni nahoře na ikonu zvukové vlny. V **Kapele** vyber **Styly partů**.
-   **Kapelu a mixér** najdeš i v nabídce **Naladit**.
-2. Klepni na **Basu** a vyber **Funk**. U **Melodie** zkus **Jazz**. Můžeš sáhnout i po stylech
-   mimo základní mix. Přehrávač nabídne jen ty, které daný part umějí zahrát.
-3. Hoď kostkou přímo v Kapele. Změní se základní mix, basa zůstane funková a melodie jazzová.
-   Zámek drží styl hry. Konkrétní tóny i nástroje se dál vyvíjejí se skladbou.
-4. Klepnutím na zavřený zámek vrátíš part na **Auto**. Tlačítko **Odemknout vše** uvolní celou kapelu
-   a ponechá tempo, náladu i ostatní nastavení.
-
-V režimu Auto může jeden part skládat víc stylů dohromady. Otevřený zámek podrží aktuální styl,
-u více stylů tlačítko **+** nabídne výběr. Ukazatele sledují hlasitost nástrojů a u harmonie
-vidíš první akord právě hraného taktu. Změny v pauze uslyšíš po obnovení přehrávání.
-Vlastní sestavu můžeš uložit jako předvolbu v knihovně.
-
-## Jak si zahrát s kapelou
-
-1. Pusť oblíbenou skladbu a otevři **Kapela → Mixér**. U melodie klepni na **Sólo** a poslechni si její linku.
-   Další klepnutí vrátí ostatní party. Tlačítkem s reproduktorem melodii vypni a můžeš hrát místo ní.
-2. Posuvníky upravíš hlasitost bicích, basy, doprovodu a melodie od 0 do 150 %. Ryska označuje původní úroveň.
-   Klepnutím na procenta ji vrátíš pro jeden part. **Obnovit původní mix** vrátí všechny čtyři a zruší sólo.
-3. V knihovně zvol u skladby **Uložit jako zvuk → Vlastní mix**. Soubor M4A použije vybrané hlasitosti
-   po celou dobu, včetně případného sóla. **Původní mix** uloží celou kapelu. Když by v souboru bylo jen
-   ticho, aplikace nabídne pouze původní mix. Při výchozích hlasitostech přejde rovnou k výběru souboru.
-
-Mixér platí i pro další skladby, při skocích v mapě a v rádiu. Na přehrávači ho znovu otevřeš klepnutím
-na štítek pod kruhem. Oblíbené skladby i předvolby zůstanou beze změny. Telefon si zapamatuje hlasitosti
-a ztlumené party. Po novém spuštění aplikace se sólo vypne a úplně ztlumená kapela se vrátí na původní úrovně.
-Při sólu ztlumeného partu se dočasně ozve jeho uložená hlasitost, při nulové úrovni 100 %.
-
-V [ukázce Kosmické léto](https://garon.cz/musicgenerator/#mixer) klepni na čas pod barevnými pruhy.
-Začínají samotné bicí. Každých osm sekund se přidá další part. V **0:32** zůstane samotná melodie
-a v **0:40** se vrátí celá kapela. Délka pruhu ukazuje nastavení hlasitosti.
+- **Motiv, který se rozvíjí.** Sloku a refrén může spojovat krátká melodie. Při dalším návratu se
+  odpověď opozdí, zamíří výš nebo podrží poslední tón.
+- **Výraznější refrény.** Kapela si část doprovodu schová na později. V posledním refrénu může
+  hlavní tóny motivu podpořit druhý hlas.
+- **Každý styl má čtyři základní stavby skladby.** Pop může začít krátkým refrénem, jindy mu předchází
+  sloka a stupňování. V taneční hudbě se mění délka zklidnění a načasování vrcholu.
+- **Knihovna** obsahuje 20 hotových mixů, tvoje vlastní mixy, oblíbené a naposledy hrané skladby.
+  Každou skladbu z knihovny si můžeš pustit znovu nebo ji uložit jako zvukový soubor M4A.
+- **Hraje i se zhasnutým displejem,** s ovládáním na zamykací obrazovce, sluchátkách i hodinkách. Při hovoru ztichne
+  a pak pokračuje, po odpojení sluchátek se zastaví. Má časovač spánku.
+- Čeština a angličtina, na výšku i na šířku, na telefonu i tabletu.
 
 ## Jak sledovat akordy
 
-<img src="docs/obrazky/akordy.png" width="245" alt="Vzdálená stanice v osmém taktu, tóny akordu Es dur a následující F7">
+<img src="docs/obrazky/akordy.png" width="245" alt="Aktuální a následující akord, klaviatura a přehled taktů">
 
 1. Klepni na název právě hrané skladby a v mapě vyber **Akordy**. Barevné klávesy ukazují tóny
    zapsaného akordu v jedné oktávě. Větší tečka označuje základní tón. Pod klávesami jsou názvy tónů.
    V češtině je **H** anglické B a **B** odpovídá anglickému B♭.
 2. Nahoře vidíš postup taktem, aktuální akord a následující odlišný akord. V jednom taktu může být
-   víc změn. Tlačítkem **Bez melodie** můžeš uvolnit místo vlastnímu hraní. Změna se projeví i v mixéru.
+   víc změn.
 3. Klepni na libovolný akord v přehledu. Hudba pokračuje a klaviatura ukáže vybraný akord.
    Můžeš zahrát celý takt od začátku nebo se vrátit **K přehrávání**. Při posouvání seznamu se
    automatický posun pozastaví. Během hraní s otevřenými akordy zůstane displej rozsvícený.
 4. V knihovně otevři mapu oblíbené skladby a zvol **Akordy**. Můžeš si tak v klidu projít doprovod
    před přehráním. Skladba se spustí zvolením **Hrát od taktu**.
 
-V [pěti ukázkách od Klavíru a popu po Kosmické léto](https://garon.cz/musicgenerator/#klavir) se při přehrávání objeví
-klaviatura. Ukazuje harmonii podle zápisu i ve chvílích, kdy hrají třeba jen bicí.
+## Jak si uložit mix, skladbu nebo zvukový soubor
 
-## Jak si pohrát s melodií
+- **Mix žánrů** si pojmenuj v **Knihovně → Mixy → Uložit aktuální mix**. Příště na něj klepni
+  a telefon bude skládat podle uložených poměrů.
+- **Konkrétní skladbu** přidáš do **Knihovny → Oblíbené** srdcem vpravo dole. Jestli jsi během
+  poslechu změnil poměr žánrů, počkej, až změnu uslyšíš, a pak na srdce klepni. Při dalším
+  přehrání se změna zopakuje od stejného taktu.
+- **Soubor M4A** uložíš z karty **Oblíbené** nebo **Naposledy**. U skladby klepni na šipku dolů
+  (**Uložit jako zvuk**) a vyber umístění. Soubor obsahuje celou skladbu od začátku.
 
-Od verze 1.11 dostane každá nová skladba vlastní motiv. Jeho rytmus vychází ze stylu melodie.
-Když se mění akordy, skladatel hledá tóny, které zachovají směr melodie. V sólu má hráč větší
-volnost a v klidnějších skladbách nechává mezi návraty delší pauzy.
-
-V [ukázce Večerní pouto](https://garon.cz/musicgenerator/#motiv) sleduj pět tyrkysových tónů.
-Na začátku je hraje samotný syntezátor. Ve sloce od **0:08** se motiv posune o tón níž.
-V **0:16** zazní ve stejné výšce jako poprvé, ale pokračuje jinak. V **0:24** začne výš.
-Klepnutím na příslušnou část si můžeš porovnat libovolné dva návraty.
-
-Od verze 1.10 má melodie v nových skladbách víc místa. V popovém refrénu se po čtyřech taktech
-vrátí začátek motivu. Druhý doprovod a rozložené akordy se v odpovědích střídají. Basa se při
-změně akordu opře o jeho basový tón. V salse přitom dál může přijít o dobu dřív.
-Oblíbené a historie si při přehrávání i exportu zachovají původní znění.
-
-V [ukázce Souhra](https://garon.cz/musicgenerator/#souhra)
-uslyšíš vždy čtyři takty ve verzi 1.9 a hned poté stejné místo v 1.10. Zkus se zaposlouchat
-do melodie nad klávesami v popu s funkem od **0:08**, do kytar v indie od **0:24**
-a do poměru bicích a syntezátoru ve výchozím mixu od **0:40**.
-
-V ukázce [Návrat motivu](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a)
-nastoupí melodie v čase **0:08**. V **0:24** se vrátí. První dva takty poznáš, od **0:28**
-se melodie vydá jinudy. Takové obměny skládá telefon od verze 1.3 automaticky.
-
-V **Naladit → Pokročilé** přidej **Proměnlivost**, pokud chceš slyšet víc obměn.
-**Improvizace** ovlivňuje i to, jak volně hráči melodii zdobí. Pro pravidelnější motiv
-stáhni oba posuvníky doleva. Na **Auto** se řídí zvolenými styly.
-
-## Jak si pohrát s rytmem
-
-V [ukázce Dva rytmy](https://garon.cz/musicgenerator/#poslech) porovnej začátek s časem **0:16**.
-V obou skladbách hraje rocková kapela při 120 BPM. Virbl drží druhou a čtvrtou dobu, kopák s hi-hat
-hrají pokaždé jinou frázi. Na webu vidíš každý takt po šestnáctinách.
-
-Od verze 1.6 si u nových skladeb můžeš vyzkoušet tyhle kombinace.
-
-- V **Naladit → Rytmus** zvol **Rovný** a v **Pokročilé** stáhni **Proměnlivost**.
-  Bicí se budou víc držet základního rytmu.
-- Zkus **Synkopovaný** a přidej **Proměnlivost**. Poslouchej, jak se mění konec čtvrtého taktu.
-- V **Kapele** zamkni bicí na house a vyzkoušej několik skladeb. Kopák dál drží hlavní doby,
-  nad ním se mění činely. Zámek vybírá styl hráče, konkrétní rytmus se dál vyvíjí.
-
-Uložené skladby z verzí 1.3 až 1.5 si nechávají původní bicí. Platí to i pro skok na mapě,
-úpravu během hraní a export. Nová pravidla se použijí od příští nově složené skladby.
-V nových skladbách se rychlé údery hi-hat v trapu vejdou do taktu. Když k pomalému lo-fi
-přidáš bicí z drum & bassu, zahrají oba rychlé takty i při nízké proměnlivosti.
-
-## Jak skladba graduje
-
-Od verze 1.12 hrají bicí na začátku sloky jemněji. Doprovod postupně přidává další nástroje
-a před refrénem nechá místo pro krátký přechod. Refrény a dropy na sebe navazují i ve skladbách,
-kde se oba typy střídají. U klidného klavíru jsou změny jemnější.
-
-V [ukázce Vzdálený dopis](https://garon.cz/musicgenerator/#gradace) zkus klepnout na tři růžové části mapy.
-
-- **0:56** — v prvním refrénu doprovázejí melodii kytary a varhany.
-- **2:00** — už od začátku druhého refrénu hrají i perkuse.
-- **3:04** — po mezihře podpoří hlavní tóny motivu lesní rohy.
-
-Starší skladby v oblíbených a v historii si při přehrávání i exportu zachovají původní dynamiku.
-
-## Kdy přijde refrén
-
-Na [mapách skladeb](https://garon.cz/musicgenerator/#poslech) skočíš klepnutím na začátek
-kterékoli části. Každá čárka představuje jeden takt. Porovnej dvě popové skladby ve 4/4 při 120 BPM.
-
-- **Hravé ticho** představí refrén už v **0:08**. Po čtyřech taktech se přidá basa.
-  V **1:12** se refrén vrátí s celou kapelou a má dvakrát tolik taktů.
-- **Modrá stanice** začne slokou. V **0:40** začne stupňování a až v **0:56** uslyšíš první refrén.
-  Druhý přijde ve **2:00**.
-
-V telefonu otevři **Naladit → Pokročilé → Proměnlivost**. Při nulové hodnotě se skladatel
-drží základního pořadí částí daného stylu. S vyšší hodnotou častěji vybírá jinou stavbu,
-může zkrátit první refrén nebo prodloužit sólo. Zkus několik skladeb a porovnej jejich mapy.
-Plán vzniká na začátku skladby. Když během přehrávání pohneš posuvníkem, změní se hra
-kapely a nové pořadí částí se uplatní až u následující skladby.
-
-Od verze 1.7 skladatel přizpůsobuje délku tempu a taktu po celých frázích. V blues ponechá
-tématu i sólům dvanáct taktů, při pomalém tempu ubere celé kolo. Po gradaci následuje vrchol.
-Starší skladby si při přehrávání, úpravách, skoku na mapě i exportu uchovají původní stavbu.
-
-## Jak si uložit vlastní verzi skladby
-
-Spusť hudbu a počkej na místo, kde chceš změnit styl, tempo nebo náladu. Třeba uprostřed
-klavírní skladby přidej house a postupně zrychli. Až změnu uslyšíš, klepni na srdce.
-V **Knihovně → Oblíbené** najdeš skladbu i s proměnami. Při dalším přehrání i při uložení
-do M4A se zopakují od stejných taktů. Bez vyhledávání uvidíš v seznamu počáteční mix a takt poslední změny.
-
-Jakmile hudbu znovu upravíš, můžeš dalším klepnutím na srdce uložit novou variantu.
-Původní oblíbená ti zůstane. Když během přehrávání uložené verze zasáhneš do hudby,
-od daného taktu ji řídíš ty a pozdější naplánované změny se přeskočí.
+Když při přehrávání oblíbené skladby změníš poměry žánrů, nahradíš tím její další naplánované změny.
+Novou variantu můžeš uložit dalším klepnutím na srdce. Původní oblíbená ti zůstane.
 V **Knihovně → Naposledy** najdeš vždy poslední hranou variantu každé skladby.
 
-Tahle funkce je dostupná od verze 1.1. Starší oblíbené zůstávají v knihovně.
-Původní aplikace u nich uložila jen jedno nastavení, takže dřívější proměny už nelze obnovit.
-Skladby uložené před verzí 1.3 se v oblíbených i v historii dál přehrávají a exportují podle
-původních pravidel. Platí to i při úpravě takové skladby. Další nová skladba už používá nová pravidla.
-
-## Jak si pustit rádio bez internetu
-
-Od verze 1.5 si můžeš v přehrávači otevřít **Rádio** vedle Kapely. Vyber, co se má dít s tvým mixem.
-
-- **Blízké styly** podrží hlavní styl, přimíchají příbuzné a zase se vrátí k výchozímu mixu.
-- **Objevování** dá novému stylu nejprve menší podíl. V dalším kroku převezme vedení.
-- **Soustředění** nechá styly na místě. Zjemní melodii, ubere překvapení a pozvolna mění energii
-  a hustotu aranžmá. Zasahuje jen do voleb na **Auto**.
-
-Zvol 8, 16, 32 nebo 64 taktů a klepni na **Spustit rádio**. Změny počkají na začátek čtyřtaktové
-fráze nebo nové části. Při pauze se odpočet zastaví. Klepnutím na název režimu uvidíš tři chystané
-změny a tlačítkem **Další mix teď** tu první přivoláš už na nejbližší připravený takt.
-
-Zámky v Kapele i ručně nastavené tempo zůstávají. Rádio pokračuje i po přeskočení na další skladbu.
-Ruční úprava mixu nebo ladění, návrat na předchozí skladbu či přehrání z knihovny nebo mapy ho vypne.
-Při vypínání v panelu si můžeš **ponechat současný mix** nebo **vrátit původní mix**.
-Po novém spuštění aplikace je rádio vypnuté. Oblíbené a export zachovají změny, které už zazněly.
-
-<p>
-  <img src="docs/obrazky/rezimy.png" width="240" alt="Tři režimy rádia a délka intervalu v taktech">
-  <img src="docs/obrazky/radio.png" width="240" alt="Odpočet a náhled tří dalších změn mixu">
-</p>
+**Po aktualizaci** najdeš v knihovně svoje mixy a oblíbené skladby. Žánry a jejich poměry zůstanou.
+U uložené skladby se zachová i generace skladatele, přehrávač ale používá současnou sadu zvuků.
+Dřívější ruční nastavení tempa, nálady a nástrojů už aplikace nepoužívá. Starší skladby proto můžou
+při přehrání i novém exportu znít jinak. Hotové soubory M4A se nemění.
 
 ## Jak najít skladbu a pustit si ji od konkrétního taktu
 
 1. V **Knihovně → Naposledy** najdeš až 40 skladeb podle dne a času přehrání.
-   Tady i v **Oblíbených** můžeš od verze 1.4 hledat podle názvu, stylu, zvolené nálady nebo zamčeného partu.
-   Diakritiku klidně vynech. Zkus třeba `hrejiva` nebo `basa funk`.
+   Tady i v **Oblíbených** můžeš hledat podle názvu nebo žánru. Diakritiku klidně vynech.
+   Zkus třeba `klavir` nebo `pop funk`.
 2. Klepnutím na řádek pustíš skladbu od začátku. Ikona mapy vedle ní otevře **Mapu skladby**.
-   Pokud se hledaná nálada objevila až během hraní, mapa rovnou vybere takt, kde poprvé nastoupila.
+   Pokud se hledaný žánr přidal až během hraní, mapa rovnou vybere takt, kde poprvé zazněl.
    U právě hrané skladby otevřeš mapu i klepnutím na její název v přehrávači.
 3. Táhni prstem po grafu, tlačítky **−** a **+** dolaď takt a klepni na **Hrát od…**.
    V seznamech **Části** a **Změny** stačí klepnout na řádek a přehrávání začne od vybraného místa.
 
 Každá čárka v grafu představuje jeden takt. Barvy odlišují části skladby, výška ukazuje energii
-a aktivitu nástrojů a bílé tečky označují změny nastavení. Při hraní se skok provede na hranici
+a aktivitu nástrojů a bílé tečky označují změny mixu. Při hraní se skok provede na hranici
 taktu po přípravě nástrojů. Tóny, které na vybraném místě ještě zněly, se rozezní znovu.
-Uložení do M4A vždy vyexportuje celou skladbu od začátku.
 
 <p>
-  <img src="docs/obrazky/historie.png" width="240" alt="Historie s vyhledáváním, časy přehrání a změnami nastavení">
-  <img src="docs/obrazky/mapa.png" width="240" alt="Mapa skladby Ranní pouto s vybraným refrénem v taktu 21">
+  <img src="docs/obrazky/historie.png" width="240" alt="Naposledy hrané skladby s časy přehrání a podíly žánrů">
+  <img src="docs/obrazky/mapa.png" width="240" alt="Mapa skladby s výběrem taktu a přehledem částí">
 </p>
-
-## Ukázky
-
-**[Pustit ukázky v prohlížeči: garon.cz/musicgenerator](https://garon.cz/musicgenerator/)**, nebo si je stáhnout jako soubor:
-
-- [Jak znějí nástroje (šest srovnání, verze 1.14 a 1.15)](https://garon.cz/musicgenerator/ukazky/21-nastroje.m4a)
-- [Jak se mísí styly (čtyři mixy, verze 1.13 a 1.14)](https://garon.cz/musicgenerator/ukazky/20-styly.m4a)
-- [Klavír a pop (stejný refrén ve dvou poměrech, verze 1.13)](https://garon.cz/musicgenerator/ukazky/19-klavir-pop.m4a)
-- [Vzdálený dopis (indie se třemi refrény, verze 1.12)](https://garon.cz/musicgenerator/ukazky/18-vzdaleny-dopis.m4a)
-- [Večerní pouto (čtyři podoby jednoho motivu, verze 1.11)](https://garon.cz/musicgenerator/ukazky/17-vecerni-pouto.m4a)
-- [Souhra (tři skladby před úpravou a po ní, verze 1.9 a 1.10)](https://garon.cz/musicgenerator/ukazky/16-souhra.m4a)
-- [Kosmické léto (synthwave se šesti nastaveními mixéru, verze 1.8)](https://garon.cz/musicgenerator/ukazky/15-mixer.m4a)
-- [Hravé ticho (pop s krátkým refrénem po úvodu, verze 1.7)](https://garon.cz/musicgenerator/ukazky/13-hrave-ticho.m4a)
-- [Modrá stanice (pop s delší první slokou, verze 1.7)](https://garon.cz/musicgenerator/ukazky/14-modra-stanice.m4a)
-- [Dva rytmy (rockové bicí a celá kapela, verze 1.6)](https://garon.cz/musicgenerator/ukazky/12-bici.m4a)
-- [Mlžná noc (Rádio, režim Objevování, verze 1.5)](https://garon.cz/musicgenerator/ukazky/11-radio.m4a)
-- [Návrat motivu (pop a funk, verze 1.3)](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/10-navrat-motivu.m4a)
-- [Synthwave, techno a ambient](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/01-noc-synthwave-techno-ambient.m4a)
-- [Bossa nova, jazzová balada a lo-fi](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/02-kavarna-bossa-jazz-lofi.m4a)
-- [Elektroswing (jazz a house)](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/03-elektroswing.m4a)
-- [Proměna z techna a ambientu do jazzu a funku (od 35. sekundy)](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/09-promena-technoambient-jazzfunk.m4a)
-- [Filmová hudba a post-rock](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/04-filmova-s-kytarami.m4a)
-- [Techno a baroko](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/05-barokni-techno.m4a)
-- [Funk, soul a disco](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/06-funk-soul-disco.m4a)
-- [Rock a indie rock](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/08-indie-rock.m4a)
-- [Sólový klavír](https://github.com/Garon92/MusicGenerator/raw/main/docs/ukazky/07-klavir.m4a)
-
-Ukázky jsou vybrané z více pokusů a mají ztlumený konec. Dva rytmy spojují první čtyři takty
-sloky se samotnými bicími a další čtyři s celou kapelou ze skladeb Žhavá tramvaj a Neonové léto.
-V Mlžné noci uslyšíš prvních 80 sekund
-exportu z aplikace. Každých osm taktů se změní cílový mix. Na webu jeho vývoj ukazuje barevný pruh.
-Ukázky od Noční jízdy dál pocházejí z verzí před 1.3.
 
 ## Instalace
 
-1. V telefonu s Androidem otevři odkaz **Stáhnout APK** nahoře.
-2. Otevři stažený soubor. Když se telefon zeptá, povol instalaci z tohoto zdroje.
-3. Když se ukáže Google Play Protect, nech aplikaci zkontrolovat, případně zvol *Další podrobnosti → Přesto nainstalovat*.
+1. Na telefonu s Androidem 8 nebo novějším klepni nahoře na **Stáhnout APK**.
+2. Otevři stažený soubor. Pokud tě Android vyzve, povol vybranému zdroji instalaci aplikací.
+3. Nech aplikaci zkontrolovat službou Google Play Protect a dokonči instalaci.
 
-**Nová verze:** v aplikaci otevři *O aplikaci → Zkontrolovat novou verzi*. Aplikace ji na tvoje klepnutí stáhne odsud
-z GitHubu, ověří a předá k instalaci Androidu. Předvolby a oblíbené zůstanou. Sama od sebe nic nehledá ani neinstaluje,
-jindy internet nepoužívá a hudba ho nepotřebuje vůbec.
+Pro aktualizaci otevři **O aplikaci → Zkontrolovat novou verzi**. Na tvoje klepnutí aplikace stáhne
+novou verzi z GitHubu, ověří ji a předá k instalaci Androidu. Internet používá jen při ruční kontrole
+a stahování aktualizací.
 
-Všechny verze jsou podepsané stejným klíčem. Otisk certifikátu (SHA-256):
+Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-256.
+
 `EC:25:74:4D:8A:05:3A:79:85:91:6F:8E:2C:4B:D9:A4:2D:71:3D:BE:83:8C:75:7B:98:EC:8F:77:8E:A4:51:B8`
 
 ## Jak je to udělané
@@ -333,192 +176,108 @@ Všechny verze jsou podepsané stejným klíčem. Otisk certifikátu (SHA-256):
 | Část | Co dělá |
 | --- | --- |
 | [`engine/`](engine) | Skladatel, nástroje a mix v C++20. Stejný kód běží v telefonu, v testech i v programu `mgen` na počítači. |
-| [`app/`](app) | Aplikace: Kotlin, Jetpack Compose, Media3 (systémové ovládání), vlastní výstup zvuku přes `AudioTrack`. |
-| [`docs/`](docs) | Stránka s ukázkami, která běží na garon.cz/musicgenerator. |
-| [`tools/`](tools) | Příprava nahraných nástrojů a poslech výsledků (měření a rozpoznávač žánrů, jen na počítači). |
+| [`app/`](app) | Aplikace v Kotlinu s Jetpack Compose, systémovým ovládáním přes Media3 a výstupem zvuku přes `AudioTrack`. |
+| [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
+| [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Skladatel** vychází z [popisu stylů](engine/data/styles.inc). Od verze 1.14 přidává všem 49 stylům
-[vlastní rytmy melodie, doprovody a harmonické postupy](engine/data/idioms.inc).
-[Aranžér](engine/src/arrangement.cpp) vybírá zvlášť styl písně, hráče a styl, podle kterého se melodie frázuje.
-Tempo se při změnách poměru plynule posouvá i u dvojic s velmi rozdílnou rychlostí.
-
-Před přehráním taktu [hudebníci reagují na ostatní party](engine/src/performance.cpp).
-Kytarista hledá hmat na šesti strunách, smyčce střídají tahy, dechy nechávají místo na nádech.
-Klavír přidrží akordické tóny do výměny pedálu a průchodné tóny pouští dřív.
-Při nástupu melodie se část středů v doprovodu ztiší. Do dozvuku a ozvěny jde méně hlubokých tónů.
+**Verze 1.16.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
+Pravidla vycházejí z [popisu stylů](engine/data/styles.inc), [frází a akordických postupů](engine/data/idioms.inc)
+a [úprav pro jednotlivé žánry](engine/src/idiom.cpp). Při [rozdělení rolí](engine/src/arrangement.cpp)
+se vybírá také stavba skladby a způsob frázování. Při [skládání partů](engine/src/fusion.cpp)
+vycházejí hráči ze společného zápisu taktu včetně pauz a změn akordů.
+[Způsob hry](engine/src/players.cpp) pak ovlivní časování, sílu i délku jednotlivých tónů.
+Skladatel používá hudební pravidla a běží přímo v telefonu.
 
 Původní melodie zůstává v paměti. Při návratu tématu skladatel plánuje vždy dva takty dohromady.
 Pro hlavní tóny vybírá z právě znějícího akordu, u ostatních má větší volnost. Hledá cestu,
 která zachová tvar melodie v rozsahu nástroje a omezí velké skoky mezi sousedními tóny.
 Při změně tóniny vychází z původního motivu, takže se po několika změnách neztratí.
 
-**Zvuk** kombinuje 45 sad nahrávek (klavír, kytary, basy, smyčce, dechy, bicí) s vlastními syntezátory
-a automatickými bubeníky. Mixuje je v reálném čase s kompresí, dozvukem, ozvěnou a limiterem na výstupu.
-Verze 1.15 obsahuje 2 698 zvukových vzorků včetně 186 zvuků při uvolnění tónu, 36 tlumených úhozů
-a 17 nahrávek rezonance klavírních strun. Každý tón i buben střídá dostupné úhozy nezávisle na ostatních.
-U klavíru se mezi sousedními dynamikami plynule přechází. U dlouhých tónů smyčců a dechů hledá
-[skript pro přípravu nahrávek](tools/samples/build_bank.py) místo spojení smyčky ještě po kompresi do Vorbisu.
-
-**Mixér** řídí hlasitost nástrojů před společnými efekty. Bicí zahrnují i tympány, melodie také protihlas.
-Do doprovodu patří akordy, arpeggia, zvukové plochy i přechodové efekty. Harmonie určuje akordy více nástrojů,
-proto nemá vlastní posuvník. Procenta udávají zesílení jednotlivých kanálů. Výsledný zvuk dál ovlivňuje komprese.
-
-**Přehrávání** připravuje se zapnutým displejem asi 0,3 s zvuku dopředu, v mixéru 0,18 s a na pozadí 2 s.
-Při výpadku si aplikace nechá větší rezervu. Po pauze dopíše i rozpracovaný blok zvuku.
-Nástroje se načítají předem a nová hudba nastoupí, až když je má.
-Přehrávač dekóduje nahrávky přímo do paměti vybraných nástrojů. Celá sada je součástí APK a funguje offline.
+**Zvuk** kombinuje [45 sad nahrávek](app/src/main/assets/bank) s vlastními syntezátory.
+Přehrávač mixuje jednotlivé party v reálném čase s kompresí, dozvukem, ozvěnou a limiterem na výstupu.
+U klavíru plynule přechází mezi sousedními dynamikami. U dlouhých tónů smyčců a dechů hledá
+[skript pro přípravu nahrávek](tools/samples/build_bank.py) místo spojení smyčky až po kompresi do Vorbisu.
+Všechny zvuky jsou součástí APK. Přehrávač načítá nástroje podle potřeby.
+Při přechodu mezi skladbami můžou aktivní a předem načtené nástroje dočasně překročit
+cílovou velikost mezipaměti.
 
 U každé skladby se ukládá verze skladatele, náhodné číslo, tónina, způsob nástupu, výchozí tempo
-a nastavení včetně taktů, kdy je skladatel skutečně použil. Telefon tak může skladbu zahrát
+a poměry žánrů včetně taktů, kdy je skladatel skutečně použil. Telefon tak může skladbu zahrát
 znovu i bez ukládání zvukové nahrávky. Při exportu začínají dozvuk a kompresor s čistým stavem.
-Neuronový model v aplikaci není. Skladatel s pravidly se dá za běhu plynule řídit, stačí mu zlomek výkonu telefonu
-a nepotřebuje stovky megabajtů navíc.
 
-### Sestavení
+### Sestavení a testy
 
-Potřebuješ JDK 21 a Android SDK s NDK 29.0.14206865 a CMake 4.1.2.
+Pro Android potřebuješ JDK 21 a Android SDK s NDK 29.0.14206865 a CMake 4.1.2.
+Z kořene projektu spusť první příkaz pro testy a sestavení. Druhý spustí testy na připojeném
+telefonu nebo emulátoru.
 
 ```bash
-./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleDebug
+./gradlew :app:connectedDebugAndroidTest
 ```
 
-Hudbu a testy můžeš spustit i bez telefonu. Pro přesné zopakování starší ukázky sestav `mgen` z příslušné verze.
+Na počítači s CMake a překladačem C++20 můžeš sestavit skladatele i bez Androidu.
+Následující příkazy spustí testy a vytvoří dvě minutové ukázky ve výchozím tempu.
 
 ```bash
-cmake -S engine -B build-engine && cmake --build build-engine --parallel
+cmake -S engine -B build-engine -DCMAKE_BUILD_TYPE=Release
+cmake --build build-engine --parallel
 build-engine/mgtest app/src/main/assets/bank
-build-engine/mgen --styles techno:60,swing:40 --sec 60 --seed 5 --out ukazka.wav
-# Klavír a pop ve verzi 1.13. V obou nahrávkách je stejný refrén od 85. do 105. sekundy.
-build-engine/mgen --styles piano:50,pop:50 --seed 7 --bpm 96 --metre 4 --melody 0.65 --sec 110 --out solo.wav
-build-engine/mgen --styles piano:35,pop:65 --seed 7 --bpm 96 --metre 4 --melody 0.65 --sec 110 --out kapela.wav
-# Vzdálený dopis z verze 1.12. Celá nahrávka má jeden společný zisk a poslední dvě sekundy dohasínají.
-build-engine/mgen --styles indie --seed 41 --bpm 120 --metre 4 --sec 232 --events dopis.tsv --chords dopis-akordy.tsv --out dopis.wav
-# Nastavení ukázky Návrat motivu (původní nahrávka vznikla ve verzi 1.3)
-build-engine/mgen --styles pop:55,funk:45 --bpm 120 --metre 4 --melody 0.8 --variety 0.75 --seed 130 --sec 40 --out navrat.wav
-# Dva rytmy ve verzi 1.6, z každé skladby úsek 8–16 s ze stopy bici a 16–24 s ze stopy kapela
-for seed in 1713 1714; do
-  build-engine/mgen --styles rock --bpm 120 --metre 4 --seed "$seed" --sec 26 --solo 0,1,2,3,4 --out "bici-$seed.wav"
-  build-engine/mgen --styles rock --bpm 120 --metre 4 --seed "$seed" --sec 26 --events "$seed.tsv" --out "kapela-$seed.wav"
-done
-# Obě celé skladby z verze 1.7 před úpravou hlasitosti, ztišením konce a převodem do M4A
-build-engine/mgen --styles pop --bpm 120 --metre 4 --seed 1793 --sec 208 --events ticho.tsv --out ticho.wav
-build-engine/mgen --styles pop --bpm 120 --metre 4 --seed 1756 --sec 224 --events stanice.tsv --out stanice.wav
-# --chords od 1.9 vypíše čas nástupu, skladbu a takt od nuly, metrum, polohu v taktu,
-# mezinárodní značku akordu, základní tón, basu, bitovou masku tónů (C = bit 0) a volbu posuvek
-build-engine/mgen --styles pop --bpm 120 --metre 4 --seed 1793 --sec 208 --chords akordy.tsv
-# Kosmické léto z verze 1.8. Webová ukázka používá sekundy 8–56, poslední dvě zvolna ztiší.
-# --levels přijímá čas v sekundách a procenta pro bicí, basu, doprovod a melodii.
-build-engine/mgen --styles synthwave --seed 42 --metre 4 --bpm 120 --energy 0.76 --melody 0.87 --sec 56 \
-  --levels '0=95,0,0,0;15.94=95,120,0,0;23.94=95,120,100,0;31.94=95,120,100,125;39.94=0,0,0,145;47.94=95,120,100,125' --out leto.wav
+build-engine/mgen --styles techno:55,industrial:45 --seed 13 --sec 60 --out industrial.wav
+build-engine/mgen --styles piano:50,pop:50 --seed 15 --sec 60 --events noty.tsv --chords akordy.tsv --out klavir.wav
 ```
 
-Vydání vzniká samo: po nahrání změny do `main` ji GitHub otestuje, sestaví, podepíše a zveřejní.
-Číslo verze je počet commitů. Podpisový klíč je jen v tajných hodnotách repozitáře a u autora.
+[Testy skladatele](engine/tests/test.cpp) procházejí jednotlivé styly, všech 1 225 dvojic při poměru
+50/50 a 1 200 náhodných nastavení. U dvojic sledují, které styly se skutečně podílejí na zahraných
+partech. Testy dále kontrolují opakované přehrání, změny tempa, špičky a hlasitost.
+[Testy nástrojů](engine/tests/samples.h) při 44,1 i 48 kHz přehrají různé úhozy, přechody mezi
+dynamikami, rezonanci, zvuky při puštění tónu, tlumení kytary, tah štětkou a doznění i přidušení činelu.
+Testy aplikace ověřují také knihovnu, skok na vybraný takt, časovač a export. O tom, jak přirozeně
+jednotlivé žánry a jejich kombinace znějí, rozhoduje poslech.
 
-### Testy
+[Postup vydání na GitHubu](.github/workflows/release.yml) sestaví a podepíše APK při změnách
+aplikace nebo enginu ve větvi `main`. Interní `versionCode` odpovídá počtu commitů.
+Číslo vydání `versionName` je v [nastavení aplikace](app/build.gradle.kts).
 
-Skladatel a zvuk se zkouší na počítači: všechny styly, 1 176 dvojic stylů, 1 200 náhodných nastavení, tři hodiny
-hudby v každém stylu bez opakované skladby, proměny mezi vzdálenými styly bez ticha a bez skoku tempa, špičky,
-hlasitost a rychlost. Aplikace má testy předvoleb, ukládání, ověření nové verze a na Androidu i přehrávání, přerušení hovorem,
-časovače, rychlých změn a uložení skladby. Test `again` porovnává každý takt první skladby,
-skladby po přeskočení i po přirozeném dohrání. U ukázky se dvěma změnami navíc porovnává
-zvuk po jednotlivých vzorcích. Testy Kapely kontrolují zdroje partů i skutečně zahrané nástroje,
-změnu v pauze, návrat na Auto a shodu zvuku po uložení a přehrání.
-[Testy nástrojů](engine/tests/samples.h) při 44,1 i 48 kHz přehrají různé úhozy, přechody mezi dynamikami
-klavíru, rezonanci, zvuky při puštění tónu, tlumení kytary, tah štětkou a doznění i přidušení činelu.
-Test `mixer` ověřuje zařazení všech 17 kanálů do čtyř skupin, plynulou změnu úrovní během 40 ms,
-úplné ztišení i návrat zvuku. Výchozí úrovně musejí zachovat každý vzorek. Android navíc kontroluje
-hlasitost po dekódování exportu a ochranu souboru, když v něm vybraný part nemá jedinou notu.
-Test `charts` kontroluje ve všech generacích přesný okamžik druhého akordu v 6/8 a 7/8 včetně
-swingu. Porovnává harmonii s tóny basy a doprovodu i po změně tóniny a skoku do skladby.
-Test `theory` hlídá i obměny motivů, délku bluesového tématu po přeskočení úvodu,
-swing v taktu 7/8 a soulad drženého závěrečného tónu s posledním akordem.
+### Jak zopakovat poslech pro 1.16.0
 
-Testy mapy porovnávají hudbu po skoku na vybraný takt s přehráváním od začátku
-u všech devíti generací skladatele. Ověřují i hledání v průběžných změnách a seskupení historie podle místního dne.
-Na Androidu kontrolují pořadí rychlých skoků, pauzu při jejich přípravě, časovač a zachování původní
-oblíbené verze při úpravách. Neaktivní hlasy po doznění uvolní své odkazy na banky nástrojů.
-Aktivní nástroje a přednačítání při přechodu dál mohou překročit cílovou velikost mezipaměti.
-Test `RadioPlannerTest` od verze 1.5 projde pro každý ze 49 výchozích stylů 48 změn ve všech třech
-režimech rádia. V logu `MusicTest` vypíše rozmanitost a rozdíly mezi cílovými tempy na Auto
-před jejich plynulým vyrovnáním. Test `again` ověřuje načasování změn i po přeskočení skladby,
-při zpoždění aplikace a při opětovném přehrání.
-Celou sadu testů pro Android lze spustit příkazem `./gradlew :app:connectedDebugAndroidTest`.
-
-### Jak kontrolujeme míchání
-
-Test `blends` sleduje obsazení a zahrané tóny ve všech 1 176 dvojicích stylů.
-U [klavíru s popem](engine/tests/mix.h) navíc prochází tempo po jednom procentním bodu
-a kontroluje rozsahy obou rukou, akordy, nástup rytmické sekce i ručně změněné party.
-[Další test](engine/tests/arrangement.h) projde střed posuvníku u všech dvojic. Změna poměru 49/51 na 51/49
-v 1.13 u 122 dvojic změnila automatické tempo víc než 1,5krát. V 1.14 je největší rozdíl 2,13 %.
-
-Pro poslechovou zkoušku sestav dvě verze `mgen`. Z kořene projektu pak spusť
-[porovnání](tools/listen/compare.py) s balíčky Pythonu `numpy`, `soundfile` a `pyloudnorm`.
+Pro [přípravu ukázek](tools/listen/genres.py) potřebuješ dva sestavené programy `mgen` a balíčky
+Pythonu `numpy`, `soundfile` a `pyloudnorm`. První program v příkladu pochází z verze 1.15,
+druhý z verze 1.16.0. Příkaz spusť z kořene nové verze.
 
 ```bash
-# Šest dvojic nástrojů z webu, každá verze s vlastní sadou nahrávek
-python3 tools/listen/compare.py ../v1.14/build-engine/mgen build-engine/mgen nastroje.wav \
-  --instruments --before-bank ../v1.14/app/src/main/assets/bank --after-bank app/src/main/assets/bank
-# Stejná čtyři nastavení jako na webu
-python3 tools/listen/compare.py ../v1.13/build-engine/mgen build-engine/mgen styly.wav --cases 1 6 2 3
-# Osm kombinací s jinou skladbou a promíchaným pořadím uvnitř dvojic
-python3 tools/listen/compare.py ../v1.13/build-engine/mgen build-engine/mgen test.wav --seed 22 --blind 43
+python3 tools/listen/genres.py ../v1.15/build-engine/mgen build-engine/mgen build-engine/poslech 22-klub 23-zanry 24-mix
 ```
 
-Skript pro oba přehrávače ponechá stejný poměr, tempo, takt, míru melodie a náhodné číslo.
-U stylů vyřízne 9. až 12. takt. S volbou `--instruments` ověří shodu not a pustí vybrané party
-z 5. až 8. taktu. V obou případech vyrovná hlasitost úryvků. Pořadí a časy najdeš ve vedlejším souboru JSON.
-Testy not hlídají obsazení a souhru. O tom, jak přirozeně která kombinace zní, rozhoduje poslech.
+Skript použije v obou verzích aktuální banku nástrojů. Jen u `22-klub` přehraje stejná zadání
+v obou verzích. Přehled žánrů a mixy hraje novější verze. Skript vyrovná hlasitost úryvků,
+krátce ztiší jejich okraje a podle nejvyšší špičky případně stáhne celý sestřih.
+Ke každému souboru WAV (stereo, 48 kHz) uloží i soubor JSON. U každého úryvku v něm najdeš
+poměr žánrů, počáteční číslo, takt, tempo a čas střihu.
 
-### Jak měříme gradaci
+Pro celé skladby zadej místo názvů sestřihů `25-techno 26-dnb 27-klavir 28-trojice`.
+Skript v nich ponechá původní dynamiku. Posledních 180 ms před začátkem další skladby
+postupně ztiší. Bez názvů vytvoří všech sedm ukázek.
 
-Test [dynamics.h](engine/tests/dynamics.h) prochází 588 skladeb ve 49 stylech včetně krajních temp,
-nepravidelných taktů a zkrácených úvodů. Porovnává energii, dynamiku a součet čtverců síly úhozů
-na takt bez zvukových efektů. V samostatném testu `sound` přehrajeme celou popovou skladbu
-a změříme sloky a refrény až po automatickém vyrovnání hlasitosti a omezení špiček.
+## Starší měření a ukázky
 
-### Jak měříme souhru
+Následující čísla patří k uvedeným verzím. Datum označuje zápis výsledků do repozitáře.
+V tehdejším katalogu bylo 49 žánrů. Výsledky pro verzi 1.16.0 se z těchto měření nedají odvodit.
 
-V testu [ensemble.h](engine/tests/ensemble.h) skládají verze 1.9 a 1.10 ze stejných čísel
-392 skladeb. Pro každý styl vzniknou čtyři samostatné ukázky a čtyři směsi s dalším stylem.
-V obou verzích zní hlavní melodie ve 30 326 porovnávaných taktech. Taktů, v nichž se její tón
-alespoň 0,18 doby překrývá s doprovodem nebo protihlasem vzdáleným o půltón, ubylo z 10 938
-na 1 130. Půltón může být záměrný, třeba v jazzu. Počet překryvů proto doplňuje poslech.
+| Datum | Verze | Co se měřilo |
+| --- | --- | --- |
+| 28. 12. 2026 | 1.15 | V [bance nástrojů](https://garon.cz/musicgenerator/#nastroje) bylo 2 698 vzorků včetně 186 zvuků uvolnění tónu, 36 tlumených úhozů a 17 nahrávek rezonance klavírních strun. |
+| 28. 12. 2026 | 1.13 → 1.14 | U [1 176 dvojic žánrů](engine/tests/arrangement.h) se měnil poměr 49/51 na 51/49. Ve verzi 1.13 se u 122 dvojic lišila tempa víc než 1,5krát. Ve verzi 1.14 byl největší rozdíl 2,13 %. [Ukázka kombinací](https://garon.cz/musicgenerator/#styly) |
+| 27. 12. 2026 | 1.12 | [Test gradace](engine/tests/dynamics.h) porovnal energii a sílu úhozů v 588 skladbách. [Tři návraty refrénu](https://garon.cz/musicgenerator/#gradace) |
+| 27. 12. 2026 | 1.11 | [Test motivu](engine/tests/motif.h) sledoval rytmus a směr prvních tří až pěti tónů. Začátek sloky a refrénu nebo dropu se shodoval u 1 022 z 1 056 skladeb s těmito částmi. Při 3 802 z 3 912 návratů se zachoval začátek a změnila odpověď. [Ukázka melodie](https://garon.cz/musicgenerator/#motiv) |
+| 27. 12. 2026 | 1.9 → 1.10 | [Test souhry](engine/tests/ensemble.h) porovnal 30 326 taktů s melodií ve 392 skladbách. Počet taktů s půltónovým střetem melodie a dalšího hlasu po dobu nejméně 0,18 doby klesl z 10 938 na 1 130. Půltón může být záměrný. [Ukázka souhry](https://garon.cz/musicgenerator/#souhra) |
 
-Pro zopakování ukázky **Souhra** spusť `mgen` z obou verzí při 120 BPM ve 4/4.
-Pop s funkem v poměru 60 ku 40 má `--seed 8` a úsek 24–32 s, indie `--seed 41` a 56–64 s,
-synthwave s deep house v poměru 60 ku 40 má `--seed 15` a 16–24 s.
-Každý úsek má krátký náběh a doznívání a hlasitost upravenou na −17 LUFS.
+<details>
+<summary>Starší výsledky opakování melodie, rytmu a stavby skladeb z 27. 12. 2026</summary>
 
-### Jak měříme návraty motivu
-
-Test [motif.h](engine/tests/motif.h) porovnává v 1 176 skladbách verze 1.11 začátky melodie
-o třech až pěti tónech. Zajímá nás rytmus nástupů s přesností na 1/96 doby a směr mezi sousedními
-tóny. Motiv se tak může vrátit v jiné tónině. Z 1 056 skladeb se slokou a refrénem nebo dropem
-mělo 1 022 takovou shodu mezi jejich prvními takty. Z 3 912 návratů stejné části se ve 3 802
-případech zachoval začátek a změnil rytmus nebo směr melodie v druhém taktu. Test kontroluje
-také rozmanitost skladeb uvnitř každého stylu. Čísla popisují stavbu melodie. Jak snadno
-se dá zapamatovat, si nejlépe vyzkoušíš poslechem.
-
-**Večerní pouto** spojuje čtyři osmivteřinové úseky jedné skladby od 8., 24., 72. a 168. sekundy.
-V `mgen` použij `--styles synthwave:60,deephouse:40 --seed 15 --bpm 120 --metre 4 --sec 232`
-a `--levels '0=0,0,0,100;11.94=100,100,100,100'`. Ukázka má vyrovnanou hlasitost a krátké
-doznívání na konci úseků. Výšky a délky tónů na webu pocházejí z výpisu `--events`.
-
-### Starší obměny melodie
-
-Po překladu podle návodu výše lze na počítači porovnat první dvě generace skladatele.
-
-```bash
-c++ -O2 -std=c++20 -pthread -Iengine/src tools/listen/motifs.cpp build-engine/libengine.a -o build-engine/motifs
-build-engine/motifs
-```
-
-Pro každý ze 49 stylů nástroj složí 24 skladeb se stejnými počátečními čísly v obou verzích.
-Porovná hlavní melodii po osmi taktech na stejném místě ve dvou po sobě jdoucích výskytech
-téže části skladby. Každý úsek musí mít aspoň osm nástupů ve čtyřech nebo více taktech.
-Za shodu se počítá stejná výška a čas nástupu zaokrouhlený na 1/96 doby.
+**Melodie ve verzích 1.2 a 1.3.** [Porovnání návratů melodie](tools/listen/motifs.cpp)
+sledovalo u 24 skladeb na každý styl dvojice osmitaktových úseků ve dvou po sobě jdoucích výskytech
+téže části. Za shodu se počítala stejná výška a čas nástupu zaokrouhlený na 1/96 doby.
 
 | Pravidla skladatele | Počet dvojic | Podíl dvojic se shodou alespoň 90 % v osmi taktech | Průměrná shoda v prvních dvou taktech |
 |---|---:|---:|---:|
@@ -529,22 +288,9 @@ Shoda je dvojnásobek počtu společných not dělený součtem počtů not. Pr�
 zahrnuje jen dvojice, kde v nich melodie zazní v obou úsecích. Čísla popisují míru opakování
 v notách. Jak obměny znějí, si můžeš poslechnout v [ukázce](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a).
 
-### Jak měříme opakování bicích
-
-```bash
-c++ -O3 -std=c++20 -pthread -Iengine/src tools/listen/grooves.cpp build-engine/libengine.a -o build-engine/grooves
-build-engine/grooves
-```
-
-Pro každý z 49 stylů a zvlášť pro výchozí mix (60 % synthwave, 40 % deep house) skládáme pět řad
-po 17 skladbách s počátečními čísly 1701 až 1705. Srovnáváme dvě po sobě jdoucí skladby se stejným
-nastavením. Pro starší pravidla přehrajeme stejná čísla skladeb, tóniny, úvody a výchozí tempa.
-
-Z první hlavní části (`a`, `b`, `s` nebo `d`) a zvlášť z prvního refrénu či dropu (`b` nebo `d`) vezmeme
-osm taktů. Část musí být dost dlouhá, v obou skladbách stejného typu a metra, s aspoň šesti nástupy
-na každé straně v obou verzích. Počítáme shodu času na 1/96 doby a kanálu (kopák, virbl nebo činely)
-stejným vzorcem jako u melodie. Souběžné údery v jednom kanálu se počítají jen jednou.
-Hlasitost, barva zvuku a drobné časové odchylky hráče se nepočítají.
+**Rytmus ve verzích 1.5 a 1.6.** [Porovnání bicích](tools/listen/grooves.cpp) sledovalo pro každý
+styl a výchozí mix pět řad po 17 skladbách. V osmi taktech dvou sousedních skladeb se porovnával
+čas úderu na 1/96 doby a kanál kopáku, virblu nebo činelů. Hlasitost a barva zvuku se nepočítaly.
 
 | Dvojice s alespoň 90% shodou rytmu | Porovnáno | 1.5 | 1.6 |
 |---|---:|---:|---:|
@@ -553,21 +299,11 @@ Hlasitost, barva zvuku a drobné časové odchylky hráče se nepočítají.
 | Výchozí mix, první hlavní část | 80 | 65 dvojic | 18 dvojic |
 | Výchozí mix, první refrén či drop | 80 | 76 dvojic | 14 dvojic |
 
-Shoda nástupů vypovídá o opakování rytmu. U výchozího mixu se mění hlavně činely.
-Když porovnáme v první hlavní části jen kopák a virbl, zůstává shoda u 69 z 80 dvojic v obou verzích.
-Výpis měří zvlášť i perkuse podle nástroje. Test `theory` hlídá hlavní doby, sílu úderů v refrénech,
-hranice taktů a souběh otevřené a zavřené hi-hat.
+U výchozího mixu se měnily hlavně činely. Při porovnání samotného kopáku a virblu v první
+hlavní části zůstala shoda u 69 z 80 dvojic v obou verzích.
 
-### Jak měříme rozmanitost stavby
-
-```bash
-c++ -O3 -std=c++20 -pthread -Iengine/src tools/listen/forms.cpp build-engine/libengine.a -o build-engine/forms
-build-engine/forms
-```
-
-Stejně jako u bicích sledujeme pro každý styl pět řad po 17 skladbách. Porovnáváme začátky
-a délky skutečně zahraných částí. Obě verze mají stejná čísla skladeb a režimy úvodu.
-V první skladbě je úvod krátký, v dalších plný. Délku počítáme bez přechodu z tempa předchozí skladby.
+**Stavba ve verzích 1.6 a 1.7.** [Porovnání forem](tools/listen/forms.cpp) sledovalo pro každý
+styl pět řad po 17 skladbách. V obou verzích se použila stejná počáteční čísla a režimy úvodu.
 
 | Co se shoduje v sousedních skladbách | Počet dvojic | 1.6 | 1.7 |
 |---|---:|---:|---:|
@@ -576,138 +312,121 @@ V první skladbě je úvod krátký, v dalších plný. Délku počítáme bez p
 | Takt prvního vrcholu nebo refrénu | 3 920 | 86,43 % | 33,78 % |
 | Výchozí mix, pořadí i délky všech částí | 80 | 57 dvojic | 6 dvojic |
 
-Má-li skladba drop, porovnáváme první drop. Jinak počítáme první refrén nebo hlavní téma.
-V jazzu a blues téma často přichází rovnou po úvodu. Při poslechu těchto stylů si všímej hlavně
-toho, jak se střídají sóla a návraty tématu. Shoda stavby sama o sobě neříká, jestli se shoduje i melodie.
-Ze 4 165 skladeb ve 49 samostatných stylech vyšlo v první verzi měření 54 porušených návazností
-a v nové žádná. Kontrolujeme, že po stupňování přijde refrén či gradace a po gradaci vždy vrchol.
-Test `theory` navíc projde 56 448 plánů včetně krajních temp a u krátkých úvodních refrénů v popu
-ověří v notách, kdy se přidává basa a kdy se vrací celá kapela.
+U skladby s dropem se porovnával první drop, jinak první refrén nebo hlavní téma.
+Shodná stavba dvou skladeb ještě neznamená, že se shodují i jejich melodie.
+
+</details>
+
+[Archiv zvukových ukázek](docs/ukazky)
 
 ## Licence
 
-Kód je pod licencí [MIT](LICENSE). Nahrané nástroje jsou upravené z volných sad (CC0, CC BY), písma jsou pod SIL OFL:
-[úplný seznam s autory](licences/README.md). Hudbu, kterou si uložíš, používej, jak chceš.
+Kód má licenci [MIT](LICENSE). Nahrávky nástrojů pocházejí ze sad CC0 a CC BY, písma mají
+licenci SIL OFL. Podrobnosti jsou v [seznamu autorů a licencí](licences/README.md).
+Hudbu, kterou si uložíš, můžeš používat podle svého.
 
 ## English
 
-**Music Generator** is an endless player of music that does not exist yet. Pick styles and their shares, for example
-70 % electro and 30 % jazz, and your phone starts composing and playing. It works entirely offline: no account and
-no ads. It goes online only when you ask it to look for a new version. 49 styles, real blending instead of switching,
-smooth changes while it plays, favourites, presets, a sleep timer and saving of pieces to a file.
-Open **Band** using the waveform icon. Choose styles for drums, bass, backing, melody and harmony,
-even from outside the mix. Roll the dice to change the mix while keeping locked styles.
-The notes still evolve with the piece. Tap a closed lock to return that part to Auto.
-Since 1.1, favourites and M4A exports preserve live changes at their original bars. Tap the heart
-after a change takes effect to keep a new version alongside your earlier favourite.
+**[Download the APK for Android 8 or later](https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk)**
 
-From 1.3, a melody can return with the same opening and a different ending.
-Listen at **0:08** and **0:24** in [this pop and funk example](https://garon.cz/musicgenerator/ukazky/10-navrat-motivu.m4a).
-Adjust **Variation** and **Improvisation** in **Tune → Advanced** to change how freely the tune develops.
-Older favourites and recent pieces keep their original composing rules for playback, edits and export.
+**Music Generator** composes and plays instrumental music on your phone. Choose one of **50 genres**
+or combine up to five. A new piece starts when the last one ends. The app works offline, with no ads
+or account. It only goes online when you check for or download an update.
 
-[Compare six instrument examples](https://garon.cz/musicgenerator/#nastroje). Press **Před** for 1.14 and
-**Po** for 1.15. Both versions play the same notes at matched loudness. Listen for the resonance of
-held piano chords, repeated guitar strokes, the accordion and clarinet, and the sweep of jazz brushes.
-Saved pieces keep their scores and use the new sounds on playback and export. Existing audio files stay unchanged.
+Open the downloaded APK and allow installation from that source if Android asks. The app follows
+your phone’s language and supports Czech and English.
 
-In 1.14, [compare four blends](https://garon.cz/musicgenerator/#styly). Press **Před** for 1.13 and **Po**
-for 1.14. A 45/45 split of solo piano and pop leaves the remaining 10% of funk to shape the accents
-of the pianist’s left hand. Switch to piano and swing to hear short chord replies over a walking bass.
-All 49 styles have additional melodic rhythms, accompaniments and chord progressions.
+### Listen to version 1.16.0
 
-In 1.13, try [Solo Piano and Pop](https://garon.cz/musicgenerator/#klavir) with the parts on Auto.
-At equal weights or with more piano, the pianist plays both hands alone. Pop supplies the phrasing,
-chord changes and song form. With more pop, the left hand moves up to make room for bass and drums.
-Compare the same chorus at **0:00** and **0:20**. In all blends the kit follows one groove
-and the chords follow the form of the same style. Manual part selections still take priority.
+**Industrial** joins the catalogue with a short, distorted kick, a staccato bass line and metallic
+percussion. Listen for the low rumble following each techno kick and the bass taking the lead
+in drum & bass.
 
-In 1.12 the band builds up across verses, choruses and drops. Compare the three choruses in
-[Vzdálený dopis](https://garon.cz/musicgenerator/#gradace) at **0:56**, **2:00** and **3:04**.
-Listen for the horns joining the melody after the bridge.
+- [Compare 1.15 and 1.16](https://garon.cz/musicgenerator/#klub) in techno, drum & bass, metal and pop.
+  Switch between **Před** (before) and **Po** (after). Each 16-second excerpt starts at the same bar
+  as its counterpart, with the same seed and instrument bank. Each version sets its own tempo.
+- [Hear all 50 genres](https://garon.cz/musicgenerator/#zanry) in ten minutes, 12 seconds per genre.
+  Industrial starts at **9:48**.
+- [Try ten blends](https://garon.cz/musicgenerator/#mixy), 16 seconds each. Compare techno and
+  drum & bass at 20/80 (**1:52**) and 80/20 (**2:08**), then techno and industrial at **2:24**.
+- [Listen to four complete tracks](https://garon.cz/musicgenerator/#skladby). Choose any section of
+  the coloured timeline to hear a build, a drop or a returning chorus. Compare the first and fourth
+  tracks to hear one techno idea with and without orchestra and metal guitar.
 
-In 1.11 a short motif connects the verse and the chorus. In [Večerní pouto](https://garon.cz/musicgenerator/#motiv)
-listen to the first five notes on their own. They return a whole tone lower at **0:08**, with a new
-answer at **0:16** and in a higher register at **0:24**.
+The excerpts are loudness-matched selections from individual pieces. Another piece can use a different
+line-up. Each genre covers a particular interpretation, such as EBM for industrial. The engine uses
+synthesis and a finite set of recorded notes. Some gestures can recur, and some instruments have
+stand-ins. For example, the tango arrangement uses accordion for the bandoneon part.
+The app does not generate lyrics or vocals.
 
-In 1.10 the backing parts take turns, the bass follows chord changes more closely and the melody
-has room to breathe. [Compare three excerpts](https://garon.cz/musicgenerator/#souhra).
-Each pair starts with 1.9. The 1.10 versions begin at **0:08**, **0:24** and **0:40**.
+### Pick genres and play
 
-### Play along with the band
+1. Tap **Change genres** in the circle. For techno alone, tap **One genre**, choose **Techno** and
+   press **Play**. Choosing a single genre during playback starts a new piece.
+2. On the **Mix genres** tab, tap a genre to add or remove it. Adjust the sliders and tap **Done**.
+   During playback, drag the boundary between two colours in the percentage bar to adjust just those
+   two shares. Changes take effect over the next few bars. Tap **+** to add another genre.
+3. Tap **Next piece** to hear a new composition with the same mix. **Previous piece** takes you back.
+   Tap the dice to try a new mix. Tap **Undo** to restore the previous one.
+4. Drag the slider below the title and release to jump within a piece. For a particular bar,
+   tap the title to open the song map.
 
-Open **Band → Mixer** and solo the melody to learn it. Tap Solo again, mute the melody using
-the speaker button, and play your own part. Tap a percentage to restore one level to 100%.
-The four faders follow you through radio, song changes and jumps. They leave favourites and presets intact.
-Levels and mutes persist across restarts. Solo is temporary and a fully silent mix resets on restart.
+### How genre percentages work
 
-When saving audio from the library, **Custom mix** uses the displayed levels for the whole song,
-including solo. **Original mix** exports the full band. If the selected parts have no notes,
-only the original mix is available. Hear the difference between solo and full band at **0:32**
-and **0:40** in [Kosmické léto](https://garon.cz/musicgenerator/#mixer).
+The percentages influence the tempo, phrasing and choice of musical roles. The players share a beat
+and follow the same chord changes. A small share may only affect accents. Equal shares can still
+produce a solo performance.
+
+At the start of the [blends reel](https://garon.cz/musicgenerator/#mixy), **Solo Piano** and **Pop**
+at 50/50 give you a pop song played with two hands on one piano. Increase the pop share in the app
+to bring in bass and drums. At **0:16**, listen to how the pianist leaves room for a walking bass
+in the swing example.
+
+### Save a mix, a favourite or an audio file
+
+- Use **Library → Mixes → Save current mix** to reuse these proportions in new pieces.
+- Tap the heart to save this piece in **Library → Favourites**. If you adjust the mix during playback,
+  wait until you hear the change before tapping the heart. You can save the new version alongside
+  the original. Changes play back at the same bars.
+- In **Favourites** or **Recent**, tap the down arrow (**Save as audio**) and choose where to save
+  the whole piece as an M4A file.
+
+Saved pieces keep their composer generation. Your mixes and favourites retain their genres and
+proportions. Playback and new exports use the current instrument bank and ignore legacy manual
+tempo, mood and instrument settings. Older pieces may sound different. Existing M4A files stay unchanged.
 
 ### Follow the chords
 
 Tap the playing song and open **Chords**. The piano highlights chord tones in one octave and marks
 the root with a larger dot. The next distinct chord appears alongside the current one. Tap any chord
 to study it, play from the start of its bar, or choose **Follow music** to return to the playhead.
-Use **Mute melody** to play along. The chord view keeps the screen awake during playback.
+The chord view keeps the screen awake during playback.
 You can also open a saved song from its library map and look through its chords before playing.
-Try the [five examples starting with Solo Piano and Pop](https://garon.cz/musicgenerator/#klavir) with Czech chord names.
-
-### Vary the beat
-
-Since 1.6, new songs can play two-bar drum phrases with a different ending in the fourth bar.
-Try **Tune → Rhythm → Straight** with low **Variation** in **Advanced**, then switch to **Syncopated**
-and raise **Variation**. With the drums locked to house, listen for changes above the pulse of the kick.
-In [this example](https://garon.cz/musicgenerator/ukazky/12-bici.m4a) compare the first beat with **0:16**.
-Both rock songs run at 120 BPM. Each starts with four bars of isolated drums followed by the full band.
-Older songs retain their original drum parts when played, edited, opened on the map or exported.
-
-### Follow the song map
-
-Since 1.7 each style has four starting arrangements. Tap a coloured section in the
-[interactive song maps](https://garon.cz/musicgenerator/#poslech) to compare two pop songs at 120 BPM.
-In **Hravé ticho** the chorus starts at **0:08**, the bass joins four bars later and the full band
-plays the theme again at **1:12**. In **Modrá stanice** a verse and a build lead to the first chorus at **0:56**.
-
-In **Tune → Advanced**, set **Variation** to zero for the style's basic sequence or raise it for
-alternative arrangements. Each song's structure is set when it starts. Older favourites keep
-their original sections, including when you jump, edit or export.
-
-### Listen to offline radio
-
-Since 1.5, open **Radio** next to **Band**. **Nearby** brings related styles into your mix and back
-out again. **Explore** introduces a new style, then lets it take the lead. **Focus** keeps your styles,
-softens the melody and varies the energy and arrangement using only controls set to Auto.
-
-Choose 8, 16, 32 or 64 bars and tap **Start radio**. Changes wait for a four-bar phrase or a new section.
-Tap the mode name to preview three changes or choose **Next mix now**. Pausing freezes the countdown.
-Radio keeps band locks and manual settings across songs, even when you skip ahead.
-Manual edits, going back or playing from the library or song map turn it off.
-You can keep the current mix or restore the original when switching radio off. Radio starts off
-when you relaunch the app. Favourites and exports preserve changes you already heard.
 
 ### Find a piece and play from a specific bar
 
 1. **Library → Recent** shows up to 40 pieces grouped by day, with the time you played each one.
-   Since 1.4, you can search here and in **Favourites** by title, style, chosen mood or locked part.
-   You can leave out accents or combine words like `bass funk`.
+   Search here or in **Favourites** by title or genre, with or without accents. Try `pop funk`.
 2. Tap a row to play from the beginning or its map icon to open the **Song map**.
-   If a mood you searched for first appeared halfway through, the map selects the bar where it began.
+   If a genre you searched for first appeared halfway through, the map selects the bar where it began.
    You can also tap the title in the player to open the current song’s map.
 3. Drag across the chart, step one bar at a time with **−** and **+**, then tap **Play from…**.
-   Tap a row under **Sections** or **Changes** to start at a chorus or a saved tempo change.
+   Tap a row under **Sections** or **Changes** to start at a chorus or a change of mix.
 
 Each line represents a bar. Colours show sections, heights reflect the energy and activity of the
 instruments, and white dots mark saved changes. During playback the jump happens at a bar boundary
 once the instruments are ready. Held notes sound again on entry. M4A export includes the whole piece.
 
-Tests compare the map and playback from a selected bar with a full playthrough under all nine sets
-of composing rules. They also cover searches across changes and local dates in the history. Android tests
-check that the sleep timer stays active after a jump and that edits preserve the original favourite.
+### Implementation and listening notes
 
-**[Download the APK](https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk)** (Android 8+),
-open it and allow installing from that source. The app follows the language of your phone (Czech or English).
+Version **1.16.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
+[C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
+produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
+[the archive](#starší-měření-a-ukázky) describe earlier releases.
 
-More by Garon: [garon.cz](https://garon.cz/)
+Listening notes in Czech cover [electronic music, beats and pop](docs/poslech/elektronika.md),
+[guitars](docs/poslech/kytary.md), [dance rhythms](docs/poslech/rytmy.md),
+[soul, funk and jazz](docs/poslech/kapela.md), [classical music and piano](docs/poslech/klasika.md)
+and [genre blends](docs/poslech/mixy.md).
+
+[Code licence](LICENSE) · [Instrument and font credits](licences/README.md) · [More by Garon](https://garon.cz/)

@@ -18,8 +18,6 @@ import kotlin.math.roundToInt
 
 /** Writes one whole piece into an M4A file, faster than it would play. */
 object Export {
-    data class Request(val piece: Piece, val mix: ListeningMix)
-
     private const val RATE = 48000
     private const val CHUNK = 1024
 

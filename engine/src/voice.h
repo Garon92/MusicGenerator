@@ -18,6 +18,7 @@ struct Note {
     float pan = 0;
     float mute = 0;         // the palm on the strings: darker and short
     float bend = 0;         // semitones, detunes the second take of a doubled guitar
+    float legato = 0, arc = 0;
     bool outgoing = false;  // queued before a manual jump
 };
 
@@ -40,6 +41,7 @@ private:
     void finish();
     void sample(float* L, float* R, int n);
     void analog(float* L, float* R, int n);
+    void clubBass(float* L, float* R, int n);
     void fm(float* L, float* R, int n);
     void pluck(float* L, float* R, int n);
     void organ(float* L, float* R, int n);
@@ -58,7 +60,7 @@ private:
     };
     void startSample(uint32_t turn);
     Take main, colour, resonance, tail;   // attack, neighbouring layer or mute, strings, release
-    float vibrato = 0;
+    float vibrato = 0, legato = 0, arc = 0;
     bool damping = false;
     Rng rng;
     float sr = 48000, vel = 0.7f, amp = 1, base = 60, slide = 0, slideTime = 0.05f, swell = 0, mute = 0, panL = 0.7f, panR = 0.7f;

@@ -1,0 +1,205 @@
+// Right-hand strokes and left-hand damping, after the voicing and ensemble pass.
+#include "players.h"
+
+namespace mg {
+namespace {
+using Notes = std::vector<NoteOut*>;
+
+// Find the nearest four-fret position for the pitches already chosen by
+// grip(). The open strings are available in every position. The same
+// calculation on single notes lets a broken chord ring across strings.
+struct Hand {
+    int position = 1;
+    std::array<int, 6> string{};
+};
+
+Hand place(const Notes& line, size_t i, int count, int from, const std::array<int, 6>& open) {
+    Hand best;
+    best.position = from;
+    int cost = 1000;
+    for (int pos = 1; pos <= 22; ++pos) {
+        Hand h;
+        h.position = pos;
+        int penalty = 5 * std::abs(pos - from) + pos;
+        int s = 0;
+        for (int j = 0; j < count; ++j) {
+            while (s < 6) {
+                int fret = (int)line[i + j]->key - open[s];
+                if (!fret || (fret >= pos && fret < pos + 4)) {
+                    penalty += fret != 0;
+                    break;
+                }
+                ++s;
+            }
+            if (s >= 6) { penalty = 1000; break; }
+            h.string[j] = s++;
+        }
+        if (penalty < cost) { best = h; cost = penalty; }
+    }
+    // A countervoice can contain a doubling outside a normal guitar grip.
+    if (cost == 1000) for (int j = 0; j < count; ++j) best.string[j] = j;
+    return best;
+}
+
+void damp(NoteOut& old, const NoteOut& next, float beatMs, float prepare) {
+    float available = next.beat - old.beat + (next.ms - old.ms - prepare) / beatMs;
+    old.dur = std::min(old.dur, std::max(0.02f, available));
+}
+
+// A swung eighth is still an upstroke. For a sixteenth-note pattern
+// the hand passes down on both eighths, including the delayed one.
+bool upstroke(float beat, bool fast, const Performance& music) {
+    // Reset at the second dotted quarter in 6/8.
+    if (music.info.metre == 6 && beat >= 1.5f) beat -= 1.5f;
+    float phase = beat - std::floor(beat);
+    float mid = 0.5f + music.spec.s8 / 6.f;
+    if (!fast) return phase >= mid * 0.75f;
+    return phase < mid ? phase > mid * 0.32f : phase > mid + (1 - mid) * 0.32f;
+}
+
+void pick(Performance& music, Player& player, bool bass) {
+    auto& line = player.notes;
+    const auto& p = *player.patch;
+    std::string_view id = p.id;
+    bool harp = id == "harp", banjo = id == "banjo", nylon = id == "gtr_nylon";
+    bool upright = id == "bass_upright", picked = id == "bass_pick";
+    bool funk = id == "gtr_funk" || player.style == "funk" || player.style == "disco";
+    bool chug = music.info.generation >= GenreGeneration && player.style == "metal";
+    const std::array<int, 6> open = bass ? std::array{28, 33, 38, 43, 128, 128}
+                                         : std::array{p.lo == 38 ? 38 : 40, 45, 50, 55, 59, 64};
+    const float beatMs = music.beatMs;
+    const NoteOut* prev = player.previous;
+    int position = 1, lastString = -1;
+    bool second = false;
+    NoteOut* ringing[6]{};
+    for (size_t i = 0; i < line.size();) {
+        auto& first = *line[i];
+        float beat = first.beat, start = first.ms, pressure = 0, shortest = first.dur;
+        size_t end = i;
+        while (end < line.size() && line[end]->beat - beat < 0.001f) {
+            const auto& n = *line[end++];
+            start = std::min(start, n.ms);
+            pressure += n.vel;
+            shortest = std::min(shortest, n.dur);
+        }
+        int count = (int)(end - i);
+        pressure /= count;
+        float before = prev ? beat - prev->beat : 100;
+        float after = end < line.size() ? line[end]->beat - beat : music.beats - beat;
+        bool fast = funk || before < 0.37f || (end < line.size() && after < 0.37f);
+        bool downpick = music.info.generation >= GenreGeneration && player.style == "punk" && !fast;
+        bool up = !harp && !nylon && !banjo && !downpick && upstroke(beat, fast, music);
+        bool chord = count > 1, shortHit = shortest * beatMs < 180.f;
+        bool close = prev && (before - prev->dur) * beatMs < 85.f;
+        bool kick = bass && std::any_of(music.part[CKick].notes.begin(), music.part[CKick].notes.end(),
+            [beat](const NoteOut* k) { return std::fabs(k->beat - beat) < 0.001f && k->vel > 0.46f; });
+
+        // A single arm movement: the harder the attack the less time
+        // between strings. Fingerstyle pinches are almost simultaneous;
+        // the harp rolls from the bottom and voices the upper thumb.
+        Hand hand;
+        bool fretted = !harp && count <= 6;
+        if (fretted) hand = place(line, i, count, position, open);
+        int shift = fretted ? std::abs(hand.position - position) : 0;
+        float spacing = harp ? 17.f : nylon ? 6.f : banjo ? 3.5f : funk || p.amp > 0 ? 4.5f : 10.f;
+        spacing *= (1.45f - 0.8f * pressure) * (up ? 0.76f : 1.f);
+        if (shortHit) spacing *= 0.68f;
+        int span = fretted ? hand.string[count-1] - hand.string[0] : count - 1;
+        float spread = std::min(spacing * span, beatMs * std::max(0.f, std::min(shortest, after)) * 0.36f);
+
+        if (shift) {
+            // Moving up the neck lifts the fingers, but an open string
+            // can keep sounding while the hand moves.
+            for (int s = 0; s < 6; ++s) if (auto* old = ringing[s]) {
+                if (old->key == open[s]) continue;
+                damp(*old, first, beatMs, 12.f + std::min(48, shift * 6) + first.ms - start);
+                ringing[s] = nullptr;
+            }
+            if (!kick && close) start += std::min(7, shift * 2);
+            position = hand.position;
+        }
+        for (int j = 0; j < count; ++j) {
+            auto& n = *line[i+j];
+            int s = fretted ? hand.string[j] : j;
+            if (chord) {
+                float t = float(s - (fretted ? hand.string[0] : 0)) / std::max(1, span);
+                float travel = up ? 1 - t : t;
+                float delay = spread * travel * (1.12f - 0.12f * travel);
+                n.ms = start + delay;
+                float weight = 1.07f - 0.15f * travel;
+                if (up) weight *= 1.f - 0.20f * travel;
+                if (harp || nylon || banjo) weight = j == count-1 ? 1.08f : j == 0 ? 1.02f : 0.89f;
+                n.vel = lerp(n.vel, pressure, 0.57f) * weight;
+                // Lift the whole grip together for a chop. Never push
+                // the trailing string through the written rest.
+                float gate = shortHit && !harp ? shortest : n.dur;
+                n.dur = std::min(n.dur, std::max(0.02f, gate - delay / beatMs));
+                // A short, bright accent can still be stopped cleanly.
+                // Reserve the dead-string take for scratches and ghost strokes.
+                bool scratch = (funk && pressure < 0.8f) || (up && pressure < 0.63f) || pressure < 0.50f;
+                if (!harp && !nylon && !banjo && shortHit && scratch)
+                    n.mute = std::max(n.mute, funk ? 0.58f : 0.32f);
+            } else {
+                n.ms = start;
+                // Alternating fingers, except when the same finger can
+                // rake straight back onto the next lower bass string.
+                bool rake = bass && !picked && close && s == lastString - 1;
+                if (!close || before * beatMs > 420) second = false;
+                else if (!rake) second = !second;
+                if (bass) {
+                    if (i && s != lastString)
+                        damp(*line[i-1], n, beatMs, upright ? 30.f : rake ? 6.f : 17.f);
+                    float stroke = picked ? (up ? 0.91f : 1.05f) : rake ? 0.94f : second ? 0.96f : 1.03f;
+                    n.vel *= kick ? std::max(1.f, stroke) : stroke;
+                    if (shortHit && (n.vel < 0.48f || (picked && up && !kick && n.vel < 0.63f)))
+                        n.mute = std::max(n.mute, n.dur < 0.12f ? 0.84f : 0.43f);
+                    if (upright && shift >= 2 && close && !kick && n.dur * beatMs > 220) {
+                        n.slide = prev->key < n.key ? -0.32f : 0.32f;
+                        n.slideTime = 0.078f;
+                    }
+                } else if (harp || banjo || nylon) {
+                    // Anchor the roll with the thumb, and bring out a
+                    // change of direction in a rising harp figure.
+                    bool crown = (end == line.size() || n.key > line[end]->key) && (!prev || n.key > prev->key);
+                    bool thumb = harp ? crown : s <= 2 || (banjo && s < lastString);
+                    n.vel *= thumb ? 1.08f : second ? 0.94f : 0.99f;
+                    if (second && !thumb) n.ms += 2.f;
+                } else {
+                    bool slur = close && !shift && s == lastString && before * beatMs < 290.f &&
+                                std::abs(n.key - prev->key) <= 2 && n.key != prev->key && !n.mute && !prev->mute;
+                    if (slur && !n.slide && n.vel <= prev->vel) {
+                        // Hammer-on or pull-off with the fretting hand.
+                        // Suppress the recorded pick transient as well.
+                        n.legato = n.key > prev->key ? 0.62f : 0.76f;
+                        n.vel *= n.key > prev->key ? 0.90f : 0.86f;
+                    } else n.vel *= up ? 0.94f : 1.03f;
+                }
+            }
+            if (harp) {
+                // Place the finger on a repeating string before replucking it.
+                for (size_t k = i; k-- > 0;) if (line[k]->key == n.key) {
+                    damp(*line[k], n, beatMs, 34);
+                    break;
+                }
+            } else if (fretted) {
+                if (auto* old = ringing[s]) damp(*old, n, beatMs, old->key == n.key ? (chug ? 12.f : 26.f) : 8.f);
+                ringing[s] = &n;
+                lastString = s;
+            }
+            n.vel = clamp01(n.vel);
+        }
+        prev = line[end-1];
+        i = end;
+    }
+}
+} // namespace
+
+void playStrings(Performance& music) {
+    for (auto& player : music.part) {
+        if (!player.patch || player.notes.empty() || player.patch->kind != Kind::Sample) continue;
+        std::string_view family = player.patch->fam, id = player.patch->id;
+        bool bass = id == "bass_pick" || id == "bass_finger" || id == "bass_flat" || id == "bass_upright";
+        if (family == "guitar" || bass || id == "banjo" || id == "harp") pick(music, player, bass);
+    }
+}
+} // namespace mg

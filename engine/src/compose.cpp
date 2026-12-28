@@ -308,7 +308,7 @@ void Composer::planHarmony(Material& m, char letter) {
         else if (letter == 'c') w = 0.6f;
         add(p, w);
     }
-    if (have.mode >= 0 || best < 0.25f) for (auto& p : commonProgressions()) add(p, 0.35f);
+    if (have.mode >= 0 || (!spec.produced && best < 0.25f)) for (auto& p : commonProgressions()) add(p, 0.35f);
     const Progression& p = *c[(size_t)std::max(0, lot.winner)];
     m.mode = p.mode;
     if (have.mode >= 0) m.mode = (Mode)have.mode;
@@ -523,10 +523,24 @@ BarOut Composer::next() {
         }
     }
 
-    // A continuous accelerando/ritardando, including edits that cross an
-    // octave of tempo. Keep the old half-time shortcut for saved edits.
+    // Let the conductor ease out of a cadence as the rhythm section
+    // enters. A change of genre and the end of rubato share one glide.
+    auto phraseTempo = [&](double tempo) {
+        int rs = spec.src[RForm] >= 0 ? spec.src[RForm] : spec.lead;
+        double rubato = book()[rs].rubato;
+        if (rubato > 0 && (generation < StyleGeneration || (spec.src[RKick] < 0 && have.bpm <= 0))) {
+            double amount = generation >= GenreGeneration ? rubato : 1.0;
+            tempo *= 1.0 + amount * 0.035 * std::sin((double)pieceBar * 0.9 + (double)(pieceSeed % 7))
+                         - (bar % 8 == 7 ? amount * 0.05 : 0.0);
+        }
+        if (L == 'e' && spec.traits[Dance] < 0.7f)
+            tempo *= bar == S.bars - 3 ? 0.95 : (bar >= S.bars - 2 ? 0.88 : 1.0);
+        return tempo;
+    };
+    // Older recordings added the phrase timing after the tempo glide.
     if (generation >= StyleGeneration) {
-        double d = std::log(spec.bpm / bpm);
+        double goal = generation >= GenreGeneration ? phraseTempo(spec.bpm) : spec.bpm;
+        double d = std::log(goal / bpm);
         double step = std::clamp(std::fabs(d) / std::max(1, morphLeft + 1), 0.03, 0.085);
         bpm *= std::exp(std::clamp(d, -step, step));
     } else {
@@ -536,12 +550,8 @@ BarOut Composer::next() {
         bpm *= std::exp(std::clamp(d, -most, most));
         if (k != 1 && std::fabs(d) < 0.015 && (bar % 4 == 0 || arrive)) bpm = goal;
     }
-    o.bpm = bpm;
+    o.bpm = generation >= GenreGeneration ? bpm : phraseTempo(bpm);
     o.beats = beats;
-    int rs = spec.src[RForm] >= 0 ? spec.src[RForm] : spec.lead;
-    if (book()[(size_t)rs].rubato > 0 && (generation < StyleGeneration || (spec.src[RKick] < 0 && have.bpm <= 0))) o.bpm *= 1.0 + 0.035 * std::sin((double)pieceBar * 0.9 + (double)(pieceSeed % 7)) - (bar % 8 == 7 ? 0.05 : 0.0);
-    bool final = L == 'e';
-    if (final && spec.traits[Dance] < 0.7f) o.bpm *= bar == S.bars - 3 ? 0.95 : (bar >= S.bars - 2 ? 0.88 : 1.0);
 
     // How strong this bar is and who plays in it.
     o.mix.clarity = generation >= StyleGeneration;
@@ -598,38 +608,47 @@ BarOut Composer::next() {
     pickInstruments(o, bar == 0);
 
     static const int chanOf[RoleCount] = {CKick, CSnare, CHats, CPerc, CBass, CComp, CComp2, CPad, CArp, CLead, CStab, CTex, -1, -1};
-    drums(o);
-    if (layer[RBass] > 0) bass(o);
-    if (layer[RComp] > 0) chords(o, RComp, CComp);
-    if (layer[RComp2] > 0) chords(o, RComp2, CComp2);
-    if (layer[RArp] > 0) chords(o, RArp, CArp);
-    if (layer[RPad] > 0) pad(o);
-    lead(o);
-    if (layer[RStab] > 0) stab(o);
-    effects(o);
-    if (generation >= DynamicsGeneration) playTransition(o);
-    if (generation >= StyleGeneration) {
-        colourPhrase(o);
-        perform(o);
-        shapePiano(o);
-    }
-    {   // Never an empty bar: when nothing sounds, the chords do.
-        auto heard = [&] { float e = 0; for (auto& n : o.notes) { int c = n.ch / 2; if (c != CTex && c != CRiser && c != CImpact) e = std::max(e, n.beat + n.dur); } return e; };
-        float e = heard();
-        if (e < beats * 0.45f && sounding < beats * 0.6f && !(L == 'e' && bar == S.bars - 1)) {
-            heldBars = 0;
-            if (slots[CPad].on) pad(o);
-            if (heard() < beats * 0.45f) for (auto [r, c] : {std::pair<Role, int>{RComp, CComp}, {RArp, CArp}, {RComp2, CComp2}}) if (spec.src[r] >= 0 && slots[c].on && heard() < beats * 0.45f) chords(o, r, c);
-            if (heard() < beats * 0.45f && slots[CBass].on && spec.src[RBass] >= 0) bass(o);
-            e = heard();
+    if (spec.produced && !spec.blend && club(o, spec.lead)) {
+        sounding = 0;
+    } else {
+        drums(o);
+        if (layer[RBass] > 0) bass(o);
+        if (layer[RComp] > 0) chords(o, RComp, CComp);
+        if (layer[RComp2] > 0) chords(o, RComp2, CComp2);
+        if (layer[RArp] > 0) chords(o, RArp, CArp);
+        if (layer[RPad] > 0) pad(o);
+        lead(o);
+        if (layer[RStab] > 0) stab(o);
+        effects(o);
+        if (generation >= DynamicsGeneration) playTransition(o);
+        if (generation >= StyleGeneration) {
+            colourPhrase(o);
+            perform(o);
+            shapePiano(o);
         }
-        if (generation >= EnsembleGeneration) {
-            fitEnsemble(o);
-            e = heard();
+        {   // Never an empty bar: when nothing sounds, the chords do.
+            auto heard = [&] { float e = 0; for (auto& n : o.notes) { int c = n.ch / 2; if (c != CTex && c != CRiser && c != CImpact) e = std::max(e, n.beat + n.dur); } return e; };
+            float e = heard();
+            if (e < beats * 0.45f && sounding < beats * 0.6f && !(L == 'e' && bar == S.bars - 1)) {
+                heldBars = 0;
+                if (slots[CPad].on) pad(o);
+                if (heard() < beats * 0.45f) for (auto [r, c] : {std::pair<Role, int>{RComp, CComp}, {RArp, CArp}, {RComp2, CComp2}}) if (spec.src[r] >= 0 && slots[c].on && heard() < beats * 0.45f) chords(o, r, c);
+                if (heard() < beats * 0.45f && slots[CBass].on && spec.src[RBass] >= 0) bass(o);
+                e = heard();
+            }
+            if (generation >= EnsembleGeneration) {
+                fitEnsemble(o);
+                e = heard();
+            }
+            if (generation >= GenreGeneration) {
+                if (spec.blend) combineParts(o);
+                else productionFor(o, spec.lead);
+                e = heard();
+            }
+            sounding = std::max(sounding - beats, e - beats);
         }
-        sounding = std::max(sounding - beats, e - beats);
-    }
 
+    }
     o.mix.v[MSide] *= layer[RKick] > 0 ? 1.f : 0.f;
     float beatSec = 60.f / (float)o.bpm;
     o.mix.delayBeats = beatSec > 0.62f ? 0.5f : (metre == 4 ? 0.75f : 0.5f);
@@ -659,6 +678,7 @@ BarOut Composer::next() {
         I.source[k] = (chanOf[k] < 0 || layer[k] > 0) ? spec.src[k] : -1;
     }
 
+    if (generation >= PlayerGeneration) interpret(o);
     bar++;
     pieceBar++;
     if (bar >= S.bars) { ringing = S.letter == 'e'; sec++; bar = 0; }

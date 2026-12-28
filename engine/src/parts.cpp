@@ -1,5 +1,5 @@
 // What the players do in one bar: drums, bass, chords, melody and effects.
-#include "compose.h"
+#include "players.h"
 
 namespace mg {
 
@@ -16,7 +16,14 @@ void Composer::note(BarOut& o, int chan, float beat, float dur, float key_, floa
     n.ch = chan * 2 + s.side;
     n.key = key_;
     n.vel = clampf(vel + r.gauss() * (0.02f + 0.05f * spec.hum), 0.05f, 1.f);
-    n.ms = ms + r.gauss() * spec.hum * (drum ? 5.f : 9.f);
+    // Keep the original velocities through all score decisions. Players
+    // replace most of the independent scatter with deliberate accents.
+    float spread = drum ? 5.f : 9.f;
+    if (generation >= PlayerGeneration && s.patch >= 0 && played(patches()[s.patch], s.bank, chan)) {
+        n.scatter = n.vel - clampf(vel, 0.05f, 1.f);
+        spread *= 0.28f;
+    }
+    n.ms = ms + r.gauss() * spec.hum * spread;
     if (chan == CSnare) n.ms += spec.lay * 0.6f;
     if (chan == CBass) n.ms += spec.lay * 0.35f;
     if (chan == CLead) n.ms += spec.lay * 0.9f;
@@ -644,6 +651,17 @@ void Composer::pad(BarOut& o) {
         if (i + 1 == ch.size()) while (more < 3 && bar + 1 + more < S.bars) { auto& n = chordsAt(bar + 1 + more); if (n.size() == 1 && n[0].second == c) more++; else break; }
         if (L == 'e') more = bar == S.bars - 2 ? 1 : 0;
         auto v = voiceChord(c, p.voicing, p.size, lo, hi, lastVoicing[CPad]);
+        if (spec.produced) {
+            // Wide voicings can extend a fifth above the requested register.
+            // Use an inversion for low strings and dark synths, preserving
+            // the chord's pitch classes without doubling the folded note.
+            for (int& k : v) {
+                while (k > p.hi) k -= 12;
+                while (k < p.lo) k += 12;
+            }
+            std::sort(v.begin(), v.end());
+            v.erase(std::unique(v.begin(), v.end()), v.end());
+        }
         lastVoicing[CPad] = v;
         // Slow releases used to start only after the next chord had attacked.
         float tail = generation >= EnsembleGeneration ? -std::min(0.3f, p.r * (float)o.bpm / 240.f) : 0.12f;

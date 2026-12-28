@@ -1,0 +1,53 @@
+static void testClub() {
+    for (const char* genre : {"techno", "dnb", "dubstep", "industrial"}) {
+        const auto id = std::string_view(genre);
+        bool floor = id == "techno", breaks = id == "dnb", plant = id == "industrial";
+        int main = 0, drops = 0, ghosts = 0, calls = 0, pauses = 0;
+        for (int seed = 1; seed <= 20; ++seed) {
+            Composer composer(seed);
+            composer.set(mixOf({{genre, 1}}));
+            auto b = composer.next();
+            auto kit = floor ? "syn:warehouse:" : breaks ? "syn:breaks:" : plant ? "syn:factory:" : "syn:dub:";
+            for (const auto& change : b.sets)
+                if (change.ch / 2 <= CHats) CHECK(change.bank.starts_with(kit), "%s sada %s", genre, change.bank.c_str());
+            for (; b.info.piece == 0; b = composer.next()) {
+                const auto& info = b.info;
+                auto hit = [&](int ch, float at, float gate = 0) {
+                    for (auto& n : b.notes) if (n.ch / 2 == ch && std::abs(n.beat - at) < 0.01f &&
+                        n.vel > 0.6f && n.dur >= gate) return true;
+                    return false;
+                };
+                std::set<std::tuple<int, int, float>> hits;
+                for (auto& n : b.notes) {
+                    if (n.ch / 2 <= CPerc)
+                        CHECK(hits.emplace(n.ch, (int)n.key, n.beat).second, "%s dvojitý úder", genre);
+                    int ch = n.ch / 2;
+                    if (ch >= CBass && ch <= CStab) {
+                        auto& p = patches()[info.patch[ch]];
+                        CHECK((p.acoustic <= 0.1f || (plant && ch == CComp)) && std::string_view(p.id) != "lead_soft" &&
+                            ch != CCounter && n.key >= p.lo && n.key <= p.hi,
+                            "%s %d, cizí nástroj nebo mimo rozsah %s %.0f", genre, seed, p.id, n.key);
+                    }
+                    if (ch == CSnare && breaks && n.vel < 0.55f) ++ghosts;
+                }
+                if (info.section == 'k' && !hit(CKick,0)) ++pauses;
+                if (info.section != 'a' && info.section != 'd') continue;
+                if (info.section == 'd') ++drops;
+                ++main;
+                if (info.patch[CLead] >= 0) ++calls;
+                CHECK(hit(CKick, 0) && info.patch[CBass] >= 0, "%s chybí základ v %c", genre, info.section);
+                if (floor) {
+                    for (int beat = 0; beat < 4; ++beat)
+                        CHECK(hit(CKick, beat, 0.93f), "techno, krátký nebo vynechaný kopák na %d", beat);
+                } else if (breaks) {
+                    CHECK(hit(CKick, 2.5f) && hit(CSnare, 1) && hit(CSnare, 3),
+                        "DnB %d takt %d postrádá základní break", seed, info.bar);
+                } else if (plant) {
+                    CHECK(hit(CCym, 0.75f) && hit(CSnare, 1) && hit(CSnare, 3), "industrial bez kovového akcentu");
+                } else CHECK(hit(CSnare, 2), "dubstep ztratil half-time");
+            }
+        }
+        CHECK(drops > 100 && main > drops && calls > 30 && pauses > 50 && (!breaks || ghosts > 100),
+              "%s postrádá gradaci nebo rytmickou odpověď", genre);
+    }
+}

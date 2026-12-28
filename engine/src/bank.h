@@ -48,7 +48,13 @@ public:
     int failures() const { return failed; }
 
 private:
-    struct Entry { std::shared_ptr<Bank> bank; bool loading = false, broken = false; uint64_t used = 0; };
+    struct Entry {
+        std::shared_ptr<Bank> bank;
+        bool loading = false, broken = false;
+        uint64_t used = 0;
+        int waiters = 0;
+    };
+    void requestLocked(const std::string& name, Entry& entry);
     void work();
     void trim();
     ReadFile read;

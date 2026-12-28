@@ -57,6 +57,8 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
     bank = std::move(b);
     main = colour = resonance = tail = {};
     vibrato = p->vib;
+    legato = n.legato;
+    arc = n.arc;
     damping = false;
     rng = Rng(seed);
     sr = rate;
@@ -153,6 +155,13 @@ float Voice::envelope() {
     if (swell != 0) {
         float x = clamp01(1.f - (float)gate / (float)gate0);
         e *= swell > 0 ? lerp(1.f - 0.75f * swell, 1.f, x * x * (3 - 2 * x)) : lerp(1.f, 1.f + 0.75f * swell, x);
+    }
+    if (arc > 0) {
+        float x = clamp01(1.f - (float)gate / (float)gate0);
+        // Keep a full centre and taper into the next bow change. At
+        // release, keep the final gain through the tail.
+        float d = x - 0.44f;
+        e *= 1.f - arc * 1.4f * d * d;
     }
     return e;
 }
@@ -318,6 +327,16 @@ void Voice::sample(float* L, float* R, int n) {
     float from = n1 > 0 ? n1 : env;
     float to = envelope();
     n1 = std::max(to, 1e-9f);
+    if (legato > 0) {
+        // Fade out the tongue/bow noise on slurred notes while the
+        // preceding pitch is still ringing. Keep the sustain intact.
+        auto connected = [&](float time) {
+            float x = clamp01(time / 0.070f);
+            return 1.f - legato * 0.78f * (1.f - x) * (1.f - x);
+        };
+        from *= connected(t);
+        to *= connected(t + n / sr);
+    }
     bool filter = p->cut > 0 || mute > 0 || macro < 0.98f;
     if (filter) {
         float c = 16000.f * macro;
@@ -350,6 +369,7 @@ void Voice::sample(float* L, float* R, int n) {
 }
 
 void Voice::analog(float* L, float* R, int n) {
+    if (p->circuit != BassCircuit::None) { clubBass(L, R, n); return; }
     float e0 = n1 > 0 ? n1 : env, e1 = envelope();
     n1 = std::max(e1, 1e-9f);
     float bl[kStep]{}, br[kStep]{};
@@ -383,6 +403,94 @@ void Voice::analog(float* L, float* R, int n) {
     }
     float g = amp * e0 * 0.55f, gd = (amp * e1 * 0.55f - g) / (float)n;
     for (int i = 0; i < n; i++) { L[i] += bl[i] * g * panL; R[i] += br[i] * g * panR; g += gd; }
+}
+
+// A phase-locked sine carries the fundamental. Run the driven layer at
+// twice the output rate, then remove its low end before mixing the sub
+// back in. Neither the filter sweep nor the detuned pair can cancel it.
+void Voice::clubBass(float* L, float* R, int n) {
+    const bool neuro = p->circuit == BassCircuit::Neuro;
+    const bool acid = p->circuit == BassCircuit::Acid;
+    const float rate = sr * 2;
+    const float attack = fenv;
+    const float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    n1 = std::max(e1, 1e-9f);
+    // Smooth abrupt macro changes while keeping the short accent envelope.
+    n2 = t == 0 ? macro : lerp(n2, macro, 1.f - std::exp(-n / (0.008f * sr)));
+    float accent = clamp01((vel - 0.68f) * 4.f);
+    float sweep = p->cutEnv * attack * (acid ? 0.78f + 0.45f * accent : 1.f);
+    float vowel = 0;
+    if (neuro) {
+        vowel = 0.68f * kSin(0.13f + t * 1.86f) + 0.32f * kSin(vph + t * 0.81f);
+        sweep += 0.94f * vowel;
+    }
+    float octaves = sweep + p->cutVel * (vel - 0.6f) * 2 + p->track * (base - 36) / 12;
+    float cutoff = clampf(p->cut * std::exp2(octaves) * n2, 80, 6500);
+    float split = std::max(neuro ? 169.f : 89.f, 1.55f * hz);
+    int channels = neuro ? 2 : 1;
+    for (int c = 0; c < channels; ++c) {
+        f1[c].set(rate, cutoff, p->res);
+        if (neuro) {
+            // The formant moves against the opening filter. A slight
+            // difference on either side widens only the upper growl.
+            float formant = (c ? 590.f : 525.f) * std::exp2(-0.74f * vowel);
+            f2[c].set(rate, formant, 0.81f);
+        } else f2[c].set(rate, cutoff * (acid ? 1.14f : 1.55f), 0.28f);
+        fm3[0][c].set(rate, split, 0.29f);
+        // The second high-pass works in mid/side, so the stereo
+        // difference can be removed well above the crossover.
+        fm3[1][c].set(rate, c ? 385.f : split, 0.29f);
+        fm3[2][c].set(rate, std::min(sr * 0.34f, 9600.f), 0.29f);
+    }
+    // Only the rolling patch punches down in pitch at the start of a note.
+    float dt = hz / rate;
+    if (!neuro && !acid) dt *= 1.f + 0.54f * std::exp(-t * 145.f);
+    const float drift = (1.11f + 0.44f * vowel) / rate;
+    float width = 0.34f + 0.12f * attack;
+    float mids = neuro ? 0.82f : acid ? 0.66f : 0.72f;
+    float gain = amp * e0 * 0.26f, step = (amp * e1 * 0.26f - gain) / n;
+    for (int i = 0; i < n; ++i) {
+        float pair[2]{}, sub = 0;
+        for (int j = 0; j < 2; ++j) {
+            float fundamental = kSin(sph);
+            sub += fundamental * p->sub;
+            float band[2]{};
+            if (neuro) {
+                // Two drifting octave saws beat against a centre oscillator.
+                float a = osc(0, ph[0], dt * 2 - drift, 0);
+                float b = osc(0, ph2[0], dt * 2 + drift, 0);
+                ph[0] = wrap(ph[0] + dt * 2 - drift);
+                ph2[0] = wrap(ph2[0] + dt * 2 + drift);
+                float core = 0.62f * osc(0, sph, dt, 0) + 0.40f * (a + b);
+                float side = 0.23f * (a - b);
+                for (int c = 0; c < 2; ++c) {
+                    float raw = core + (c ? side : -side);
+                    float low = f1[c].low(fastTanh(1.7f * raw));
+                    float growl = low + 0.64f * f2[c].band(low);
+                    band[c] = fastTanh(growl * p->drive);
+                }
+                float left = band[0];
+                band[0] = 0.5f * (left + band[1]);
+                band[1] = 0.5f * (left - band[1]);
+            } else {
+                float core;
+                if (acid) {
+                    core = osc(0, sph, dt, 0) - 0.19f * osc(1, sph, dt, width);
+                } else {
+                    core = osc(0, wrap(sph * 2), dt * 2, 0) - 0.44f * fundamental;
+                    core = fastTanh(core * 1.6f + 0.25f * kSin(sph * 3));
+                }
+                float low = f2[0].low(f1[0].low(core));
+                band[0] = fastTanh(low * p->drive + 0.13f);
+            }
+            for (int c = 0; c < channels; ++c)
+                pair[c] += fm3[2][c].low(fm3[1][c].high(fm3[0][c].high(band[c])));
+            sph = wrap(sph + dt);
+        }
+        L[i] += (sub + mids * (pair[0] + pair[1])) * gain * 0.5f * panL;
+        R[i] += (sub + mids * (pair[0] - pair[1])) * gain * 0.5f * panR;
+        gain += step;
+    }
 }
 
 void Voice::fm(float* L, float* R, int n) {

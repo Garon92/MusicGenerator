@@ -76,7 +76,7 @@ Engine::Jump::Jump(uint64_t seed, int key, int mode, double tempo, const Timelin
         first.sets.clear();
         for (auto& s : active) first.sets.push_back(std::move(s));
         for (auto n : held) {
-            n.beat = n.ms = n.slide = 0;
+            n.beat = n.ms = n.slide = n.legato = 0;
             n.dur *= (float)(first.bpm / 60.0);
             first.notes.push_back(n);
         }

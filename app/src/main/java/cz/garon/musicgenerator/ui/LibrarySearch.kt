@@ -1,6 +1,5 @@
 package cz.garon.musicgenerator.ui
 
-import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.model.TuningChange
@@ -23,17 +22,13 @@ private fun String.searchable(): String =
     Normalizer.normalize(lowercase(Locale.ROOT), Normalizer.Form.NFD)
         .replace(marks, "").replace(separators, " ").trim()
 
-/** Keep the displayed names and the original style ids searchable, including pinned parts outside the mix. */
+/** Keep the displayed names and the original style ids searchable. */
 internal class LibrarySearch(
     private val title: (Piece) -> String,
     private val style: (String) -> String,
-    private val mood: (Int) -> String,
-    private val part: (BandPart) -> String,
 ) {
     private fun describe(t: Tuning) = buildString {
         for (share in t.mix) append(" ${style(share.style)} ${share.style}")
-        if (t.mood >= 0) append(" ${mood(t.mood)}")
-        for ((role, id) in t.band) append(" ${part(role)} ${role.id} ${style(id)} $id")
     }.searchable()
 
     fun find(pieces: List<Piece>, query: String): List<LibraryHit> {

@@ -104,9 +104,9 @@ jobs:
             echo "1. V telefonu s Androidem stáhni **MusicGenerator.apk** (níže v části Assets)."
             echo "2. Otevři stažený soubor. Když se telefon zeptá, povol instalaci z tohoto zdroje (prohlížeč nebo Soubory)."
             echo "3. Pokud se ukáže okno Google Play Protect, nech aplikaci zkontrolovat, případně zvol *Další podrobnosti → Přesto nainstalovat*."
-            echo "4. Novější verzi pak najdeš přímo v aplikaci (O aplikaci → Zkontrolovat novou verzi), nebo ji nainstaluj stejně přes tu stávající. Předvolby a oblíbené zůstanou."
+            echo "4. Novější verzi pak najdeš přímo v aplikaci (O aplikaci → Zkontrolovat novou verzi), nebo ji nainstaluj stejně přes tu stávající. Oblíbené skladby zůstanou v knihovně. Od verze 1.16 určuje tempo a nástroje automaticky generátor."
             echo
-            echo "*Install: download MusicGenerator.apk on your Android phone, open it and allow installing from that source. A newer version installs over the old one and keeps your data.*"
+            echo "*Download MusicGenerator.apk on your Android phone, open it and allow installing from that source. Updates keep your favourites. From 1.16 onwards the app picks the tempo and instruments automatically.*"
             echo
             echo "## Změny / Changes"
             echo

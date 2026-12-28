@@ -70,6 +70,21 @@ static void testArrangement() {
         auto s = mixOf({{"piano", (100 - pct) / 2.f}, {"pop", (100 - pct) / 2.f}, {"funk", (float)pct}});
         auto p = Composer::preview(s);
         int piano = styleIndex("piano"), pop = styleIndex("pop");
+        if (pct >= 10) {
+            int funk = styleIndex("funk");
+            CHECK(!p.pianoPop && p.src[RLead] == piano && p.tune == pop && p.src[RHarm] == pop,
+                  "%d %% funku přebralo klavírní píseň", pct);
+            Composer c(15);
+            c.set(s);
+            bool played = false;
+            constexpr Role roles[] = {RKick, RSnare, RHats, RKick, RPerc, RBass, RComp, RComp2,
+                                      RPad, RArp, RLead, RLead, RStab};
+            for (auto bar = c.next(); !bar.info.piece; bar = c.next())
+                for (auto& n : bar.notes)
+                    if (n.ch / 2 <= CStab && bar.info.assigned[roles[n.ch / 2]] == funk) played = true;
+            CHECK(played, "při %d %% chybí funkový part", pct);
+            continue;
+        }
         CHECK(p.pianoPop && p.src[RLead] == piano && p.src[RComp] == piano && p.tune == pop &&
               p.src[RHarm] == pop && p.colour == styleIndex("funk") && p.src[RKick] < 0 && p.src[RBass] < 0,
               "%d %% funku přebralo klavírní píseň", pct);

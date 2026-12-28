@@ -27,9 +27,5 @@
     <string name="chords_time">%1$s · %2$s · %3$d BPM</string>
     <string name="chords_pick">Inspect %1$s in bar %2$d</string>
     <string name="chords_hint">Tap a chord to see its notes while the music plays.</string>
-    <string name="chords_mute">Mute melody</string>
-    <string name="chords_restore">Unmute melody</string>
-    <string name="chords_unsolo">End solo</string>
-    <string name="chords_unmute">Restore sound</string>
     <string name="chords_unavailable">Could not load chords.</string>
 </resources>

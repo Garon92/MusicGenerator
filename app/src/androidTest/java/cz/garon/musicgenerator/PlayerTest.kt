@@ -14,14 +14,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import cz.garon.musicgenerator.engine.Now
 import cz.garon.musicgenerator.engine.Phase
 import cz.garon.musicgenerator.engine.Playback
+import cz.garon.musicgenerator.engine.Recording
 import cz.garon.musicgenerator.engine.SleepTimer
-import cz.garon.musicgenerator.model.BandPart
 import cz.garon.musicgenerator.model.CURRENT_GENERATION
 import cz.garon.musicgenerator.model.Inspiration
-import cz.garon.musicgenerator.model.ListeningMix
-import cz.garon.musicgenerator.model.MixPart
 import cz.garon.musicgenerator.model.Piece
-import cz.garon.musicgenerator.model.RadioMode
 import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.model.TuningChange
 import org.junit.After
@@ -105,10 +102,9 @@ class PlayerTest {
     /** Older Androids start a paused track again only when its buffer is completely full. */
     @Test
     fun goesOnAfterEveryPause() {
-        fun exercise(looking: Boolean, mixing: Boolean) {
+        fun exercise(looking: Boolean) {
             main {
                 playback.looking(looking)
-                playback.mixing(mixing)
             }
             main { controller.play() }
             until("music plays") { controller.isPlaying }
@@ -125,18 +121,16 @@ class PlayerTest {
                 val before = a.pieceBar + a.phase
                 val after = b.pieceBar + b.phase
                 assertTrue(
-                    "stands still after pause $k, looking $looking, mixing $mixing, position $before -> $after, underruns ${playback.underruns}",
+                    "stands still after pause $k, looking $looking, position $before -> $after, underruns ${playback.underruns}",
                     a.piece != b.piece || after > before + 0.1f,
                 )
             }
         }
         try {
-            exercise(looking = true, mixing = false)
-            exercise(looking = true, mixing = true)
-            exercise(looking = false, mixing = true)
+            exercise(looking = true)
+            exercise(looking = false)
         } finally {
             main {
-                playback.mixing(false)
                 playback.looking(true)
             }
         }
@@ -149,7 +143,7 @@ class PlayerTest {
             controller.play()
         }
         until("music plays") { playback.piece.value != null && controller.isPlaying }
-        val tuning = Tuning.of("techno" to 1).copy(bpm = 180, metre = 4, morph = 2)
+        val tuning = Tuning.of("techno" to 1)
         val before = main {
             val number = playback.number.value
             playback.tune(tuning)
@@ -164,14 +158,58 @@ class PlayerTest {
     }
 
     @Test
-    fun bassLockedWhilePausedIsRecordedOnResumeAndCanReturnToAuto() {
+    fun singleGenreWhilePausedStartsAFreshPieceOnResume() {
         val initial = freshPiece()
-        val locked = initial.tuning.withPart(BandPart.Bass, "funk")
-        val auto = locked.withPart(BandPart.Bass, null)
+        main { controller.pause() }
+        until("paused") { playback.phase.value == Phase.Paused && !controller.isPlaying }
+        val dnb = Tuning.of("dnb" to 1)
+        main {
+            playback.selectGenres(dnb)
+            assertEquals(Phase.Paused, playback.phase.value)
+            assertEquals(dnb, playback.library.tuning.value)
+            controller.play()
+        }
+        until("a new drum and bass piece", 20) {
+            val piece = playback.piece.value
+            controller.isPlaying && piece != null && piece.seed != initial.seed &&
+                piece.tuning == dnb && piece.changes.isEmpty() && playback.audible.value == dnb
+        }
+        assertEquals(playback.catalog.index("dnb"), heard().assigned(Now.KICK))
+    }
+
+    @Test
+    fun removingTheWaltzFromAMixStartsTechnoInFour() {
+        val recording = Recording(playback.catalog)
+        val classical = Tuning.of("classical" to 1)
+        val waltz = (1L..40L).asSequence().map { Piece(it, 4, 0.5f, 0.5f, classical) }
+            .first { recording.chords(it)?.at(0, 0f)?.metre == 3 }
+        val now = Now()
+        main { playback.replay(waltz) }
+        until("classical piece in three", 20) {
+            playback.piece.value?.seed == waltz.seed && playback.now(now) && now.metre == 3
+        }
+        main {
+            playback.toggleGenre("techno")
+            playback.toggleGenre("classical")
+        }
+        val techno = Tuning.of("techno" to 1)
+        until("techno in four after removing the classical row", 20) {
+            val piece = playback.piece.value
+            piece != null && piece.seed != waltz.seed && piece.tuning == techno &&
+                piece.changes.isEmpty() && playback.now(now) && now.metre == 4
+        }
+        assertEquals(playback.catalog.index("techno"), now.assigned(Now.KICK))
+    }
+
+    @Test
+    fun changingGenresWhilePausedIsRecordedOnResume() {
+        val initial = freshPiece()
+        val changed = Tuning.of("funk" to 1)
+        val original = initial.tuning
         val techno = playback.catalog.index("techno")
         val funk = playback.catalog.index("funk")
         val now = Now()
-        assertTrue(!locked.has("funk") && funk >= 0 && techno >= 0)
+        assertTrue(!changed.has("techno") && funk >= 0 && techno >= 0)
         main { controller.pause() }
         // The speaker fades out briefly after the session reports Paused.
         var position = -1f
@@ -181,7 +219,7 @@ class PlayerTest {
             position = now.pieceBar + now.phase
             position == previous
         }
-        main { playback.tune(locked) }
+        main { playback.tune(changed) }
         // Stay paused through the slider debounce, with the old score still at the speaker.
         val checkUntil = SystemClock.elapsedRealtime() + 250
         until("bass selection stays silent") {
@@ -189,28 +227,28 @@ class PlayerTest {
             assertTrue(playback.now(now))
             assertEquals(position, now.pieceBar + now.phase, 0f)
             assertEquals(techno, now.assigned(4))
-            assertEquals(locked, playback.library.tuning.value)
+            assertEquals(changed, playback.library.tuning.value)
             assertEquals(initial, playback.piece.value)
             SystemClock.elapsedRealtime() >= checkUntil
         }
         main { controller.play() }
-        until("funk bass reaches the speaker and the recording") {
+        until("funk reaches the speaker and the recording", 25) {
             controller.isPlaying && playback.now(now) && now.assigned(4) == funk && now.cue == 1 &&
-                playback.audible.value == locked && playback.piece.value?.changes?.singleOrNull()?.tuning == locked
+                playback.audible.value == changed && playback.piece.value?.changes?.singleOrNull()?.tuning == changed
         }
         main {
-            playback.tune(auto)
-            playback.tune(locked)
-            playback.tune(auto)
+            playback.tune(original)
+            playback.tune(changed)
+            playback.tune(original)
         }
-        until("Auto restores the bass from the mix") {
+        until("Techno restores the original bass", 25) {
             controller.isPlaying && playback.now(now) && now.assigned(4) == techno && now.cue == 2 &&
                 playback.audible.value == initial.tuning && playback.piece.value?.changes?.lastOrNull()?.tuning == initial.tuning
         }
         val recorded = main { playback.piece.value!! }
         assertEquals(initial.seed, recorded.seed)
         assertEquals(initial.tuning, recorded.tuning)
-        assertEquals(listOf(locked, initial.tuning), recorded.changes.map { it.tuning })
+        assertEquals(listOf(changed, initial.tuning), recorded.changes.map { it.tuning })
     }
 
     @Test
@@ -236,7 +274,7 @@ class PlayerTest {
         val now = Now()
         // Leave time to observe the initial tuning on replay, even on a slow device.
         until("first bar completed") { playback.now(now) && now.pieceBar >= 1 }
-        val changed = initial.tuning.copy(bpm = 162, mood = 2)
+        val changed = initial.tuning.toggle("house")
         main { playback.tune(changed) }
         until("change reaches the speaker") {
             playback.audible.value == changed && playback.piece.value?.changes?.lastOrNull()?.tuning == changed
@@ -279,8 +317,8 @@ class PlayerTest {
     @Test
     fun seekingWithinAFavouriteKeepsTheTimerAndEditingLeavesTheOriginalIntact() {
         val initial = freshPiece()
-        val middle = initial.tuning.copy(bpm = 174, mood = 2)
-        val later = middle.copy(bpm = 162, mood = 4)
+        val middle = initial.tuning.toggle("house")
+        val later = middle.withShare("house", 0.7f)
         val saved = initial.copy(changes = listOf(
             TuningChange(4, middle), TuningChange(12, later), TuningChange(24, initial.tuning),
         ))
@@ -312,7 +350,7 @@ class PlayerTest {
                     playback.audible.value == later && playback.library.tuning.value == later
             }
 
-            val manual = later.copy(mood = 3)
+            val manual = later.toggle("dub")
             main { playback.tune(manual) }
             until("manual change replaces the future cue") {
                 playback.audible.value == manual && playback.piece.value?.changes?.lastOrNull()?.tuning == manual
@@ -339,8 +377,8 @@ class PlayerTest {
     @Test
     fun lastSeekWinsAndPauseSurvivesItsPreparation() {
         val original = freshPiece()
-        val middle = original.tuning.copy(mood = 2)
-        val edited = middle.copy(bpm = 164)
+        val middle = original.tuning.toggle("house")
+        val edited = middle.withShare("house", 0.65f)
         val target = original.copy(changes = listOf(TuningChange(4, middle), TuningChange(20, original.tuning)))
         main {
             playback.pause()
@@ -362,140 +400,6 @@ class PlayerTest {
         val played = main { playback.piece.value!! }
         assertEquals(original.seed, played.seed)
         assertEquals(listOf(TuningChange(4, middle), TuningChange(11, edited)), played.changes)
-    }
-
-    @Test
-    fun backgroundRadioPlaysItsPreviewAndRecordsEachChangeAtTheSpeaker() {
-        val initial = freshPiece()
-        val first = main {
-            playback.looking(false)
-            playback.sleep(SleepTimer.EndOfPiece)
-            playback.startRadio(RadioMode.Explore, 8)
-            playback.radio.value!!
-        }
-        try {
-            assertEquals(initial.tuning, first.home)
-            assertTrue(main { playback.piece.value!!.changes.isEmpty() })
-            assertTrue(main { !playback.busy() })
-            main { playback.pause() }
-            until("radio paused") { !controller.isPlaying }
-            SystemClock.sleep(500)
-            val left = main { playback.radioLeft() }
-            SystemClock.sleep(1600)
-            assertEquals(left, main { playback.radioLeft() })
-            main { playback.play() }
-            until("first automatic transition in the background", 25) {
-                playback.radio.value?.steps == 1 && playback.audible.value == first.upcoming[0] &&
-                    playback.library.tuning.value == first.upcoming[0]
-            }
-            val a = main { playback.piece.value!! }
-            assertEquals(initial.seed, a.seed)
-            assertEquals(first.upcoming.first(), a.changes.single().tuning)
-            assertTrue(a.changes.single().bar in 8..12)
-            assertEquals(first.upcoming[1], main { playback.radio.value!!.upcoming.first() })
-            main {
-                val planned = playback.radio.value!!.upcoming
-                playback.startRadio(RadioMode.Explore, 32)
-                assertEquals(planned, playback.radio.value!!.upcoming)
-                assertTrue(playback.radioLeft() >= 32)
-            }
-            main { playback.advanceRadio() }
-            until("next preview plays early", 15) {
-                playback.radio.value?.steps == 2 && playback.audible.value == first.upcoming[1]
-            }
-            val saved = main { playback.piece.value!! }
-            assertEquals(first.upcoming.take(2), saved.changes.map { it.tuning })
-            assertTrue(saved.changes[1].bar - saved.changes[0].bar in 1..7)
-            assertEquals(SleepTimer.EndOfPiece, main { playback.timer.value })
-            main {
-                playback.stopRadio(restore = true)
-                assertEquals(first.home, playback.library.tuning.value)
-                assertEquals(-1, playback.radioLeft())
-            }
-            until("home mix reaches the speaker") { playback.audible.value == initial.tuning }
-            main {
-                playback.sleep(null)
-                playback.startRadio(RadioMode.Nearby, 16)
-                playback.replay(saved, saved.changes.last().bar)
-                assertEquals(null, playback.radio.value)
-            }
-            until("recording of the radio can be replayed") {
-                playback.piece.value?.sameVersion(saved) == true && playback.audible.value == first.upcoming[1]
-            }
-        } finally {
-            main { playback.sleep(null); playback.looking(true) }
-        }
-    }
-
-    @Test
-    fun listeningMixLeavesRadioAndTheRecordedTimelineAlone() {
-        val original = main { playback.mix.value }
-        val first = freshPiece()
-        val mix = ListeningMix().withLevel(MixPart.Bass, 73).toggleMute(MixPart.Lead).toggleSolo(MixPart.Drums)
-        try {
-            val radio = main {
-                playback.startRadio(RadioMode.Explore, 64)
-                val session = checkNotNull(playback.radio.value)
-                playback.setMix(mix)
-                assertEquals(mix, playback.mix.value)
-                session
-            }
-            val start = heard()
-            val now = Now()
-            until("mix reaches the speaker") {
-                playback.now(now) && now.pieceBar >= start.pieceBar + 2
-            }
-            main {
-                assertEquals(start.revision, now.revision)
-                assertEquals(first, playback.piece.value)
-                assertEquals(first, playback.library.history.value.first())
-                assertEquals(first.tuning, playback.library.tuning.value)
-                assertEquals(first.tuning, playback.audible.value)
-                assertEquals(radio, playback.radio.value)
-                playback.advanceRadio()
-            }
-            until("radio changes the music under the mix") {
-                playback.radio.value?.steps == 1 && playback.audible.value == radio.upcoming.first()
-            }
-            main {
-                val recorded = checkNotNull(playback.piece.value)
-                assertEquals(first.seed, recorded.seed)
-                assertEquals(radio.upcoming.first(), recorded.changes.single().tuning)
-                assertEquals(mix, playback.mix.value)
-                playback.setMix(ListeningMix())
-                assertEquals(recorded, playback.piece.value)
-                assertEquals(1, playback.radio.value?.steps)
-            }
-        } finally {
-            main {
-                playback.setMix(original)
-                playback.stopRadio(restore = true)
-            }
-        }
-    }
-
-    @Test
-    fun radioFollowsSkipsAndGivesWayToManualEdits() {
-        val home = freshPiece()
-        val next = main {
-            playback.startRadio(RadioMode.Focus, 32)
-            playback.next()
-            playback.radio.value!!.upcoming.first()
-        }
-        until("radio stays on after skip") {
-            playback.piece.value?.seed != home.seed && playback.radio.value?.steps == 0 && playback.radioLeft() > 0
-        }
-        main { playback.advanceRadio() }
-        until("focused music") { playback.audible.value == next && playback.radio.value?.steps == 1 }
-        main {
-            playback.stopRadio(restore = false)
-            assertEquals(next, playback.library.tuning.value)
-            playback.startRadio(RadioMode.Explore, 16)
-            playback.tune(next.copy(bpm = 172))
-            assertEquals(null, playback.radio.value)
-            assertEquals(-1, playback.radioLeft())
-        }
-        until("manual edit replaces radio") { playback.audible.value == next.copy(bpm = 172) }
     }
 
     @Test
@@ -523,6 +427,12 @@ class PlayerTest {
     fun editingGenerationEightKeepsItsComposerUntilSkip() = checkEditedReplay(8)
 
     @Test
+    fun editingGenerationNineKeepsItsComposerUntilSkip() = checkEditedReplay(9)
+
+    @Test
+    fun editingGenerationTenKeepsItsComposerUntilSkip() = checkEditedReplay(10)
+
+    @Test
     fun editingTheCurrentGenerationKeepsItsComposerUntilSkip() = checkEditedReplay(CURRENT_GENERATION)
 
     private fun checkEditedReplay(generation: Int) {
@@ -539,7 +449,7 @@ class PlayerTest {
             playback.number.value > before && playback.now(now) && now.generation == generation &&
                 playback.piece.value?.sameVersion(saved) == true
         }
-        val target = saved.tuning.copy(mood = 3)
+        val target = saved.tuning.toggle("house")
         main { playback.tune(target) }
         until("live edit recorded on generation $generation") {
             playback.audible.value == target && playback.piece.value?.changes?.singleOrNull()?.tuning == target
@@ -622,7 +532,6 @@ class PlayerTest {
         repeat(30) {
             main {
                 var t: Tuning = Inspiration.next(styles, playback.library.tuning.value, r)
-                if (r.nextInt(3) == 0) t = t.copy(bpm = 60 + r.nextInt(130))
                 playback.tune(t)
                 if (r.nextInt(6) == 0) playback.next()
             }

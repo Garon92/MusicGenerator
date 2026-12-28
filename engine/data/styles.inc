@@ -1353,4 +1353,32 @@ form i8 a16 p8 b16 a16 p8 b16 c8 s8 b16 o8
 altform i8 a8 p8 b16 a16 b16 s8 c8 p8 b16 o8
 altform i8 a16 b16 a8 p8 b16 c8 s8 b16 b8 o8
 altform i8 b8 a16 p8 b16 a16 c8 p8 b16 b8 o8
+
+@industrial|Industrial|electronic
+bpm 124 112 134
+feel s16=0 hum=.015
+char en=.89 da=.82 ac=.05 ha=.08 me=.1 de=.64 va=.08 im=.1
+mix rev=.26 dec=1.6 dly=.26 side=.27 kick=1.15 bass=1.22 bright=.42 wide=.45 glue=.7 drive=.69
+sig k=.92 h=.72 p=1 b=.98 c=.84 a=.55 m=.46
+kit factory:1
+hats floor
+peak club
+d0 k:X.......X..x.... h:x...x...x...x...
+d1 k:X..x....X..x.... s:....X.......X... h:x.x.x.x.x.x.x.x.
+d2 k:X..x..x.X..x..x. s:....X.......X... h:x.xxx.x.x.xxx.x.
+d2 k:X..x....X.x...x. s:....X.......X..o h:x.x.x.x.x.x.x.x. o:......x.......x.
+p1 wl:...x..x....x..x.
+p2 wl:...x..x....x..x. t3:x.......x....... cw:..........x.....
+b bass_roll:3 bass_squelch:2 bass_fm:1 | R..r..r.R..r.r.. ; R.r.O.r.R..r..5. ; R.rR..O.r.rr..O.
+c synth_stab:3 gtr_heavy:2 | X..x....X..x.... ; ..x...x....x..x. ; X--...x.X--.....
+pad pad_dark:3 | X---------------
+arp arp_saw:2 arp_square:1 | 1..1..2.1..1..2. ; 11.1..3.11.1..2.
+l synth_stab:3 arp_saw:1 | kind=riff dens=.32 leap=.23 orn=0 | dance
+tex air=.18
+fx crash=.3 rise=.28 fill=edm
+h phrygian i i bII i ; minor i i bVI i ; phrygian i i i bII ; minor i i i iv
+form i8 a16 u8 d16 k8 a8 u8 d16 d8 o8
+altform i8 a8 b8 k8 u4 d16 a16 u8 d16 o8
+altform i4 a16 b8 u4 d16 k8 a16 u4 d16 d8 o8
+altform i8 a16 b8 u8 d16 k16 u8 d16 o8
 )MG"

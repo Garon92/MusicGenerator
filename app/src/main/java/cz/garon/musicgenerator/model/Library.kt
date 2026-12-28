@@ -23,8 +23,9 @@ data class TuningChange(val bar: Int, val tuning: Tuning)
  * Original rules through 1.2, melodies in 1.3, drums in 1.6, forms in 1.7, arrangements in 1.10,
  * motifs in 1.11, dynamics in 1.12 and style blending in 1.13.
  * Style-specific playing and arrangement rules in 1.14.
+ * Instrument-specific phrasing and articulation in 1.16.
  */
-const val CURRENT_GENERATION = 9
+const val CURRENT_GENERATION = 11
 
 /** The initial settings and the changes heard during the piece. */
 data class Piece(
@@ -50,13 +51,9 @@ data class Piece(
 class Library(
     private val file: File,
     private val scope: CoroutineScope,
-    private val hasPart: (BandPart, String) -> Boolean = { _, _ -> true },
     private val known: (String) -> Boolean = { true },
 ) {
     private val _tuning = MutableStateFlow(FIRST)
-    // Radio follows the live mix on screen. A restart always returns to
-    // the listener's chosen starting point unless they kept a new mix.
-    @Volatile private var savedTuning = FIRST
     private val _presets = MutableStateFlow(emptyList<Preset>())
     private val _favourites = MutableStateFlow(emptyList<Piece>())
     private val _history = MutableStateFlow(emptyList<Piece>())
@@ -68,13 +65,11 @@ class Library(
 
     init {
         runCatching { read(JSONObject(file.readText())) }
-        savedTuning = _tuning.value
     }
 
-    fun set(t: Tuning, persist: Boolean = true) {
-        if (persist) savedTuning = t
+    fun set(t: Tuning) {
         _tuning.value = t
-        if (persist) save()
+        save()
     }
 
     /** Two arrangements of the same mix should start with distinct names in the save dialog. */
@@ -127,7 +122,7 @@ class Library(
     /** Right now, e.g. when the app goes away. */
     @Synchronized
     fun write() {
-        val o = JSONObject().put("version", 3).put("tuning", savedTuning.toJson())
+        val o = JSONObject().put("version", 3).put("tuning", _tuning.value.toJson())
             .put("presets", JSONArray().also { a -> _presets.value.forEach { a.put(JSONObject().put("name", it.name).put("at", it.at).put("tuning", it.tuning.toJson())) } })
             .put("favourites", pieces(_favourites.value))
             .put("history", pieces(_history.value))
@@ -140,9 +135,7 @@ class Library(
     }
 
     private fun JSONObject.readTuning(): Tuning? {
-        val t = Tuning.from(optJSONObject("tuning") ?: return null, known) ?: return null
-        if (t.band.isEmpty()) return t
-        return t.copy(band = t.band.filter { (part, style) -> hasPart(part, style) })
+        return Tuning.from(optJSONObject("tuning") ?: return null, known)
     }
 
     private fun read(o: JSONObject) {
@@ -151,7 +144,10 @@ class Library(
             val t = p.readTuning() ?: return@mapNotNull null
             Preset(p.optString("name"), t, p.optLong("at"))
         }
-        _favourites.value = pieces(o.optJSONArray("favourites"))
+        // Versions that once differed only by a discarded override now play identically.
+        _favourites.value = pieces(o.optJSONArray("favourites")).distinctBy {
+            it.copy(at = 0, startMode = 0, startBpm = 0.0, valence = 0f, energy = 0f)
+        }
         _history.value = pieces(o.optJSONArray("history")).take(HISTORY)
     }
 

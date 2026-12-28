@@ -293,6 +293,8 @@ namespace mg {
 
 // Read the new repertoire into a private copy. In particular, never append
 // patterns to styles() itself: the old lotteries depend on the exact order.
+Pattern genrePattern(const std::string& raw) { return Parser().pattern(raw); }
+
 std::vector<Style> readIdioms(const char* text) {
     auto book = styles();
     Parser p;

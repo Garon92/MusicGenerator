@@ -4,15 +4,9 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.PowerManager
 import android.os.SystemClock
-import androidx.core.content.edit
 import cz.garon.musicgenerator.model.Library
-import cz.garon.musicgenerator.model.ListeningMix
 import cz.garon.musicgenerator.model.Piece
-import cz.garon.musicgenerator.model.RadioMode
-import cz.garon.musicgenerator.model.RadioPlanner
-import cz.garon.musicgenerator.model.RadioSession
 import cz.garon.musicgenerator.model.Tuning
-import cz.garon.musicgenerator.model.canFocus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -57,7 +51,6 @@ class Playback private constructor(private val context: Context) {
     val catalog = Catalog.load(context)
     val library = Library(
         File(context.filesDir, "library.json"), scope,
-        hasPart = { part, id -> catalog.style(id)?.supports(part) == true },
         known = { catalog.index(it) >= 0 },
     )
     private val recording = Recording(catalog)
@@ -76,17 +69,8 @@ class Playback private constructor(private val context: Context) {
     /** Grows with every new piece. */
     val number: StateFlow<Int> = _number
     val timer: StateFlow<SleepTimer?> = _timer
-    private val planner = RadioPlanner(catalog.styles.map { it.id }, ::automatic)
-    private val _radio = MutableStateFlow<RadioSession?>(null)
-    val radio: StateFlow<RadioSession?> = _radio
-
-    private val preferences = context.getSharedPreferences("listening", Context.MODE_PRIVATE)
-    private val _mix = MutableStateFlow(ListeningMix.decode(preferences.getString("mix", null)))
-    val mix: StateFlow<ListeningMix> = _mix
-    private var saveMix: Job? = null
-
-    // Keep the selected recording and levels through rotation in the system file picker.
-    internal var pendingExport: Export.Request? = null
+    // Keep the selected recording through rotation in the system file picker.
+    internal var pendingExport: Piece? = null
     internal val exporting = MutableStateFlow<Pair<String, Int>?>(null)
 
     private val native: Long
@@ -96,7 +80,6 @@ class Playback private constructor(private val context: Context) {
     private var playOnSeek = false
     private var issued = 0
     private var revision = 0
-    private var radioRevision: Int? = null
     private var earlier: List<Piece>? = null
     private var navigatingTo: Long? = null
     private val probe = Now()
@@ -132,7 +115,6 @@ class Playback private constructor(private val context: Context) {
 
     init {
         native = Native.create(context.assets, speaker.rate, Random.nextLong(), 3, memory(), false)
-        Native.mix(native, mix.value)
         send(library.tuning.value)
         Native.prepare(native)
     }
@@ -173,10 +155,8 @@ class Playback private constructor(private val context: Context) {
 
     /** Lets go of everything a playing app holds. The next start continues where the music was. */
     fun stop() {
-        flushMix()
         playOnSeek = false
         hush()
-        stopRadio(restore = true)
         _phase.value = Phase.Stopped
         _timer.value = null
         focus.leave()
@@ -186,7 +166,6 @@ class Playback private constructor(private val context: Context) {
     /** New settings; the music turns into them within a few bars. */
     fun tune(t: Tuning) {
         if (t == library.tuning.value) return
-        clearRadio()
         library.set(t)
         applying?.cancel()
         applying = scope.launch {
@@ -196,64 +175,33 @@ class Playback private constructor(private val context: Context) {
         }
     }
 
-    /** Radio runs on the composer's clock. No wall-clock wakeups or changes during a pause. */
-    fun startRadio(mode: RadioMode, bars: Int) {
-        val old = _radio.value
-        val home = old?.home ?: library.tuning.value
-        if (mode == RadioMode.Focus && !home.canFocus) return
-        flush()
-        if (clearRadio()) send(library.tuning.value)
-        val session = if (old?.mode == mode) old.copy(bars = bars) else planner.start(home, mode, bars, library.tuning.value)
-        _radio.value = session
-        if (seeking?.isActive != true) plan(session)
-        if (old == null) play()
+    /** A single genre needs a fresh piece in its own metre, including after removing a row. */
+    fun selectGenres(t: Tuning) {
+        tune(t)
+        if (t.mix.size == 1 && (_piece.value != null || _phase.value.wanted)) queueNext()
     }
 
-    fun radioLeft() = Native.radioLeft(native)
+    fun toggleGenre(style: String) {
+        val current = library.tuning.value
+        val next = current.toggle(style)
+        if (next != current) selectGenres(next)
+    }
 
-    fun advanceRadio() {
-        val session = _radio.value ?: return
-        val id = radioRevision ?: return
-        if (radioLeft() >= 0) plan(session, id, 0)
+    /** Another piece with the same mix. */
+    fun next() {
+        queueNext()
         play()
     }
 
-    fun stopRadio(restore: Boolean) {
-        val session = _radio.value ?: return
-        val current = library.tuning.value
-        val keep = if (restore) session.home else current
-        val buffered = clearRadio()
-        library.set(keep)
-        if (buffered || current != keep) send(keep)
-    }
-
-    /** True if a new setting has already been rendered into the audio buffer. */
-    private fun clearRadio(): Boolean {
-        if (_radio.value == null) return false
-        val buffered = !Native.cancelRadio(native) && radioRevision != null
-        radioRevision = null
-        _radio.value = null
-        return buffered
-    }
-
-    private fun plan(session: RadioSession, id: Int = reserveRevision(), bars: Int = session.bars) {
-        val t = session.upcoming.first()
-        radioRevision = id
-        Native.planRadio(native, catalog.indices(t), t.weights(), t.params(catalog::index), id, bars)
-    }
-
-    /** Another piece with the same settings. */
-    fun next() {
+    private fun queueNext() {
         earlier = null
         navigatingTo = null
         if (seeking?.isActive == true) {
             seeking?.cancel()
             applying?.cancel()
             send(library.tuning.value)
-            _radio.value?.let { plan(it) }
         } else flush()
         Native.skip(native)
-        play()
     }
 
     /** The piece before this one, or one from the favourites. */
@@ -268,7 +216,6 @@ class Playback private constructor(private val context: Context) {
     suspend fun chords(p: Piece) = withContext(Dispatchers.Default) { recording.chords(p) }
 
     private fun startRecording(p: Piece, fromBar: Int = 0) {
-        clearRadio()
         applying?.cancel()
         seeking?.cancel()
         library.set(p.changes.lastOrNull { it.bar <= fromBar }?.tuning ?: p.tuning)
@@ -285,7 +232,6 @@ class Playback private constructor(private val context: Context) {
         seeking = scope.launch {
             withContext(Dispatchers.Default) { recording.play(native, p, id, fromBar, ticket) }
             seeking = null
-            _radio.value?.let { plan(it) }
             if (playOnSeek) play()
         }
     }
@@ -315,46 +261,18 @@ class Playback private constructor(private val context: Context) {
         if (t == null) timerVolume = 1f
     }
 
-    /** A fader never changes the score, interrupts a radio programme or requests a new bar. */
-    fun setMix(value: ListeningMix) {
-        if (value == _mix.value) return
-        Native.mix(native, value)
-        _mix.value = value
-        saveMix?.cancel()
-        saveMix = scope.launch {
-            delay(250)
-            saveMix = null
-            preferences.edit { putString("mix", value.encode()) }
-        }
-    }
-
-    private fun flushMix() {
-        saveMix?.cancel() ?: return
-        saveMix = null
-        preferences.edit { putString("mix", mix.value.encode()) }
-    }
-
-    fun mixing(visible: Boolean) {
-        speaker.mixing = visible
-    }
-
     /** The screen is on and shows the app: answer quickly. Otherwise save the battery. */
     fun looking(yes: Boolean) {
         speaker.looking = yes
-        if (!yes) {
-            flushMix()
-            library.write()
-        }
+        if (!yes) library.write()
     }
 
     // ---- what is heard
 
     fun now(out: Now): Boolean = Native.now(native, speaker.heard(), out.v)
-    fun chord(): String = Native.chordAt(native, speaker.heard())
 
     /** A wish on its way: the instruments for it are being loaded. */
     fun busy(): Boolean = seeking?.isActive == true || Native.busy(native)
-    fun automatic(t: Tuning): FloatArray = Native.automatic(catalog.indices(t), t.weights(), t.automaticExcept().params(catalog::index))
 
     val load get() = speaker.load
     val underruns get() = speaker.underruns
@@ -390,7 +308,7 @@ class Playback private constructor(private val context: Context) {
 
     private fun nextRevision(): Int = reserveRevision().also { revision = it }
 
-    private fun send(t: Tuning) = Native.set(native, catalog.indices(t), t.weights(), t.params(catalog::index), nextRevision())
+    private fun send(t: Tuning) = Native.set(native, catalog.indices(t), t.weights(), FloatArray(0), nextRevision())
 
     private fun tickOnSpeaker() {
         val frame = speaker.heard()
@@ -419,18 +337,9 @@ class Playback private constructor(private val context: Context) {
                 val p = if (newScore || old == null) recording.read(native, frame, heard, time) ?: return@launch else old
                 val active = p.changes.getOrNull(heard.cue - 1)?.tuning ?: p.tuning
                 _audible.value = active
-                // Advance only after the listener actually hears the planned
-                // revision. Old ticks cannot bring a cancelled station back.
-                val station = _radio.value
-                if (station != null && heard.revision == radioRevision) {
-                    revision = heard.revision
-                    val next = planner.advance(station)
-                    _radio.value = next
-                    plan(next)
-                }
                 // A change written ahead of the speaker must never undo a newer drag.
                 if (heard.revision == revision && applying?.isActive != true && library.tuning.value != active) {
-                    library.set(active, persist = station == null)
+                    library.set(active)
                 }
                 if (newScore) {
                     _piece.value = p
@@ -464,6 +373,3 @@ class Playback private constructor(private val context: Context) {
 }
 
 private fun Tuning.weights() = FloatArray(mix.size) { mix[it].weight }
-
-/** For "Auto" labels: the mood counts, the values set by hand do not. */
-private fun Tuning.automaticExcept() = Tuning(mix, mood = mood, rhythm = rhythm, band = band)
