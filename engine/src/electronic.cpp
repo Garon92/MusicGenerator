@@ -23,12 +23,13 @@ void electronicBook(std::vector<Style>& styles) {
     progression(deep, Aeolian, {"i9","iv9","i9","v7"});
     auto& garage = styles[styleIndex("garage")];
     palette(garage, RBass, {{"bass_moog",2},{"bass_fm",3},{"bass_reese",5}});
-    palette(garage, RComp, {{"rhodes",3},{"organ_stab",4}});
-    palette(garage, RLead, {{"voice_ooh",5},{"organ_stab",2}});
+    palette(garage, RComp, {{"rhodes",5},{"organ_stab",2},{"rhodes_dark",2}});
+    palette(garage, RLead, {{"voice_ooh",5},{"talkbox",2}});
     garage.s16 = 0.93f;
     garage.mix[MRev] = 0.23f;
     garage.mix[MKick] = 1.09f;
-    garage.mix[MBass] = 1.18f;
+    garage.mix[MBass] = 1.21f;
+    garage.mix[MSide] = 0.21f;
     auto& electro = styles[styleIndex("electro")];
     palette(electro, RBass, {{"bass_ebm",2},{"bass_fm",5},{"bass_pluck",3}});
     palette(electro, RLead, {{"talkbox",5},{"brass_synth",2}});
@@ -275,82 +276,104 @@ void Composer::electronic(BarOut& out, int owner) {
                 if (odd && !strip && !build) drum(CKick, 3, 36, 0.73f, 0.26f);
                 drum(CKick, 6, 36, 0.91f, 0.38f);
             }
-            else if (!strip && (odd != variation || fill)) drum(CKick, turn != flip ? 3 : 7, 36, 0.83f, 0.31f);
-            drum(CKick, !build && turn ? (uk ? 9 : 11) : 10, 36, 0.94f, 0.48f);
-            if (!air && (fill || (robot && reply))) drum(CKick, uk ? 15 : flip ? 13 : 14, 36, 0.77f, 0.27f);
+            else if (!strip && !build && (odd != variation || fill))
+                drum(CKick, turn != flip ? 3 : 7, 36, fill ? 0.87f : 0.75f, 0.28f);
+            drum(CKick, !build && turn ? (uk ? 9 : 11) : 10, 36, 0.94f, uk ? 0.38f : 0.48f);
+            if (!air && (fill || (robot && reply)))
+                drum(CKick, uk ? (variation ? 13 : 15) : flip ? 13 : 14, 36, 0.77f, 0.27f);
         }
         for (int t : {4,12}) {
-            bool clap = uk && slots[CSnare].bank.starts_with("syn:") && t == 12 && !turn;
-            drum(CSnare, t, clap ? 39 : 38, clap ? 0.7f : (t == 4 ? 0.87f : 0.81f), 0.34f);
+            // The clap follows the dry snare by a few ms. Keep the two
+            // backbeats alike so the displaced kicks read as two-step.
+            float backbeat = uk ? (t == 4 ? 0.81f : 0.86f) : (t == 4 ? 0.87f : 0.81f);
+            drum(CSnare, t, 38, backbeat, uk ? 0.23f : 0.34f);
             if (robot && slots[CCym].bank.starts_with("syn:"))
                 drum(CCym, t, 39, t == 12 ? 0.83f : 0.68f, 0.38f);
+            if (uk && !stop && !strip && slots[CCym].bank.starts_with("syn:garage:"))
+                note(out, CCym, t * 0.25f, 0.23f, 39, (t == 12) != odd ? 0.60f : 0.49f, 9.f);
         }
 
         if (uk) {
-            // Alternating loud/soft pairs expose the swung sixteenths.
-            // Avoid an open hat on each upbeat, even at the peak.
-            for (int t : {1,2,3,5,6,7,8,9,11,13,14,15}) {
-                if ((strip && (t == 1 || t == 8 || t == 13)) || (turn && t == 6) ||
-                    (variation && (t == 2 || t == 9)) || (fill && t == 15)) continue;
-                bool open = t == (odd != variation ? 11 : turn ? 3 : 6);
-                drum(CHats, t, open ? 46 : 42, open ? 0.84f : t % 4 == 3 ? 0.92f : t % 2 ? 0.51f : 0.68f,
-                     open ? 0.3f : 0.15f);
+            // Expose the long-short gaps in the shuffled pairs. A loud
+            // hat on every last sixteenth suggests a straight quarter pulse.
+            const int open = odd != variation ? 11 : turn ? 3 : 6;
+            for (int t : {1,2,3,5,6,7,9,10,11,13,14,15}) {
+                if ((strip && (t == 1 || t == 13)) || (turn && t == 6) ||
+                    (!reply && t == 10) || (fill && t == 15)) continue;
+                bool accent = odd ? (t == 3 || t == 6 || t == 9 || t == 14) : (t == 2 || t == 7 || t == 13);
+                float weight = accent ? 0.88f : t % 2 ? 0.55f : 0.66f;
+                drum(CHats, t, t == open ? 46 : 42, t == open ? 0.81f : weight,
+                     t == open ? (odd ? 0.20f : 0.29f) : 0.16f);
             }
-            for (int t : {3,7,9,15}) {
-                if ((t == 9 && !reply) || (t == 15 && !odd)) continue;
-                drum(CPerc, t, 70, t == 7 ? 0.76f : 0.54f, 0.16f);
+            for (int t : {2,3,7,9,14,15}) {
+                if ((t == 9 && !reply) || (t == 15 && !odd) || (strip && t % 2 == 0)) continue;
+                drum(CPerc, t, 70, t == 7 || t == 14 ? 0.82f : 0.62f, 0.16f);
             }
             if (!build) {
-                // A short rimshot and a softer snare answer on opposite
-                // sides of the second kick. Keep the rim in the midrange.
-                drum(CSnare, odd ? 5 : 7, 37, turn ? 0.77f : 0.68f, 0.14f);
-                drum(CSnare, reply ? 15 : 11, 38, strip ? 0.49f : 0.57f, 0.13f);
+                drum(CSnare, odd ? 5 : 7, 37, turn || strip ? 0.68f : 0.58f, 0.12f);
+                drum(CSnare, reply ? 15 : 11, 38, strip ? 0.38f : 0.48f, 0.12f);
             }
+            // A swung pickup and a clipped answer either side of the
+            // second kick. Keep their contour for the whole track.
+            Rng hook(combine(pieceSeed, 0x554b47));
+            const int pickup = hook.i(3), answer = hook.i(3);
+            const int early = hook.chance(0.5f) ? 9 : 11;
+            const int late = 13 + hook.i(2);
+            const int chop = hook.i(4), echo = 7 + hook.i(3);
+            auto tone = [&](int tick, int degree) {
+                const auto c = chord(tick);
+                return degree == 0 ? third(c) : degree == 1 ? c.fifth : 12;
+            };
             if (!stop && (!strip || odd)) {
-                // Leave a hole for the first kick, then bend a long
-                // answer into the space where beat three would land.
                 if (!strip && (!reply || !variation))
-                    low(flip != variation ? 1 : 2, turn ? 0.27f : 0.64f, 0, 0.94f);
-                low(5, turn ? 0.14f : 0.28f, odd != variation ? 12 : chord(5).fifth, 0.86f);
+                    low(flip != variation ? 1 : 2, turn ? 0.41f : 0.68f, 0, 0.94f);
+                if (odd || variation || turn) low(5, 0.23f, fill ? 12 : tone(5, pickup), 0.85f);
                 const bool sustain = reply != variation && !fill;
-                low(7, sustain ? 1.26f : turn ? 0.29f : 0.56f, 0, 1.f);
+                const int t = turn ? 10 : early;
+                low(7, sustain ? 1.27f : t == 9 ? 0.36f : 0.55f, 0, 0.98f);
                 if (slots[CBass].on && sustain && (odd || reply)) {
                     out.notes.back().slide = chord(7).fifth;
                     out.notes.back().slideTime = 0.16f;
                 }
                 if (!strip && !sustain) {
-                    int t = variation ? 9 : 11;
-                    low(t, fill ? 0.28f : 0.49f, variation ? third(chord(t)) : chord(t).fifth, 0.91f);
-                    if (fill) low(13, 0.41f, 12, 0.81f);
+                    low(t, fill ? 0.31f : 0.44f, tone(t, variation ? pickup : answer), 0.91f);
+                    if (fill) low(13, 0.28f, 12, 0.81f);
                 }
-                if (!strip || peak) low(fill ? 15 : 13 + offset % 2, fill ? 0.31f : 0.47f,
-                    sustain ? chord(13).fifth : 0, 0.94f);
+                if (!strip || peak) low(fill ? 15 : sustain ? 14 : late,
+                    fill ? 0.17f : 0.43f, sustain ? tone(14, answer) : 0, 0.92f);
             }
+            // Open the Reese into the second kick, then pull the edge
+            // back under the vocal. Keep the eight-bar sweep underneath.
             const float arc = (float)(variation ? 4 - bar % 4 : bar % 4 + 1) / 4.f;
             bool reese = slots[CBass].patch == patchIndex("bass_reese");
-            float edge = colour * (reese ? 2.36f : 1.31f);
-            filter(CBass, 0, edge * (strip ? 0.76f : 0.75f + 0.91f * arc), 1.2f);
-            if (!stop && !strip) filter(CBass, 1.75f, edge * (reply ? 1.69f : 0.69f), 1.72f);
-            // Chopped seventh chords leave holes for a short vocal or
-            // organ response and keep the swung hats audible.
+            const float edge = colour * (reese ? 2.2f : 1.29f);
+            filter(CBass, 0, edge * (strip ? 0.62f : 0.73f + 0.84f * arc), 1.55f);
+            if (!stop && !strip) filter(CBass, 1.75f, edge * (reply ? 1.6f : 0.68f), 1.29f);
+            // Chopped seventh chords answer the kick. Hold a chord
+            // through the gap when the bass drops out in a breakdown.
             for (int t : {shape < 2 ? 3 : 1, odd ? 9 : 13}) {
                 if ((strip || stop || fill || variation) && t > 8) continue;
                 if (fill && variation) continue;
                 auto keys = voiceChord(chord(t), Voicing::Rootless, 4, 51, 74, lastVoicing[CComp]);
                 lastVoicing[CComp] = keys;
-                for (int k : keys) put(CComp, t * 0.25f, t < 4 ? 0.17f : 0.30f, k, t < 4 ? 0.70f : 0.61f);
+                float gate = strip && !odd ? 1.31f : t < 4 ? 0.32f : turn ? 0.53f : 0.21f;
+                for (int k : keys) put(CComp, t * 0.25f, gate, k, t < 4 ? 0.75f : 0.67f);
             }
             if (!fill && (odd || peak || (strip && !turn))) {
                 int t = flip != variation ? 5 : 6;
                 auto c = chord(t);
                 bool vocal = slots[CLead].patch == patchIndex("voice_ooh");
-                int base = vocal ? 60 : 53;
-                int k = registerAt(c.root + (reply ? third(c) : c.fifth), base);
-                put(CLead, t * 0.25f, vocal ? 0.24f : 0.14f, k, vocal ? 0.68f : 0.62f);
-                put(CLead, 1.75f, variation ? 0.58f : vocal ? 0.4f : 0.21f,
-                    variation ? registerAt(c.root, base) : k, vocal ? 0.70f : 0.69f);
+                int base = vocal ? 60 : 56;
+                // Repeat, rise, fall or resolve the sampled syllable.
+                // Re-read the chord when the second cut crosses beat three.
+                int first = reply != (chop == 1) ? 0 : 1;
+                int second = variation || chop == 3 ? 2 : chop == 2 ? 1 - first : first;
+                put(CLead, t * 0.25f, vocal ? 0.25f : 0.14f,
+                    registerAt(c.root + tone(t, first), base), 0.69f);
+                put(CLead, echo * 0.25f, variation ? 0.58f : vocal ? 0.45f : 0.24f,
+                    registerAt(chord(echo).root + tone(echo, second), base), 0.74f);
                 if (!stop && (strip || peak))
-                    put(CLead, 3.25f, vocal ? 0.35f : 0.26f, registerAt(chord(13).root, base), vocal ? 0.63f : 0.61f);
+                    put(CLead, 3.25f, vocal ? 0.42f : 0.26f, registerAt(chord(13).root, base), 0.66f);
                 out.mix.echoSend[CLead] = reply ? 0.22f : 0.08f;
             }
         } else {
@@ -469,8 +492,9 @@ void Composer::electronic(BarOut& out, int owner) {
             bool open = t % 4 == 2;
             if (t % 2 && (thin || t % 4 == 1 || !peak)) continue;
             if (t % 4 == 0 && !peak) continue;
-            float v = open ? 0.87f : (t + offset) % 4 == 0 ? 0.62f : t % 2 ? 0.46f : 0.68f;
-            hit(CHats, t, open ? 46 : 42, v, open ? 0.42f : 0.18f);
+            bool accent = (t / 4 + bar + shape) % 2 == 0;
+            float v = open ? (accent ? 0.89f : 0.77f) : (t + offset) % 4 == 0 ? 0.62f : t % 2 ? 0.46f : 0.68f;
+            hit(CHats, t, open ? 46 : 42, v, open ? (accent ? 0.42f : 0.29f) : 0.18f);
         }
         if (peak && fill) hit(CSnare, 14, 38, 0.61f, 0.32f);
         Rng hook(combine(pieceSeed, 0x636c6176));
@@ -491,6 +515,10 @@ void Composer::electronic(BarOut& out, int owner) {
                 if (fill || peak) low(14, 0.42f, fill ? 12 : 7, 0.78f);
             }
         }
+        // Let the bass filter travel across the phrase instead of
+        // reopening the same envelope on each offbeat.
+        float rise = (bar % 8 + 1) / 8.f;
+        filter(CBass, 0, colour * (deep ? 0.46f + 0.48f * rise : 0.62f + 0.63f * rise), 3.6f);
         // A short, repeatable chord hook. Each inversion is shared by
         // the syncopated attacks until the harmony actually changes.
         constexpr int rhythm[][4] = {{2,5,10,14}, {3,6,9,13}, {2,7,10,13}, {3,6,10,15}};
@@ -534,7 +562,13 @@ void Composer::electronic(BarOut& out, int owner) {
             filter(CComp, 0, colour * (reply ? 1.08f : 0.51f), 2.8f);
             if (bar % 8 == 6) out.mix.echoSend[CComp] = deep ? 0.22f : 0.14f;
         } else filter(CComp, 0, 1.f, 0.45f);
-        if (deep && (peak || bar % 4 == 0 || fill)) {
+        // Carry the suspended harmony into the first bar after a
+        // breakdown before the clipped hook takes over on its own.
+        if (l == 'd' && !bar) {
+            auto pad = voiceChord(chord(0), Voicing::Open, 3, 49, 73, {});
+            for (int k : pad) put(CPad, 0, 3.7f, k, 0.56f);
+            out.mix.echoSend[CComp] = 0.17f;
+        } else if (deep && (peak || bar % 4 == 0 || fill)) {
             auto c = chord(0);
             for (int k : {0, c.fifth}) put(CPad, 0, fill ? 4.33f : 3.5f, registerAt(c.root, 47) + k, 0.56f);
         }

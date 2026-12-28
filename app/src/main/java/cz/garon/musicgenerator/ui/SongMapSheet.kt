@@ -34,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,8 +60,10 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.garon.musicgenerator.R
 import cz.garon.musicgenerator.engine.Now
+import cz.garon.musicgenerator.engine.Phase
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.SongMap
@@ -122,18 +123,23 @@ internal fun sectionColor(section: Char) = when (section) {
 @Composable
 private fun MapPanel(playback: Playback, piece: Piece, map: SongMap, initial: Int?, picked: Int?, pick: (Int) -> Unit, play: (Int) -> Unit) {
     val res = LocalResources.current
-    val current by playback.piece.collectAsState()
+    val current by playback.piece.collectAsStateWithLifecycle()
+    val phase by playback.phase.collectAsStateWithLifecycle()
+    val number by playback.number.collectAsStateWithLifecycle()
     val same = current?.sameVersion(piece) == true
     var live by remember(piece) {
         val now = Now()
-        mutableIntStateOf(if (same && playback.now(now)) now.pieceBar else 0)
+        mutableIntStateOf(if (same && picked == null && playback.now(now)) now.pieceBar else 0)
     }
     var changes by rememberSaveable(piece.seed, initial) { mutableStateOf(initial != null && piece.changes.isNotEmpty()) }
-    LaunchedEffect(same, picked == null) {
+    if (same && picked == null) WhileResumedEffect(piece, phase, number) {
         val now = Now()
-        while (same && picked == null) {
-            if (playback.now(now)) live = now.pieceBar
-            delay(180)
+        while (true) {
+            val heard = playback.now(now)
+            if (heard) live = now.pieceBar
+            if (phase != Phase.Playing) break
+            // Only the bar number moves. A seek or replay restarts this wait via number.
+            delay(if (heard) ((1f - now.phase) * now.barSeconds * 1000).toLong().coerceIn(50L, 3000L) else 200L)
         }
     }
     val selected = (picked ?: live).coerceIn(map.bars.indices)

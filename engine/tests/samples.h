@@ -100,8 +100,14 @@ struct Player {
                 for (auto& prev : takes) CHECK(rms(hit, prev) > 0.001, "%s tón %d, stejný úhoz %d", bank->name.c_str(), key, turn);
                 takes.push_back(std::move(hit));
             }
-            Voice v = note(key, 84, first->rrN);
-            CHECK(render(v, 90) == takes.front(), "%s tón %d, nevrátil se první úhoz", bank->name.c_str(), key);
+            // Each group contains every take exactly once, but starts
+            // on a different one. This breaks a one-bar machine loop.
+            int count = first->rrN;
+            for (int turn = count; turn <= count * count; ++turn) {
+                Voice v = note(key, 84, turn);
+                CHECK(render(v, 90) == takes[(turn + turn/count) % count],
+                      "%s tón %d, nesprávná obměna úhozu %d", bank->name.c_str(), key, turn);
+            }
         }
 
         // A 40 ms stick hit must still ring a second later. A choke
@@ -190,6 +196,42 @@ struct Player {
 }  // namespace sampleTests
 
 static void testSamples() {
+    // Both sides of the stereo kernel must follow their own input and
+    // ring out before the silent-channel shortcut is allowed to run.
+    for (int sr : {44100, 48000}) {
+        Biquad pair;
+        pair.lowpass(sr, 3700);
+        auto reference = pair;
+        CHECK(pair.atRest(), "nový filtr má nenulový stav");
+        for (int b = 0; b < 20; ++b) {
+            float left[kBlock]{}, right[kBlock]{}, a[kBlock]{}, c[kBlock]{};
+            if (b == 0) left[kBlock-2] = a[kBlock-2] = 0.62f;
+            if (b == 1) right[7] = c[7] = -0.73f;
+            pair.run(left, right, kBlock);
+            reference.run(a, kBlock, 0);
+            reference.run(c, kBlock, 1);
+            if (b < 2) CHECK(!pair.atRest(), "filtr ukončil dozvuk předčasně");
+            for (int i = 0; i < kBlock; ++i)
+                CHECK(std::abs(a[i] - left[i]) < 0.000002f && std::abs(c[i] - right[i]) < 0.000002f,
+                      "kanály filtru se liší při %d Hz", sr);
+        }
+        CHECK(pair.atRest(), "filtr po dozvuku zůstal aktivní");
+    }
+    // The opposite wall should return a short, filtered copy of a
+    // left-only impulse. Check timing independently at both output rates.
+    for (int sr : {44100, 48000}) {
+        EarlyReflections room;
+        room.init((float)sr);
+        float l[2048]{1.f}, r[2048]{}, a[2048]{}, b[2048]{};
+        for (int i = 0; i < 2048; i += 64) room.run(l+i, r+i, a+i, b+i, 64);
+        auto first = [](float* ch) {
+            int i = 0;
+            while (i < 2048 && std::fabs(ch[i]) < 0.00001f) ++i;
+            return i;
+        };
+        CHECK(std::abs(first(a) - 0.0043f*sr) < 1.f && std::abs(first(b) - 0.0137f*sr) < 1.f,
+              "chybí první odrazy nebo se mění vzdálenost stěn při %d Hz", sr);
+    }
     // Same pitch, pressure and expression seed. Only the player's turn
     // changes. At a register boundary the original take is allowed.
     for (const char* name : {"sax_tenor", "clarinet", "trumpet", "violin"}) {

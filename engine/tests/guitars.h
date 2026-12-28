@@ -3,6 +3,7 @@ static void testGuitars() {
     int train = 0, walk = 0, cuts = 0, ring = 0, returnStroke = 0, pedal = 0, slides = 0;
     int builds = 0, moving = 0, rolls = 0, walls = 0, swells = 0;
     int separated = 0, sustained = 0, palm = 0, rockBrush = 0, breath = 0, longShuffle = 0;
+    int gallops = 0, twang = 0;
     for (auto style : {"rock", "indie", "metal", "punk", "postrock", "blues", "country", "folk", "celtic"}) {
         std::string_view id(style);
         int rhythm = 0;
@@ -39,6 +40,8 @@ static void testGuitars() {
                         }
                         if (id == "metal" && ch == CComp2 && n.key <= 51 && n.dur > 0.32f &&
                             patches()[o.info.patch[ch]].amp > 0) ++lower;
+                        if (id == "country" && ch == CComp2 && n.slide < -0.8f &&
+                            o.info.patch[ch] == patchIndex("gtr_twang")) ++twang;
                         if (ch != CComp) continue;
                         const Patch& p = patches()[o.info.patch[ch]];
                         CHECK(n.beat >= 0 && n.beat < o.beats && n.key >= p.lo && n.key <= p.hi && n.dur > 0,
@@ -58,6 +61,7 @@ static void testGuitars() {
                                     CHECK(mod((int)(n.key - b.key), 12) == 0,
                                           "metal: druhý úhoz se rozchází s drženou basou");
                                     ++sustained;
+                                    if (n.beat - b.beat >= 0.48f) ++gallops;
                                 }
                                 if (b.beat != n.beat) continue;
                                 CHECK(n.key > b.key, "metal: podladěná kytara a basa hrají unisono");
@@ -109,6 +113,8 @@ static void testGuitars() {
     printf("  kytary: %d souher s kopákem, %d tlumených úhozů, %d prsty, %d tremolo, %d shuffle, %d jig, %d country\n",
            lock, chugs, pick, tremolo, shuffle, jig, brushes);
     CHECK(sustained > 20, "metal: chybí dvojice úhozů nad jedním basovým tónem");
+    CHECK(gallops > 20, "metal: basa se znovu rozezní při každé osmině riffu");
+    CHECK(twang > 20, "country: v pauzách chybí odpověď vytahovanou strunou");
     CHECK(lower > 60, "metal: chybí držená spodní struna druhé kytary");
     CHECK(separated > 50 && palm > 15 && rockBrush > 20,
           "kytary: oddělení od basy %d, tlumení v refrénu %d, návraty přes znějící strunu %d",

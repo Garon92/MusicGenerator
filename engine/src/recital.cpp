@@ -112,15 +112,16 @@ void Composer::recital(BarOut& o, int owner) {
     }
 
     auto balance = [&](int part) {
-        if (part == CLead) return minimal ? -8.f : film ? -1.5f : -3.2f;
+        if (part == CLead) return minimal ? -8.f : film ? -1.5f : classical ? -1.2f : -3.2f;
         if (part == CComp && baroque && slots[CComp].bank == "pipeorgan") return -6.f;
         if (part == CComp && baroque && slots[CComp].bank == "harpsi") return -4.7f;
         if (part == CCounter && baroque) return -5.3f;
-        if (part == CComp && classical && slots[CComp].bank == "strings_spic") return -1.5f;
-        if (part == CComp) return minimal ? 4.5f : classical ? 2.0f : baroque ? -1.25f : -1.5f;
+        if (part == CComp && classical && slots[CComp].bank == "strings_spic") return -3.8f;
+        if (part == CComp && classical && slots[CComp].bank == "strings_pizz") return -4.4f;
+        if (part == CComp) return minimal ? 4.5f : classical ? 0.5f : baroque ? -1.25f : -1.5f;
         if (part == CArp) return minimal ? 1.f : film ? 3.5f : -3.f;
         if (part == CPad || part == CCounter) return minimal ? -5.f : -2.5f;
-        if (part == CBass) return minimal ? -3.f : baroque ? -5.2f : classical ? -3.3f : -2.f;
+        if (part == CBass) return minimal ? -3.f : baroque ? -5.2f : classical ? -5.1f : -2.f;
         return 0.f;
     };
     // The more lightly articulated continuo leaves the trio below the
@@ -274,11 +275,12 @@ void Composer::recital(BarOut& o, int owner) {
         auto hand = tones(chord, 51);
         if (classical) {
             bool plucked = slots[CComp].bank == "strings_pizz";
+            bool shortBow = slots[CComp].bank == "strings_spic";
             if (active[CBass]) {
-                bool change = span >= 3 && !cadence && plucked;
-                put(CBass, at, span*(change ? 0.70f : 0.87f), bass, touch*0.91f);
+                bool change = span >= 3 && !cadence && (bar+shape)%2;
+                put(CBass, at, span*(change ? 0.68f : 0.91f), bass, touch*0.88f, cadence ? -0.36f : 0.33f);
                 if (change)
-                    put(CBass, at+span*0.75f, span*0.21f, registerAt(chord.root+chord.fifth,40), touch*0.75f);
+                    put(CBass, at+span*0.75f, span*0.21f, registerAt(chord.root+chord.fifth,40), touch*0.69f, -0.22f);
             }
             // A second chamber player picks up a fragment after the
             // theme leaves a rest. Keep the answering line below it.
@@ -292,7 +294,25 @@ void Composer::recital(BarOut& o, int owner) {
                     put(CCounter, reply+0.5f, 0.43f, hand[1], touch*0.85f);
                 }
             }
-            if (metre == 3 && (plucked || shape%2)) {
+            if ((plucked || shortBow) && active[CBass] && span >= 2 && active[CLead]) {
+                // Let the cello carry the downbeat. Pass each offbeat
+                // between viola and violin instead of plucking two full
+                // sections in unison under each note of the solo.
+                const int start = (shape + bar/2) % 2;
+                const float offset = metre == 3 ? 1.f : 0.5f;
+                const float step = metre == 6 ? 1.5f : 1.f;
+                for (int i = 0; offset + step*i < span; ++i) {
+                    float pos = at + offset + step*i;
+                    if (i > 0 && cadence && pos >= end - 1.f) break;
+                    int voice = (start + i + bar%2) % 2;
+                    // Keep the two replies distinct, even in a seventh
+                    // chord with a close second between the inner parts.
+                    int tone = voice ? (hand[2]-hand[1] > 2 ? 2 : 3) : 1;
+                    if (i == 0 && bar%2 == 0) tone = 0;
+                    put(CComp, pos, plucked ? 0.57f : 0.40f, hand[tone],
+                        touch * (i == 0 ? 0.87f : 0.74f));
+                }
+            } else if (metre == 3 && (plucked || shape%2)) {
                 put(CComp, at, 0.86f, hand[0], touch);
                 for (int beat = 1; beat < span; ++beat) {
                     put(CComp, at+beat, 0.38f, hand[1], touch*0.78f);
@@ -305,7 +325,10 @@ void Composer::recital(BarOut& o, int owner) {
                 for (int i = 0; i*0.5f < span; ++i) {
                     float pos = at+i*0.5f;
                     if (cadence && pos >= beats-1) {
-                        if (pos == beats-1) for (int k : {0,1,2}) put(CComp, pos, 0.60f, hand[k], touch*0.80f);
+                        if (pos == beats-1) for (int k : {0,1,2}) {
+                            if (k == 1 && (plucked || shortBow)) continue;
+                            put(CComp, pos, 0.60f, hand[k], touch*0.80f);
+                        }
                         break;
                     }
                     int tone = pattern[i%4];

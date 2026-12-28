@@ -14,6 +14,7 @@ static void testRoots() {
         int tresillo = 0, offbeats = 0;
         std::set<int> bellRhythms;
         int detail = 0, shakerReturns = 0;
+        int handoffs = 0, rings = 0, split = 0;
         auto settings = mixOf({{genre, 1}});
         for (int seed : {13, 87}) {
             Composer player(seed);
@@ -45,6 +46,16 @@ static void testRoots() {
                         return n.ch / 2 == ch && (key < 0 || n.key == key) && std::abs(n.beat - beat) < 0.1f;
                     });
                 };
+                if (id == "salsa" || id == "afrobeat") {
+                    for (const auto& n : b.notes) if (n.ch/2 == CStab) {
+                        for (const auto& m : b.notes) if (m.ch/2 == CLead) {
+                            CHECK(n.beat != m.beat, "%s: žestě nastoupily současně se sólem", genre);
+                            if (m.beat < n.beat && m.beat + m.dur > n.beat)
+                                CHECK(n.key <= m.key - 5, "%s: žestě se tlačí do rejstříku sólisty", genre);
+                        }
+                    }
+                    handoffs += at(CLead, 0) && at(CStab, 3) && !at(CLead, 3);
+                }
                 if (id == "salsa") {
                     if (info.patch[CBass] >= 0)
                         CHECK(info.patch[CBass] == patchIndex("bass_flat") || info.patch[CBass] == patchIndex("bass_upright"),
@@ -74,12 +85,20 @@ static void testRoots() {
                     }
                     detail += second > 0 && first > second;
                 } else if (id == "tango") {
+                    for (auto& n : b.notes) if (n.ch/2 == CComp && n.dur > 0.66f)
+                        split += std::any_of(b.notes.begin(), b.notes.end(), [&](const auto& m){
+                            return m.ch == n.ch && m.beat == n.beat && m.key > n.key && m.dur < n.dur * 0.8f;
+                        });
                     tresillo += at(CBass, 0) && at(CBass, 1.5f) && at(CBass, 3) &&
                                 at(CComp, 0) && at(CComp, 1.5f) && at(CComp, 3);
                     rhythm += at(CBass, 0) && at(CBass, 1) && at(CBass, 2) && at(CBass, 3);
                     colour += info.patch[CComp] == patchIndex("accordion") && info.patch[CComp2] == patchIndex("piano");
                     for (auto& n : b.notes) if (n.ch / 2 == CComp && n.dur > 0.65f) ++detail;
                 } else if (id == "cumbia") {
+                    std::map<float,int> bellows;
+                    for (const auto& n : b.notes) if (n.ch/2 == CLead &&
+                        info.patch[CLead] == patchIndex("accordion") && n.dur > 0.4f)
+                        CHECK(++bellows[n.beat] == 1, "cumbia: dlouhé tóny měchů se zdvojují");
                     if (info.patch[CLead] == patchIndex("clarinet") && info.patch[CComp2] >= 0 &&
                         info.bar % 2 && std::strchr("absdc", info.section))
                         for (const auto& n : b.notes) if (n.ch / 2 == CLead)
@@ -96,6 +115,7 @@ static void testRoots() {
                     detail += at(CPerc, 0.5f, 62) && at(CPerc, 1.5f, 62) && at(CPerc, 2.5f, 62) &&
                               at(CPerc, 3.5f, 62) && at(CPerc, 0, 74) != at(CPerc, 2, 74);
                 } else if (id == "polka") {
+                    handoffs += at(CComp2, 3) && at(CComp2, 3.5f) && !at(CLead, 3);
                     rhythm += at(CBass, 0) && at(CComp, 0.5f) && at(CBass, 1) && at(CComp, 1.5f);
                     colour += at(CBass, 2) && at(CComp, 2.5f) && at(CBass, 3) && at(CComp, 3.5f);
                     for (auto& n : b.notes) if (n.ch / 2 == CComp && n.beat == 1.5f && n.dur < 0.18f) ++detail;
@@ -111,6 +131,7 @@ static void testRoots() {
                         detail += n.beat == 1.5f && n.dur < 1;
                     }
                 } else if (id == "reggae" || id == "dub") {
+                    for (const auto& n : b.notes) if (n.ch/2 == CComp && n.dur > 0.26f && n.swell < 0) ++rings;
                     rhythm += at(CKick, 2) && !at(CKick, 0) && at(CSnare, 2, 37);
                     if (id == "dub")
                         colour += b.mix.echoSend[CSnare] > 0.7f && at(CSnare, 2) && info.patch[CLead] < 0;
@@ -156,6 +177,11 @@ static void testRoots() {
         CHECK(replies.size() >= 4, "%s má jen %zu rytmů melodie", genre, replies.size());
         if (id == "bossa") CHECK(shakerReturns >= 8, "v bosse chybí návrat chřestidla před úhozem palce");
         if (id == "tango") CHECK(tresillo >= 8, "basa a měchy nepřejdou z marcata k souhře 3+3+2");
+        if (id == "tango") CHECK(split >= 3, "v tangu nepustí akordeon horní hlas pod melodií");
+        if (id == "salsa" || id == "afrobeat" || id == "polka")
+            CHECK(handoffs >= 2, "%s: chybí odpověď na konci fráze (%d)", genre, handoffs);
+        if (id == "reggae" || id == "dub")
+            CHECK(rings >= 3, "%s: nedoznívá závěrečný úhoz kytary (%d)", genre, rings);
         if (id == "cumbia") CHECK(offbeats >= 8, "cumbia: chybí protidoby doprovodu s bubnem llamador");
         if (id == "afrobeat") {
             CHECK(bellRhythms.size() >= 3, "v afrobeatu se nemění závěry zvonce");

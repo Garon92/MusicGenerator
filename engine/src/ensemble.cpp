@@ -45,34 +45,56 @@ void Composer::fitEnsemble(BarOut& o) {
             for (auto& [at, chord] : next) release(n, beats + warp(at), chord);
     }
 
+    // Dynamics belong to the initial score. Each player can subsequently
+    // substitute their own gestures with their own accents.
+    if (std::any_of(o.notes.begin(), o.notes.end(), [](const auto& n) { return n.ch / 2 == CLead; })) {
+        for (auto& n : o.notes) {
+            int ch = n.ch / 2;
+            if ((ch == CComp || ch == CComp2 || ch == CArp) && n.beat > 0 && n.dur >= 0.12f && n.dur < 1.f)
+                n.vel *= 0.92f;
+        }
+    }
+    if (generation < GenreGeneration) fitVoices(o);
+}
+
+void Composer::fitVoices(BarOut& o) {
     // Distinguish an intentional passing tone from two players sustaining
     // adjacent keys. Leave the melody intact and move the accompaniment.
     // The lead can be silent even in a section where its layer is enabled.
     std::vector<const NoteOut*> tune;
     for (const auto& n : o.notes) if (n.ch / 2 == CLead) tune.push_back(&n);
     if (tune.empty()) return;
+    const auto& written = chordsAt(bar);
+    const auto next = chordsAfter();
     for (auto& n : o.notes) {
         int ch = n.ch / 2;
         if (ch < CComp || ch > CStab || ch == CLead || n.dur < 0.12f) continue;
-        // Lean back on the weaker attacks while the soloist has the floor.
-        if ((ch == CComp || ch == CComp2 || ch == CArp) && n.beat > 0 && n.dur < 1.f)
-            n.vel *= 0.92f;
         auto conflict = [&](int key) {
+            float start = n.beat + n.dur;
             for (auto* l : tune) {
                 float overlap = std::min(n.beat + n.dur, l->beat + l->dur) - std::max(n.beat, l->beat);
                 if (overlap < 0.16f) continue;
                 int gap = std::abs(key - (int)l->key);
-                if (gap == 1 || gap == 13) return true;
+                if (gap == 1 || gap == 13) start = std::min(start, l->beat);
             }
-            return false;
+            return start;
         };
         int pitch = (int)n.key;
-        if (!conflict(pitch)) continue;
+        float clash = conflict(pitch);
+        if (clash >= n.beat + n.dur) continue;
+        if (generation >= GenreGeneration && clash > n.beat + 0.28f) {
+            // A late entrance only needs the backing player to lift off
+            // before it. This preserves the attack and the chord shape.
+            n.dur = clash - n.beat - 0.05f;
+            continue;
+        }
         if (ch == CCounter) { n.vel = 0; continue; }
 
         // Do not change the harmony or double a neighbouring voice. An
         // inner chord tone can rest if both octaves are occupied.
         const Patch& patch = patches()[slots[ch].patch];
+        const bool fretted = generation >= StyleGeneration && patch.strum &&
+                             std::string_view(patch.fam) == "guitar";
         int ceiling = patch.hi;
         if (spec.pianoShare && ch == CComp && spec.src[RComp] == styleIndex("piano") &&
             std::string_view(patch.fam) == "piano") ceiling = 60;
@@ -85,8 +107,9 @@ void Composer::fitEnsemble(BarOut& o) {
         for (int k : {pitch - 12, pitch + 12}) {
             // The guitarist has already chosen a fret and string for each
             // finger. Leave a clashing string out of the grip below.
-            if (generation >= StyleGeneration && patch.strum && std::string_view(patch.fam) == "guitar") break;
-            if (k >= std::max(48, patch.lo) && k <= std::min(79, ceiling) && !conflict(k) && !occupied(k)) {
+            if (fretted) break;
+            if (k >= std::max(48, patch.lo) && k <= std::min(79, ceiling) &&
+                conflict(k) >= n.beat+n.dur && !occupied(k)) {
                 replacement = k;
                 break;
             }
@@ -95,8 +118,11 @@ void Composer::fitEnsemble(BarOut& o) {
             bool chord = std::any_of(o.notes.begin(), o.notes.end(), [&](const NoteOut& other) {
                 return &other != &n && other.ch == n.ch && other.beat == n.beat && other.vel;
             });
-            if (chord && ch != CPad) { n.vel = 0; continue; }
-            if (!chord && ch != CPad) {
+            if (chord && (ch != CPad || generation >= GenreGeneration)) { n.vel = 0; continue; }
+            // A guitarist can lift a finger, but changing a single
+            // muted low string breaks its unison with the bassist.
+            if (!chord && (ch != CPad || generation >= GenreGeneration) &&
+                (!fretted || generation < GenreGeneration)) {
                 // A single broken-chord note can use a nearby chord tone
                 // instead, provided it fits for its entire duration.
                 uint16_t tones = written.front().second.mask();
@@ -107,7 +133,7 @@ void Composer::fitEnsemble(BarOut& o) {
                 if (n.beat + n.dur > beats) tones &= next[0].second.mask();
                 for (int d : {-2, 2, -3, 3, -4, 4, -5, 5}) {
                     int k = pitch + d;
-                    if ((tones >> mod(k, 12) & 1) && k >= patch.lo && k <= ceiling && !conflict(k)) {
+                    if ((tones >> mod(k, 12) & 1) && k >= patch.lo && k <= ceiling && conflict(k) >= n.beat+n.dur) {
                         replacement = k;
                         break;
                     }

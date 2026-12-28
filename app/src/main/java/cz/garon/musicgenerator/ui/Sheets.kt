@@ -41,8 +41,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,8 +61,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import cz.garon.musicgenerator.BuildConfig
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cz.garon.musicgenerator.BuildConfig
 import cz.garon.musicgenerator.R
 import cz.garon.musicgenerator.engine.Export
 import cz.garon.musicgenerator.engine.Family
@@ -157,7 +156,7 @@ fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, o
     val res = LocalResources.current
     val context = LocalContext.current
     var naming by rememberSaveable { mutableStateOf(false) }
-    val working by playback.exporting.collectAsState()
+    val working by playback.exporting.collectAsStateWithLifecycle()
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { uri: Uri? ->
         val p = playback.pendingExport ?: return@rememberLauncherForActivityResult
         playback.pendingExport = null
@@ -210,28 +209,32 @@ private fun NameDialog(suggested: String, exists: (String) -> Boolean, onClose: 
 
 @Composable
 fun TimerSheet(playback: Playback, onClose: () -> Unit) {
-    val timer by playback.timer.collectAsState()
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = SystemClock.elapsedRealtime()
-            delay(1000)
-        }
-    }
+    val timer by playback.timer.collectAsStateWithLifecycle()
     Panel(stringResource(R.string.timer), onClose, whole = true) {
-        Hint(
-            when (val t = timer) {
-                null -> stringResource(R.string.timer_hint)
-                is SleepTimer.At -> stringResource(R.string.timer_left, Words.duration(t.time - now))
-                SleepTimer.EndOfPiece -> stringResource(R.string.timer_left_end)
-            },
-        )
+        when (val t = timer) {
+            null -> Hint(stringResource(R.string.timer_hint))
+            is SleepTimer.At -> Countdown(t.time)
+            SleepTimer.EndOfPiece -> Hint(stringResource(R.string.timer_left_end))
+        }
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Pill(stringResource(R.string.timer_off), timer == null, { playback.sleep(null) })
             listOf(15, 30, 45, 60, 90, 120).forEach { m -> Pill(stringResource(R.string.timer_minutes, m), false, { playback.sleep(SleepTimer.At(SystemClock.elapsedRealtime() + m * 60_000L)) }) }
             Pill(stringResource(R.string.timer_end), timer == SleepTimer.EndOfPiece, { playback.sleep(SleepTimer.EndOfPiece) }, color = MaterialTheme.colorScheme.primary)
         }
     }
+}
+
+@Composable
+private fun Countdown(deadline: Long) {
+    var left by remember(deadline) { mutableLongStateOf(deadline - SystemClock.elapsedRealtime()) }
+    WhileResumedEffect(deadline) {
+        while (true) {
+            left = deadline - SystemClock.elapsedRealtime()
+            if (left < 1000L) break
+            delay(left % 1000L + 1L)
+        }
+    }
+    Hint(stringResource(R.string.timer_left, Words.duration(left)))
 }
 
 @Composable
@@ -260,7 +263,7 @@ fun AboutSheet(onClose: () -> Unit) {
 private fun Updates() {
     val context = LocalContext.current
     val updater = remember { Updater.get(context) }
-    val state by updater.state.collectAsState()
+    val state by updater.state.collectAsStateWithLifecycle()
     val version = BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"
     fun install(u: Update.Ready) {
         runCatching { context.startActivity(updater.installer(u)) }.onFailure { updater.failed(Trouble.Install) }

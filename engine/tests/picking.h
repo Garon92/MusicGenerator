@@ -66,9 +66,19 @@ static void testPicking() {
     auto rock = play("gtr_crunch", chord(0.5f, 0.8f, 0.44f), 4, 0, "rock");
     CHECK(punk[0].ms < punk[2].ms && rock[0].ms > rock[2].ms,
           "punk: schází úhoz dolů na lehkou osminu");
+    constexpr float fastBeat = 60000.f / 190;
+    auto downstrokes = play("gtr_dist", {{0, 0.49f, 0, 42, 0.75f}, {0, 0.49f, 0, 49, 0.7f},
+                                        {0.5f, 0.49f, 0, 42, 0.72f}, {0.5f, 0.49f, 0, 49, 0.67f}},
+                            4, 0, "punk", fastBeat);
+    float clearance = (0.5f-downstrokes[1].dur)*fastBeat + downstrokes[3].ms-downstrokes[1].ms;
+    CHECK(clearance > 0 && clearance < 23 && !downstrokes[1].mute && !downstrokes[3].mute,
+          "punk: otevřená kvinta se mezi údery zbytečně odmlčí (%.1f ms)", clearance);
+    auto pedal = play("bass_pick", {{0, 0.49f, 0, 31, 0.76f}, {0.5f, 0.44f, 0, 31, 0.61f},
+                                    {1, 0.44f, 0, 32, 0.8f}}, 4, 0, "metal", fastBeat);
+    CHECK(pedal[1].legato > 0 && !pedal[1].mute && !pedal[2].legato,
+          "metal: při opakování pedálu se má změkčit jen druhý náběh");
     // At 190 BPM the second attack skips both upper strings. They must
     // still release before the low sixteenth repeats the root.
-    constexpr float fastBeat = 60000.f / 190;
     auto score = chord(0, 0.9f, 0.49f);
     score.push_back({0.25f, 0.18f, 0, 48, 0.8f});
     score.back().mute = 0.8f;

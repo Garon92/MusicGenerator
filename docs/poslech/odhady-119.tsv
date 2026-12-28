@@ -1,0 +1,61 @@
+soubor	zadání	odhad žánru AI	poslechová poznámka AI
+01.m4a	postrock	post-rock / atmosférický rock	Do široce znějících kytarových akordů se vrací čisté vybrnkávání s dlouhým dozvukem a pomalými bicími.
+02.m4a	piano:20,pop:80	smooth jazz / soul jazz	Měkká čistá kytara a klavír střídají krátká sóla, pod nimi volná basa a jemně cinkající činel nad klidným rytmem.
+03.m4a	electro	minimal electro / breakbeat	Řídký synkopovaný automatický beat, hluboké kopáky, drobné kovové perkuse a krátké nosové syntezátorové odpovědi.
+04.m4a	disco	disco funk	Pravidelný kopák, pohyblivá basa, krátké akordy na mezidobách a vysoko tažené smyčce.
+05.m4a	punk	punk rock / skate punk	Rychlé zkreslené kytarové akordy v přímém tahu s basou, častý virbl a přechod do dvojnásobně rychlého bubnování.
+06.m4a	dnb:65,film:35	liquid drum and bass	Velmi rychlý lámaný rytmus s předsazeným kopákem a běžící hi-hat kontrastuje s měkkými akordy a dechy.
+07.m4a	blues	blues rock / jižanský rock	Těžký pomalý kytarový riff zdvojený basou, pevný virbl a táhlé sklouznutí sólové kytary do vyšších tónů.
+08.m4a	folk	Country / folková balada	Nad vybrnkávanou akustickou kytarou zní dlouhé klouzavé tóny připomínající housle a steel kytaru, bicí drží volné tempo.
+09.m4a	indie	indie rock / pop rock	Zvonivý kytarový motiv se opakuje přes mírně zkreslený doprovod, živou basu a rovné rockové bicí.
+10.m4a	lofi	lo-fi hip hop / neo-soul	Pomalý houpavý beat, kulatá basa, měkké klávesové akordy a jednotlivé čisté kytarové tóny s velkými pauzami.
+11.m4a	dubstep	dubstep	Rozkmitaná filtrovaná basa, těžký půlený rytmus a zrychlující vír malého bubnu před návratem basy.
+12.m4a	neosoul	neo soul / R&B	Čistá kytara nechává mezi frázemi prostor měkkým klávesovým souzvukům, synkopované base a úderům na ráfek.
+13.m4a	techno	acid techno / melodické techno	Nepřetržitý kopák na čtvrtky, pulzující basová sekvence a postupně otevíraný filtr před krátkou pauzou a návratem rytmu.
+14.m4a	futurebass	future bass / melodický trap	Zrychlující víření přejde do polovičního rytmu s hlubokým subbasem, tlesknutím a pulzujícími vrstvami syntezátorů.
+15.m4a	jazzballad	Pomalý atmosférický jazz / dark jazz	Mezi hlubokými tóny kontrabasu a řídkými klavírními akordy je výrazně slyšet kroužení metliček.
+16.m4a	classical	Komorní klasika	Zpěvné dřevěné dechy se střídají a spojují do dvojhlasů nad pravidelně členěným klavírním doprovodem.
+17.m4a	polka	dechovka / polka	Pravidelně odskakující hluboký žesť doprovázejí krátké akordické odpovědi vyšších dechů v dvoudobém rytmu.
+18.m4a	trap	trap / melodický drill	Hluboká basa pod řídkým tlesknutím, rychlé víření hi-hat a temná opakovaná vybrnkávka se smyčci.
+19.m4a	tango	Orchestrální tango	Ostré společné akcenty a krátké záseky smyčců a nástroje podobného bandoneonu střídá táhlá houslová melodie.
+20.m4a	baroque	klasická komorní hudba / klasicismus	Vysoké smyčce si předávají melodii s nižšími dechovými hlasy, vázané fráze a výrazné akordové odpovědi bez bicích.
+21.m4a	synthwave	synthwave / retro synthpop	Široké syntezátorové akordy, vysoká zářivá melodie, opakovaný basový pulz a mohutný virbl s ozvěnou.
+22.m4a	ambient	ambient / space ambient	Pomalé vlny syntezátorových ploch doplňuje pár osamělých zvonivých tónů bez slyšitelného bubenického pulzu.
+23.m4a	deephouse	Deep house	Pravidelný čtvrťový kopák, tlesknutí na druhou a čtvrtou, měkké synkopované klávesy a přechod do vzdušné pasáže bez bicích.
+24.m4a	house	deep house	Čtvrťový kopák, otevřená hi-hat mezi údery a krátké synkopované klávesové akordy nad kulatou basou.
+25.m4a	metal	Progresivní rock / metal	Sekané zkreslené kytary s basou hrají společný synkopovaný riff, bicí mění akcenty a přidávají rychlé přechody.
+26.m4a	chiptune	chiptune / 8bitová herní hudba	Rychlé skoky pípavých tónů, bzučivá basa a krátké šumové údery připomínají zvuk starých konzolí.
+27.m4a	reggae	roots reggae	Výrazná melodická basa, useknuté kytarové a varhanní akordy na mezidobách a společný důraz bicích na třetí dobu.
+28.m4a	minimal	Minimalistická filmová hudba / fantasy	Rychlá rozložená figura se zvonivými tóny běží pořád dokola, nad ní postupně sílí táhlé smyčce.
+29.m4a	dub	dub reggae	Dlouhá ozvěna useknutých akordů se rozléhá nad hlubokou basou a řídkými údery bicích.
+30.m4a	salsa	Latinskoamerický jazz / bossa nova	Synkopovaná kytara a klávesy, kulatá poskakující basa, lehké cvakání a krátké odpovědi žesťů.
+31.m4a	country:60,blues:40	country folk / bluegrass	Jasná harmonika nad drnkáním připomínajícím banjo, střídavá basa a odsekávané akustické akordy.
+32.m4a	bossa	Bossa nova / smooth jazz	Pohupující se kytarové akordy, jemné šustění a klepání v rytmu a uvolněná sólová melodie dechového nástroje.
+33.m4a	afrobeat	Afropop / highlife s prvky funku	Dvě jasně vybrnkávané kytarové linky se rytmicky doplňují nad synkopovanou basou a drobnými perkusemi.
+34.m4a	synthpop	synthpop / synthwave	Nad pravidelným tanečním pulzem se střídají světlá syntezátorová melodie a široké smyčcové akordy.
+35.m4a	reggaeton	Reggaeton / latinský pop	Hluboký rovný kopák s posunutými údery virblu tvoří rytmus dembow, do mezer znějí krátké kytarové akordy.
+36.m4a	piano:80,pop:20	neoklasika / klavírní balada	Sólový klavír střídá rozložený doprovod levé ruky s volně frázovanou zpěvnou melodií ve výškách.
+37.m4a	industrial	big beat / industriální breakbeat	Lámaný důrazný beat s kovovým virblem, zkreslenými basovými údery a krátkými opakovanými riffy.
+38.m4a	film	Orchestrální filmová hudba / fantasy	Krátké důrazné smyky v nižších polohách pod širokou melodií dechů, slavnostní zvuk celého orchestru.
+39.m4a	dnb	Drum and bass	Rychlý lámaný rytmus, drobná dělení hi-hatky a ostře ohraničený virbl nad vrčící proměnlivou basou.
+40.m4a	piano	Neoklasická klavírní balada	Osamělý klavír střídá hluboké tóny s akordy, vysoká melodie se vynořuje v dlouhých frázích s pauzami.
+41.m4a	hiphop:40,swing:60	jazz hop / lo-fi hip hop	Saxofonové fráze a měkké klávesové akordy se houpou nad pomalým beatem s výrazným virblem.
+42.m4a	trance	Trance / melodické techno	Rovný kopák, nepřetržité šestnáctiny syntezátorové basy, nad nimi ostrý zpěvný synth a krátká mezihra bez kopáku.
+43.m4a	piano:50,pop:50	Romantická klavírní balada / neoklasika	Zpěvná horní linka s výraznou dynamikou, jednotlivé hluboké tóny a měkké akordy levé ruky, bez bicích.
+44.m4a	afrobeat:50,funk:50	jazz funk / fusion	Výrazná slapová basa, krátké akordy na slabé doby a zpěvná sólová linka nad živě členěnými bicími.
+45.m4a	techno:55,film:25,metal:20	temný orchestrální electro / industriální rock	Pravidelný taneční kopák a rychlý syntezátor střídá smyčcové ostinato a silně zkreslený sekaný riff.
+46.m4a	cumbia	cumbia / latino	Na šustivé perkuse a houpavou basu odpovídají krátké kytarové přírazy a táhlá melodie s dechy.
+47.m4a	country	country / folk	Pružné střídání basových tónů a akordických úhozů doplňují jasně vybrnkávané kytarové odpovědi.
+48.m4a	rock	Blues rock s funkovým rytmem	Drsný hluboký kytarový riff s pauzami, důrazný virbl a odpovědi vyšší elektrické kytary s bluesovým frázováním.
+49.m4a	downtempo	trip hop / atmosférický hip hop	Pomalá smyčka výrazného kopáku a tlumeného virblu, dlouhé mollové smyčcové plochy a osamělé tóny klavíru.
+50.m4a	industrial:75,techno:25	elektro breakbeat / big beat	Tvrdý kopák střídá jednotlivé a zdvojené údery, mezi nimi odsekává syntetická basa a ostrý virbl.
+51.m4a	celtic	keltský folk / irská taneční hudba	Hbitá zdobená píšťalová melodie v kolébavém členění, brnkané struny a hluboké údery bubnu.
+52.m4a	industrial:25,techno:75	bass house / electro house	Čtyři údery kopáku v taktu podpírají výrazně synkopovaný basový riff s proměnlivým filtrem.
+53.m4a	soul	pomalé elektrické blues / blues rock	Houpavé triolové členění bicích a dlouhé zpěvné tóny sólové kytary nad klávesovým doprovodem.
+54.m4a	swing	Akustický jazz se swingem	Flétna si volně pohrává s melodií nad pohyblivou kontrabasovou linkou, klavír přizvukuje a činel jemně šustí.
+55.m4a	hiphop	boom bap / jazzový hip hop	Suchý úderný kopák s virblem, jemně posunuté činely, krátký klávesový motiv a volné mezery v doprovodu.
+56.m4a	fusion	elektrické blues / blues rock	Houpavý doprovod s výrazným malým bubnem a dlouhé, ohýbané tóny sólové elektrické kytary nad klávesami.
+57.m4a	samba	Samba / brazilský jazz	Svižná synkopovaná akustická kytara, pravidelná hluboká pulsace, drobné kovové perkuse a lehká flétnová linka.
+58.m4a	pop	Lo-fi hip hop / chillhop	Odlehčená klavírní smyčka, měkké zastřené akordy v pozadí a pomalý beat s hlubokým kopákem a suchým virblem.
+59.m4a	funk	funk / jazz funk	Pružná synkopovaná basa, krátké tlumené akordy mezi údery virblu a odpovědi dechů a kláves.
+60.m4a	garage	UK garage / bassline	Skočný dvoukrokový rytmus s vynechanými kopáky, ostré krátké činely a pružné, proměnlivě bzučivé basové figury.

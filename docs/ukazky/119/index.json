@@ -1,0 +1,1082 @@
+[
+  {
+    "styles": "postrock",
+    "label": "Post-rock",
+    "mix": false,
+    "seed": 1853722877,
+    "bar": 17,
+    "seconds": 16,
+    "file": "01.m4a",
+    "bpm": [
+      118.1,
+      118.1
+    ],
+    "start": [
+      34.536,
+      34.536
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "piano:20,pop:80",
+    "label": "Sólový klavír 20 % + Pop 80 %",
+    "mix": true,
+    "seed": 648306973,
+    "bar": 31,
+    "seconds": 16,
+    "file": "02.m4a",
+    "bpm": [
+      108.3,
+      108.3
+    ],
+    "start": [
+      68.712,
+      68.712
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "electro",
+    "label": "Electro",
+    "mix": false,
+    "seed": 1529549126,
+    "bar": 31,
+    "seconds": 16,
+    "file": "03.m4a",
+    "bpm": [
+      124.9,
+      124.9
+    ],
+    "start": [
+      59.586,
+      59.586
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "disco",
+    "label": "Disco",
+    "mix": false,
+    "seed": 1354337998,
+    "bar": 11,
+    "seconds": 16,
+    "file": "04.m4a",
+    "bpm": [
+      119.8,
+      119.8
+    ],
+    "start": [
+      22.044,
+      22.044
+    ],
+    "lufs": -18.09
+  },
+  {
+    "styles": "punk",
+    "label": "Punk rock",
+    "mix": false,
+    "seed": 1393720428,
+    "bar": 31,
+    "seconds": 16,
+    "file": "05.m4a",
+    "bpm": [
+      191.7,
+      191.7
+    ],
+    "start": [
+      38.818,
+      38.818
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "dnb:65,film:35",
+    "label": "Drum & bass 65 % + Filmová / epická 35 %",
+    "mix": true,
+    "seed": 812161415,
+    "bar": 28,
+    "seconds": 16,
+    "file": "06.m4a",
+    "bpm": [
+      173.6,
+      173.6
+    ],
+    "start": [
+      38.715,
+      38.715
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "blues",
+    "label": "Blues",
+    "mix": false,
+    "seed": 510890013,
+    "bar": 27,
+    "seconds": 16,
+    "file": "07.m4a",
+    "bpm": [
+      93.0,
+      93.0
+    ],
+    "start": [
+      69.702,
+      69.702
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "folk",
+    "label": "Folk / akustika",
+    "mix": false,
+    "seed": 276377591,
+    "bar": 31,
+    "seconds": 16,
+    "file": "08.m4a",
+    "bpm": [
+      86.4,
+      86.4
+    ],
+    "start": [
+      86.152,
+      86.152
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "indie",
+    "label": "Indie / alternativa",
+    "mix": false,
+    "seed": 829729479,
+    "bar": 31,
+    "seconds": 16,
+    "file": "09.m4a",
+    "bpm": [
+      115.9,
+      115.9
+    ],
+    "start": [
+      64.166,
+      64.166
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "lofi",
+    "label": "Lo-fi beaty",
+    "mix": false,
+    "seed": 1349502182,
+    "bar": 16,
+    "seconds": 16,
+    "file": "10.m4a",
+    "bpm": [
+      80.4,
+      80.4
+    ],
+    "start": [
+      47.743,
+      47.743
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "dubstep",
+    "label": "Dubstep",
+    "mix": false,
+    "seed": 935631044,
+    "bar": 8,
+    "seconds": 16,
+    "file": "11.m4a",
+    "bpm": [
+      142.2,
+      142.2
+    ],
+    "start": [
+      13.498,
+      13.498
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "neosoul",
+    "label": "Neo-soul / R&B",
+    "mix": false,
+    "seed": 1152829348,
+    "bar": 15,
+    "seconds": 16,
+    "file": "12.m4a",
+    "bpm": [
+      78.6,
+      78.6
+    ],
+    "start": [
+      45.812,
+      45.812
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "techno",
+    "label": "Techno",
+    "mix": false,
+    "seed": 1923494836,
+    "bar": 14,
+    "seconds": 16,
+    "file": "13.m4a",
+    "bpm": [
+      136.0,
+      136.0
+    ],
+    "start": [
+      24.712,
+      24.712
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "futurebass",
+    "label": "Future bass",
+    "mix": false,
+    "seed": 985858346,
+    "bar": 22,
+    "seconds": 16,
+    "file": "14.m4a",
+    "bpm": [
+      147.5,
+      147.5
+    ],
+    "start": [
+      35.798,
+      35.798
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "jazzballad",
+    "label": "Jazzová balada",
+    "mix": false,
+    "seed": 1182703341,
+    "bar": 11,
+    "seconds": 16,
+    "file": "15.m4a",
+    "bpm": [
+      60.1,
+      60.1
+    ],
+    "start": [
+      43.935,
+      43.935
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "classical",
+    "label": "Klasická hudba",
+    "mix": false,
+    "seed": 174714693,
+    "bar": 29,
+    "seconds": 16,
+    "file": "16.m4a",
+    "bpm": [
+      112.7,
+      112.7
+    ],
+    "start": [
+      62.486,
+      62.486
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "polka",
+    "label": "Dechovka / polka",
+    "mix": false,
+    "seed": 1163189578,
+    "bar": 20,
+    "seconds": 16,
+    "file": "17.m4a",
+    "bpm": [
+      117.0,
+      117.0
+    ],
+    "start": [
+      41.042,
+      41.042
+    ],
+    "lufs": -19.73
+  },
+  {
+    "styles": "trap",
+    "label": "Trap",
+    "mix": false,
+    "seed": 1685526768,
+    "bar": 25,
+    "seconds": 16,
+    "file": "18.m4a",
+    "bpm": [
+      137.2,
+      137.2
+    ],
+    "start": [
+      43.734,
+      43.734
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "tango",
+    "label": "Tango",
+    "mix": false,
+    "seed": 322250337,
+    "bar": 27,
+    "seconds": 16,
+    "file": "19.m4a",
+    "bpm": [
+      117.0,
+      117.0
+    ],
+    "start": [
+      54.085,
+      54.085
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "baroque",
+    "label": "Baroko",
+    "mix": false,
+    "seed": 33180949,
+    "bar": 24,
+    "seconds": 16,
+    "file": "20.m4a",
+    "bpm": [
+      99.0,
+      99.0
+    ],
+    "start": [
+      43.638,
+      43.638
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "synthwave",
+    "label": "Synthwave",
+    "mix": false,
+    "seed": 394789530,
+    "bar": 18,
+    "seconds": 16,
+    "file": "21.m4a",
+    "bpm": [
+      102.6,
+      102.6
+    ],
+    "start": [
+      42.109,
+      42.109
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "ambient",
+    "label": "Ambient",
+    "mix": false,
+    "seed": 305143986,
+    "bar": 13,
+    "seconds": 16,
+    "file": "22.m4a",
+    "bpm": [
+      74.5,
+      74.5
+    ],
+    "start": [
+      31.411,
+      31.411
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "deephouse",
+    "label": "Deep house",
+    "mix": false,
+    "seed": 327338525,
+    "bar": 15,
+    "seconds": 16,
+    "file": "23.m4a",
+    "bpm": [
+      121.3,
+      121.3
+    ],
+    "start": [
+      29.675,
+      29.675
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "house",
+    "label": "House",
+    "mix": false,
+    "seed": 338487284,
+    "bar": 16,
+    "seconds": 16,
+    "file": "24.m4a",
+    "bpm": [
+      121.9,
+      121.9
+    ],
+    "start": [
+      31.5,
+      31.5
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "metal",
+    "label": "Metal",
+    "mix": false,
+    "seed": 1677467840,
+    "bar": 11,
+    "seconds": 16,
+    "file": "25.m4a",
+    "bpm": [
+      162.4,
+      162.4
+    ],
+    "start": [
+      16.254,
+      16.254
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "chiptune",
+    "label": "Chiptune (8bit)",
+    "mix": false,
+    "seed": 659483149,
+    "bar": 11,
+    "seconds": 16,
+    "file": "26.m4a",
+    "bpm": [
+      146.4,
+      146.4
+    ],
+    "start": [
+      18.032,
+      18.032
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "reggae",
+    "label": "Reggae",
+    "mix": false,
+    "seed": 1059197461,
+    "bar": 15,
+    "seconds": 16,
+    "file": "27.m4a",
+    "bpm": [
+      75.1,
+      75.1
+    ],
+    "start": [
+      47.95,
+      47.95
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "minimal",
+    "label": "Minimalismus",
+    "mix": false,
+    "seed": 1446171737,
+    "bar": 32,
+    "seconds": 16,
+    "file": "28.m4a",
+    "bpm": [
+      135.9,
+      135.9
+    ],
+    "start": [
+      56.511,
+      56.511
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "dub",
+    "label": "Dub",
+    "mix": false,
+    "seed": 1928937145,
+    "bar": 16,
+    "seconds": 16,
+    "file": "29.m4a",
+    "bpm": [
+      72.3,
+      72.3
+    ],
+    "start": [
+      53.111,
+      53.111
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "salsa",
+    "label": "Salsa",
+    "mix": false,
+    "seed": 547782496,
+    "bar": 14,
+    "seconds": 16,
+    "file": "30.m4a",
+    "bpm": [
+      178.2,
+      178.2
+    ],
+    "start": [
+      18.856,
+      18.856
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "country:60,blues:40",
+    "label": "Country 60 % + Blues 40 %",
+    "mix": true,
+    "seed": 389881514,
+    "bar": 20,
+    "seconds": 16,
+    "file": "31.m4a",
+    "bpm": [
+      114.9,
+      114.9
+    ],
+    "start": [
+      41.763,
+      41.763
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "bossa",
+    "label": "Bossa nova",
+    "mix": false,
+    "seed": 527775572,
+    "bar": 27,
+    "seconds": 16,
+    "file": "32.m4a",
+    "bpm": [
+      132.1,
+      132.1
+    ],
+    "start": [
+      49.037,
+      49.037
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "afrobeat",
+    "label": "Afrobeat",
+    "mix": false,
+    "seed": 308535107,
+    "bar": 25,
+    "seconds": 16,
+    "file": "33.m4a",
+    "bpm": [
+      112.3,
+      112.3
+    ],
+    "start": [
+      53.444,
+      53.444
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "synthpop",
+    "label": "Synth-pop (80s)",
+    "mix": false,
+    "seed": 173595325,
+    "bar": 22,
+    "seconds": 16,
+    "file": "34.m4a",
+    "bpm": [
+      113.9,
+      113.9
+    ],
+    "start": [
+      46.373,
+      46.373
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "reggaeton",
+    "label": "Reggaeton",
+    "mix": false,
+    "seed": 1125369257,
+    "bar": 19,
+    "seconds": 16,
+    "file": "35.m4a",
+    "bpm": [
+      92.0,
+      92.0
+    ],
+    "start": [
+      49.571,
+      49.571
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "piano:80,pop:20",
+    "label": "Sólový klavír 80 % + Pop 20 %",
+    "mix": true,
+    "seed": 648306973,
+    "bar": 31,
+    "seconds": 16,
+    "file": "36.m4a",
+    "bpm": [
+      81.7,
+      81.7
+    ],
+    "start": [
+      91.05,
+      91.05
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "industrial",
+    "label": "Industrial",
+    "mix": false,
+    "seed": 77687309,
+    "bar": 10,
+    "seconds": 16,
+    "file": "37.m4a",
+    "bpm": [
+      110.7,
+      110.7
+    ],
+    "start": [
+      21.679,
+      21.679
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "film",
+    "label": "Filmová / epická",
+    "mix": false,
+    "seed": 1392471273,
+    "bar": 9,
+    "seconds": 16,
+    "file": "38.m4a",
+    "bpm": [
+      97.0,
+      97.0
+    ],
+    "start": [
+      16.696,
+      16.696
+    ],
+    "lufs": -19.45
+  },
+  {
+    "styles": "dnb",
+    "label": "Drum & bass",
+    "mix": false,
+    "seed": 430860270,
+    "bar": 10,
+    "seconds": 16,
+    "file": "39.m4a",
+    "bpm": [
+      173.7,
+      173.7
+    ],
+    "start": [
+      13.815,
+      13.815
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "piano",
+    "label": "Sólový klavír",
+    "mix": false,
+    "seed": 358828553,
+    "bar": 22,
+    "seconds": 16,
+    "file": "40.m4a",
+    "bpm": [
+      79.2,
+      79.2
+    ],
+    "start": [
+      67.365,
+      67.365
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "hiphop:40,swing:60",
+    "label": "Hip-hop (boom bap) 40 % + Swing / jazz 60 %",
+    "mix": true,
+    "seed": 66162818,
+    "bar": 12,
+    "seconds": 16,
+    "file": "41.m4a",
+    "bpm": [
+      96.5,
+      96.5
+    ],
+    "start": [
+      29.838,
+      29.838
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "trance",
+    "label": "Trance",
+    "mix": false,
+    "seed": 1544536929,
+    "bar": 12,
+    "seconds": 16,
+    "file": "42.m4a",
+    "bpm": [
+      139.0,
+      139.0
+    ],
+    "start": [
+      20.716,
+      20.716
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "piano:50,pop:50",
+    "label": "Sólový klavír 50 % + Pop 50 %",
+    "mix": true,
+    "seed": 648306973,
+    "bar": 31,
+    "seconds": 16,
+    "file": "43.m4a",
+    "bpm": [
+      92.3,
+      92.3
+    ],
+    "start": [
+      80.647,
+      80.647
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "afrobeat:50,funk:50",
+    "label": "Afrobeat 50 % + Funk 50 %",
+    "mix": true,
+    "seed": 143552050,
+    "bar": 24,
+    "seconds": 16,
+    "file": "44.m4a",
+    "bpm": [
+      109.7,
+      109.7
+    ],
+    "start": [
+      52.494,
+      52.494
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "techno:55,film:25,metal:20",
+    "label": "Techno 55 % + Filmová / epická 25 % + Metal 20 %",
+    "mix": true,
+    "seed": 399841477,
+    "bar": 32,
+    "seconds": 16,
+    "file": "45.m4a",
+    "bpm": [
+      131.5,
+      131.5
+    ],
+    "start": [
+      58.423,
+      58.423
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "cumbia",
+    "label": "Cumbia",
+    "mix": false,
+    "seed": 1816339939,
+    "bar": 23,
+    "seconds": 16,
+    "file": "46.m4a",
+    "bpm": [
+      94.6,
+      94.6
+    ],
+    "start": [
+      58.335,
+      58.335
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "country",
+    "label": "Country",
+    "mix": false,
+    "seed": 308062574,
+    "bar": 22,
+    "seconds": 16,
+    "file": "47.m4a",
+    "bpm": [
+      121.9,
+      121.9
+    ],
+    "start": [
+      43.329,
+      43.329
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "rock",
+    "label": "Rock",
+    "mix": false,
+    "seed": 1537543390,
+    "bar": 15,
+    "seconds": 16,
+    "file": "48.m4a",
+    "bpm": [
+      121.1,
+      121.1
+    ],
+    "start": [
+      29.72,
+      29.72
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "downtempo",
+    "label": "Trip hop / downtempo",
+    "mix": false,
+    "seed": 869607486,
+    "bar": 30,
+    "seconds": 16,
+    "file": "49.m4a",
+    "bpm": [
+      85.3,
+      85.3
+    ],
+    "start": [
+      84.371,
+      84.371
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "industrial:75,techno:25",
+    "label": "Industrial 75 % + Techno 25 %",
+    "mix": true,
+    "seed": 1413151241,
+    "bar": 18,
+    "seconds": 16,
+    "file": "50.m4a",
+    "bpm": [
+      107.7,
+      107.7
+    ],
+    "start": [
+      40.121,
+      40.121
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "celtic",
+    "label": "Keltská hudba",
+    "mix": false,
+    "seed": 41352310,
+    "bar": 9,
+    "seconds": 16,
+    "file": "51.m4a",
+    "bpm": [
+      129.0,
+      129.0
+    ],
+    "start": [
+      12.559,
+      12.559
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "industrial:25,techno:75",
+    "label": "Industrial 25 % + Techno 75 %",
+    "mix": true,
+    "seed": 1413151241,
+    "bar": 18,
+    "seconds": 16,
+    "file": "52.m4a",
+    "bpm": [
+      131.6,
+      131.6
+    ],
+    "start": [
+      32.828,
+      32.828
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "soul",
+    "label": "Soul / Motown",
+    "mix": false,
+    "seed": 338740502,
+    "bar": 21,
+    "seconds": 16,
+    "file": "53.m4a",
+    "bpm": [
+      109.1,
+      109.1
+    ],
+    "start": [
+      34.642,
+      34.642
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "swing",
+    "label": "Swing / jazz",
+    "mix": false,
+    "seed": 953494759,
+    "bar": 10,
+    "seconds": 16,
+    "file": "54.m4a",
+    "bpm": [
+      158.7,
+      158.7
+    ],
+    "start": [
+      15.126,
+      15.126
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "hiphop",
+    "label": "Hip-hop (boom bap)",
+    "mix": false,
+    "seed": 1609857811,
+    "bar": 13,
+    "seconds": 16,
+    "file": "55.m4a",
+    "bpm": [
+      89.1,
+      89.1
+    ],
+    "start": [
+      35.028,
+      35.028
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "fusion",
+    "label": "Fusion / acid jazz",
+    "mix": false,
+    "seed": 329930643,
+    "bar": 24,
+    "seconds": 16,
+    "file": "56.m4a",
+    "bpm": [
+      112.0,
+      112.0
+    ],
+    "start": [
+      51.443,
+      51.443
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "samba",
+    "label": "Samba",
+    "mix": false,
+    "seed": 1932766429,
+    "bar": 15,
+    "seconds": 16,
+    "file": "57.m4a",
+    "bpm": [
+      98.5,
+      98.5
+    ],
+    "start": [
+      36.556,
+      36.556
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "pop",
+    "label": "Pop",
+    "mix": false,
+    "seed": 1990748618,
+    "bar": 30,
+    "seconds": 16,
+    "file": "58.m4a",
+    "bpm": [
+      111.7,
+      111.7
+    ],
+    "start": [
+      64.46,
+      64.46
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "funk",
+    "label": "Funk",
+    "mix": false,
+    "seed": 342362487,
+    "bar": 14,
+    "seconds": 16,
+    "file": "59.m4a",
+    "bpm": [
+      107.1,
+      107.1
+    ],
+    "start": [
+      31.36,
+      31.36
+    ],
+    "lufs": -18.0
+  },
+  {
+    "styles": "garage",
+    "label": "UK garage",
+    "mix": false,
+    "seed": 100197582,
+    "bar": 27,
+    "seconds": 16,
+    "file": "60.m4a",
+    "bpm": [
+      132.3,
+      132.3
+    ],
+    "start": [
+      48.983,
+      48.983
+    ],
+    "lufs": -18.0
+  }
+]

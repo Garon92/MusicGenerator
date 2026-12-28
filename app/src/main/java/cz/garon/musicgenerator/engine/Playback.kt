@@ -74,7 +74,10 @@ class Playback private constructor(private val context: Context) {
     internal val exporting = MutableStateFlow<Pair<String, Int>?>(null)
 
     private val native: Long
-    private val wakeLock = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MusicGenerator:play").apply { setReferenceCounted(false) }
+    // Android holds its own wake lock during audio playback. Only bridge the gap from a
+    // media-button request through instrument loading to a moving AudioTrack.
+    private val startupLock = context.getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MusicGenerator:startup").apply { setReferenceCounted(false) }
     private var applying: Job? = null
     private var seeking: Job? = null
     private var playOnSeek = false
@@ -86,13 +89,19 @@ class Playback private constructor(private val context: Context) {
     @Volatile private var timerVolume = 1f
 
     private val speaker = Speaker(object : Speaker.Source {
-        override fun ready(): Boolean = Native.prepared(native).also { if (!it) Native.prepare(native) }
+        override fun ready() = Native.prepared(native)
         override fun render(buffer: ByteBuffer, frames: Int, slack: Float) = Native.render(native, buffer, frames, slack)
         override fun position() = Native.position(native)
         override fun volume() = timerVolume
-        override fun tick() = tickOnSpeaker()
+        override fun tick(): Boolean {
+            tickOnSpeaker()
+            return timerVolume < 1f || _timer.value == SleepTimer.EndOfPiece
+        }
         override fun started() {
-            scope.launch(Dispatchers.Main) { if (_phase.value == Phase.Loading) _phase.value = Phase.Playing }
+            scope.launch(Dispatchers.Main) {
+                if (startupLock.isHeld) startupLock.release()
+                if (_phase.value == Phase.Loading) _phase.value = Phase.Playing
+            }
         }
     })
 
@@ -281,7 +290,7 @@ class Playback private constructor(private val context: Context) {
 
     private fun sound() {
         timerVolume = 1f
-        wakeLock.acquire(12 * 3600_000L)
+        startupLock.acquire(30_000L)
         _phase.value = Phase.Loading
         speaker.play(true)
         // Resuming is instant, the first start waits for the instruments.
@@ -290,7 +299,7 @@ class Playback private constructor(private val context: Context) {
 
     private fun hush() {
         speaker.play(false)
-        if (wakeLock.isHeld) wakeLock.release()
+        if (startupLock.isHeld) startupLock.release()
     }
 
     private fun flush() {

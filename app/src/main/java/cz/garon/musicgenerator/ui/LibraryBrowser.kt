@@ -31,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.garon.musicgenerator.R
 import cz.garon.musicgenerator.engine.Catalog
 import cz.garon.musicgenerator.engine.Playback
@@ -111,10 +111,10 @@ internal fun LibraryBrowser(
         return
     }
 
-    val presets by playback.library.presets.collectAsState()
-    val favourites by playback.library.favourites.collectAsState()
-    val history by playback.library.history.collectAsState()
-    val playing by playback.piece.collectAsState()
+    val presets by playback.library.presets.collectAsStateWithLifecycle()
+    val favourites by playback.library.favourites.collectAsStateWithLifecycle()
+    val history by playback.library.history.collectAsStateWithLifecycle()
+    val playing by playback.piece.collectAsStateWithLifecycle()
     val res = LocalResources.current
     val locale = res.configuration.locales[0]
     val state = when (tab) {

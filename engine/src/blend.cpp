@@ -385,8 +385,11 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     }
     if (spec.produced && chan == CBass && patch == patchIndex("bass_pick")) gainDb -= 2.4f;
     if (spec.produced && spec.src[RComp] == styleIndex("tango")) {
+        // The clipped upper reeds leave room for the piano attacks and
+        // the bass that carries the tresillo underneath a sustained bow.
         if (chan == CComp && bank == "accordion") gainDb -= 2.7f;
-        if (chan == CBass && spec.src[RBass] == styleIndex("tango")) gainDb -= 2.8f;
+        if (chan == CBass && spec.src[RBass] == styleIndex("tango")) gainDb -= 1.15f;
+        if (chan == CComp2 && spec.src[RComp2] == styleIndex("tango")) gainDb += 1.65f;
     }
     if (spec.produced && chan == CLead) {
         if (bank == "violin") gainDb -= 2.3f;

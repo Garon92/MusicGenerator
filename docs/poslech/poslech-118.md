@@ -1,6 +1,6 @@
 # Jak znějí žánry v Music Generatoru 1.18.0
 
-[Přehrávač A/B](https://garon.cz/musicgenerator/naslepo.html) · [Všech 60 porovnání](dvojice-118.tsv) · [150 tipů z vývoje](odhady-118.tsv) · [Další kontroly](kontrola-118.tsv)
+[Přehrávač A/B](https://garon.cz/musicgenerator/naslepo.html?archiv=118) · [Všech 60 porovnání](dvojice-118.tsv) · [150 tipů z vývoje](odhady-118.tsv) · [Další kontroly](kontrola-118.tsv)
 
 Přehrávač nabízí všech 50 samostatných žánrů a deset mixů. Pokud si chceš nejdřív udělat vlastní názor, pusť si A i B před čtením výsledků. Tlačítko **Odhalit** ukáže žánr, verzi a tempo. V nabídce **Vybrat žánr nebo mix** najdeš také tři různé poměry sólového klavíru a popu a dva poměry techna a industrialu.
 

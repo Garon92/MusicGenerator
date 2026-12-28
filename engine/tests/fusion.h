@@ -80,6 +80,7 @@ static void testFusion() {
     // A guest assigned only to fills may otherwise stay silent for the
     // entire song. Include both level and uneven three- and five-way mixes.
     Rng rng(42097);
+    int melodyNotes = 0, collisions = 0;
     constexpr Role roles[] = {RKick, RSnare, RHats, RKick, RPerc, RBass, RComp, RComp2,
                               RPad, RArp, RLead, RLead, RStab};
     for (int i = 0; i < 300; ++i) {
@@ -96,7 +97,20 @@ static void testFusion() {
                 if (ch > CStab) continue;
                 Role role = ch == CCym && plan.src[RPerc] == industrial ? RPerc : roles[ch];
                 heard.insert(b.info.assigned[role]);
-                if (ch == CLead) heard.insert(plan.tune);
+                if (ch == CLead) {
+                    heard.insert(plan.tune);
+                    // Measure the finished arrangement. Short passing tones and
+                    // quiet backing are free to rub against the melody.
+                    if (n.dur > 0.17f) ++melodyNotes;
+                    for (const auto& v : b.notes) {
+                        int part = v.ch / 2;
+                        if (part < CComp || part == CLead || part > CStab || v.vel <= 0.4f) continue;
+                        int gap = std::abs(n.key - v.key);
+                        if (gap != 1 && gap != 13) continue;
+                        float end = std::min(n.beat + n.dur, v.beat + v.dur);
+                        if (end - std::max(n.beat, v.beat) > 0.35f) ++collisions;
+                    }
+                }
                 if (ch < CBass) continue;
                 int patch = b.info.patch[ch];
                 CHECK(patch >= 0, "chybí nástroj v mixu %d", i);
@@ -108,4 +122,6 @@ static void testFusion() {
         for (int id : selected)
             CHECK(heard.count(id), "celou skladbu mlčí %s v mixu %d", genres()[id].id.c_str(), i);
     }
+    CHECK(melodyNotes > 10000 && 100 * collisions < melodyNotes,
+          "dlouhé půltónové střety doprovodu s melodií v mixech %d / %d", collisions, melodyNotes);
 }

@@ -16,6 +16,7 @@ static void testGenres() {
             Composer player(seed);
             player.set(mixOf({{id, 1}}));
             std::set<std::vector<int>> bassEndings;
+            int shortPickups = 0, bassPhrases = 0, sustained = 0, sparseKicks = 0;
             for (auto b = player.next(); b.info.piece == 0; b = player.next()) {
                 const auto& info = b.info;
                 auto hit = [&](int part, float at) {
@@ -53,8 +54,12 @@ static void testGenres() {
                             ghost |= n.key == 38 && (n.beat > 3.8f || (n.beat > 2.8f && n.beat < 2.9f));
                         }
                         CHECK(rim && ghost, "garage bez odpovědi ráfku a virblu přes druhý kopák");
-                        if (info.section == 'a' || info.bar % 2)
-                            CHECK(hit(CBass, 1.33f) && hit(CBass, 1.83f), "garage bez synkopované basy");
+                        if (info.section == 'a' || info.bar % 2) {
+                            CHECK(hit(CBass, 1.83f), "garage bez synkopované basy před třetí dobou");
+                            ++bassPhrases;
+                            shortPickups += hit(CBass, 1.33f);
+                            for (const auto& n : b.notes) if (n.ch / 2 == CBass && n.dur > 1.f) ++sustained;
+                        }
                     } else if (style.id == "electro") {
                         CHECK(hit(CKick, 1.5f) && !hit(CKick, 2) && hit(CBass, 0.75f),
                               "electro bez lomeného rytmu a oktávového přírazu");
@@ -88,6 +93,15 @@ static void testGenres() {
                         CHECK(hit(CKick, j) && hit(CHats, j + 0.5f), "%s bez pulsu", id);
                 } else if (style.id == "garage") {
                     CHECK(hit(CKick, 0) && !hit(CKick, 2) && hit(CSnare, 1) && hit(CSnare, 3), "garage bez two-step");
+                    int kicks = 0, cracks = 0;
+                    std::set<int> accents;
+                    for (auto& n : b.notes) {
+                        if (n.ch / 2 == CKick) ++kicks;
+                        if (n.ch / 2 == CSnare && n.key == 38 && (n.beat == 1 || n.beat == 3)) ++cracks;
+                        if (n.ch / 2 == CHats && n.vel > 0.75f) accents.insert((int)std::round(12 * std::fmod(n.beat, 1.f)));
+                    }
+                    sparseKicks += kicks == 2;
+                    CHECK(cracks == 2 && accents.size() >= 2, "garage ztrácí backbeat nebo předražené akcenty hi-hat");
                 } else if (style.id == "futurebass") {
                     for (auto& a : b.autos) if (a.chan == CComp && a.kind == AutoKind::Wobble && a.beats > 0) ++rolls;
                 }
@@ -102,6 +116,9 @@ static void testGenres() {
                             "electro s acid basou nebo pískavým sólem");
                 }
             }
+            if (style.id == "garage")
+                CHECK(sparseKicks && sustained && shortPickups && shortPickups < bassPhrases,
+                      "garage postrádá střídání krátké a tažené basy nebo dvou kopáků");
             if (style.id == "garage" || style.id == "electro")
                 CHECK(bassEndings.size() >= 3, "%s neobměňuje rytmus závěru basové fráze", id);
         }

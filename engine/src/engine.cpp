@@ -21,6 +21,7 @@ Engine::Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders, size_t
     float s = (float)sr;
     hall.init(s, 1.35f, 2.2f, 5200, 22);
     room.init(s, 0.42f, 0.7f, 6800, 6);
+    walls.init(s);
     echo.init(s);
     limiter.init(s, -1.0f);
     glue.set(s, -16, 2.0f, 18, 180, 0);
@@ -511,7 +512,7 @@ void Engine::block() {
     bool muteEffects = ramp(effectReturn, target == 0 ? 0.f : 1.f, tail);
     // Only the split-band circuit has a high-passed side signal.
     // Keep every other bass, and the common sub oscillator, centred.
-    float growl[kBlock]{};
+    float growl[kBlock]{}, stage[2][kBlock]{};
     float before = 0, after = 0, leadPeak = 0;
     for (int i = 0; i < ChanCount * 2; i++) {
         Channel& c = ch[i];
@@ -519,7 +520,20 @@ void Engine::block() {
         if (!c.p) continue;
         if (solo_ && !(solo_ >> (i / 2) & 1)) { c.quiet = 0; continue; }
         if (on[i]) c.quiet = 0;
-        else { if (++c.quiet > 400) { if (c.old && c.quiet > 1500) { c.data.reset(); c.p = nullptr; } continue; } std::memset(cb[i], 0, sizeof cb[i]); }
+        else {
+            if (++c.quiet > 400) {
+                if (c.old && c.quiet > 1500) { c.data.reset(); c.p = nullptr; }
+                continue;
+            }
+            // A rested EQ produces exactly zero from zero. Never skip
+            // a delay tail, oscillator phase or compressor release.
+            if (c.p->amp <= 0 && c.p->comp <= 0 && c.chorus.mix <= 0 && c.p->trem <= 0 &&
+                c.hp.atRest() && c.lowS.atRest() && c.midP.atRest() && c.highS.atRest()) {
+                c.gain.tick();
+                continue;
+            }
+            std::memset(cb[i], 0, sizeof cb[i]);
+        }
         float* L = cb[i][0];
         float* R = cb[i][1];
         const Patch& p = *c.p;
@@ -538,6 +552,16 @@ void Engine::block() {
         float (*bus)[kBlock] = part <= CPerc || part == CTimp ? drum : (part == CBass ? bassB : (part == CLead || part == CRiser || part == CImpact || part == CTex ? solo : body));
         float rv = c.rev * (0.35f + 1.3f * mixNow[MRev]), rm = part <= CPerc ? 0.16f : 0.06f, dl = c.dly * (0.3f + 1.5f * mixNow[MDly]) + mix.echoSend[part];
         if (part == CKick || part == CBass) rm = 0.01f;
+        const bool recorded = p.kind == Kind::Sample && !c.bank.starts_with("syn:");
+        const bool orchestral = p.fam == std::string_view("strings") || p.fam == std::string_view("wind") ||
+                                p.fam == std::string_view("brass") || p.fam == std::string_view("sax");
+        // Dry sampled solos sit by the microphones. Give the supporting
+        // players and the snare more reflected sound. Keep the low end
+        // and drum machines out of the room microphones.
+        const float distance = !recorded || part == CKick ? 0.f :
+            orchestral ? (part == CLead ? 0.52f : 0.74f) :
+            part == CBass ? 0.07f : part == CSnare ? 0.43f :
+            part <= CPerc ? 0.23f : p.amp > 0 ? 0.19f : 0.44f;
         float hallS = part <= CPerc ? rv * 0.7f : rv, pk = 0;
         for (int k = 0; k < kBlock; k++) {
             float a = L[k] * gl, b = R[k] * gr;
@@ -548,6 +572,7 @@ void Engine::block() {
             }
             pk = std::max(pk, std::fabs(a) + std::fabs(b));
             bus[0][k] += a; bus[1][k] += b;
+            stage[0][k] += a * distance; stage[1][k] += b * distance;
             if (part == CBass && p.circuit == BassCircuit::Neuro) growl[k] += 0.5f * (a - b);
             hallIn[0][k] += a * hallS; hallIn[1][k] += b * hallS;
             roomIn[0][k] += a * rm; roomIn[1][k] += b * rm;
@@ -589,6 +614,7 @@ void Engine::block() {
     for (int k = 0; k < kBlock; k++) { hallIn[0][k] += wetD[0][k] * 0.18f; hallIn[1][k] += wetD[1][k] * 0.18f; }
     hall.run(hallIn[0], hallIn[1], wet[0], wet[1], kBlock);
     room.run(roomIn[0], roomIn[1], wet[0], wet[1], kBlock);
+    walls.run(stage[0], stage[1], wet[0], wet[1], kBlock);
     if (muteEffects) for (int c = 0; c < 2; ++c) for (int k = 0; k < kBlock; ++k) {
         wet[c][k] *= tail[k];
         wetD[c][k] *= tail[k];

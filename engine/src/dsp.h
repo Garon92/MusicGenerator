@@ -36,7 +36,31 @@ struct Biquad {
         z1[ch] = std::fabs(s1) < 1e-15f ? 0 : s1;
         z2[ch] = std::fabs(s2) < 1e-15f ? 0 : s2;
     }
-    void run(float* l, float* r, int n) { run(l, n, 0); run(r, n, 1); }
+    bool atRest() const {
+        return !on || (z1[0] == 0 && z1[1] == 0 && z2[0] == 0 && z2[1] == 0);
+    }
+    // Keep one stereo kernel for all callers so inlining into a
+    // saturated amplifier cannot change floating-point contraction.
+    [[gnu::noinline]] void run(float* l, float* r, int n) {
+        if (!on) return;
+        // Each channel depends on its last sample. Process the two
+        // independent recurrences together, preserving their operation order.
+        float l1 = z1[0], l2 = z2[0], r1 = z1[1], r2 = z2[1];
+        for (int i = 0; i < n; ++i) {
+            float left = l[i], right = r[i];
+            float yl = b0 * left + l1, yr = b0 * right + r1;
+            l1 = b1 * left - a1 * yl + l2;
+            r1 = b1 * right - a1 * yr + r2;
+            l2 = b2 * left - a2 * yl;
+            r2 = b2 * right - a2 * yr;
+            l[i] = yl;
+            r[i] = yr;
+        }
+        z1[0] = std::fabs(l1) < 1e-15f ? 0 : l1;
+        z1[1] = std::fabs(r1) < 1e-15f ? 0 : r1;
+        z2[0] = std::fabs(l2) < 1e-15f ? 0 : l2;
+        z2[1] = std::fabs(r2) < 1e-15f ? 0 : r2;
+    }
 };
 
 // Zero-delay state-variable filter: stable under fast modulation, used inside voices.
@@ -81,6 +105,31 @@ struct DelayLine {
     float atf(float d) const { int i = (int)d; float f = d - (float)i; return lerp(at(i), at(i + 1), f); }
 };
 
+// A close recording has no common space with the player next to it.
+// Add the short path from the instrument via the floor, side walls and
+// back wall to the two microphones, before the diffuse reverb arrives.
+struct EarlyReflections {
+    DelayLine l, r;
+    int tap[6]{};
+    Biquad floorCut, absorption;
+    void init(float rate) {
+        constexpr float ms[]{4.3f, 6.7f, 10.1f, 13.7f, 18.3f, 21.1f};
+        for (int i = 0; i < 6; ++i) tap[i] = (int)std::lround(ms[i] * rate * 0.001f);
+        l.init(tap[5]); r.init(tap[5]);
+        floorCut.highpass(rate, 175.f);
+        absorption.lowpass(rate, 5100.f);
+    }
+    void run(float* left, float* right, float* outL, float* outR, int n) {
+        floorCut.run(left, right, n);
+        absorption.run(left, right, n);
+        for (int i = 0; i < n; ++i) {
+            l.push(left[i]); r.push(right[i]);
+            outL[i] += 0.116f*l.at(tap[0]) + 0.081f*r.at(tap[2]) + 0.056f*l.at(tap[5]);
+            outR[i] += 0.108f*r.at(tap[1]) + 0.087f*l.at(tap[3]) + 0.061f*r.at(tap[4]);
+        }
+    }
+};
+
 struct Chorus {
     DelayLine l, r;
     float ph = 0, sr = 48000;
@@ -112,14 +161,18 @@ struct Amp {
     void init(float s, float d, bool rhythmGuitar) {
         sr = s; drive = d;
         rhythm = rhythmGuitar;
-        tight.highpass(sr, rhythm ? 85.f : 95 + 60 * d, 0.7f);
-        mid.peak(sr, rhythm ? 1400 : 820, rhythm ? 2.f : 2 + 3 * d, 0.6f);
+        // On a high-gain rhythm channel keep the wound string's
+        // fundamental from clipping the other strings out of the chord.
+        // The cabinet restores the low end after the distortion.
+        bool heavy = rhythm && d > 0.4f;
+        tight.highpass(sr, heavy ? 138.f : rhythm ? 85.f : 95 + 60 * d, 0.7f);
+        mid.peak(sr, heavy ? 1060 : rhythm ? 1400 : 820, heavy ? 4.7f : rhythm ? 2.f : 2 + 3 * d, 0.6f);
         down1.lowpass(sr * 4, 9500, 0.54f);
         down2.lowpass(sr * 4, 9500, 1.31f);
         low.highpass(sr, 72, 0.8f);
-        thump.peak(sr, 118, 2.5f + 1.5f * d, 1.0f);
-        scoop.peak(sr, 430, -2.5f - 2.f * d, 0.7f);
-        bite.peak(sr, 2700, rhythm ? 1.8f : 4.5f, 0.9f);
+        thump.peak(sr, heavy ? 137 : 118, heavy ? 5.2f : 2.5f + 1.5f * d, 1.0f);
+        scoop.peak(sr, 430, heavy ? -2.3f : -2.5f - 2.f * d, 0.7f);
+        bite.peak(sr, 2700, heavy ? 3.2f : rhythm ? 1.8f : 4.5f, 0.9f);
         cab1.lowpass(sr, rhythm ? 4050 : 4700, 0.9f);
         cab2.lowpass(sr, 6200, 0.7f);
         if (rhythm) {
@@ -137,8 +190,8 @@ struct Amp {
         if (rhythm) {
             // A high-gain setting needs enough input to keep the chord
             // saturated after the initial pick transient.
-            g1 = 1.6f + drive * drive * 46.f;
-            out *= 0.96f;
+            g1 = 1.6f + drive * drive * (drive > 0.4f ? 92.f : 46.f);
+            out *= drive > 0.4f ? 0.76f : 0.96f;
         }
         float u[2][kBlock * 4];
         for (int ch = 0; ch < 2; ch++) {

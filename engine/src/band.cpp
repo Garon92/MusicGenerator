@@ -185,6 +185,7 @@ void jazz(Style& s, bool ballad) {
         s.crash = 0;
     } else {
         palette(s, RComp, {{"piano", 7}, {"gtr_jazz", 3}, {"vibes", 1}});
+        palette(s, RStab, {{"brass", 4}, {"horns", 2}, {"brass_stab", 1}});
         palette(s, RLead, {{"sax_tenor", 5}, {"clarinet", 3}, {"sax_alto", 2}, {"trumpet", 2},
                            {"trumpet_mute", 1}, {"piano", 2}, {"vibes", 1}});
         // The second eighth is moved by warp(). Keep the skip beat
@@ -482,6 +483,23 @@ void Composer::band(BarOut& o, int owner) {
         balance(CStab, 0.78f);
         balance(CLead, 0.81f);
         balance(CPad, 0.56f);
+        // Bring the left hand up from the snare head into the accent.
+        // The guitar leaves the muted return out of that sixteenth.
+        if (full && active(CSnare) && spec.src[RSnare] == owner && spec.stretch[RSnare] == 1 &&
+            have.rhythm != Steady && slots[CSnare].bank.starts_with("kit_")) {
+            const float beat = answer ? 1.f : 3.f;
+            const float tap = warp(beat - 0.25f);
+            bool accent = false, busy = false;
+            play(CSnare, [&](auto& n) {
+                if (n.beat == beat && n.key == 38 && n.vel > 0.55f) accent = true;
+                if (n.beat < beat && n.beat >= tap - 0.12f) busy = true;
+            });
+            if (accent && !busy && (turn || phrasing.chance(0.66f)))
+                note(o, CSnare, beat - 0.25f, 0.15f, 38, turn ? 0.46f : 0.39f, -4);
+            std::erase_if(o.notes, [&](auto& n) {
+                return n.ch / 2 == CComp && n.mute && accent && n.beat == tap;
+            });
+        }
         play(CComp, [&](auto& n) {
             // Catch a few open strings on the accent, but release the
             // fretting hand quickly on the next muted return stroke.
@@ -505,10 +523,23 @@ void Composer::band(BarOut& o, int owner) {
                 }
             } else if (n.dur > 0.1f) {
                 bool accent = n.beat == warp(1.5f) || (answer && n.beat == warp(2.5f));
-                n.dur = std::min(n.dur, accent ? 0.39f : 0.26f);
-                if (!accent && n.key < 42) {
+                bool pop = n.key >= 43 && accent && (bar % 4 == 2 || turn);
+                n.dur = std::min(n.dur, pop ? 0.17f : accent ? 0.39f : 0.26f);
+                if (pop) {
+                    n.legato = 0.08f;
+                    n.ms -= 5;
+                } else if (!accent && n.key < 42) {
                     n.mute = std::max(n.mute, turn ? 0.21f : 0.36f);
                     n.vel *= 0.87f;
+                } else if (accent && bar % 4 == 0) {
+                    // Hold the opening syncopation until the next finger
+                    // actually stops the string, including a dead note.
+                    float stop = std::min(beats, n.beat + 0.58f);
+                    for (const auto& m : o.notes)
+                        if (m.ch/2 == CBass && m.beat > n.beat) stop = std::min(stop, m.beat);
+                    for (const auto& change : changes)
+                        if (warp(change.first) > n.beat) stop = std::min(stop, warp(change.first));
+                    n.dur = std::max(n.dur, stop - n.beat - 0.06f);
                 }
             }
         });
@@ -668,14 +699,95 @@ void Composer::band(BarOut& o, int owner) {
         balance(CComp2, 0.80f);
         balance(CCounter, 0.70f);
         shortChord(CComp2, 0.24f);
-        play(CBass, [](auto& n){
-            if (n.beat == std::floor(n.beat)) n.ms -= 3;
-            else n.vel *= 0.85f;
-        });
+        if (metre == 4 && active(CBass) && spec.src[RBass] == owner && spec.stretch[RBass] == 1) {
+            // Start a quiet phrase in two. Keep walking into the next
+            // chord and let the ride mark the unplayed quarter notes.
+            bool inTwo = !peak && changes.size() == 1 && bar % 4 < 2 &&
+                         (section.letter == 'i' || section.letter == 'c' ||
+                          (section.letter == 'a' && bar % 8 < 2));
+            if (inTwo) {
+                std::erase_if(o.notes, [answer](const auto& n) {
+                    return n.ch/2 == CBass && n.beat != 0 && n.beat != 2 && !(answer && n.beat >= 3);
+                });
+            }
+            const auto& p = patches()[slots[CBass].patch];
+            std::vector<NoteOut*> walk;
+            play(CBass, [&](auto& n){ walk.push_back(&n); });
+            std::sort(walk.begin(), walk.end(), [](auto a, auto b){ return a->beat < b->beat; });
+            for (size_t i = 0; i < walk.size(); ++i) {
+                auto& n = *walk[i];
+                auto* next = i + 1 < walk.size() ? walk[i + 1] : nullptr;
+                const float space = (next ? next->beat : beats) - n.beat;
+                if (n.beat != std::floor(n.beat)) {
+                    // A weak repeated pluck can lead by a semitone into
+                    // the next step. Preserve written harmonic changes.
+                    if (i && next && walk[i - 1]->key == n.key && std::abs(n.key - next->key) >= 2 &&
+                        changes.size() == 1 && phrasing.chance(0.65f)) {
+                        n.key = next->key + (n.key < next->key ? -1 : 1);
+                        n.vel *= 1.08f;
+                        n.legato = 0.46f;
+                    } else {
+                        n.vel *= 0.79f;
+                        n.mute = 0.28f;
+                    }
+                    continue;
+                }
+                bool foot = n.beat == 1 || n.beat == 3;
+                bool arrive = n.beat == 0 || (changes.size() > 1 && n.beat == 2);
+                if (inTwo && n.beat == 2 && space > 1) {
+                    // A long passing note is exposed in two. Aim for
+                    // the fifth or the third instead, near the first note.
+                    const auto& c = changes.front().second;
+                    int degree = c.third > 0 && bar % 8 == 4 ? c.third : c.fifth;
+                    int target = production::registerAt(c.root + degree, std::max(p.lo, (int)walk.front()->key - 5));
+                    if (target <= p.hi) n.key = target;
+                }
+                const bool shortStep = !arrive && (turn || (foot && !answer && n.beat == 1));
+                const float length = space > 1 ? (answer ? 1.47f : 1.76f) :
+                                     shortStep ? 0.68f : foot ? 0.85f : 0.95f;
+                n.dur = inTwo || changes.size() == 1 ? std::min(space - 0.04f, length) : std::min(n.dur, length);
+                n.ms += foot ? -6 : arrive ? 1 : -2;
+                n.legato = shortStep ? 0.10f : arrive ? 0.18f : 0.37f;
+                n.vel *= arrive ? 1.f : shortStep ? 0.84f : foot ? 0.93f : 0.90f;
+            }
+        }
         if (full && turn && active(CComp) && !active(CStab)) {
             reply(CStab, RStab, 1.5f, 0.31f, 0.58f);
             reply(CStab, RStab, 2, 0.7f, 0.62f);
         }
+        // Answer in the upper hand when the soloist leaves a whole
+        // beat free. Quote the last pitch, then take the nearest guide
+        // tone into the next chord. Don't cover a written piano pickup.
+        if (metre == 4 && full && answer && !turn && active(CLead) && active(CComp) &&
+            spec.src[RComp] == owner && slots[CComp].bank == "piano" && changes.size() == 1) {
+            const NoteOut* last = nullptr;
+            play(CLead, [&](auto& n){ if (!last || n.beat > last->beat) last = &n; });
+            bool free = last->beat + last->dur <= 3.05f;
+            play(CComp, [&](auto& n){ if (n.beat >= 3 || (n.key >= 65 && n.beat + n.dur > 3)) free = false; });
+            if (free) {
+                const auto& c = changes.front().second;
+                int first = nearestInMask((int)clampf(last->key, 63, 74), c.mask());
+                int second = stepInMask(first, c.mask(), bar % 8 == 1 ? -1 : 1);
+                note(o, CComp, 3, 0.46f, first, 0.65f * lift, 8);
+                note(o, CComp, 3.5f, 0.42f, second, 0.58f * lift, -3);
+            }
+        }
+        // The rhythm player and the horns answer a sustained note
+        // without playing the soloist's pitch again in their top voice.
+        for (int ch : {CComp, CStab}) play(ch, [&](auto& n) {
+            for (const auto& m : o.notes) {
+                if (m.ch / 2 != CLead || m.beat >= n.beat + n.dur || m.beat + m.dur <= n.beat) continue;
+                if (std::abs(m.key - n.key) <= 2) {
+                    n.vel *= 0.58f;
+                    n.dur = std::min(n.dur, 0.23f);
+                    break;
+                }
+            }
+            if (ch == CStab) {
+                n.legato = 0.36f;
+                n.ms += (n.key - 60) * 0.85f;
+            }
+        });
     } else if (id == "jazzballad") {
         // Keep a two-feel bass and a brush sweep audible under the
         // tune. The piano can answer at the end of a long breath.

@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -22,18 +21,35 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import cz.garon.musicgenerator.engine.Now
 import cz.garon.musicgenerator.engine.Playback
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.sin
 
-/** Follows the music frame by frame: smooth levels of the parts for the picture, slower facts for the texts. */
+/** A delay in a LaunchedEffect can still wake the phone while the screen is off. */
+@Composable
+internal fun WhileResumedEffect(vararg keys: Any?, block: suspend () -> Unit) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, *keys) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { block() }
+    }
+}
+
+// The drawing follows the beat at up to 20 Hz, independent of the display refresh rate.
+internal const val VISUAL_INTERVAL_MS = 50L
+
+/** Smooth levels of the parts for the picture, slower facts for the texts. */
 @Stable
 class Pulse {
     val now = Now()
@@ -45,52 +61,76 @@ class Pulse {
     var alive by mutableStateOf(false)
     var progress by mutableFloatStateOf(0f)
     var facts by mutableStateOf(Facts())
-    private var last = 0L
+    var changing by mutableStateOf(false)
     private var told = 0L
 
-    data class Facts(val section: Char = ' ', val key: Int = 0, val mode: Int = 0, val patches: List<Int> = emptyList(), val morph: Float = 1f, val busy: Boolean = false)
+    data class Facts(val section: Char = ' ', val key: Int = 0, val mode: Int = 0, val patches: List<Int> = emptyList())
 
-    fun step(time: Long, playback: Playback, playing: Boolean) {
-        val dt = if (last == 0L) 0.016f else ((time - last) / 1e9f).coerceIn(0f, 0.1f)
-        last = time
+    fun step(time: Long, playback: Playback, moving: Boolean, first: Boolean) {
         val has = playback.now(now)
         alive = has
-        val fall = exp(-dt * 5.5f)
-        val rise = 1 - exp(-dt * 28f)
-        for (i in level.indices) {
-            val x = if (has && playing) (now.level(i) * 2.4f).coerceIn(0f, 1f) else 0f
-            if (x > level[i] + 0.12f) hit[i] = max(hit[i], x)
-            level[i] = if (x > level[i]) level[i] + (x - level[i]) * rise else max(x, level[i] * fall)
-            hit[i] *= exp(-dt * 7f)
-        }
-        val b = if (has && playing) (now.low * 1.5f).coerceIn(0f, 1f) else 0f
-        low = if (b > low) low + (b - low) * rise else max(b, low * exp(-dt * 6.5f))
-        turn += dt * (if (has && playing) now.bpm / 60f else 0.25f)
-        if (time - told > 180_000_000L) {
+        if (has && (first || time - told >= 250_000_000L)) {
             told = time
-            if (has) {
-                progress = ((now.pieceBar + now.phase) / now.pieceBars.coerceAtLeast(1)).coerceIn(0f, 1f)
-                facts = Facts(now.section, now.key, now.mode, List(Now.PARTS) { now.patch(it) }, now.morph, playback.busy())
+            progress = ((now.pieceBar + now.phase) / now.pieceBars.coerceAtLeast(1)).coerceIn(0f, 1f)
+            changing = now.morph < 0.99f || playback.busy()
+            val old = facts
+            if (old.section != now.section || old.key != now.key || old.mode != now.mode ||
+                old.patches.size != Now.PARTS || old.patches.indices.any { old.patches[it] != now.patch(it) }) {
+                facts = Facts(now.section, now.key, now.mode, List(Now.PARTS) { now.patch(it) })
             }
         }
+        if (!moving) {
+            if (frame != 0L) {
+                level.fill(0f)
+                hit.fill(0f)
+                low = 0f
+                frame = 0L
+            }
+            return
+        }
+        val dt = if (first) VISUAL_INTERVAL_MS / 1000f else ((time - frame) / 1e9f).coerceIn(0f, 0.1f)
+        val fall = exp(-dt * 5.5f)
+        val hitFall = exp(-dt * 7f)
+        val rise = 1 - exp(-dt * 28f)
+        for (i in level.indices) {
+            val x = if (has) (now.level(i) * 2.4f).coerceIn(0f, 1f) else 0f
+            if (x > level[i] + 0.12f) hit[i] = max(hit[i], x)
+            level[i] = if (x > level[i]) level[i] + (x - level[i]) * rise else max(x, level[i] * fall)
+            hit[i] *= hitFall
+        }
+        val b = if (has) (now.low * 1.5f).coerceIn(0f, 1f) else 0f
+        low = if (b > low) low + (b - low) * rise else max(b, low * exp(-dt * 6.5f))
+        if (has) turn += dt * now.bpm / 60f
         frame = time
     }
 }
 
 @Composable
-fun rememberPulse(playback: Playback, playing: Boolean, still: Boolean): Pulse {
-    val pulse = remember { Pulse() }
-    LaunchedEffect(playing, still) {
-        while (true) {
-            withFrameNanos { pulse.step(it, playback, playing) }
-            // Nothing moves much while the music is quiet; the phone may rest between the pictures.
-            if (still) kotlinx.coroutines.delay(500) else if (!playing) kotlinx.coroutines.delay(30)
+fun rememberPulse(playback: Playback, playing: Boolean, still: Boolean, covered: Boolean): Pulse {
+    val pulse = remember(playback) { Pulse() }
+    if (!covered) WhileResumedEffect(playback, playing, still) {
+        val moving = playing && !still
+        pulse.step(System.nanoTime(), playback, moving, first = true)
+        while (playing) {
+            delay(if (moving) VISUAL_INTERVAL_MS else 500L)
+            pulse.step(System.nanoTime(), playback, moving, first = false)
         }
     }
     return pulse
 }
 
-private class Layer(val parts: IntArray, val role: Int, val radius: Float, val lobes: Int, val swing: Float, val spin: Float, val width: Float)
+private const val POINTS = 120
+private fun angle(k: Int) = k * 2f * PI.toFloat() / POINTS
+private val directionX = FloatArray(POINTS) { cos(angle(it)) }
+private val directionY = FloatArray(POINTS) { sin(angle(it)) }
+
+// Each wave rotates as a whole. Store the fixed terms of sin(angle + spin) once per layer.
+private class Layer(val parts: IntArray, val role: Int, val radius: Float, lobes: Int, val swing: Float, val spin: Float, val width: Float) {
+    val sinA = FloatArray(POINTS) { sin(lobes * angle(it)) }
+    val cosA = FloatArray(POINTS) { cos(lobes * angle(it)) }
+    val sinB = FloatArray(POINTS) { sin((lobes + 1) * angle(it) + lobes) }
+    val cosB = FloatArray(POINTS) { cos((lobes + 1) * angle(it) + lobes) }
+}
 
 // Each group of instruments draws its own line around the names of the styles.
 private val LAYERS = listOf(
@@ -108,8 +148,8 @@ fun Aura(pulse: Pulse, colorOf: (Int) -> Color?, colors: List<Pair<Color, Float>
     val glows = remember(colors) { colors.map { (c, _) -> Brush.radialGradient(listOf(c.copy(alpha = 0.55f), c.copy(alpha = 0.16f), Color.Transparent), Offset.Zero, 1f) } }
     val main = colors.maxBy { it.second }.first
     val shown = remember { Array(LAYERS.size) { colors[it % colors.size].first } }
-    Canvas(modifier.clearAndSetSemantics { }) {
-        pulse.frame                                     // redraws, but composes nothing
+    Canvas(modifier.graphicsLayer().clearAndSetSemantics { }) {
+        val moving = pulse.frame != 0L
         if (radius <= 0f) return@Canvas
         val t = pulse.turn
         glows.forEachIndexed { i, brush ->
@@ -127,7 +167,7 @@ fun Aura(pulse: Pulse, colorOf: (Int) -> Color?, colors: List<Pair<Color, Float>
         LAYERS.forEachIndexed { i, l ->
             val level = l.parts.maxOf { pulse.level[it] }
             val want = colorOf(l.role) ?: colors[i % colors.size].first
-            shown[i] = lerp(shown[i], want, 0.06f)
+            shown[i] = if (moving && shown[i] != want) lerp(shown[i], want, 0.17f) else want
             wreath(path, l, level, t, center, radius * beat, shown[i])
         }
         ticks(pulse, center, radius * 1.32f, colorOf(0) ?: main)
@@ -139,13 +179,15 @@ private fun DrawScope.wreath(path: Path, l: Layer, level: Float, t: Float, c: Of
     val spin = t * l.spin * 2f
     val amp = radius * l.swing * (0.28f + 1.15f * level)
     val base = radius * l.radius
-    val n = 120
-    for (k in 0..n) {
-        val a = k * 2f * PI.toFloat() / n
-        val wave = 0.62f * sin(l.lobes * a + spin * 3f) + 0.38f * sin((l.lobes + 1) * a - spin * 4.3f + l.lobes)
+    val cosA = 0.62f * cos(spin * 3f)
+    val sinA = 0.62f * sin(spin * 3f)
+    val cosB = 0.38f * cos(spin * 4.3f)
+    val sinB = 0.38f * sin(spin * 4.3f)
+    for (k in 0 until POINTS) {
+        val wave = l.sinA[k] * cosA + l.cosA[k] * sinA + l.sinB[k] * cosB - l.cosB[k] * sinB
         val r = base + amp * wave
-        val x = c.x + r * cos(a)
-        val y = c.y + r * sin(a)
+        val x = c.x + r * directionX[k]
+        val y = c.y + r * directionY[k]
         if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
     }
     path.close()
@@ -160,6 +202,7 @@ private fun DrawScope.wreath(path: Path, l: Layer, level: Float, t: Float, c: Of
 private fun DrawScope.ticks(pulse: Pulse, c: Offset, radius: Float, color: Color) {
     val beats = if (pulse.alive) max(1, (pulse.now.beats * 4).toInt()) else 16
     val phase = if (pulse.alive) pulse.now.phase * beats else 0f
+    val tint = lerp(color, Color.White, 0.4f)
     for (k in 0 until beats) {
         val a = (k.toFloat() / beats) * 2f * PI.toFloat() - PI.toFloat() / 2
         val since = ((phase - k) + beats) % beats
@@ -173,6 +216,6 @@ private fun DrawScope.ticks(pulse: Pulse, c: Offset, radius: Float, color: Color
         val from = radius * (1f + 0.012f * fresh)
         val to = from + (if (strong) 7.dp else 4.dp).toPx() * (1f + 1.9f * jump)
         val dir = Offset(cos(a), sin(a))
-        drawLine(lerp(color, Color.White, 0.4f), c + dir * from, c + dir * to, (if (strong) 2.6f else 1.8f).dp.toPx(), StrokeCap.Round, alpha = (if (strong) 0.36f else 0.20f) + 0.6f * fresh * (0.4f + 0.6f * jump))
+        drawLine(tint, c + dir * from, c + dir * to, (if (strong) 2.6f else 1.8f).dp.toPx(), StrokeCap.Round, alpha = (if (strong) 0.36f else 0.20f) + 0.6f * fresh * (0.4f + 0.6f * jump))
     }
 }

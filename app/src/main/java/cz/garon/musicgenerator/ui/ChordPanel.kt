@@ -32,12 +32,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,6 +46,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -60,6 +58,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.garon.musicgenerator.R
 import cz.garon.musicgenerator.engine.Now
 import cz.garon.musicgenerator.engine.Phase
@@ -74,9 +74,9 @@ import kotlin.math.roundToInt
 /** A chart follows the audible song until the listener picks a chord to study. */
 @Composable
 internal fun ChordPanel(playback: Playback, piece: Piece, initial: Int?, back: () -> Unit, close: () -> Unit) {
-    val current by playback.piece.collectAsState()
-    val number by playback.number.collectAsState()
-    val state by playback.phase.collectAsState()
+    val current by playback.piece.collectAsStateWithLifecycle()
+    val number by playback.number.collectAsStateWithLifecycle()
+    val state by playback.phase.collectAsStateWithLifecycle()
     var picked by rememberSaveable { mutableStateOf(initial) }
     var offset by rememberSaveable { mutableFloatStateOf(0f) }
     var pinned by remember { mutableStateOf(piece) }
@@ -87,10 +87,10 @@ internal fun ChordPanel(playback: Playback, piece: Piece, initial: Int?, back: (
     val playing = state.wanted
     BackHandler(onBack = back)
     val view = LocalView.current
-    DisposableEffect(view, playing) {
+    if (state == Phase.Playing) LifecycleResumeEffect(view) {
         val old = view.keepScreenOn
-        if (playing) view.keepScreenOn = true
-        onDispose { view.keepScreenOn = old }
+        view.keepScreenOn = true
+        onPauseOrDispose { view.keepScreenOn = old }
     }
     LaunchedEffect(number, waitingFor) {
         val start = waitingFor ?: return@LaunchedEffect
@@ -127,18 +127,17 @@ internal fun ChordPanel(playback: Playback, piece: Piece, initial: Int?, back: (
     }
 
     val (chart, map) = loaded
-    var bar by remember(target) { mutableIntStateOf(0) }
     val phase = remember(target) { mutableFloatStateOf(0f) }
     var cue by remember(target) { mutableStateOf(chart.at(0, 0f)) }
-    LaunchedEffect(target, live, state) {
+    if (live) WhileResumedEffect(target, state, number) {
         val now = Now()
-        while (live) {
+        while (true) {
             if (playback.now(now) && now.pieceBar in chart.bars.indices) {
-                bar = now.pieceBar
                 phase.floatValue = now.phase
-                cue = chart.at(bar, now.phase)
+                cue = chart.at(now.pieceBar, now.phase)
             }
-            delay(if (state == Phase.Playing) 32 else 160)
+            if (state != Phase.Playing) break
+            delay(VISUAL_INTERVAL_MS)
         }
     }
     val shown = if (live) cue else chart.at(picked ?: 0, offset)
@@ -210,7 +209,7 @@ private fun ChordCard(map: SongMap, chart: ChordChart, cue: ChordCue, live: Bool
             Text(line, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = color)
             Text(stringResource(R.string.map_bar, cue.bar + 1, map.bars.size), style = MaterialTheme.typography.labelMedium, color = Ink.quiet)
         }
-        Canvas(Modifier.padding(vertical = 10.dp).fillMaxWidth().height(5.dp)) {
+        Canvas(Modifier.padding(vertical = 10.dp).fillMaxWidth().height(5.dp).graphicsLayer()) {
             val step = (size.width + 4.dp.toPx()) / cue.metre
             val progress = phase() * cue.metre
             repeat(cue.metre) { i ->

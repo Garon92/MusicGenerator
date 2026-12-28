@@ -119,17 +119,22 @@ void snareTouch(const Performance& m, NoteOut& n, bool left, bool fill, float af
         if (accent && (!fast || n.beat > 2) && n.key == 38 && snare.bank != "kit_brush" &&
             n.vel > 0.71f && (answer || (m.peak && hand.chance(0.35f)))) n.key = 40;
     }
+    // Keep a soft stroke audible against the hi-hat and bass. The
+    // response of the wires should outlast the initial stick noise.
+    bool funk = snare.style == "funk" || snare.style == "fusion";
+    bool ghost = funk && !fill && n.key == 38 && n.vel < 0.44f;
+    if (ghost) stroke(n, after < 0.33f ? 1.33f : 1.15f, after < 0.33f ? -3.f : 1.f);
     float touch = hand.range(-0.04f, 0.04f);
     stroke(n, 1.f + touch, (left ? 0.55f : -0.55f) - touch * 28.f);
 
     // The rebound damps the wires before another stroke. A quiet tap
     // has little sustain, while an isolated accent can ring out.
     float force = clamp01((n.vel - 0.28f) / 0.65f);
-    float ring = lerp(105.f, 365.f, force);
+    float ring = ghost ? 144.f : lerp(105.f, 365.f, force);
     float space = std::min(after * 0.86f, fast ? 0.52f : 0.68f) * m.beatMs;
     float length = clampf(space, 90.f, ring);
     n.dur = length / m.beatMs;
-    n.swell = lerp(-0.68f, -0.24f, force * length / ring);
+    n.swell = ghost ? -0.39f : lerp(-0.68f, -0.24f, force * length / ring);
 }
 
 // Snare and toms share a pair of sticks. Keep the left hand available
@@ -201,10 +206,30 @@ void percussion(Performance& m) {
         // Congas and bongos have separate players. Leave the clave and
         // isolated bell strokes in place. A returning shaker stroke is
         // lighter, unless the part explicitly accents the offbeat.
+        const NoteOut* bell = nullptr;
         const NoteOut* last[6]{};
         bool returning[6]{};
         for (auto* n : player.notes) {
             int k = (int)n->key;
+            if (m.spec.produced && player.style == "afrobeat" && (k == 67 || k == 68)) {
+                // The wrist travels between the two mouths of the bell.
+                // Let the first high note after each low one speak, then
+                // damp the bounce before returning to the low bell.
+                const bool low = k == 68;
+                bool bounce = !low && bell && bell->key == 67;
+                stroke(*n, bounce ? 0.78f : low ? 1.f : 1.09f, bounce ? 4 : low ? -2 : -5);
+                n->dur = std::min(n->dur, (bounce ? 72.f : low ? 207.f : 129.f) / m.beatMs);
+                n->swell = bounce ? -0.55f : -0.18f;
+                bell = n;
+            }
+            if (m.spec.produced && player.style == "salsa" && k == 63) {
+                // The heel of the hand closes the skin. The following
+                // fingertips stay light, especially just before a slap.
+                bool heel = pulse(m, n->beat);
+                stroke(*n, heel ? 0.86f : 0.73f, heel ? -2 : 4);
+                n->dur = std::min(n->dur, (heel ? 108.f : 71.f) / m.beatMs);
+                n->swell = heel ? -0.36f : -0.61f;
+            }
             int group = k == 54 ? 0 : k == 69 ? 1 : k == 70 ? 2 : k == 71 ? 3 :
                         k == 60 || k == 61 ? 4 : k >= 62 && k <= 64 ? 5 : -1;
             if (group < 0) continue;

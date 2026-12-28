@@ -32,8 +32,11 @@ float oscBlock(int wave, float ph, float dt, float pw, float* out, int n) {
     return wrap(ph + dt * (float)n);
 }
 struct Sines {
-    float t[2049];
-    Sines() { for (int i = 0; i <= 2048; i++) t[i] = std::sin(2 * kPi * (float)i / 2048.f); }
+    float t[2050];
+    Sines() {
+        for (int i = 0; i <= 2048; i++) t[i] = std::sin(2 * kPi * (float)i / 2048.f);
+        t[2049] = t[2048]; // A tiny negative phase can round to 1 after wrapping.
+    }
     float operator()(float ph) const { ph -= std::floor(ph); float x = ph * 2048.f; int i = (int)x; return lerp(t[i], t[i + 1], x - (float)i); }
 };
 const Sines kSin;
@@ -234,6 +237,13 @@ void Voice::startSample(uint32_t turn) {
     const std::string_view family = p->fam;
     const bool wind = family == "sax" || family == "wind" || family == "brass";
     const bool sustained = wind || family == "strings";
+    const bool liveKit = (family == "drums" || family == "perc") && bank->name.starts_with("kit_");
+    if (liveKit && z->rrN >= 3 && turn >= z->rrN) {
+        // A straight rotation locks each recorded hit to the same
+        // subdivision of a four-beat loop. Advance the starting take
+        // after every group, keeping all takes and no adjacent repeats.
+        if (auto alt = bank->find(key, velocity, turn + turn / z->rrN)) z = alt;
+    }
     // A single recording per key on a wind or a solo string can repeat
     // the same tongue/bow noise verbatim. Borrow the neighbouring take
     // at its original dynamic, transposing back by at most two semitones.
@@ -255,7 +265,15 @@ void Voice::startSample(uint32_t turn) {
     if (family == "drums" || family == "perc") {
         // Stick contact is short even when a cymbal rings out for seconds.
         // Closing the hi-hat can still choke it early (Engine::start).
-        if (bank->name.starts_with("kit_")) {
+        if (liveKit) {
+            // Softer strokes lose stick noise while the body of the drum
+            // is still audible. Leave the hard rim and crash transients
+            // alone. Do not mix two attacks from different recordings.
+            if (key == 38 || key == 40 || key == 42 || key == 44 || key == 51) {
+                const float open = clamp01((vel - 0.30f) / (key == 38 || key == 40 ? 0.38f : 0.53f));
+                colourHz = lerp(key == 38 || key == 40 ? 3900.f : 6400.f, 16700.f, open);
+                if (open >= 1.f) colourHz = 0;
+            }
             float ring = 0;
             switch (key) {
             case 49: case 57: ring = 3.f; break;
@@ -267,7 +285,8 @@ void Voice::startSample(uint32_t turn) {
                 // A harder stroke briefly pulls the skin tighter. Vary the
                 // point of contact across successive strokes in each layer.
                 constexpr float cents[] = {-4, 6, 1, -7, 3};
-                main.rate *= std::exp2((cents[z->rr % 5] + 15.f * (vel - 0.78f)) / 1200.f);
+                main.rate *= std::exp2((cents[z->rr % 5] + 15.f * (vel - 0.78f) +
+                                        rng.range(-2.5f, 2.5f)) / 1200.f);
                 ring = swell < 0.f ? 0.09f : 0.43f;
                 break;
             }
@@ -402,7 +421,7 @@ void Voice::sample(float* L, float* R, int n) {
         } else if (p->cut > 0) {
             c = p->cut * std::exp2(p->cutVel * (vel - 0.6f) * 2.f + p->track * (base - 60) / 12.f) * macro;
         }
-        if (colourHz > 0) {
+        if (colourHz > 0 && pressure > 0) {
             float x = clamp01(1.f - (float)gate / (float)gate0);
             float air = kSin(vph + 1.71f * t) + 0.42f * kSin(3.2f * vph + 4.31f * t);
             float shape = 1.f + pressure * (0.09f * air + 0.34f * swell * (2.f*x-1.f));
@@ -410,7 +429,7 @@ void Voice::sample(float* L, float* R, int n) {
             float motion = 1.f + pressure * 0.039f * air;
             from *= motion;
             to *= motion;
-        }
+        } else if (colourHz > 0) c = std::min(c, colourHz);
         // Wind and string overtones recede before the fundamental at
         // the end of a breath or stroke. A slur also softens the transient.
         if (arc > 0) {

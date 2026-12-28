@@ -57,6 +57,55 @@ bool upstroke(float beat, bool fast, const Performance& music) {
     return phase < mid ? phase > mid * 0.32f : phase > mid + (1 - mid) * 0.32f;
 }
 
+// Choose a single gesture for each electric lead note. In particular,
+// the pick that starts a bend must survive the hammer-on rules for a run.
+void leadTouch(NoteOut& n, const NoteOut* prev, const NoteOut* next,
+               const Performance& music, bool close, bool up, bool blues) {
+    const float beatMs = music.beatMs;
+    const float duration = n.dur * beatMs;
+    const float step = prev ? n.key-prev->key : 0;
+    const float space = (next ? next->beat : music.beats) - n.beat - n.dur;
+    const bool rest = space*beatMs > 110.f || (!next && music.ending);
+    const bool summit = step > 0 && (rest || (next && next->key < n.key));
+    const bool held = duration > 285.f;
+    const bool bend = close && step > 0 && step <= 2 && held && (summit || n.slide);
+    const bool slur = close && !bend && !n.slide && step != 0 && std::abs(step) <= 3 &&
+                      (n.beat-prev->beat)*beatMs < 350.f && (up || n.vel < prev->vel);
+    if (bend) {
+        n.slide = -step;
+        n.slideTime = std::min(duration*0.00055f, blues ? 0.29f : 0.21f);
+    } else if (slur) {
+        n.legato = std::max(n.legato, step > 0 ? 0.66f : 0.76f);
+        n.vel *= step > 0 ? 0.94f : 0.89f;
+    } else if (!n.slide && !n.legato) {
+        // A string pulled sideways by the pick starts a few cents sharp.
+        // On the return stroke the pick only glances off the string.
+        n.vel *= up ? 0.94f : 1.03f;
+        if (!up && !blues && n.vel > 0.60f) {
+            n.slide = 0.04f + 0.23f * (n.vel-0.60f);
+            n.slideTime = 0.074f;
+        }
+    }
+
+    const float high = clamp01((n.key - 68.f)/13.f);
+    n.vel *= 1.f - high * (blues ? 0.18f : 0.12f);
+    if (blues) {
+        // Leave the warm attack of a lower string intact. Play closer
+        // to the neck on the high strings and roll off the hard accents.
+        n.legato = std::max(n.legato, 0.12f + high*0.24f);
+        if (n.vel > 0.76f) n.vel = 0.76f + 0.22f*(n.vel-0.76f);
+        const int degree = mod(int(n.key)-music.info.key, 12);
+        if (!n.slide && held && (degree == 3 || degree == 7 || degree == 10)) {
+            n.slide = degree == 3 ? 0.31f : degree == 7 ? -1.02f : -0.55f;
+            n.slideTime = degree == 3 ? 0.34f : 0.26f;
+        }
+    }
+    // Let a held string lose its edge as the pick leaves it. A lifted
+    // finger at the end of a phrase tapers sooner than a connected note.
+    n.arc = clamp01((duration - 85.f)/345.f) * (blues ? 0.56f : rest ? 0.42f : 0.23f);
+    if (held && rest) n.swell = -0.25f;
+}
+
 void pick(Performance& music, Player& player, bool bass) {
     auto& line = player.notes;
     const auto& p = *player.patch;
@@ -73,6 +122,7 @@ void pick(Performance& music, Player& player, bool bass) {
     const bool indie = produced && player.style == "indie" && !bass;
     const bool blues = produced && player.style == "blues" && !bass;
     const bool driven = produced && !bass && (chug || punk || player.style == "rock");
+    const bool electricLead = (driven || blues) && line.front()->ch/2 == CLead;
     const bool brush = produced && !bass && !banjo && (country || player.style == "celtic");
     const bool roll = driven || brush || blues || indie || post;
     const bool skank = produced && !bass && (player.style == "dub" || player.style == "reggae");
@@ -157,7 +207,8 @@ void pick(Performance& music, Player& player, bool bass) {
                 float gate = shortHit && !harp && !roll ? shortest : n.dur;
                 float release = 0;
                 if (roll || skank) {
-                    float lead = skank ? 12.f : palm ? 14.f : brush ? 82.f : driven ? 38.f : 54.f;
+                    float lead = skank ? 12.f : palm ? 14.f : country ? 56.f : brush ? 82.f :
+                                 punk ? 28.f : driven ? 38.f : 54.f;
                     release = (1.f - t) * std::min(gate * beatMs * 0.29f, lead * ease);
                     if (!palm && j == 0 && (brush || blues) && !up)
                         n.mute = touch.range(0.08f, 0.20f);
@@ -166,7 +217,7 @@ void pick(Performance& music, Player& player, bool bass) {
                 // A short, bright accent can still be stopped cleanly.
                 // Reserve the dead-string take for scratches and ghost strokes.
                 bool scratch = (funk && pressure < 0.8f) || (up && pressure < 0.63f) || pressure < 0.50f;
-                if (!harp && !nylon && !banjo && shortHit && scratch)
+                if (!harp && !nylon && !banjo && !country && !punk && !chug && shortHit && scratch)
                     n.mute = std::max(n.mute, funk ? 0.58f : 0.32f);
             } else {
                 n.ms = start;
@@ -180,7 +231,11 @@ void pick(Performance& music, Player& player, bool bass) {
                         damp(*line[i-1], n, beatMs, upright ? 30.f : rake ? 6.f : 17.f);
                     float stroke = picked ? (up ? 0.91f : 1.05f) : rake ? 0.94f : second ? 0.96f : 1.03f;
                     n.vel *= kick ? std::max(1.f, stroke) : stroke;
-                    if (shortHit && (n.vel < 0.48f || (picked && up && !kick && n.vel < 0.63f)))
+                    if ((chug || punk) && close && prev && prev->key == n.key) {
+                        // Keep the low string vibrating where the guitar
+                        // re-picks it. Let the kick carry the next attack.
+                        n.legato = std::max(n.legato, kick ? 0.43f : 0.24f);
+                    } else if (shortHit && (n.vel < 0.48f || (picked && up && !kick && n.vel < 0.63f)))
                         n.mute = std::max(n.mute, n.dur < 0.12f ? 0.84f : 0.43f);
                     if (upright && shift >= 2 && close && !kick && n.dur * beatMs > 220) {
                         n.slide = prev->key < n.key ? -0.32f : 0.32f;
@@ -193,6 +248,8 @@ void pick(Performance& music, Player& player, bool bass) {
                     bool thumb = harp ? crown : s <= 2 || (banjo && s < lastString);
                     n.vel *= thumb ? 1.08f : second ? 0.94f : 0.99f;
                     if (second && !thumb) n.ms += 2.f;
+                } else if (electricLead && !n.mute) {
+                    leadTouch(n, prev, end < line.size() ? line[end] : nullptr, music, close, up, blues);
                 } else {
                     bool slur = close && !shift && s == lastString && before * beatMs < 290.f &&
                                 std::abs(n.key - prev->key) <= 2 && n.key != prev->key && !n.mute && !prev->mute;
@@ -216,7 +273,10 @@ void pick(Performance& music, Player& player, bool bass) {
                 // more lightly between accented strokes of a tremolo.
                 n.legato = std::max(n.legato, n.dur > 0.6f ? 0.81f : up ? 0.64f : 0.36f);
             } else if (indie && n.ch/2 == CComp) {
-                n.legato = std::max(n.legato, n.key >= 64 ? 0.51f : up ? 0.37f : 0.18f);
+                // A fresh picked accent can stand out beneath a ringing
+                // high string. Keep the answering notes softer.
+                bool accent = !up && (!close || n.vel > 0.66f);
+                n.legato = std::max(n.legato, accent ? 0.08f : n.key >= 64 ? 0.51f : up ? 0.37f : 0.18f);
             } else if (brush && chord) {
                 n.legato = std::max(n.legato, up ? 0.33f : 0.23f);
             }
@@ -228,8 +288,13 @@ void pick(Performance& music, Player& player, bool bass) {
                     float room = after * beatMs;
                     // Give a low, palm-muted string at least a few
                     // periods before stopping it for the next stroke.
-                    float gap = chug && palm ? std::min(room*0.25f, 27.f) :
-                                std::min(room * 0.39f, palm ? 39.f : punk ? 46.f : 34.f);
+                    // Across repeated eighths the pick returns while
+                    // the fret stays down. A change or a deliberate
+                    // stop still lifts the whole grip.
+                    bool repeat = end < line.size() && first.key == line[end]->key && after <= 0.55f;
+                    float gap = chug && palm ? std::min(room*0.16f, 17.f) :
+                                punk ? (repeat ? 9.f : palm ? 24.f : 19.f) :
+                                std::min(room * 0.39f, repeat && after > 0.37f ? 16.f : 34.f);
                     float next = end < line.size() ? line[end]->ms : 0.f;
                     n.dur = std::min(n.dur, std::max(0.02f, (room + next - n.ms - gap) / beatMs));
                 }
@@ -242,31 +307,21 @@ void pick(Performance& music, Player& player, bool bass) {
                     n.slideTime = n.mute ? 0.072f : 0.12f;
                 }
             }
-            if (produced && n.ch/2 == CLead && !bass && !chord && !n.mute &&
-                (blues || country || (driven && !chug))) {
+            if (country && n.ch/2 == CLead && !bass && !chord && !n.mute) {
                 // Move into a bend on the fretting hand. A connected
                 // second note isn't re-picked just because the melody
                 // crosses the nominal string boundary of an open shape.
                 bool hammer = prev && close && n.key != prev->key && std::abs(n.key-prev->key) <= 3.f &&
                               before*beatMs < 350 && std::fmod(beat, 1.f) > 0.1f;
-                if (hammer) {
+                if (hammer && n.legato == 0) {
                     n.legato = std::max(n.legato, n.key > prev->key ? 0.66f : 0.73f);
                     n.vel *= 0.92f;
-                } else if (country) n.legato = std::max(n.legato, up ? 0.31f : 0.18f);
+                } else n.legato = std::max(n.legato, up ? 0.31f : 0.18f);
                 if (n.key > 70) n.vel *= 1.f - clamp01((n.key - 70.f)/12.f) * 0.10f;
-            }
-            if (produced && n.ch/2 == CLead && !bass && !chord && !n.slide && !n.mute) {
-                const int degree = mod((int)n.key-music.info.key, 12);
-                const bool held = n.dur * beatMs > 305.f;
-                if (player.style == "blues" && held && (degree == 3 || degree == 7 || degree == 10)) {
-                    // Lift the minor third a little. Approach a sustained
-                    // fifth from the flat fifth, then let the note speak.
-                    n.slide = degree == 3 ? 0.31f : degree == 7 ? -1.02f : -0.55f;
-                    n.slideTime = degree == 3 ? 0.34f : 0.26f;
-                } else if ((country || player.style == "rock") && held && close && prev &&
-                           n.key > prev->key && n.key-prev->key <= 2.f) {
+                if (!n.slide && n.dur * beatMs > 305.f && close && prev &&
+                    n.key > prev->key && n.key-prev->key <= 2.f) {
                     n.slide = prev->key-n.key;
-                    n.slideTime = country ? 0.13f : 0.27f;
+                    n.slideTime = 0.13f;
                 }
             }
             if (harp) {
@@ -278,7 +333,7 @@ void pick(Performance& music, Player& player, bool bass) {
             } else if (fretted) {
                 if (auto* old = ringing[s]) {
                     bool repeated = old->key == n.key;
-                    float prepare = repeated ? (chug ? 12.f : post ? 9.f : 26.f) : 8.f;
+                    float prepare = repeated ? (chug || punk ? 10.f : post ? 9.f : 26.f) : 8.f;
                     if (roll && repeated) prepare *= ease;
                     damp(*old, n, beatMs, prepare);
                 }

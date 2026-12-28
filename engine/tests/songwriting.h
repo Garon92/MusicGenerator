@@ -1,7 +1,7 @@
 // Compare the rhythm the player actually hears, including the new soloist.
 static void testSongwriting() {
     for (const char* id : {"trap", "hiphop"}) {
-        int bridges = 0, withBeat = 0, withBass = 0;
+        int bridges = 0, withBeat = 0, withBass = 0, withLead = 0;
         for (int seed = 0; seed < 16; ++seed) {
             Composer c(553+seed);
             c.set(mixOf({{id, 1}}));
@@ -11,18 +11,22 @@ static void testSongwriting() {
                 bars = o.info.pieceBars;
                 if (o.info.section != 'k' && o.info.section != 'c') continue;
                 ++bridges;
-                bool snare = false, hats = false, bass = false;
+                bool snare = false, hats = false, bass = false, lead = false;
                 for (auto& n : o.notes) {
                     snare |= n.ch / 2 == CSnare;
                     hats |= n.ch / 2 == CHats;
                     bass |= n.ch / 2 == CBass;
+                    lead |= n.ch / 2 == CLead;
                 }
                 withBeat += snare && hats;
                 withBass += bass;
+                withLead += lead;
             }
         }
         CHECK(bridges && withBeat >= 0.9*bridges && withBass >= 0.5*bridges,
               "%s, v %d taktech mezihry hrají bicí %d a basa %d", id, bridges, withBeat, withBass);
+        CHECK(withLead >= 0.2 * bridges, "%s, odpověď melodie jen v %d / %d taktech mezihry",
+              id, withLead, bridges);
     }
     struct Stats { int phrases = 0, echoes = 0, solos = 0, quotes = 0, endings = 0, resolved = 0; };
     auto listen = [](int generation) {

@@ -162,6 +162,7 @@ private:
 
     float duck = 1, duckT = 10, duckLen = 0.3f;
     Reverb hall, room;
+    EarlyReflections walls;
     EchoDelay echo;
     Biquad tiltLow, tiltHigh, busBody, kLow, kHigh;
     Biquad hallCut, roomCut, echoCut, backingEq;

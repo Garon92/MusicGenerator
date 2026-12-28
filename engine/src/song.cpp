@@ -108,7 +108,7 @@ void Composer::song(BarOut& out, int owner) {
                 if (synth) n.vel *= 0.87f;
             }
             if (ch == CSnare || ch == CPerc) n.vel *= chorus ? 0.89f : 0.82f;
-            if (ch == CComp && verse && n.dur < 1) n.dur *= 0.85f;
+            if (synth && ch == CComp && verse && n.dur < 1) n.dur *= 0.85f;
             if (ch == CArp || ch == CComp2) n.vel *= 0.86f;
         }
         // Keep the verse motif from the songwriter. At the refrain,
@@ -149,8 +149,8 @@ void Composer::song(BarOut& out, int owner) {
                 while (pitch > p.hi) pitch -= 12;
                 while (pitch < p.lo) pitch += 12;
                 int next = j + 1 == count ? (pickup ? 13 : 16) : rhythm[j + 1];
-                float gate = (next - t) * 0.25f - (j + 1 == count ? 0.15f : 0.046f);
-                float v = j == 0 ? 0.85f : j == 2 ? 0.88f : j == count - 1 ? 0.81f : 0.72f;
+                float gate = (next - t) * 0.25f - (j + 1 == count ? 0.15f : 0.028f);
+                float v = j == 0 ? 0.82f : j == 2 ? 0.88f : j == count - 1 ? 0.76f : 0.68f;
                 if (pickup && j == count-1) {
                     gate += finalAnswer ? 0.47f : 0.22f;
                     v = finalAnswer ? 0.81f : 0.76f;
@@ -181,15 +181,36 @@ void Composer::song(BarOut& out, int owner) {
             }
             const auto& p = patches()[slots[CComp].patch];
             constexpr int backing[][3] = {{0,6,12},{0,7,10},{0,6,10},{0,3,8}};
-            for (int i = 0; i < 3; ++i) {
-                if (i && (exposed || (!chorus && i == 2) || (pickup && i == 2))) continue;
-                int t = backing[pattern][i];
+            // Sustain the chord through a skipped strum. Re-articulate the
+            // upper voices at the offbeat while a common lower note rings.
+            int strums = exposed ? 1 : chorus && !pickup ? 3 : 2;
+            std::vector<int> attacks(backing[pattern], backing[pattern] + strums);
+            for (const auto& change : harmony) {
+                int tick = int(std::round(4 * change.first));
+                if (tick > 0 && tick < 16) attacks.push_back(tick);
+            }
+            std::sort(attacks.begin(), attacks.end());
+            attacks.erase(std::unique(attacks.begin(), attacks.end()), attacks.end());
+            for (size_t i = 0; i < attacks.size(); ++i) {
+                int t = attacks[i];
                 auto c = chordAt(harmony, t * 0.25f);
                 auto keys = voiceChord(c, Voicing::Triad, 3, std::max(p.lo, 48), std::min(p.hi, 65), lastVoicing[CComp]);
                 lastVoicing[CComp] = keys;
-                int next = i < 2 && !exposed ? backing[pattern][i + 1] : 16;
-                for (int k : keys) note(out, CComp, t * 0.25f, (next - t) * (chorus ? 0.195f : 0.229f),
-                    k, i == 0 ? 0.72f : 0.61f);
+                int next = i + 1 < attacks.size() ? attacks[i + 1] : 16;
+                for (int k : keys) {
+                    if (k == keys.front() && i && t % 4) {
+                        auto last = std::find_if(out.notes.rbegin(), out.notes.rend(), [&](auto& n) {
+                            return n.ch / 2 == CComp && n.key == k;
+                        });
+                        if (last != out.notes.rend() && last->beat + last->dur >= t * 0.25f - 0.12f) {
+                            last->dur = next * 0.25f - last->beat - 0.055f;
+                            continue;
+                        }
+                    }
+                    float space = next == 16 && pickup ? 0.27f : t % 4 && chorus ? 0.10f : 0.048f;
+                    note(out, CComp, t * 0.25f, std::max(0.16f, (next - t) * 0.25f - space),
+                         k, !t ? 0.69f : t % 4 ? 0.54f : 0.63f);
+                }
             }
             layer[RComp] = 1;
             if (chorus && !exposed && slots[CPad].on && (answer || section.peak > 0.35f)) {
@@ -224,8 +245,8 @@ void Composer::song(BarOut& out, int owner) {
                 int key = registerAt(c.bass, std::max(p.lo, 31));
                 if (t >= 10 && answer) key = registerAt(c.root + (t == 14 ? std::max(0,c.third) : c.fifth), key);
                 if (key > p.hi) key -= 12;
-                note(out, CBass, t*0.25f, (next-t)*(t%8 ? 0.19f : 0.234f), key,
-                     t == 0 ? 0.89f : t == 8 ? 0.81f : 0.72f);
+                note(out, CBass, t*0.25f, (next-t)*(t%8 ? 0.222f : 0.24f), key,
+                     t == 0 ? 0.86f : t == 8 ? 0.78f : 0.67f);
             }
             layer[RBass] = 1;
         }
@@ -251,6 +272,47 @@ void Composer::song(BarOut& out, int owner) {
     }
 
     if (!slots[CBass].on || !slots[CComp].on || !slots[CLead].on) return;
+    // Keep a recognisable start across the verse, hook and stripped
+    // middle eight. Only the answering rhythm and landing change.
+    const auto& soloist = patches()[slots[CLead].patch];
+    auto motif = [&](bool stripped) {
+        Rng phrase = loop;
+        const int upbeat = phrase.i(3), landing = 9 + phrase.i(4);
+        const int contour = phrase.i(3);
+        const bool returning = (section.turn + bar / 4) % 2;
+        const bool push = answer && (returning || pickup);
+        const int times[] = {turn, 3 + upbeat, 7, landing - (push ? 1 : 0), 14};
+        const int low = std::max(soloist.lo, trap ? 54 : 55);
+        const int centre = std::min(low + 5 + lift, soloist.hi - 3);
+        int previous = centre;
+        for (int j = 0; j < 5; ++j) {
+            if (stripped && (j == 2 || (j == 1 && !answer) || (j == 0 && !answer))) continue;
+            if ((j == 4 && !pickup) || (j == 2 && !chorus) || (boom && j == 1 && !answer)) continue;
+            const int tick = times[j];
+            const auto c = chordAt(harmony, tick * 0.25f);
+            const int third = c.third >= 0 ? c.third : 0;
+            const int degrees[] = {c.fifth, third, contour == 0 ? 0 : c.fifth, 0,
+                                   contour == 2 ? c.fifth : third};
+            int degree = degrees[(j + lift) % 5];
+            if (j == 3 && answer) degree = pickup ? c.fifth : third;
+            if (j == 4) degree = returning ? third : 0;
+            int key = nearestInMask(j ? previous : centre, 1u << mod(c.root + degree, 12));
+            if (j == 2 && chorus && (answer || key == previous)) {
+                // Lift the last statement of the hook by one chord tone.
+                key = stepInMask(previous, c.mask(), previous > centre + 3 ? -1 : 1);
+            }
+            if (key < low) key += 12;
+            if (key > std::min(soloist.hi, low + 14)) key -= 12;
+            if (key < soloist.lo || key > soloist.hi) continue;
+            previous = key;
+            float length = j == 3 && !pickup ? (trap ? 0.83f : 0.75f) :
+                           j == 1 || j == 4 ? 0.4f : 0.57f;
+            if (j < 4) length = std::min(length, 0.25f * (times[j + 1] - tick) - 0.03f);
+            float velocity = j == 0 ? 0.69f : j == 1 ? 0.51f : j == 4 ? 0.54f : 0.62f;
+            note(out, CLead, tick * 0.25f, length, key, velocity * (stripped ? 0.87f : 1.f));
+        }
+        layer[RLead] = 1;
+    };
     if ((trap || boom) && (l == 'k' || l == 'c') && have.rhythm != HalfTime) {
         // Strip down to the record and a broken version of the beat.
         // Keep the 808 answers and the half-time clap in the same pocket
@@ -264,7 +326,12 @@ void Composer::song(BarOut& out, int owner) {
                    (ch == CComp && n.beat > (answer ? 2.1f : 0.9f)) ||
                    (ch == CLead && (n.beat >= 3 || (!answer && n.beat < 0.5f)));
         });
-        for (auto& n : out.notes) if (n.ch / 2 == CLead) n.vel *= 0.84f;
+        // A sample cut can leave several bars of nothing but the kit.
+        // Let the response from the main loop sound in the gaps.
+        if (!breath && (answer || back) && std::none_of(out.notes.begin(), out.notes.end(),
+                [](const NoteOut& n) { return n.ch / 2 == CLead; }))
+            motif(true);
+        else for (auto& n : out.notes) if (n.ch / 2 == CLead) n.vel *= 0.84f;
         auto beat = [&](int part, float at, int key, float v, float gate) {
             if (slots[part].on && (!breath || at < 2.6f)) note(out, part, at, gate, key, v);
         };
@@ -324,7 +391,11 @@ void Composer::song(BarOut& out, int owner) {
         int up = i == 3 && pickup ? c.fifth : i == 1 && answer ? 7 : 0;
         int pitch = root + up;
         if (pitch > patches()[slots[CBass].patch].hi) pitch -= 12;
-        float len = ((i < 3 ? kicks[i + 1] : 16) - tick) * (trap ? 0.246f : 0.192f);
+        // If a kick is omitted, its bass release disappears too.
+        int next = i + 1;
+        if (next == 1 && ((answer && !chorus) || (!trap && !anticipate))) ++next;
+        if (next == 3 && !pickup && !chorus) ++next;
+        float len = ((next < 4 ? kicks[next] : 16) - tick) * (trap ? 0.246f : 0.192f);
         hit(CBass, tick, pitch, i ? 0.83f : 0.94f, len);
         if (trap && pickup && i == 3) {
             out.notes.back().slide = (float)(root - pitch);
@@ -374,24 +445,7 @@ void Composer::song(BarOut& out, int owner) {
         }
         out.autos.push_back({0, CComp, AutoKind::Cut, pickup ? 0.31f : 0.56f, 0.21f});
     }
-    if (trap || chorus || answer || first) {
-        const auto& p = patches()[slots[CLead].patch];
-        // Every track has its own pickup and three-note contour. Keep
-        // their rhythm constant until the end of the four-bar answer.
-        int upbeat = loop.i(3), landing = 9 + loop.i(4);
-        const int times[] = {turn, 3 + upbeat, 7, landing, 14};
-        int tone = loop.i(3);
-        if (pickup && !first) tone = (tone + 1) % 3;
-        for (int j = 0; j < 5; ++j) {
-            if ((j == 4 && !pickup) || (j == 2 && !chorus) || (boom && j == 1 && !answer)) continue;
-            int tick = times[j];
-            auto c = chordAt(harmony, tick * 0.25f);
-            int up[] = {c.fifth, c.third, tone == 0 ? 0 : c.fifth, 0, tone == 2 ? c.fifth : c.third};
-            int k = registerAt(c.root + up[(j + lift) % 5], std::max(p.lo, 57));
-            if (k > p.hi) k -= 12;
-            hit(CLead, tick, k, j % 2 ? 0.57f : 0.69f, trap ? 0.47f : 0.36f);
-        }
-    }
+    if (trap || chorus || answer || first) motif(false);
     out.mix.echoSend[CLead] = trap ? 0.21f : pickup ? 0.15f : 0;
     layer[RKick] = layer[RSnare] = layer[RHats] = layer[RComp] = 1;
     layer[RBass] = !first;

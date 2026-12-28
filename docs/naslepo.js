@@ -1,13 +1,16 @@
 "use strict";
 
-const archiv = new URLSearchParams(location.search).get("archiv") === "117";
-const slozka = archiv ? "ukazky/117/" : "ukazky/118/";
-const verze = archiv ? ["1.16", "1.17.1"] : ["1.17.1", "1.18.0"];
-const revize = archiv ? "?v=171" : "?v=180";
+const volba = new URLSearchParams(location.search).get("archiv");
+const archiv = volba === "117" || volba === "118";
+const sada = archiv ? volba : "119";
+const slozka = `ukazky/${sada}/`;
+const verze = sada === "117" ? ["1.16", "1.17.1"] :
+              sada === "118" ? ["1.17.1", "1.18.0"] : ["1.18.0", "1.19.0"];
+const revize = sada === "117" ? "?v=171" : sada === "118" ? "?v=180" : "?v=190";
 const $ = id => document.getElementById(id);
 if (archiv) {
   $("srovnani").textContent = verze.join(" a ");
-  $("archiv").textContent = "Přejít na nové ukázky z verzí 1.17.1 a 1.18.0";
+  $("archiv").textContent = "Přejít na nové ukázky z verzí 1.18.0 a 1.19.0";
   $("archiv").href = "naslepo.html";
   document.querySelector("h1").textContent = "Archiv poslechu";
 }

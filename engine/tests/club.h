@@ -6,6 +6,8 @@ static void testClub() {
         for (int seed = 1; seed <= 20; ++seed) {
             Composer composer(seed);
             composer.set(mixOf({{genre, 1}}));
+            int muted = 0, unanswered = 0, held = 0;
+            std::set<int> bassShapes;
             auto b = composer.next();
             auto kit = floor ? "syn:warehouse:" : breaks ? "syn:breaks:" : plant ? "syn:factory:" : "syn:dub:";
             for (const auto& change : b.sets)
@@ -55,7 +57,23 @@ static void testClub() {
                 ++main;
                 if (info.patch[CLead] >= 0) ++calls;
                 CHECK(hit(CKick, 0) && info.patch[CBass] >= 0, "%s chybí základ v %c", genre, info.section);
+                if (plant || floor) {
+                    int pattern = 0;
+                    for (const auto& n : b.notes) if (n.ch / 2 == CBass) {
+                        pattern |= 1 << (int)std::lround(4 * n.beat);
+                        held += n.dur > 0.31f;
+                    }
+                    bassShapes.insert(pattern);
+                }
                 if (floor) {
+                    int open = 0, pedal = 0, attacks = 0;
+                    for (const auto& n : b.notes) {
+                        open += n.ch / 2 == CHats && n.key == 46;
+                        pedal += n.ch / 2 == CHats && n.key == 44;
+                        attacks += n.ch / 2 == CBass;
+                    }
+                    CHECK(open >= 2 && pedal && attacks >= 4 && attacks <= 8,
+                          "techno postrádá práci pedálu nebo prostor pro basovou ozvěnu");
                     for (int beat = 0; beat < 4; ++beat)
                         CHECK(hit(CKick, beat, 0.93f), "techno, krátký nebo vynechaný kopák na %d", beat);
                 } else if (breaks) {
@@ -71,15 +89,20 @@ static void testClub() {
                     CHECK(info.patch[CComp] >= 0 && !patches()[info.patch[CComp]].mono &&
                           std::string_view(patches()[info.patch[CComp]].fam) == "guitar",
                           "industrial vyžaduje kytarový dvojhmat");
-                    CHECK(hit(CComp, 0) && (hit(CComp, 1.25f) || hit(CComp, 1.5f) || hit(CComp, 1.75f)),
+                    CHECK(hit(CComp, 1.25f) || hit(CComp, 1.5f) || hit(CComp, 1.75f),
                           "industrial bez kytarové odpovědi");
-                    CHECK(hit(CComp, 0, 0.53f), "industrial příliš rychle tlumí první dvojhmat");
+                    unanswered += !hit(CComp, 0);
+                    for (const auto& n : b.notes) if (n.ch / 2 == CComp && n.mute > 0) ++muted;
                     CHECK(hit(CCym, 1) && hit(CCym, 3), "industrial bez ocelového dozvuku na druhé a čtvrté době");
                     int attacks = 0;
                     for (auto& n : b.notes) if (n.ch / 2 == CBass) ++attacks;
                     CHECK(attacks >= 8, "industrial ztratil sekvenci v basu, %d úhozů", attacks);
                 } else CHECK(hit(CSnare, 2), "dubstep ztratil half-time");
             }
+            if (plant || floor)
+                CHECK(held && bassShapes.size() >= 2, "%s neobměňuje délku a rytmus basy", genre);
+            if (plant)
+                CHECK(muted && unanswered, "industrial neodděluje tlumenou kytaru od nástupu basy");
         }
         CHECK(drops > 100 && main > drops && calls > 30 && pauses > 50 && (!breaks || ghosts > 100),
               "%s postrádá gradaci nebo rytmickou odpověď", genre);

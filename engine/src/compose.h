@@ -222,6 +222,7 @@ private:
     void playTransition(BarOut& o);
     void arrangeBacking();
     void fitEnsemble(BarOut& o);
+    void fitVoices(BarOut& o);
     bool playing(Role r) const;
     float warp(float beat) const;
     const Pattern& pickPattern(const std::vector<Pattern>& v, uint64_t seed, float dens) const;

@@ -12,6 +12,28 @@ import java.nio.ByteOrder
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
+/** Frame counts use the actual output rate and the buffer Android was able to allocate. */
+internal class OutputSchedule(private val rate: Int) {
+    fun target(looking: Boolean, underruns: Int): Int =
+        if (looking) rate * (30 + 25 * underruns.coerceIn(0, 4)) / 100 else rate * 2
+
+    // Aim to leave 60% queued for rendering and scheduler jitter, even on a small fallback track.
+    fun batch(looking: Boolean, size: Int): Int =
+        minOf(if (looking) rate * 80 / 1000 else rate * 800 / 1000, size * 2 / 5).coerceAtLeast(1)
+
+    fun waitMs(missing: Int, looking: Boolean, stalled: Boolean, fading: Boolean, timing: Boolean): Long {
+        val limit = when {
+            fading -> 12L
+            stalled -> 30L
+            looking -> 100L
+            timing -> 250L
+            else -> 800L
+        }
+        // The output clock advances in bursts. Allow a little for rounding at a burst boundary.
+        return (missing * 1000L / rate + 4).coerceIn(8L, limit)
+    }
+}
+
 /**
  * Keeps the audio output full. The music is written ahead of the speaker on a thread of its own: a third of
  * a second ahead while someone is looking (so that changes are heard soon), two seconds with the screen off
@@ -27,22 +49,29 @@ class Speaker(private val source: Source) {
         /** Volume from 0 to 1, e.g. the sleep timer turns it down. */
         fun volume(): Float
 
-        /** Four times a second while playing. */
-        fun tick()
+        /** Return true when the sleep timer needs frequent checks even with the screen off. */
+        fun tick(): Boolean
 
         /** The first sound has left for the speaker. */
         fun started()
     }
 
     val rate: Int = AudioTrack.getNativeOutputSampleRate(android.media.AudioManager.STREAM_MUSIC).let { if (it == 44100 || it == 48000) it else 48000 }
+    private val schedule = OutputSchedule(rate)
 
     private val lock = ReentrantLock()
     private val wake = lock.newCondition()
     // The render loop also reads these between writes, outside the condition lock.
     @Volatile private var wanted = false
+    @Volatile private var starting = false
     @Volatile private var alive = true
 
-    @Volatile var looking = true
+    // A media button can start the service without ever opening the activity.
+    @Volatile var looking = false
+        set(value) = lock.withLock {
+            field = value
+            wake.signal()
+        }
     @Volatile var underruns = 0
         private set
     @Volatile var restarts = 0
@@ -58,12 +87,14 @@ class Speaker(private val source: Source) {
     private var head = 0L                // frames played, without the wrap at 32 bits
     @Volatile private var heardFrame = 0L
     @Volatile private var heardAt = 0L
+    @Volatile private var sentThrough = 0L
     private val stamp = AudioTimestamp()
     private val buffer: ByteBuffer = ByteBuffer.allocateDirect(rate / 2 * FRAME).order(ByteOrder.nativeOrder()).apply { limit(0) }
 
     private val thread = Thread({ run() }, "music").apply { start() }
 
     fun play(on: Boolean) = lock.withLock {
+        starting = on
         wanted = on
         wake.signalAll()
     }
@@ -81,17 +112,20 @@ class Speaker(private val source: Source) {
     fun heard(): Long {
         val at = heardAt
         if (at == 0L) return heardFrame
-        return heardFrame + ((System.nanoTime() - at) * rate / 1_000_000_000L).coerceIn(0, rate / 2L)
+        val elapsed = ((System.nanoTime() - at) * rate / 1_000_000_000L).coerceIn(0, rate.toLong())
+        return minOf(heardFrame + elapsed, sentThrough)
     }
 
-    private fun pause(ms: Long) = lock.withLock { if (wanted && alive) wake.awaitNanos(ms * 1_000_000) }
+    private fun pause(ms: Long, visible: Boolean = looking) = lock.withLock {
+        if (wanted && alive && visible == looking) wake.awaitNanos(ms * 1_000_000)
+    }
 
     private fun run() {
-        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
         while (true) {
             lock.withLock { while (alive && !wanted) wake.await() }
             if (!alive) break
-            while (wanted && !source.ready()) pause(15)
+            while (wanted && !source.ready()) pause(40)
             if (!wanted) continue
             try {
                 session()
@@ -107,30 +141,62 @@ class Speaker(private val source: Source) {
     private fun session() {
         val t = track ?: open() ?: return pause(500)
         val resumed = written > 0
-        var fade = if (resumed) 0f else 1f
+        var volume = if (resumed) 0f else source.volume()
         var ticked = 0L
-        var moved = System.nanoTime()
-        var movedHead = -1L
+        var timing = false
+        val start = System.nanoTime()
+        var moved = start
+        var movedHead = head
         val movedFrom = head
         var busyNs = 0L
         var sound = 0L
-        t.setVolume(fade * source.volume())
+        var visible = looking
+        // Even a screen-off start should only have to fill the short buffer before it can play.
+        var size = resize(t, visible || !resumed)
+        var filling = true
+        t.setVolume(volume)
         t.play()
-        var first = !resumed
         while (wanted) {
-            val size = resize(t)
             measure(t)
             val now = System.nanoTime()
             if (head != movedHead) {
                 movedHead = head
                 moved = now
+                if (starting) {
+                    starting = false
+                    source.started()
+                    ticked = 0L
+                }
             } else if (now - moved > 4_000_000_000L) throw IllegalStateException("the output does not move")
+            val tick = written > 0 && (ticked == 0L || now - ticked >= 250_000_000L)
+            if (tick || visible != looking) {
+                visible = looking
+                size = resize(t, visible || (!resumed && head == movedFrom))
+            }
+            if (tick) {
+                ticked = now
+                if (sound > rate * 2) {
+                    load = busyNs.toFloat() / 1e9f / (sound.toFloat() / rate)
+                    busyNs = 0
+                    sound = 0
+                }
+                timing = source.tick()
+            }
+            // A resume fade lasts the same time at every refill cadence.
+            val fade = if (resumed) ((now - start) / 120_000_000f).coerceAtMost(1f) else 1f
+            val level = fade * source.volume()
+            if (volume != level) {
+                t.setVolume(level)
+                volume = level
+            }
             val room = (size - (written - head)).toInt()
-            // Often and little while someone looks, seldom and much when nobody does. A track that stands still, after
-            // a pause or a dropout, gets everything that fits: older Androids start it only when it is full to the brim.
-            val step = if (now - moved > 60_000_000L) 1 else if (looking) rate / 50 else rate / 2
-            if (!buffer.hasRemaining() && room >= step) {
-                val frames = minOf(room, buffer.capacity() / FRAME, if (looking) rate / 25 else rate / 2)
+            // Older Androids may require a completely full track to start after a pause or dropout.
+            val stalled = head == movedFrom || now - moved > 60_000_000L
+            val step = schedule.batch(visible, size)
+            if (!buffer.hasRemaining() && room > 0 && (room >= step || stalled || filling)) {
+                // Refill in one burst but check pause between chunks, even on a slow phone.
+                val frames = minOf(room, if (visible) rate / 8 else buffer.capacity() / FRAME)
+                filling = room - frames >= rate / 20
                 val from = System.nanoTime()
                 buffer.clear()
                 source.render(buffer, frames, (written - head).toFloat() / rate)
@@ -140,32 +206,21 @@ class Speaker(private val source: Source) {
             }
             // A partial write may span a pause. Keep the unaccepted samples until the
             // next pass and keep checking the output clock even if write returns zero.
-            if (buffer.hasRemaining()) {
+            if (buffer.hasRemaining() && (room > 0 || stalled)) {
                 val n = t.write(buffer, buffer.remaining(), AudioTrack.WRITE_NON_BLOCKING)
                 if (n < 0) throw IllegalStateException("write $n")
-                if (n == 0) pause(5) else written += n / FRAME
-                if (first && n > 0) {
-                    first = false
-                    source.started()
+                if (n == 0) {
+                    pause(20, visible)
+                } else {
+                    written += n / FRAME
+                    sentThrough = base + written
                 }
             } else {
-                pause(if (looking || head == movedFrom) 6L else ((step - room) * 1000L / rate + 5).coerceIn(10, 600))
-            }
-            if (fade < 1f) fade = (fade + 0.08f).coerceAtMost(1f)
-            t.setVolume(fade * source.volume())
-            if (now - ticked > 250_000_000L) {
-                ticked = now
-                underruns = t.underrunCount
-                if (sound > rate * 2) {
-                    load = busyNs.toFloat() / 1e9f / (sound.toFloat() / rate)
-                    busyNs = 0
-                    sound = 0
-                }
-                source.tick()
+                pause(schedule.waitMs(step - room, visible, stalled, fade < 1f, timing), visible)
             }
         }
         for (i in 9 downTo 0) {
-            t.setVolume(fade * source.volume() * i / 10f)
+            t.setVolume(volume * i / 10f)
             Thread.sleep(14)
         }
         t.pause()
@@ -179,6 +234,7 @@ class Speaker(private val source: Source) {
             try {
                 val t = AudioTrack.Builder()
                     .setAudioAttributes(ATTRIBUTES)
+                    .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_POWER_SAVING)
                     .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
                     .setBufferSizeInBytes(frames * FRAME)
                     .setTransferMode(AudioTrack.MODE_STREAM)
@@ -190,6 +246,7 @@ class Speaker(private val source: Source) {
                     head = 0
                     heardFrame = base
                     heardAt = 0
+                    sentThrough = base
                     restarts++
                     track = t
                     return t
@@ -212,10 +269,13 @@ class Speaker(private val source: Source) {
     }
 
     /** The buffer the system uses, longer after every dropout. */
-    private fun resize(t: AudioTrack): Int {
-        val want = if (looking) rate * (30 + 25 * t.underrunCount.coerceAtMost(4)) / 100 else rate * 2
-        if (t.bufferSizeInFrames != want.coerceAtMost(t.bufferCapacityInFrames)) t.setBufferSizeInFrames(want)
-        return t.bufferSizeInFrames
+    private fun resize(t: AudioTrack, visible: Boolean): Int {
+        underruns = t.underrunCount
+        val want = schedule.target(visible, underruns).coerceAtMost(t.bufferCapacityInFrames)
+        val actual = t.bufferSizeInFrames
+        if (actual == want) return actual
+        val resized = t.setBufferSizeInFrames(want)
+        return if (resized > 0) resized else actual
     }
 
     private var stamped = 0L

@@ -100,6 +100,26 @@ static void testDrummer() {
           "punk: čtyři stejné nebo příliš dlouhé údery virblu v protidobách");
 
     for (auto& p : m.part) p = {};
+    m.part[CPerc].bank = "perc";
+    m.part[CPerc].style = "afrobeat";
+    auto& low = hit(CPerc, 0, 68);
+    auto& high = hit(CPerc, 0.75f, 67, 0.54f);
+    auto& bounce = hit(CPerc, 1.5f, 67, 0.54f);
+    playDrums(m);
+    CHECK(high.ms < low.ms && bounce.ms > low.ms && bounce.vel < high.vel &&
+          bounce.dur < high.dur && bounce.swell < high.swell,
+          "afrobeat: chybí lehčí a kratší návrat paličky na zvonci");
+
+    for (auto& p : m.part) p = {};
+    m.part[CPerc].bank = "perc";
+    m.part[CPerc].style = "salsa";
+    auto& heel = hit(CPerc, 0, 63, 0.5f);
+    auto& finger = hit(CPerc, 0.5f, 63, 0.5f);
+    playDrums(m);
+    CHECK(heel.vel > finger.vel && heel.ms < finger.ms && heel.dur > finger.dur,
+          "salsa: úder prstů na congo se neliší od úderu dlaní");
+
+    for (auto& p : m.part) p = {};
     notes.clear();
     for (int c : {CKick, CSnare, CHats, CCym}) {
         m.part[c].bank = "syn:909:123";

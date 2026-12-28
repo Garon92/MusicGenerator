@@ -43,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +73,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.garon.musicgenerator.R
 import cz.garon.musicgenerator.engine.Phase
 import cz.garon.musicgenerator.engine.Playback
@@ -87,13 +87,13 @@ private enum class Sheet { Styles, Library, Timer, About, Map }
 
 @Composable
 fun PlayerScreen(playback: Playback, still: Boolean) {
-    val tuning by playback.library.tuning.collectAsState()
-    val phase by playback.phase.collectAsState()
+    val tuning by playback.library.tuning.collectAsStateWithLifecycle()
+    val phase by playback.phase.collectAsStateWithLifecycle()
     val catalog = playback.catalog
     val colors = remember(tuning.mix) { tuning.mix.map { catalog.color(it.style) to it.weight } }
     val accent = colors.maxBy { it.second }.first
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
-    val pulse = rememberPulse(playback, phase == Phase.Playing, still)
+    val pulse = rememberPulse(playback, phase == Phase.Playing, still, covered = sheet != null)
     var center by remember { mutableStateOf(Offset.Zero) }
     var radius by remember { mutableFloatStateOf(0f) }
     val snack = remember { SnackbarHostState() }
@@ -121,7 +121,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Ink.night)) {
             val wide = maxWidth > maxHeight * 1.15f && maxWidth > 560.dp
             val low = !wide && maxHeight < 620.dp
-            Aura(pulse, { role -> if (pulse.alive) catalog.styles.getOrNull(pulse.now.source(role))?.color else null }, colors, center, radius, Modifier.fillMaxSize())
+            Aura(pulse, { role -> if (phase == Phase.Playing && pulse.alive) catalog.styles.getOrNull(pulse.now.source(role))?.color else null }, colors, center, radius, Modifier.fillMaxSize())
             val hero: @Composable (Modifier) -> Unit = { m ->
                 Hero(tuning, playback, pulse, phase, onStyles = { sheet = Sheet.Styles }, onPlace = { c, r ->
                     center = c
@@ -175,7 +175,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
 
 @Composable
 private fun TopBar(playback: Playback, open: (Sheet) -> Unit) {
-    val timer by playback.timer.collectAsState()
+    val timer by playback.timer.collectAsStateWithLifecycle()
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         val title = stringResource(R.string.app_name)
         BasicText(
@@ -224,11 +224,10 @@ private fun Hero(tuning: Tuning, playback: Playback, pulse: Pulse, phase: Phase,
                     )
                 }
             }
-            val facts = pulse.facts
             val note = when {
                 phase == Phase.Loading -> R.string.now_loading
                 phase == Phase.Interrupted -> R.string.now_interrupted
-                phase == Phase.Playing && (facts.busy || facts.morph < 0.99f) -> R.string.now_changing
+                phase == Phase.Playing && pulse.changing -> R.string.now_changing
                 else -> 0
             }
             Box(Modifier.padding(top = 8.dp).height(20.dp), contentAlignment = Alignment.Center) {
@@ -252,7 +251,7 @@ private fun Hero(tuning: Tuning, playback: Playback, pulse: Pulse, phase: Phase,
 
 @Composable
 private fun NowPlaying(playback: Playback, pulse: Pulse, phase: Phase, openMap: () -> Unit) {
-    val piece by playback.piece.collectAsState()
+    val piece by playback.piece.collectAsStateWithLifecycle()
     val res = LocalResources.current
     val facts = pulse.facts
     Column {
@@ -280,12 +279,12 @@ private fun NowPlaying(playback: Playback, pulse: Pulse, phase: Phase, openMap: 
 /** Scrub locally, and ask the composer to seek only when the touch ends. */
 @Composable
 private fun Playhead(playback: Playback, pulse: Pulse, piece: Piece) {
-    val number by playback.number.collectAsState()
+    val number by playback.number.collectAsStateWithLifecycle()
     // Hold the requested position until the jump reaches the speaker.
     var preview by remember(piece.seed, number) { mutableStateOf<Float?>(null) }
-    val progress by animateFloatAsState(preview ?: pulse.progress, label = "progress")
     val slider = rememberSliderState()
-    val position = preview ?: progress.coerceIn(0f, 1f)
+    // The thumb moves only a few pixels per second. A spring would request a frame at every vsync.
+    val position = preview ?: pulse.progress
     SideEffect { slider.value = position }
     val label = stringResource(R.string.seek)
     Slider(
@@ -317,8 +316,8 @@ private fun Mixer(playback: Playback, tuning: Tuning, onAdd: () -> Unit) {
 
 @Composable
 private fun Transport(playback: Playback, phase: Phase, onInspire: () -> Unit) {
-    val piece by playback.piece.collectAsState()
-    val favourites by playback.library.favourites.collectAsState()
+    val piece by playback.piece.collectAsStateWithLifecycle()
+    val favourites by playback.library.favourites.collectAsStateWithLifecycle()
     val liked = piece?.let { song -> favourites.any { it.sameVersion(song) } } == true
     BoxWithConstraints {
         val tight = maxWidth < 310.dp          // a small phone lying on its side

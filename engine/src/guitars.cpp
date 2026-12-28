@@ -25,17 +25,20 @@ void guitarBook(std::vector<Style>& styles) {
     // dense pair collapse behind the centred kick on a small speaker.
     metal.mix[MWide] = 0.39f;
     metal.mix[MKick] = 0.98f;
-    palette(metal, RBass, {{"bass_pick", 3}, {"bass_finger", 5}, {"bass_flat", 2}});
+    palette(metal, RBass, {{"bass_pick", 6}, {"bass_finger", 3}});
     palette(metal, RComp, {{"gtr_heavy", 5}, {"gtr_dist", 3}});
     palette(metal, RComp2, {{"gtr_dist", 3}, {"gtr_heavy", 7}, {"gtr_crunch", 1}});
     palette(metal, RArp, {{"gtr_valve", 1}});
-    palette(metal, RLead, {{"gtr_lead", 5}, {"gtr_valve", 4}});
+    // Let the pick and the fretting hand shape the solo. At full drive
+    // even the quietest pull-off hits the same ceiling as the first note.
+    palette(metal, RLead, {{"gtr_valve", 8}, {"gtr_lead", 2}});
     progression(metal, Phrygian, {"i5", "i5", "bII5", "bVII5", "i5", "iv5", "bVI5", "bII5"});
     auto& punk = style("punk");
     punk.bpm = 189;
     punk.bpmLo = 174;
     punk.bpmHi = 200;
-    palette(punk, RComp, {{"gtr_dist", 5}, {"gtr_crunch", 3}});
+    palette(punk, RComp, {{"gtr_dist", 5}, {"gtr_crunch", 2}, {"gtr_heavy", 1}});
+    punk.mix[MWide] = 0.56f;
     palette(punk, RLead, {{"gtr_valve", 5}, {"gtr_lead", 3}});
     palette(punk, RComp2, {{"gtr_crunch", 1}});
     punk.dens = 0.39f;
@@ -65,7 +68,8 @@ void guitarBook(std::vector<Style>& styles) {
     auto& country = style("country");
     palette(country, RComp, {{"gtr_steel", 1}});
     palette(country, RLead, {{"gtr_twang", 6}, {"violin", 3}, {"gtr_steel", 2}});
-    palette(country, RComp2, {{"gtr_clean", 1}});
+    palette(country, RComp2, {{"gtr_twang", 1}});
+    country.sig[RComp2] = 0.76f;
     palette(country, RBass, {{"bass_upright", 4}, {"bass_flat", 3}, {"bass_finger", 2}});
     country.kits = {{"kit_brush", 5}, {"kit_rock", 1}};
     country.bpm = 122;
@@ -210,11 +214,52 @@ std::string_view response(bool metal, bool punk, int variant) {
     constexpr std::string_view backbeat[] = {"D----.f-", "D-m.f-D-", "D---..m.", "f-D---.."};
     return (metal ? gallop : punk ? eighths : backbeat)[variant];
 }
+
+// Connect a leap into a sustained solo note with one quick change of
+// finger. Take the time from the previous note, never from a written
+// rest or from the landing. The melody has already been swung.
+void leadIn(BarOut& o, uint16_t scale) {
+    const float beatMs = 60000.f / float(o.bpm);
+    NoteOut* previous = nullptr;
+    for (auto& n : o.notes) {
+        if (n.ch/2 != CLead) continue;
+        auto* from = previous;
+        previous = &n;
+        if (!from || n.dur*beatMs < 260.f || from->dur*beatMs < 190.f) continue;
+        const int leap = int(n.key - from->key);
+        const float span = n.beat - from->beat;
+        if (std::abs(leap) < 3 || std::abs(leap) > 5 || span*beatMs < 200.f ||
+            std::abs(span-from->dur)*beatMs > 50.f) continue;
+        const int fret = stepInMask(int(n.key), scale, leap > 0 ? -1 : 1);
+        if ((fret-from->key)*leap <= 0 || std::abs(fret-from->key) > 3) continue;
+        const float time = std::min(span * 0.32f, 92.f / beatMs);
+        NoteOut grace = n;
+        grace.beat -= time;
+        grace.dur = time;
+        grace.key = float(fret);
+        grace.vel *= 0.81f;
+        grace.slide = grace.swell = grace.scatter = 0;
+        grace.legato = 0.64f;
+        from->dur = span-time;
+        o.notes.push_back(grace);
+        return;
+    }
+}
 } // namespace
 
 void Composer::guitars(BarOut& o, int owner) {
-    if (spec.src[RComp] != owner || !slots[CComp].on) return;
     if (std::any_of(std::begin(spec.locked), std::end(spec.locked), [](bool lock){ return lock; })) return;
+    // The guest soloist keeps the blues melody over the country rhythm
+    // section. In a blend only the owner's pass reaches the lead channel.
+    if (spec.blend && spec.src[RComp] == styleIndex("country") && owner == styleIndex("blues") &&
+        spec.src[RLead] == owner && slots[CLead].on) {
+        const auto& lead = patches()[slots[CLead].patch];
+        for (auto& n : o.notes) if (n.ch/2 == CLead) {
+            if (n.key > 74 && n.key-12 >= lead.lo) n.key -= 12;
+            n.vel *= std::string_view(lead.id) == "harmonica" ? 0.79f : 0.89f;
+        }
+    }
+    if (spec.src[RComp] != owner || !slots[CComp].on) return;
     const auto& style = book()[owner];
     const auto& id = style.id;
     const bool metal = id == "metal", punk = id == "punk", rock = id == "rock";
@@ -243,23 +288,23 @@ void Composer::guitars(BarOut& o, int owner) {
     auto level = [&](int part) {
         if (metal && part == CComp) return 6.8f;
         if (metal && part == CComp2) return 3.8f;
-        if (metal && part == CBass) return -3.2f;
+        if (metal && part == CBass) return -4.4f;
         if ((metal || punk) && part == CKick) return -1.7f;
-        if ((metal || punk) && part == CSnare) return punk ? 2.8f : 1.9f;
+        if ((metal || punk) && part == CSnare) return punk ? 2.8f : 2.5f;
         if (punk && part == CComp) return slots[CComp].patch == patchIndex("gtr_crunch") ? 3.6f : 5.4f;
         if (punk && part == CComp2) return -3.4f;
         if (punk && part == CBass) return -2.7f;
         if (punk && part == CLead) return -3.4f;
         if (post && part == CSnare) return -3.4f;
-        if (part == CComp) return loud ? 4.1f : celtic ? -0.5f : post ? 3.6f : blues ? 2.f : country ? 0.6f : 3.1f;
-        if (part == CLead) return celtic ? 0.f : country ? -2.5f : blues || rock || punk ? -2.2f : -3.2f;
+        if (part == CComp) return loud ? 4.1f : celtic ? -0.5f : post ? 3.6f : blues ? 2.4f : country ? 1.4f : 3.1f;
+        if (part == CLead) return celtic ? 0.f : blues ? -3.4f : country ? -2.5f : rock ? -2.2f : -3.2f;
         if (part == CComp2 && post) return 6.f;
         if (part == CComp2 && indie) return 2.5f;
         if (part == CComp2 || part == CArp) return celtic || folk || post ? -4.f : country ? -0.5f : -2.f;
         if (part == CCounter || part == CPad) return post || folk ? -5.7f : -3.5f;
         if (part == CBass) return celtic ? -4.5f : folk ? -3.8f : country || post ? -2.f : -1.3f;
-        if (part == CSnare) return folk ? -7.f : country ? -4.5f : blues ? -2.f : 0.f;
-        if (part == CKick) return folk ? -6.f : country ? -3.f : post ? -1.6f : 0.f;
+        if (part == CSnare) return folk ? -7.f : country ? -5.2f : blues ? -2.6f : 0.f;
+        if (part == CKick) return folk ? -6.f : country ? -3.6f : post || blues ? -1.6f : 0.f;
         if (part == CHats || part == CCym) return metal || country || punk || indie ? -2.6f : -1.f;
         if (part == CPerc) return country || folk || celtic ? -4.f : -1.5f;
         return 0.f;
@@ -288,7 +333,7 @@ void Composer::guitars(BarOut& o, int owner) {
                 }
             }
             if (folk && !strings) n.vel *= 0.89f;
-            if (strings && !solo && !peak && n.key > 78 && n.key-12 >= lead.lo) n.key -= 12;
+            if (strings && !loud && !blues && !solo && !peak && n.key > 78 && n.key-12 >= lead.lo) n.key -= 12;
             if (post) {
                 n.swell = n.dur > 0.75f ? 0.92f : 0.46f;
                 n.slide = 0;
@@ -300,7 +345,11 @@ void Composer::guitars(BarOut& o, int owner) {
         if (chan == CPad && post) n.swell = 0.58f;
         if (folk && chan <= CPerc) n.vel *= chan == CKick ? 0.79f : 0.69f;
         if (country && chan == CKick) n.vel *= 0.86f;
-        if (chan == CSnare && loud && n.key == 38) {
+        // The verse keeps the kick and snare accents. Ease the lighter
+        // strokes between them, opening the hats towards the chorus.
+        if (indie && !peak && chan <= CPerc && n.vel < 0.67f && n.beat != std::floor(n.beat))
+            n.vel *= letter == 'p' ? 0.86f + 0.14f*growth : 0.91f;
+        if (chan == CSnare && rock && n.key == 38) {
             bool lift = n.beat > beats * 0.6f;
             n.vel *= lift ? (bar%2 ? 1.f : 0.94f) : (peak ? 0.94f : 0.87f);
         }
@@ -397,6 +446,38 @@ void Composer::guitars(BarOut& o, int owner) {
             if (!crash) play(CSnare, at, 0.21f, 38, force * (accent ? (i == 6 ? 0.93f : 0.86f) : 0.47f));
         }
     }
+    // A pick-up on the fifth and a bent third against the acoustic
+    // stroke. Look for an actual breath in the melody, including a
+    // guest's line, so the two players can trade the front of the band.
+    bool twang = country && slots[CComp2].on && spec.src[RComp2] == owner &&
+                 slots[CComp2].patch == patchIndex("gtr_twang");
+    if (twang && !fill && !opening && (bar%2 || (!present[CLead] && !roll))) {
+        for (float at = beats-1.5f; at >= 0.5f; at -= 1.f) {
+            const auto c = harmony(at);
+            if (c.third < 0 || !(harmony(at+1.f) == c)) continue;
+            int third = registerAt(c.root+c.third, 59);
+            bool rise = (bar/2+shape+variant)%2;
+            bool space = true;
+            for (const auto& n : o.notes) {
+                if ((n.ch/2 != CLead && n.ch/2 != CCounter) ||
+                    n.beat >= warp(at+1.4f) || n.beat+n.dur <= warp(at)+0.13f) continue;
+                // A long chord tone can ring above the answer. Avoid
+                // doubling the melody with the pick or the bend.
+                if (n.beat > warp(at)-0.25f || !c.has((int)n.key) || n.key == third) {
+                    space = false;
+                    break;
+                }
+                rise = n.key > third;
+            }
+            if (!space) continue;
+            play(CComp2, at, 0.44f, third+(rise ? -c.third : c.fifth-c.third), force*0.84f);
+            if (auto* n = play(CComp2, at+0.5f, 0.96f, third, force*0.98f)) {
+                n->slide = c.third == 4 ? -1.86f : -0.91f;
+                n->slideTime = 0.19f;
+            }
+            break;
+        }
+    }
     if (fill) {
         // Keep the start of the singer's line. Answer in its register
         // and aim for a chord tone under the next bar.
@@ -436,11 +517,21 @@ void Composer::guitars(BarOut& o, int owner) {
                     n->slideTime = strings ? (blues ? 0.23f : 0.095f) : 0.16f;
                 }
             }
-            if (country && distance != 1 && slots[CComp2].on && spec.src[RComp2] == owner)
-                play(CComp2, at, gate, stepInMask(pitch, tones, -2), vel*0.74f);
+            if (twang && distance != 1) {
+                int lower = stepInMask(pitch, tones, -2);
+                if (auto* n = play(CComp2, at, gate, lower, vel*0.86f)) {
+                    if (distance == 2 && !strings) {
+                        n->slide = -1.64f;
+                        n->slideTime = 0.17f;
+                    }
+                }
+            }
         }
     }
     if (loud) {
+        if ((metal || rock) && ownLead && (solo || (answer && !section.openingHook)) &&
+            std::string_view(patches()[slots[CLead].patch].fam) == "guitar")
+            leadIn(o, scale);
         auto phrase = riff(metal, punk, peak, shape, bar);
         auto tail = response(metal, punk, variant);
         const bool vary = bar%4 == 2 || (bar%4 == 1 && turn%2) || (bar%8 == 7 && variant == 2);
@@ -463,6 +554,8 @@ void Composer::guitars(BarOut& o, int owner) {
         // in the dropped guitar's register, so take the next octave.
         int floor = bass ? std::max(guitar.lo, patches()[slots[CBass].patch].lo + 12) : guitar.lo;
         int steps = (int)std::lround(4 * stop);
+        size_t bassNote = 0;
+        int through = -1;
         for (int i = 0; i < steps; ++i) {
             float at = i * 0.25f;
             auto hit = [&](int tick) {
@@ -478,7 +571,15 @@ void Composer::guitars(BarOut& o, int owner) {
             while (i+width < steps && hit(i+width) == '-') ++width;
             const bool lift = i+width < steps && hit(i+width) == '.';
             const bool pickup = (metal && i%2) || (!metal && i%4 == 2);
-            const float gate = mute ? (metal ? (pickup ? 0.69f : 0.84f) : punk ? 0.51f : 0.66f)
+            // Thin the grip only on a real backbeat. A low stroke
+            // keeps the riff locked to the kick, while the stick gets
+            // the space normally occupied by a doubled upper string.
+            const bool backbeat = (metal || punk) && std::any_of(o.notes.begin(), o.notes.end(),
+                [&](const NoteOut& n) {
+                    return n.ch/2 == CSnare && (n.key == 38 || n.key == 40) &&
+                           n.vel > 0.55f && std::abs(n.beat-warp(at)) < 0.001f;
+                });
+            const float gate = mute ? (metal ? (pickup ? 0.78f : 0.90f) : punk ? 0.78f : 0.66f)
                                     : lift ? (accent ? 0.92f : 0.76f) : 0.99f;
             float length = width * 0.25f * gate;
             Chord c = chordAt(changes, at);
@@ -488,7 +589,7 @@ void Composer::guitars(BarOut& o, int owner) {
             if (pickup && !push) strength -= metal ? 0.13f : 0.085f;
             if (metal) strength += mute ? 0.10f : 0.035f;
             float damping = !mute ? 0.f : metal ? (pickup ? 0.73f : accent ? 0.46f : 0.62f) :
-                            punk ? (pickup ? 0.82f : 0.66f) : 0.56f;
+                            punk ? (pickup ? 0.61f : 0.46f) : 0.56f;
             // Return to the low pedal between the moving power chords.
             // Keep the open chords on the actual root on accented beats.
             // The bassist holds one note under two sixteenths. On a
@@ -524,9 +625,14 @@ void Composer::guitars(BarOut& o, int owner) {
                     play(CComp, at, length, k+c.fifth, strength*0.91f);
                     play(CComp, at+0.5f, length-0.5f, k+c.fifth, force*0.68f);
                     play(CComp, at+0.5f, length-0.5f, k+12, force*0.82f);
-                } else if (stroke != 'm' && (!mute || !pickup || accent)) {
+                } else if (metal && stroke == 'm' && !pickup && !backbeat && (accent || !lift)) {
+                    // The heel covers two strings on the downstroke.
+                    // On the return only the low string is picked.
+                    play(CComp, at, length*0.91f, k+c.fifth, strength*0.79f, 0.49f);
+                } else if (stroke != 'm' && (!mute || !pickup || accent || (punk && !backbeat))) {
                     play(CComp, at, length, k+c.fifth, strength*0.94f, damping);
-                    if (!inverted && !mute && (peak || accent)) play(CComp, at, length, k+12, strength*0.81f);
+                    if (!inverted && !mute && !backbeat && (peak || accent || (punk && !pickup)))
+                        play(CComp, at, length, k+12, strength*0.81f);
                 }
             }
             int pc = stroke == 'f' ? c.root+c.fifth : metal && mute ? k : c.bass;
@@ -536,11 +642,26 @@ void Composer::guitars(BarOut& o, int owner) {
             bool pair = metal && mute && i+1 < steps && hit(i+1) == 'm' && i%2 == 0;
             bool carry = punk && !peak && i%4 == 0 && i+2 < steps && hit(i+2) == 'p';
             bool held = punk && !peak && pickup && stroke == 'p' && (hit(i-2) == 'D' || hit(i-2) == 'p');
-            if (!held && !underOneBass)
-                low(at, carry ? 0.88f : pair ? 0.43f : length, pc, force * (accent ? 1.05f : pickup ? 0.79f : 0.92f));
+            if (bass && !held && !underOneBass) {
+                // Sustain the downbeat through a gallop on the same
+                // fret. The pick and kick supply the subdivisions.
+                // A rest, a different pedal or a new chord breaks the tie.
+                float span = carry ? 0.93f : pair ? 0.45f : length;
+                bool tie = metal && mute && i%4 && through == i &&
+                           mod(pc-(int)o.notes[bassNote].key, 12) == 0 &&
+                           chordAt(changes, at-0.25f) == c;
+                if (tie) {
+                    auto& heldBass = o.notes[bassNote];
+                    heldBass.dur = warp(at+span) - heldBass.beat;
+                } else {
+                    bassNote = o.notes.size();
+                    low(at, span, pc, force * (accent ? 1.05f : pickup ? 0.79f : 0.92f));
+                }
+                through = bassNote < o.notes.size() ? i + (pair ? 2 : width) : -1;
+            }
             // Both players stop together. Keep the low-string gallop
             // clear of the second player's ringing fifth.
-            if (second && (!harmony || at < beats - 1.5f) && stroke == 'D') {
+            if (second && !backbeat && (!harmony || at < beats - 1.5f) && stroke == 'D') {
                 int lo = std::max(floor, patches()[slots[CComp2].patch].lo);
                 int pitch = registerAt(!accent ? k+c.fifth : k, lo);
                 if (auto* n = play(CComp2, at, length, pitch, strength * 0.88f))
@@ -678,8 +799,16 @@ void Composer::guitars(BarOut& o, int owner) {
             float gate = down ? (leave ? 0.90f : 0.48f) : 0.39f;
             float accent = force * (down ? (step%2 ? 1.01f : 0.93f) : 0.76f);
             int pedalKey = registerAt(c.root, guitar.lo);
-            play(CComp, at, leave ? 0.54f : gate, pedalKey, accent, down ? 0.f : 0.28f);
-            if (down || (bar+i+shape)%3) {
+            // Hold the bass string under a hammer-on from the fifth
+            // to the sixth. Release it before the next walking note.
+            bool hammer = !leave && metre == 4 && step%2 == 0 && sixth == 9 &&
+                          (bar/2+step/2+shape)%2 && harmony(std::floor(at)+0.5f) == c;
+            if (down || !hammer)
+                play(CComp, at, hammer ? 0.88f : leave ? 0.54f : gate, pedalKey, accent, down ? 0.f : 0.28f);
+            if (hammer && !down) {
+                if (auto* n = play(CComp, at, gate, pedalKey+sixth, accent*1.12f))
+                    n->legato = 0.73f;
+            } else if (down || (bar+i+shape)%3) {
                 if (auto* n = play(CComp, at, gate, pedalKey+reach, accent*0.95f)) {
                     if (leave && reach != c.fifth) {
                         n->slide = -0.65f;
@@ -703,20 +832,21 @@ void Composer::guitars(BarOut& o, int owner) {
                 if (at == beats-0.5f) low(at, 0.39f, pitch, force*0.75f);
             } else if (boom) {
                 int k = alternate ? fifth : root;
-                play(CComp, at, alternate ? 0.68f : 0.88f, k, force*(alternate ? 0.84f : 0.94f),
-                     alternate ? 0.24f : 0.f);
+                play(CComp, at, alternate ? 0.87f : 0.97f, k, force*(alternate ? 0.87f : 0.94f),
+                     alternate ? 0.11f : 0.f);
                 low(at, metre == 6 ? 1.05f : 1.29f, k, force*0.91f);
             } else if (down || (metre == 6 && i%3 == 2)) {
-                // Brush across the singing strings, letting them ring
-                // through a lighter upstroke instead of a clipped chop.
+                // Leave the fretting hand down. Only the strings caught
+                // on the way back need to stop for the pick. play() cuts
+                // the ringing strings at a change of harmony.
                 float strength = force*(light ? 0.56f : alternate ? 0.71f : 0.81f);
-                play(CComp, at, 0.59f, top[0], strength*0.93f);
-                play(CComp, at, 0.77f, top[1], strength);
+                play(CComp, at, 0.83f, top[0], strength*0.93f);
+                play(CComp, at, 1.06f, top[1], strength);
                 if (!light && (peak || (bar+variant)%3 || !alternate))
-                    play(CComp, at, returnPick ? 0.48f : 0.99f, top[2], strength*1.07f);
+                    play(CComp, at, 1.31f, top[2], strength*1.07f);
             } else if (i%4 == 3 && returnPick) {
-                play(CComp, at, 0.45f, top[2], force*0.69f);
-                if (peak && !roll) play(CComp, at, 0.31f, top[1], force*0.63f);
+                play(CComp, at, 0.74f, top[2], force*0.69f);
+                if (peak && !roll) play(CComp, at, 0.55f, top[1], force*0.63f);
             }
             if (roll && !fill && (peak || !present[CLead] || at < 3)) {
                 constexpr int fingers[][8] = {{0,1,2,0,1,2,0,2}, {0,2,1,0,2,0,1,2}, {0,1,2,1,0,2,1,2}};

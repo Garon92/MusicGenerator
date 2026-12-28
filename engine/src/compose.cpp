@@ -648,6 +648,9 @@ BarOut Composer::next() {
             if (generation >= GenreGeneration) {
                 if (spec.blend) combineParts(o);
                 else productionFor(o, spec.lead);
+                // The genre players may have written a new riff or
+                // replaced the tune after reading the shared score.
+                fitVoices(o);
                 e = heard();
             }
             sounding = std::max(sounding - beats, e - beats);

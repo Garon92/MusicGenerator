@@ -246,7 +246,11 @@ std::vector<int> voiceChord(const Chord& c, Voicing type, int size, int lo, int 
                     int gap = v[k] - v[k - 1];
                     if (v[k - 1] < 48 && gap < 5) cost += 6;                    // close intervals turn to mud down low
                     if (gap == 1 && k == v.size() - 1) cost += 4;               // no harsh semitone on top
-                    if (gap == 1) cost += 1.0f;
+                    // The seventh and the root can be neighbours on
+                    // paper. In the lower middle register prefer a
+                    // different inversion to a sustained minor second.
+                    if (gap == 1) cost += v[k-1] < 60 ? 22.f : 6.f;
+                    if (gap == 2 && v[k-1] < 54) cost += 6.f;
                 }
                 if (cost < bestCost) bestCost = cost, best = v;
             }

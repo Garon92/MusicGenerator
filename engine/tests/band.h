@@ -28,6 +28,7 @@ static void testBand() {
         int rhythm = 0, colour = 0, phrasing = 0, replies = 0;
         int claps = 0, jazzWaltz = 0;
         int mutedBass = 0, openBass = 0, bassBreaks = 0, brassTies = 0;
+        int twoFeel = 0, chromatic = 0, pop = 0, ringing = 0, pickups = 0;
         std::set<std::vector<int>> bassLines;
         auto settings = mixOf({{genre, 1}});
         for (int seed : {13, 87}) {
@@ -72,6 +73,15 @@ static void testBand() {
                         replies += high && high->key >= 66 && high->dur > 1 && hit(CKick, 2) && hit(CKick, 3);
                     }
                 } else if (id == "funk") {
+                    if (auto up = hit(CBass, 1.5f)) {
+                        pop += up->key >= 43 && up->dur < 0.18f && up->legato > 0 && up->legato < 0.1f;
+                        ringing += up->dur >= 0.40f;
+                    }
+                    for (float beat : {1.f, 3.f}) {
+                        auto tap = hit(CSnare, beat - 0.25f, 38), hitOnBeat = hit(CSnare, beat);
+                        pickups += tap && hitOnBeat && tap->vel > 0.31f && tap->vel < hitOnBeat->vel &&
+                                   tap->dur < hitOnBeat->dur;
+                    }
                     if (auto down = hit(CBass, 0)) {
                         mutedBass += down->mute > 0.1f;
                         openBass += down->mute == 0;
@@ -117,6 +127,14 @@ static void testBand() {
                     auto hat = hit(CHats, 1), keys = hit(CComp, 0);
                     phrasing += snare && hat && keys && kick && snare->ms > hat->ms + 16 && keys->ms > kick->ms + 9;
                 } else if (id == "swing") {
+                    auto down = hit(CBass, 0), third = hit(CBass, 2);
+                    twoFeel += down && third && down->dur >= 1.35f && third->dur >= 1.35f &&
+                               !hit(CBass, 1) && !hit(CBass, 3);
+                    for (int i = 1; i < 4; ++i) {
+                        auto approach = hit(CBass, i - 0.3333f), to = hit(CBass, i);
+                        chromatic += approach && to && approach->legato >= 0.4f &&
+                                     std::abs(approach->key - to->key) == 1;
+                    }
                     rhythm += hit(CHats, 1, 44) && hit(CHats, 3, 44) && hit(CHats, 1.6667f, 51) && hit(CHats, 3.6667f, 51);
                     colour += hit(CBass, 0) && hit(CBass, 1) && hit(CBass, 2) && hit(CBass, 3);
                     for (int beat = 0; beat < 4; ++beat) {
@@ -147,6 +165,10 @@ static void testBand() {
         if (id == "disco" || id == "soul")
             CHECK(replies >= 4, "%s, chybí odpovědi nad pulzem kapely (%d)", genre, replies);
         if (id == "funk") CHECK(mutedBass >= 8 && openBass >= 8, "funk: basa nestřídá tlumené a otevřené úhozy");
+        if (id == "funk") CHECK(pop && ringing && pickups >= 8,
+            "funk: chybí krátký a držený přízvuk basy nebo přírazy virblu (%d, %d, %d)", pop, ringing, pickups);
+        if (id == "swing") CHECK(twoFeel >= 2 && chromatic >= 3,
+            "swing: kontrabas nemění krok nebo nevede půltónem do další doby (%d, %d)", twoFeel, chromatic);
         if (id == "disco") CHECK(bassBreaks >= 3, "disco: horní hlas nedává prostor basové odpovědi");
         if (id == "soul") CHECK(claps >= 6, "soul: chybí tlesknutí za tamburínou na druhé a čtvrté době");
         if (id == "soul") CHECK(brassTies > 0, "soul: žestě nedrží společný tón přes takt");
