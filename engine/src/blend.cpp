@@ -623,6 +623,23 @@ void Composer::pickInstruments(BarOut& o, bool all) {
     setSlot(o, CTimp, timp ? patchIndex("timpani") : -1, "timpani", kLevel[CTimp]);
 }
 
+std::vector<std::string> Composer::openingBanks(const Settings& s) const {
+    // Preview one bar with the same piece counter, key, tempo and channel
+    // slots as a real skip. Do not warm the resting instruments first.
+    Composer preview = *this;
+    preview.ready = {};
+    preview.set(s);
+    preview.skip();
+    const auto first = preview.next();
+    std::vector<std::string> names;
+    for (const auto& n : first.notes) {
+        const auto& bank = preview.slots[n.ch / 2].bank;
+        if (!bank.empty() && std::find(names.begin(), names.end(), bank) == names.end())
+            names.push_back(bank);
+    }
+    return names;
+}
+
 std::vector<std::string> Composer::banks(const Settings& s, uint64_t pieceSeed, int generation) {
     std::vector<float> w(styles().size(), 0.f);
     for (auto& [i, x] : s.styles) if (i >= 0 && i < (int)w.size()) w[(size_t)i] += x;

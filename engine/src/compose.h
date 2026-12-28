@@ -136,6 +136,7 @@ public:
     void resume(Composer&& prepared, BarOut& entry);
     static Spec preview(const Settings& s, int version = CurrentGeneration);                    // what "automatic" means for these styles
     static std::vector<std::string> banks(const Settings& s, uint64_t pieceSeed, int generation = CurrentGeneration);  // recorded instruments a piece may use
+    std::vector<std::string> openingBanks(const Settings& s) const; // actually played on a manual skip
     uint64_t seedOf(int piece) const { return combine(root, (uint64_t)piece + 1); }
     int version() const { return generation; }
     int pieceIndex() const { return pieceNo; }

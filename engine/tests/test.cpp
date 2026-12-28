@@ -804,6 +804,14 @@ static void replayTimeline(int generation) {
 #include "transitions.h"
 #include "radio.h"
 #include "atomic_skip.h"
+#include "priority.h"
+#include "prompt.h"
+
+static void testSwitches() {
+    testAtomicSkip();
+    testPriority();
+    testPromptSwitch();
+}
 
 // A saved rock piece from 1.5 and 1.6. Bar 16 has two distinct melodic
 // answers and two drum fills. All three versions shared the same form.
@@ -968,7 +976,7 @@ static void little() {
 int main(int argc, char** argv) {
     gBank = argc > 1 ? argv[1] : "app/src/main/assets/bank";
     std::string only = argc > 2 ? argv[2] : "";
-    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testAtomicSkip}, {"live", live}, {"little", little}};
+    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testSwitches}, {"live", live}, {"little", little}};
     bool ran = false;
     for (auto& [name, f] : all) {
         if (!only.empty() && only != name) continue;

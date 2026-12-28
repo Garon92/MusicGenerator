@@ -184,10 +184,11 @@ class Playback private constructor(private val context: Context) {
         }
     }
 
-    /** A single genre needs a fresh piece in its own metre, including after removing a row. */
+    /** A new line-up (including Dice and Undo) gets its own metre and intro.
+     * Only the share sliders use the long, in-piece transition in tune(). */
     fun selectGenres(t: Tuning) {
-        tune(t)
-        if (t.mix.size == 1 && (_piece.value != null || _phase.value.wanted)) queueNext()
+        library.set(t)
+        queueNext(selection = true)
     }
 
     fun toggleGenre(style: String) {
@@ -202,10 +203,10 @@ class Playback private constructor(private val context: Context) {
         play()
     }
 
-    private fun queueNext() {
+    private fun queueNext(selection: Boolean = false) {
         earlier = null
         navigatingTo = null
-        if (seeking?.isActive == true || applying?.isActive == true) {
+        if (selection || seeking?.isActive == true || applying?.isActive == true) {
             seeking?.cancel()
             applying?.cancel()
             // Send a pending edit with the skip. The outgoing piece will

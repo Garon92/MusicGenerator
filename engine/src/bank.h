@@ -41,6 +41,7 @@ public:
     ~BankStore();
     void request(const std::string& name);
     void need(const std::vector<std::string>& names);         // asks for them and keeps them in memory, whatever the budget
+    void prioritize(const std::vector<std::string>& names);   // like need, but load this selection before older queued work
     bool settled(const std::string& name);                    // loaded, or known to be unreadable
     std::shared_ptr<Bank> get(const std::string& name);       // null while loading
     std::shared_ptr<Bank> wait(const std::string& name);

@@ -158,6 +158,55 @@ class PlayerTest {
     }
 
     @Test
+    fun discreteMixChangesReachTheSpeakerPromptlyAndLastSelectionWins() {
+        freshPiece()
+        val pair = Tuning.of("house" to 55, "dnb" to 45)
+        val trio = Tuning.of("house" to 40, "dnb" to 30, "piano" to 30)
+
+        fun select(target: Tuning, warm: Boolean, superseded: Tuning? = null) {
+            val before = Now()
+            val now = Now()
+            val expected = playback.catalog.indices(target).toSet()
+            val label = "${if (warm) "warm" else "first"} ${target.mix.size}-style selection"
+            val (oldSeed, start) = main {
+                assertTrue(controller.isPlaying && playback.now(before))
+                val seed = playback.piece.value!!.seed
+                val from = SystemClock.elapsedRealtime()
+                if (superseded != null) playback.selectGenres(superseded)
+                playback.selectGenres(target)
+                seed to from
+            }
+            // The picker updates immediately. Measure the score at the output
+            // frame, including the time spent waiting for the speaker buffer.
+            until(label, 10) {
+                val piece = playback.piece.value
+                controller.isPlaying && piece != null && piece.seed != oldSeed &&
+                    piece.tuning == target && piece.changes.isEmpty() && playback.audible.value == target &&
+                    playback.now(now) && now.piece != before.piece && now.revision != before.revision &&
+                    now.cue == 0 && now.morph == 1f
+            }
+            val elapsed = SystemClock.elapsedRealtime() - start
+            Log.i("MusicTest", "$label heard after $elapsed ms, bar ${now.pieceBar}, previous bar ${before.barSeconds} s")
+            val limit = if (warm) 4_000L else 10_000L
+            assertTrue("$label took $elapsed ms", elapsed < limit)
+            assertEquals(expected, (0 until Now.ROLES).map(now::assigned).filter { it >= 0 }.toSet())
+            assertEquals(target, main { playback.library.tuning.value })
+        }
+
+        select(pair, warm = false)
+        select(trio, warm = false)
+        select(pair, warm = true)
+        select(trio, warm = true, superseded = Tuning.of("techno" to 1, "trance" to 1))
+        // A superseded debounced edit must not take over on the next bar.
+        val selected = heard()
+        until("next bar of the chosen trio", 6) {
+            val now = Now()
+            playback.now(now) && now.piece == selected.piece && now.pieceBar > selected.pieceBar &&
+                now.revision == selected.revision && now.cue == 0 && playback.audible.value == trio
+        }
+    }
+
+    @Test
     fun singleGenreWhilePausedStartsAFreshPieceOnResume() {
         val initial = freshPiece()
         main { controller.pause() }

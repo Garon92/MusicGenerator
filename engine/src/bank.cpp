@@ -684,6 +684,20 @@ void BankStore::need(const std::vector<std::string>& names) {
     { std::lock_guard l(m); needed = names; }
     for (auto& n : names) request(n);
 }
+void BankStore::prioritize(const std::vector<std::string>& names) {
+    std::lock_guard l(m);
+    needed = names;
+    for (const auto& name : names) requestLocked(name, all[name]);
+    // Only move queued jobs. A decoder or waiter may still own an older
+    // request. Preserve the selection order and FIFO among all other jobs.
+    auto next = queue.begin();
+    for (const auto& name : names) {
+        auto it = std::find(next, queue.end(), name);
+        if (it == queue.end()) continue;
+        std::rotate(next, it, it + 1);
+        ++next;
+    }
+}
 bool BankStore::settled(const std::string& name) {
     if (get(name)) return true;
     std::lock_guard l(m);

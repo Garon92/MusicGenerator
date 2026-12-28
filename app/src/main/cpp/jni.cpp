@@ -80,7 +80,7 @@ NATIVE(jboolean, cancelRadio)(JNIEnv*, jobject, jlong h) { return of(h)->engine-
 NATIVE(jint, radioLeft)(JNIEnv*, jobject, jlong h) { return of(h)->engine->radioLeft(); }
 NATIVE(void, skip)(JNIEnv*, jobject, jlong h) { of(h)->engine->skip(); }
 NATIVE(void, setAndSkip)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision) {
-    of(h)->engine->setAndSkip(settingsOf(env, s, w, p), revision);
+    of(h)->engine->setAndSkip(settingsOf(env, s, w, p), revision, true);
 }
 NATIVE(void, setLevels)(JNIEnv*, jobject, jlong h, jint drums, jint bass, jint backing, jint lead) {
     of(h)->engine->setLevels(drums, bass, backing, lead);

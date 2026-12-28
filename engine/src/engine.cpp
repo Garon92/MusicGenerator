@@ -109,6 +109,14 @@ std::vector<std::string> Engine::wanted() {
 }
 void Engine::ask() {
     auto w = wanted();
+    if (promptSwitch) {
+        switchBanks = composer.openingBanks(pending);
+        auto ordered = switchBanks;
+        for (auto& name : w)
+            if (std::find(ordered.begin(),ordered.end(),name)==ordered.end()) ordered.push_back(name);
+        store.prioritize(ordered);
+        return;
+    }
     w.insert(w.end(), ahead.begin(), ahead.end());
     if (warmRadio()) {
         radio->seed = radioSeed();
@@ -128,12 +136,13 @@ void Engine::set(const Settings& s, int id) {
     setLocked(s, id);
     ask();
 }
-void Engine::setAndSkip(const Settings& s, int id) {
+void Engine::setAndSkip(const Settings& s, int id, bool prompt) {
     std::lock_guard l(m);
     // The destination uses a different seed. Let neither the composer nor
     // the bank loaders see the new selection on the outgoing piece.
     setLocked(s, id);
     skipLocked();
+    promptSwitch = prompt && bool(slack);
     ask();
 }
 void Engine::skip() {
@@ -178,6 +187,7 @@ void Engine::replay(uint64_t pieceSeed, int key, int mode, double tempo, Timelin
     jump = std::move(entry);
     if (jump) jump->revision = id;
     wantSkip = false;
+    promptSwitch = false;
     wantReplay = pieceSeed;
     replayKey = key;
     replayMode = mode;
@@ -198,6 +208,10 @@ void Engine::prepare() {
 }
 bool Engine::prepared() {
     std::lock_guard l(m);
+    if (promptSwitch) {
+        for (const auto& b : switchBanks) if (!store.settled(b)) return false;
+        return true;
+    }
     for (auto& b : wanted()) if (!store.settled(b)) return false;
     return true;
 }
@@ -252,18 +266,33 @@ void Engine::configure(Channel& c, const ChannelSet& s) {
     c.wobRate = c.wobDepth = 0;
 }
 
-void Engine::compose() {
+void Engine::compose(bool early) {
     BarOut b;
     bool manual = false;
     {
         std::lock_guard l(m);
         bool edited = false, replaying = false, entered = false;
+        if (early && !promptSwitch) return; // replaced by a replay while acquiring m
         if (hasPending || wantReplay || wantSkip) {
             // Start turning only when the new instruments are in memory, but never keep anyone waiting for long.
             bool all = true;
-            if (slack && composed) for (auto& bank : wanted()) if (!store.settled(bank)) all = false;
+            if (slack && composed) {
+                if (promptSwitch) {
+                    for (const auto& bank : switchBanks) if (!store.settled(bank)) { all = false; break; }
+                } else for (auto& bank : wanted()) if (!store.settled(bank)) all = false;
+            }
+            if (early) {
+                if (!all) return;
+                // There is no queued downbeat (see render). The old bar
+                // may still have several seconds of attacks and gain
+                // automation scheduled. Keep sounding voices for the
+                // normal handoff and allow the incoming samples a pickup.
+                while (!queue.empty()) queue.pop();
+                changes.clear();
+                nextBar = double(pos.load()) + .12 * sr;
+            }
             if (!slack && jump) for (auto& change : jump->first.sets) if (!change.bank.empty()) store.wait(change.bank);
-            if (all || waited > 2) {
+            if (all || (!promptSwitch && waited > 2)) {
                 manual = composed && (wantReplay || wantSkip);
                 bool followUp = jump && jump->editAfter;
                 if (hasPending) {
@@ -288,6 +317,7 @@ void Engine::compose() {
                 if (wantSkip || replaying) nextPieceBar = 0;
                 hasPending = followUp;
                 wantSkip = false;
+                promptSwitch = false;
                 wantReplay = 0;
                 waited = 0;
             } else waited += 1;
@@ -361,6 +391,9 @@ void Engine::compose() {
         // Move the beginning of a slow attack, keeping the written end
         // in place. Otherwise a 90 ms clarinet pickup can be released
         // before the reed has even started to speak.
+        // A resting part may have loaded since configure(). Pick up its
+        // attack time now. start() retries if the bank is still loading.
+        if (!c.data && c.p->kind == Kind::Sample && slack) c.data = store.get(c.bank);
         double advance = 0;
         if (c.data && c.data->lead > 0.012f) advance = c.data->lead * 0.85;
         if (c.p->kind != Kind::Sample && c.p->a > 0.05f && n.ch / 2 != CTex)
@@ -722,6 +755,11 @@ void Engine::block() {
 }
 
 void Engine::render(float* o, int frames) {
+    // A prepared genre selection can interrupt even a very slow bar.
+    // Never rewind past early attacks, mix changes or a published mark
+    // for the next bar. Ordinary playback keeps its original block clock.
+    if (frames > 0 && composed && tempi.empty() && promptSwitch.load(std::memory_order_relaxed))
+        compose(true);
     while (frames > 0) {
         if (used >= have) { block(); have = kBlock; used = 0; }
         int n = std::min(frames, have - used);

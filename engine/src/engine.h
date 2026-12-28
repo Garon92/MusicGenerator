@@ -42,7 +42,7 @@ public:
 
     // May be called from any thread.
     void set(const Settings& s, int revision = 0);
-    void setAndSkip(const Settings& s, int revision);   // select the next piece without warming an edit of this one
+    void setAndSkip(const Settings& s, int revision, bool prompt = false);
     void setLevels(int drums, int bass, int backing, int lead); // 0..150%, applied at the next audio block
     void planRadio(const Settings& s, int id, int bars); // one edit on a phrase boundary, 0 for the next ready bar
     bool cancelRadio();                                  // true if the edit was still cancellable
@@ -90,7 +90,7 @@ private:
     struct Pending { int64_t frame; uint64_t order; Note n; uint32_t take; bool operator<(const Pending& o) const { return frame != o.frame ? frame > o.frame : order > o.order; } };
     struct Change { int64_t frame; int chan; AutoKind kind; float value; float frames; };
 
-    void compose();
+    void compose(bool early = false);
     void block();
     void releaseOld(int64_t at);
     void configure(Channel& c, const ChannelSet& s);
@@ -102,6 +102,10 @@ private:
     Settings pending;
     bool hasPending = false;
     bool wantSkip = false;
+    // The render thread tests this once per refill. The command itself
+    // and its bank list are read only under m.
+    std::atomic<bool> promptSwitch{false};
+    std::vector<std::string> switchBanks;
     uint64_t wantReplay = 0;
     int replayKey = -1, replayMode = FullIntro;
     int replayGeneration = CurrentGeneration;
