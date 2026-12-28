@@ -4,6 +4,12 @@ namespace mg {
 using namespace production;
 
 void clubBook(std::vector<Style>& book) {
+    auto& plant = book[styleIndex("industrial")];
+    palette(plant, RBass, {{"bass_ebm",5},{"bass_roll",1}});
+    palette(plant, RComp, {{"gtr_heavy",5},{"gtr_crunch",2},{"synth_stab",1}});
+    plant.mix[MBass] = 1.41f;
+    plant.mix[MSide] = 0.16f;
+    plant.mix[MKick] = 1.03f;
     // Let the bass provide the hook. Do not select a second, singing
     // soloist, even in the middle eight or while preloading the next song.
     for (const char* id : {"techno", "dnb", "dubstep"}) {
@@ -75,6 +81,11 @@ bool Composer::club(BarOut& out, int owner) {
     // attacks, including the deliberate hole before the drop.
     if (!spec.blend) effects(out);
     else out.notes.clear();
+    if (breaks && build) {
+        // Reveal the break by opening its hats and bass, rather than a
+        // full-band noise riser over a snare roll.
+        std::erase_if(out.notes, [](const auto& n){ return n.ch / 2 == CRiser; });
+    }
     std::erase_if(out.autos, [](const auto& a) { return a.kind != AutoKind::Gain; });
     std::fill_n(layer, RStab + 1, 0.f);
     if (space || pickup) out.mix.echoSend[CLead] = floor ? 0.24f : 0.17f;
@@ -93,32 +104,30 @@ bool Composer::club(BarOut& out, int owner) {
     };
     auto kick = [&](int tick, float v) { put(CKick, tick, floor ? 0.97f : 0.61f, 36, v); };
     auto snare = [&](int tick, float v) { put(CSnare, tick, 0.53f, floor ? 39 : 38, v, v < 0.6f ? 3.f : 0.f); };
-    // An iron ostinato keeps turning across the rests in the bass line.
-    // The pair of strokes changes tools, but always comes back to the anvil.
-    Rng machine(combine(pieceSeed, 0x67656172));
-    const int catchBeat = 1 + machine.i(6), echoBeat = 9 + machine.i(6);
-    const int shift = machine.i(4), liftBeat = machine.i(6);
+    // EBM: the machine pulse belongs to the feet and the bass. The
+    // steel is a pickup to the backbeat, with a much sparser reply.
     if (plant && !final) {
-        constexpr int tool[] = {39, 45, 50, 41};
-        for (int tick : {3, shift == 1 ? 5 : 6, shift == 2 ? 10 : 11, shift == 3 ? 13 : 14}) {
-            const bool strike = tick == 3 || tick == 10 || tick == 11;
-            if ((space || thin) && !strike) continue;
-            int key = strike ? (answer && tick > 8 ? 39 : 37) : tool[(accents + tick / 8) % 4];
-            put(CCym, tick, 0.56f, key, strike ? 0.94f : 0.76f);
+        if (!space || bar % 4 == 0)
+            put(CCym, 3, 0.36f, 37, space ? 0.56f : thin ? 0.69f : 0.82f);
+        if (!thin && !space && (answer || peak)) {
+            int reply = pickup ? 12 : 8 + accents;
+            put(CCym, reply, 0.53f, answer ? 41 : 45, 0.79f);
+            if (peak && pickup) put(CCym, 14, 0.47f, 39, 0.84f);
         }
-        if (build || peak) put(CCym, 8, 0.58f, 41, 0.91f);
+        if ((space && answer) || build || (!thin && bar % 4 == skip))
+            put(CCym, reverse ? 4 : 8, 1.45f, 54, space ? 0.67f : 0.83f);
+        if (!thin && (!answer || space)) {
+            // A second, much lower impact. Its long rattling decay
+            // bridges the first beat of the break when the kick stops.
+            if (!space || bar % 4 == 0) put(CCym, 0, 1.14f, space ? 39 : 41, space ? 0.78f : 0.87f);
+        }
     }
     if (drive) {
         if (plant) {
-            kick(0, 1.f);
-            kick(8, 0.97f);
-            snare(4, 0.94f);
-            snare(12, 0.98f);
-            if (!thin) {
-                kick(reverse ? 3 : 6, 0.8f);
-                if (answer || peak) kick(movement % 3 + 9, 0.82f);
-                if (pickup) kick(14, 0.87f);
-            }
+            for (int t = 0; t < 16; t += 4) kick(t, t == 0 ? 1.f : 0.96f);
+            snare(4, thin ? 0.76f : 0.91f);
+            snare(12, 0.97f);
+            if (pickup && !stop) kick(15, 0.76f);
         } else if (floor) {
             for (int i = 0; i < 16; i += 4) kick(i, i ? 0.94f : 0.98f);
             if (!thin) {
@@ -139,7 +148,7 @@ bool Composer::club(BarOut& out, int owner) {
             }
         } else {
             kick(0, 1.f);
-            snare(8, 1.f);
+            snare(8, answer ? 0.93f : 0.90f);
             if (answer) kick(6, 0.86f);
             if (!thin) kick(pickup ? 11 : reverse ? 14 : 13, 0.87f);
             if (peak && pickup && !turnaround) snare(15, 0.54f);
@@ -160,7 +169,13 @@ bool Composer::club(BarOut& out, int owner) {
             if (!breaks || !(bar % 2)) snare(15, 0.65f);
         }
     } else if (build) {
-        if (floor) {
+        if (plant) {
+            if (!stop) {
+                for (int t = 0; t < 16; t += progress > 0.6f ? 8 : 4) kick(t, 0.93f);
+                snare(12, 0.86f);
+            }
+            if (progress > 0.44f) for (int t = 2; t < 16; t += 4) put(CHats, t, 0.27f, 46, 0.71f);
+        } else if (floor) {
             // Let the rumble recede under the opening acid filter. The
             // last four beats are an echo of the riff with no kick.
             if (!stop) for (int i = 0; i < 16; i += 4) {
@@ -176,8 +191,11 @@ bool Composer::club(BarOut& out, int owner) {
             snare(4, 0.86f);
             snare(12, 0.9f);
             if (progress > 0.27f) for (int i : {3,7,9,15}) snare(i, i == 7 ? 0.58f : 0.43f);
-            if (progress > 0.7f) for (int i : {2,5,6,8,11}) snare(i, 0.53f + i * 0.024f);
-            for (int i = 0; i < 16; i += 2) put(CHats, i, 0.2f, 42, 0.69f);
+            if (progress > 0.7f && pickup) for (int i : {5,6,11}) snare(i, i == 6 ? 0.58f : 0.45f);
+            for (int i = 0; i < 16; ++i) {
+                if (i % 2 && (!answer || i % 4 == 1)) continue;
+                put(CHats, i, 0.2f, i == 6 ? 46 : 42, i % 2 ? 0.54f : i % 4 ? 0.77f : 0.61f);
+            }
         } else {
             if (progress < 0.75f) kick(0, 0.87f);
             int rate = progress < 0.36f ? 4 : progress < 0.78f ? 2 : 1;
@@ -185,7 +203,12 @@ bool Composer::club(BarOut& out, int owner) {
         }
     } else if (space && progress > 0.45f) {
         for (int i = 2; i < 16; i += 4) put(CHats, i, 0.2f, 42, 0.52f);
-        if (!floor) snare(8, 0.62f);
+        if (breaks) {
+            snare(4, 0.71f);
+            snare(12, 0.79f);
+            if (answer) snare(7, 0.41f);
+            kick(10, 0.69f);
+        } else if (!floor && !plant) snare(8, 0.62f);
     } else if (final && bar == section.bars - 2) kick(0, 0.9f);
 
     auto bass = [&](int tick, float length, int offset, float vel) {
@@ -206,22 +229,44 @@ bool Composer::club(BarOut& out, int owner) {
             bass(tick, 0.24f, tick / 4 == accents ? 12 : 0, 0.74f);
         cut(CBass, 0, 0.26f + 1.58f * progress, 3.8f);
     }
-    if (drive && !(outro && progress > 0.75f)) {
-        if (plant) {
-            constexpr int gears[][6] = {{0,2,3,6,8,11}, {0,3,6,7,10,12}, {0,2,6,8,10,11},
-                {0,1,3,6,8,12}, {0,3,5,8,9,11}, {0,2,5,6,8,10}};
-            for (int i = 0; i < 6; ++i) {
-                int tick = gears[movement][i];
-                bool high = (i == 1 + accents && (answer || peak));
-                bool pushOff = i == liftBeat && !thin && (bar + shift) % 4 == 2;
-                bool clipped = i < 5 && gears[movement][i + 1] == tick + 1;
-                if (!thin || tick % 4 == 0)
-                    bass(tick, high ? 0.16f : tick % 4 || clipped ? 0.21f : 0.33f,
-                        pushOff ? chord(tick).fifth : high ? 12 : 0, tick % 4 ? 0.81f : 0.99f);
-            }
-            if (!thin) bass(pickup ? 15 : 14, 0.21f, pickup ? 7 : 0, 0.89f);
-            cut(CBass, 8, opening * (answer ? 1.53f : 0.7f), 1.8f);
-        } else if (floor) {
+    if (breaks && (build || (space && progress > 0.45f))) {
+        if (!stop && (answer || build)) {
+            bass(0, 1.41f, 0, 0.81f);
+            bass(10, 0.91f, pickup ? 7 : 0, 0.86f);
+        }
+        cut(CBass, 0, opening * (0.32f + progress * 0.58f), 1.8f);
+    }
+    if (plant && (drive || build || space)) {
+        // A two-beat cell with an octave accent and one moving silence.
+        // Pull the filter back in the break, open it into the next hit.
+        Rng sequence(combine(pieceSeed, 0x45424d));
+        const int lift = 1 + 2 * accents;
+        const int replyAt = 9 + sequence.i(6);
+        const int rest = 9 + sequence.i(6);
+        const int approach = sequence.i(3);
+        const int shift = 1 + sequence.i(3);
+        for (int t = 0; t < 16; ++t) {
+            int cell = t % 8;
+            if (thin && t % 2) continue;
+            if (space && progress < 0.5f && t % 2) continue;
+            if (t < 8 && cell == movement + 1 && cell != lift) continue;
+            if (pickup && t >= 13 && t != 15) continue;
+            if (t == rest && t != replyAt) continue;
+            if (sparse && !peak && cell == 7 && t != lift) continue;
+            bool high = t == lift || (t == 8 + lift && !answer && !sparse);
+            int jump = high ? 12 : 0;
+            if (t == replyAt) jump = answer ? 12 : chord(t).fifth;
+            if (t == (replyAt + shift) % 8 && bar % 4 == 1 && !high)
+                jump = approach == 0 ? 7 : approach == 1 ? 12 : std::max(0, chord(t).third);
+            if (pickup && t == 15) jump = reverse ? 7 : 12;
+            float weight = jump ? 0.93f : t % 4 == 0 ? 0.99f : t % 2 ? 0.66f : 0.86f;
+            bass(t, high ? 0.132f : t % 2 ? 0.155f : 0.198f, jump, weight);
+        }
+        cut(CBass, 0, space ? 0.18f + 0.64f * progress : build ? 0.30f + 1.84f * progress : opening, 0.56f);
+        if (drive) cut(CBass, 8, opening * (answer ? 1.51f : 0.69f), 1.84f);
+    }
+    if (!plant && drive && !(outro && progress > 0.75f)) {
+        if (floor) {
             // Different rest/slide combinations against a fixed four on
             // the floor. A late accent is answered by a displaced octave.
             bool acid = slots[CBass].patch == patchIndex("bass_squelch");
@@ -282,7 +327,7 @@ bool Composer::club(BarOut& out, int owner) {
 
     // A short answer in a different register, with the filter moving in
     // the opposite direction. Keep it out of the half-bar before a fill.
-    if (drive && !thin && !pickup && answer && (peak || !sparse)) {
+    if (!plant && drive && !thin && !pickup && answer && (peak || !sparse)) {
         cut(CArp, 0, 0.21f + 0.26f * (1 - progress), 0.5f);
         int t = floor ? 11 : 4 + accents;
         int fifth = registerAt(chord(t).root + chord(t).fifth, 48);
@@ -295,18 +340,24 @@ bool Composer::club(BarOut& out, int owner) {
     // to the piece rather than regenerated on every instrument change.
     cut(CLead, 0, build ? 0.23f + progress * 1.32f : 0.22f + 0.56f * push, 1.25f);
     cut(CComp, 0, 0.17f + 0.32f * push, 0.5f);
-    if (plant && !final && !space && !thin) {
-        cut(CComp, 0, 0.53f + push * 0.71f, 0.4f);
-        for (int t : {0, reverse ? 3 : 6, 8, 11}) {
-            if (t % 4 && !(answer || peak)) continue;
-            int root = registerAt(chord(t).root, 38);
-            put(CComp, t, t % 4 ? 0.16f : 0.39f, root, 0.94f);
-            if (t % 4 == 0) put(CComp, t, 0.35f, root + chord(t).fifth, 0.85f);
+    if (plant && !final && !thin) {
+        cut(CComp, 0, space ? 0.23f : 0.41f + push * 0.62f, 0.4f);
+        // Keep the bottom clear for the sequencer. Let the fifth ring
+        // through a break, then damp it against the kick in the drop.
+        if (peak || build || space || answer || !intro) {
+            for (int t : {0, 8, 12}) {
+                if ((space || !peak) && t != 0) continue;
+                if (t == 12 && !pickup) continue;
+                int root = registerAt(chord(t).root, 43);
+                float gate = space ? 3.7f : t ? 0.33f : answer ? 1.42f : 0.46f;
+                put(CComp, t, gate, root, space ? 0.69f : 0.87f);
+                put(CComp, t, gate, root + chord(t).fifth, space ? 0.64f : 0.78f);
+            }
         }
-        for (int t : {catchBeat, echoBeat}) {
-            if (!answer && !build && t > 5) continue;
-            int base = registerAt(chord(t).root, 45);
-            put(CLead, t, 0.2f, base + (t == catchBeat ? chord(t).fifth : 0), 0.67f);
+        if ((peak || build) && answer) {
+            int k = registerAt(chord(0).root, 49);
+            put(CLead, 2 + 2 * skip, 0.27f, k, 0.65f);
+            put(CLead, 10 + 2 * (movement % 3), 0.21f, k + (pickup ? 7 : 0), 0.57f);
         }
     }
     if (!plant && !final && !thin && (floor || !answer || build)) {
@@ -329,7 +380,7 @@ bool Composer::club(BarOut& out, int owner) {
         int base = registerAt(chord(0).root, 43);
         for (int up : {0, 7}) put(CPad, 0, stop ? 2.5f : 3.78f, base + up, space || final ? 0.78f : 0.58f);
     }
-    if (space || final || (drive && !floor && !plant && answer && (peak || sparse))) {
+    if (!plant && (space || final || (drive && !floor && answer && (peak || sparse)))) {
         int start = final || space ? 0 : 6 + accents;
         for (int tick = start; tick < 16; tick += 6) {
             int p = registerAt(chord(tick).root, 48);

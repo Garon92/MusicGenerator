@@ -111,6 +111,18 @@ void phrase(Performance& music, Player& player) {
         for (size_t k = i; k < end; ++k) {
             auto& n = *line[k];
             n.ms = lerp(n.ms, cue, bellows ? 0.9f : 0.44f);
+            if (music.spec.produced && !bellows && (player.style == "classical" || player.style == "baroque" ||
+                                                    player.style == "film")) {
+                // Stagger the release across the desks. Keep true ties and
+                // ornamental notes intact, and let the upper voice lead.
+                float place = float(k - i + 1) / float(end - i + 1);
+                n.ms += 13.f * (0.54f - place);
+                if (n.dur <= space && n.dur * beatMs > 160) {
+                    float lift = n.ch / 2 == CLead ? 0.f : bowed ? 24.f : 43.f;
+                    n.dur -= (lift + 16.f * (1 - place)) / beatMs;
+                }
+                if (player.style == "film" && !solo && n.key < 59) n.vel *= 0.92f;
+            }
             n.vel = clamp01(n.vel * attack);
             n.slide = 0;
             if (clipped) {

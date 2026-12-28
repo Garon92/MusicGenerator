@@ -3,7 +3,8 @@
 // A controlled stroke with a fixed score. The ensemble pass has already
 // positioned the first attack and written the rests.
 static void testPicking() {
-    auto play = [](const char* id, std::vector<NoteOut> notes, int metre = 4, float swing = 0.f) {
+    auto play = [](const char* id, std::vector<NoteOut> notes, int metre = 4, float swing = 0.f,
+                   std::string_view style = "") {
         Info info;
         info.metre = metre;
         Spec spec;
@@ -12,10 +13,14 @@ static void testPicking() {
         const auto& patch = patches()[patchIndex(id)];
         Player& line = music.part[CComp];
         line.patch = &patch;
+        line.style = style;
         NoteOut kick{0.f, 0.1f, 0, 36, 0.8f};
         music.part[CKick].notes.push_back(&kick);
         auto score = notes;
-        for (auto& n : notes) line.notes.push_back(&n);
+        for (auto& n : notes) {
+            n.ch = 2*CComp;
+            line.notes.push_back(&n);
+        }
         playStrings(music);
         for (size_t i = 0; i < notes.size(); ++i) {
             const auto& n = notes[i];
@@ -50,6 +55,21 @@ static void testPicking() {
           "basa: opakovaný tón nezastaven nebo nerozlišený úhoz");
     auto bright = play("gtr_steel", chord(0.5f, 0.83f, 0.2f));
     CHECK(bright[0].mute == 0, "kytara: silný krátký přízvuk má zůstat jasný");
+    // Same strings, player, tempo and written duration. A simultaneous
+    // pinch with thumb and fingers must not sound like a flatpicked brush.
+    auto finger = play("gtr_steel", chord(0, 0.73f, 0.85f), 4, 0, "folk");
+    auto brush = play("gtr_steel", chord(0, 0.73f, 0.85f), 4, 0, "country");
+    CHECK(finger[2].ms < brush[2].ms * 0.5f && finger[2].legato > brush[2].legato &&
+          finger[0].mute > 0 && finger[2].mute == 0 && brush[2].dur > 0.6f,
+          "akustická kytara: splývá prstoklad a tah trsátkem");
+    auto punk = play("gtr_crunch", chord(0.5f, 0.8f, 0.44f), 4, 0, "punk");
+    auto rock = play("gtr_crunch", chord(0.5f, 0.8f, 0.44f), 4, 0, "rock");
+    CHECK(punk[0].ms < punk[2].ms && rock[0].ms > rock[2].ms,
+          "punk: schází úhoz dolů na lehkou osminu");
+    auto swells = play("gtr_echo", {{0, 1.6f, 2*CComp, 64, 0.75f}, {2, 0.22f, 2*CComp, 64, 0.75f}},
+                       4, 0, "postrock");
+    CHECK(swells[0].legato > swells[1].legato && swells[0].legato > 0.5f,
+          "post-rock: tremolo a táhlé tóny mají stejný náběh");
     for (auto id : {"contrabass", "cellos_bass", "bass_moog"}) {
         auto n = play(id, {{0, 1, 0, 42, 0.7f}, {0.5f, 1, 0, 42, 0.7f}});
         CHECK(n[0].dur == 1 && n[0].vel == 0.7f, "%s: druhá artikulace basu", id);

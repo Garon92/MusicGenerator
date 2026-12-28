@@ -1,0 +1,276 @@
+Ukázka	První tip	Druhý tip	Jistota z 3	Přesvědčivost z 5	Postřeh před odhalením	Skutečný styl	ID stylu	Seed	Od sekundy
+A001	trance	dubstep	1	2	Rostoucí víření na virblu se přepne do velmi suché kulometné řady a poslední basový úder nemá dost váhy vůči tomu, co mu předchází.	Electro	electro	892097526	24
+A002	bossa nova	jazzová balada	2	3	Synkopovaná kytara a tlumený rytmus, dva podobně hlasité dechy se střídají skokem, táhlé vysoké tóny znějí příliš rovně.	Bossa nova	bossa	1999647503	71
+A003	dub	reggae	3	4	Samostatná hluboká basa, ojedinělý echovaný akord a prostor kolem virblu fungují, konec basového tónu občas prudce ustřihne.	Dub	dub	1624045574	35
+A004	synthwave	synthpop	2	2	Nosová klávesová melodie a ostré akordy osmdesátek, malý plochý virbl a rozkolísaná hlasitost nástrojů připomínají domácí klávesy.	Disco	disco	228831262	17
+A005	jazz fusion	funk	2	3	Pružná elektrická basa a saxofon, ostře uříznuté glissando a pravidelné sykavé virbly působí nalepeně.	Neo-soul / R&B	neosoul	454787203	61
+A006	sólový klavír	minimalismus	3	4	Samotné klavírní fráze mají pěkné pauzy, několik přehnaných akcentů v pravé ruce vyčnívá.	Sólový klavír	piano	408491360	17
+A007	samba	salsa	2	2	Stále stejný zvonec a striktní puls se perou s pronikavou flétnou, místo přirozeně plynoucích perkusí zní automat.	Samba	samba	579264414	25
+A008	folk	country	3	2	Kovové struny se opakovaně ozvou příliš nahlas stejně dlouhým úhozem, druhá kytara melodii téměř zdvojuje.	Folk / akustika	folk	1597959655	54
+A009	swing	jazzová balada	3	3	Kráčející basa a odpovědi klavíru výborně vedou frázi, trubka zní ve středních výškách nepřirozeně ostře.	Swing / jazz	swing	911455012	30
+A010	country	keltská hudba	2	2	Housle překrývá pravidelný nápor banja, dunkající basa nemění důraz a nástroje se mažou v jednom rejstříku.	Keltská hudba	celtic	1314473572	28
+A011	cumbia	reggae	2	2	Dvoudobé fráze s výrazným škrábáním güira mají velké mezery a doslova stejnou barvu úderů desetkrát za sebou.	Cumbia	cumbia	462912533	22
+A012	reggaeton	dancehall	3	3	Dembow je jasný, ale virbl až pálí, zatímco zbytek je slabý a harfovité vyhrávky navozují dojem výtahové hudby.	Reggaeton	reggaeton	28329460	88
+A013	dubstep	trap	3	4	Kopák a půlený virbl pod kmitajícím filtrem jsou přesvědčivé, barva basy se zatím mění málo.	Dubstep	dubstep	1833052353	20
+A014	disco	indie pop	1	2	Upravené rytmické akordy a bicí připomínají retro pop, vršek stále stejně zvoní, chybí pohyb basy.	Disco	disco	1049417513	82
+A015	bossa nova	swing	1	3	Příjemné kytarové odpovědi a příliš hlasitá žesť, dlouhý tón přechází do náběhu dalšího stejnou obálkou.	Swing / jazz	swing	1660357019	73
+A016	tango	polka	2	2	Střídání harmoniky a houslí má ostré důrazy, ale seká všechny hlasy najednou, harmonika působí nalepeně.	Tango	tango	1083957204	70
+A017	folk	indie pop	1	2	Kolébavá akustická kytara zaniká pod hlasitými rolničkami, nad bicími ční údery ostré jako zvonkohra.	Bossa nova	bossa	309445658	22
+A018	funk	jazz fusion	3	3	Synkopovaná basa, dechy a clavinet do sebe dobře zapadají, jen příliš hlasitá kytara někdy přeskočí mezi dvěma úhozy.	Afrobeat	afrobeat	48957740	86
+A019	pop rock	country	1	2	Sólová kytara má přezářené úhozy, melodie působí nahodile a pravidelný doprovod je téměř beze změny.	Pop	pop	1759468151	54
+A020	blues	pop rock	2	2	Uvolněný backbeat, klavír a kytara přecházejí mezi akordy bez čitelného riffu, opakovaný virbl je hodně ostrý.	Indie / alternativa	indie	216718369	19
+A021	minimalismus	filmová hudba	3	3	Drobné změny opakujících se tónů marimby a připojení dřeva dávají směr, hlavní úder vytváří až mechanický akcent.	Minimalismus	minimal	595789502	23
+A022	jazz fusion	funk	3	2	Elektrická kytara táhne tóny přes synkopy, ale nevěrohodné odskoky v sóle a hrubá basa připomínají automat.	Fusion / acid jazz	fusion	662699668	30
+A023	post-rock	indie rock	2	3	Čistá kytara krouží nad postupně rostoucím dozvukem, druhá fráze zní jako prakticky stejný vzorek.	Post-rock	postrock	55309783	31
+A024	polka	cumbia	2	2	Kombinace klarinetu a tahací harmoniky, místo živého dua slyším hodně rovné úhozy a zbytečně vysoký tón nahoře.	Dechovka / polka	polka	1764660536	77
+A025	jazzová balada	lo-fi	2	3	Klavírní půltónové posuny nad šumícími štětkami vytvářejí intimní dojem, hlasitost akordů se prudce mění.	Jazzová balada	jazzballad	1450818707	57
+A026	salsa	latinský jazz	3	3	Žestě si odpovídají s klavírem nad synkopovanou basou a zvoncem, ale ostré údery perkusí místy překrývají melodii a trubka má stále stejný nástup.	Salsa	salsa	1986387568	30
+A027	garážový rock	grunge	2	3	Zkreslený kytarový riff má tah, ale malý buben zní při každé ráně téměř stejně a ve ztišené části je kytara slita s basou.	Punk rock	punk	1820658892	88
+A028	acid techno	acid house	3	4	Čtyřdobý kopák a krátké syčivé údery drží pohromadě bublající rezonanční basu, jejíž barva se přes opakování motivu mění jen málo.	Techno	techno	1797658115	19
+A029	baile funk	dancehall	1	2	Nad dutým kopákem se střídají dvojice kovových ran a krátké basové tóny, přičemž po náhlé odmlce se vrací prakticky totožná smyčka.	Industrial	industrial	787627674	18
+A030	dub	reggae	3	3	Hluboká pružná basa, akordy na lehké doby a mezery mezi údery fungují dobře, ale nápadně hlasitý přechod se dvěma údery se vrací beze změny.	Dub	dub	1246531116	81
+A031	UK garage	deep house	2	3	Lomený kopák doplňuje houpavá elektronická basa a drobné vysoké perkuse, ale suché tlesknutí výrazně přehlušuje zbytek rytmu.	UK garage	garage	520044425	87
+A032	melodický trap	future bass	2	3	Vysoká syntezátorová linka se vynořuje nad pulzujícími smyčci a pomalým tleskáním, ale zvuk smyčců při každém kopáku až příliš prudce mizí.	Future bass	futurebass	489243949	71
+A033	reggae	dub	2	2	Krátké akordy mezi údery a hluboká basa nechávají místo dechové melodii, jejíž dlouhé tóny znějí ploše a přehlušují velmi řídké bicí.	Reggae	reggae	1261883167	86
+A034	funk	jazz fusion	3	3	Synkopovaná basa se dobře proplétá s krátkými kytarovými akordy a klávesami, ale opakovaná melodie má mechanicky stejné důrazy.	Funk	funk	1611598551	60
+A035	dark ambient	filmová orchestrální hudba	2	3	Nad táhlou smyčcovou plochou se ozývají temné hluboké žestě, jejichž první dvě fráze mají nápadně shodné zavlnění i useknutý konec.	Ambient	ambient	1847904475	19
+A036	boom bap	lo-fi hip hop	2	3	Pomalý bicí rytmus podpírá měkké klávesové akordy s vybrnkávanou melodií, ale malý buben je proti nim příliš ostrý a nemění intenzitu.	Trip hop / downtempo	downtempo	1666854982	33
+A037	country rock	pop rock	1	2	Zvonivá kytara a klouzavé tóny v pozadí připomínají country, ale spodní doprovod je zahuhlaný a opakované akordy znějí strojově.	Post-rock	postrock	134752865	68
+A038	deep house	tech house	3	4	Tlumené akordy, vrčivá basa a pravidelný kopák do sebe dobře zapadají, jen hlasité tleskání a otevřená hi-hat místy zastiňují drobné melodické odpovědi.	Deep house	deephouse	930277208	26
+A039	deep house	klasický house	3	4	Sytý čtyřdobý kopák se střídá se synkopovanou basou a měkkými klávesami, ale i při proměně kláves zůstávají důrazy bicích pořád stejné.	Deep house	deephouse	296582507	57
+A040	trap	drill	3	3	Rychlé víření hi-hat a řídká vybrnkávaná linka nad hlubokými basovými údery působí přesvědčivě, ale po odpadnutí podkladu je tlesknutí nepřiměřeně hlasité.	Trap	trap	1106361976	70
+A041	synthwave	synth-pop	3	4	Jasný rozklad akordů nad širokými syntezátorovými plochami hezky ustoupí hlubší melodii, ale vysoké tóny mají jednotvárný ostrý náběh.	Synth-pop (80s)	synthpop	1266607253	66
+A042	komorní klasická hudba	středověký folk	1	3	Vysoká flétna se proplétá s hlubším dřevěným dechem nad brnkaným doprovodem, ale dlouhé tóny běží bez přirozeného nadechnutí a některé úhozy zbytečně vyčnívají.	Klasická hudba	classical	1631360971	85
+A043	breakcore	hardcore techno	2	3	Rychlé lámané bicí s přebuzeným kopákem a pískavou osmibitovou linkou mají energii, ale neustálé ostré špičky téměř pohřbívají melodii.	Chiptune (8bit)	chiptune	113902736	19
+A044	boom bap	lo-fi hip hop	3	3	Prořídlé jazzové akordy a kulatá basa se dobře houpou s kopákem, ale hlasitý malý buben se opakuje takřka bez dynamiky i v nejtišších mezerách.	Hip-hop (boom bap)	hiphop	1223537125	25
+A045	uplifting trance	progresivní house	3	4	Rychlý syntezátorový rozklad s rovným kopákem přechází do vzdušné smyčcové mezihry, v níž se náhle ozve příliš pronikavá vysoká melodie.	Trance	trance	797819418	27
+A046	latinský jazz	salsa	2	3	Na synkopované brnkání a klavír odpovídá saxofon, ale po zesílení rytmu se kovové perkuse tlačí před sólistu a všichni hrají se stejnou razancí.	Salsa	salsa	1283295661	57
+A047	synth-pop	synthwave	2	3	Houpavá syntezátorová basa a krátké zvonivé tóny doprovázejí jednoduchou melodii, ale mohutný šumivý buben překryje téměř každou druhou dobu.	Synth-pop (80s)	synthpop	18856757	21
+A048	dark jazz	ambient	2	3	Nad řídkými klavírními akordy a táhlou plochou se ozývá hluboký saxofon, jehož hlasité rovné tóny postrádají jemné změny dechu.	Ambient	ambient	892834037	85
+A049	neo soul	smooth jazz	2	3	Jemné jazzové akordy a vybrnkávané tóny přecházejí do plnějšího doprovodu s basou, ale úvodní vysoké cinkání je nepřiměřeně ostré a změna bicích skoková.	Neo-soul / R&B	neosoul	861445584	25
+A050	epická filmová hudba	symfonická herní hudba	3	4	Hluboké bubny a krátké orchestrální figury nesou stoupající smyčcovou melodii, ale hluboké žestě a spodní smyčce se v dozvuku slévají.	Filmová / epická	film	1876289300	61
+A051	Drum and bass	Dubstep	3	4	Rychlý lámaný beat a vrčivou basu vystřídá vzdušná plocha s ozvěnou, ale při návratu bicích zní každý úder na virbl úplně stejně.	Drum & bass	dnb	1078585485	25
+A052	Heavy metal	Punk rock	2	3	Zkreslený kytarový riff a rychlé výpady kopáku mají tah, ale činely se slévají v šum a kytara při změně tónů připomíná klávesy.	Metal	metal	1004632937	86
+A053	Smooth jazz	Jazz funk	2	3	Nad houpavou basou a měkkými akordy vede saxofonovou melodii nezvykle rovný tón bez nádechů a tvrdý virbl ji místy přehluší.	Soul / Motown	soul	52238129	77
+A054	Disco funk	Dance pop	2	3	Světlé kytarové přírazy se střídají se synkopovanou basou a zvonivými klávesami, ale krátké akordy mají pokaždé stejný náběh i délku.	Indie / alternativa	indie	1612914968	63
+A055	Reggae	Dub	3	3	Hluboká melodická basa a sekané akordy mezi dobami pěkně pruží, ale ostrý kovový úder se dere před zbytek kapely.	Country	country	1801488580	17
+A056	Klavírní minimalismus	Filmová hudba	2	3	Rychlé opakované běhy klavíru podbarvují táhlé smyčce, přičemž vysoké tóny cinkají nápadně stejně a v hustších místech se linky slévají.	Minimalismus	minimal	1992556469	88
+A057	Tropical house	Progressive house	2	4	Zvonivé synkopy na měkké ploše přecházejí do zrychlujícího víření bubnu, jehož první údery působí proti jemnému úvodu příliš hlasitě.	UK garage	garage	91566271	26
+A058	Cool jazz	Filmový jazz	2	3	Nad řídkými klavírními akordy a hlubokou basou se nese osamělý dechový hlas, kterému v dlouhých tónech chybí proměnlivá dynamika.	Jazzová balada	jazzballad	174221055	20
+A059	Cumbia	Tango	1	3	Akordeonová melodie se pohupuje nad trhanou basou a drobnými perkusemi, ale chvění tónu se při každém nasazení opakuje téměř beze změny.	Cumbia	cumbia	874201776	86
+A060	Electro funk	Breakbeat	2	4	Krátké nosové odpovědi syntezátoru přesně zapadají do děr mezi údery basy a virblu, ovšem druhá půlka už nabízí málo obměn.	Electro	electro	829939452	81
+A061	Uplifting trance	Progressive house	2	4	Po hustém víření a krátkém odmlčení nastoupí rovný kopák s pulzující basou a jasným arpeggiem, které se trochu ztrácí za hlasitým tlesknutím.	Trance	trance	703618494	55
+A062	Akustické blues	Folk rock	2	3	Vybrnkávaná kytara v pomalém houpavém rytmu střídá hluboké a vysoké struny, ale jejich kovově tvrdé náběhy působí mechanicky.	Folk / akustika	folk	444041318	33
+A063	Epická filmová hudba	Orchestrální fantasy	3	4	Krátké smyčcové tahy ženou vpřed širokou melodii s hlubokými orchestrálními údery, jen prostřední hlasy se v dozvuku slévají.	Filmová / epická	film	1376086086	22
+A064	Punk rock	Garážový rock	3	3	Přímočarý zkreslený riff a rychlý virbl uprostřed ještě zrychlí krok, ale při zhuštění úderů je hodně slyšet opakování jediného vzorku.	Punk rock	punk	1296351065	16
+A065	Neo soul	Lo-fi hip hop	2	4	Měkké elektrické piano a kulatá basa se po krátké pauze pěkně odhalí, zato suchý virbl v řídké druhé části až příliš vystupuje.	Trip hop / downtempo	downtempo	1500742616	63
+A066	Jazz funk	Soul jazz	2	3	Hlubší saxofon se proplétá s basou a klávesami, ale krátké fráze končí useknutě a doprovod zvýrazňuje stále stejný řinčivý úder.	Soul / Motown	soul	1738236870	33
+A067	Trap	Drill	3	4	Hluboký klouzavý bas, drobné přechody hi-hatky a úsečný vybrnkávaný motiv drží napětí, ale tlesknutí místy zcela překryje melodii.	Trap	trap	1655499585	25
+A068	Funk rock	Country rock	2	3	Cinkavá kytara a výrazně artikulovaná basa si předávají synkopovaný riff, který se podruhé vrací s až mechanicky shodnými akcenty.	Pop	pop	1432455179	18
+A069	Synthwave	Synth pop	3	4	Osminková syntezátorová basa, široké smyčcové plochy a velký dozvuk virblu jasně navozují osmdesátá léta, jen horní melodie v mixu trochu zapadá.	Synthwave	synthwave	1792735351	20
+A070	Progressive house	Uplifting trance	2	3	Nad drobnou zvonivou figurou sílí šum a stupňuje se víření bubnu, jehož hlasité rovné údery na konci skoro vymažou zbytek aranže.	House	house	294258754	55
+A071	Dub	Reggae	3	4	Ve volném prostoru kolem hutné basy se ozývají krátké kytarové přírazy a vzdálené dozvuky, melodické tóny ale končí nápadně stejně.	Blues	blues	342439649	84
+A072	Lo-fi hip hop	Boom bap	2	4	Pomalé bicí a měkké zastřené klávesy nechávají dost místa dlouhému basu, který má místy tolik energie, že zakryje spodní tóny akordů.	Hip-hop (boom bap)	hiphop	689455930	58
+A073	Tech house	Minimal techno	3	4	Za pravidelným kopákem pruží krátký filtrovaný basový motiv s řídkými klávesovými vpichy, ale smyčka se skoro vůbec nevyvíjí.	House	house	126277977	29
+A074	Future bass	Melodický dubstep	2	4	Vlnící se široké akordy a třpytivé vyhrávky nad pomalým tleskáním přejdou do víření bubnu, které se ke konci opakuje příliš strojově.	Future bass	futurebass	932772026	22
+A075	Jazz fusion	Latin jazz	2	3	Hbitá melodie se střídá se synkopovanými akordy a rušnými perkusemi, ale sólové tóny jsou až příliš stejně silné a v souhře splývají.	Funk	funk	788918167	28
+A076	acid house	acid techno	3	4	Nad kopákem na každou dobu klokotá rezonantní basová sekvence, ale hlasité tlesknutí ji pokaždé skoro překryje a filtr se hýbe jen málo.	Techno	techno	1983806811	65
+A077	drum and bass	breakbeat	3	4	Rychlý zlomený beat s drobným šustěním činelů dobře táhne vrčící basu, jen každý úder na virbl zní úplně stejně ostře.	Drum & bass	dnb	1585908681	71
+A078	punk rock	hard rock	2	3	Po krátké stopce nastoupí rychlé zkreslené kytarové akordy s razantními bicími, ale v každém úhozu se ozývá stejný bzučivý tón bez pohybu strun.	Metal	metal	141516399	25
+A079	ska	reggae	2	3	Krátké akordy na lehké doby a skákavá basa nesou vysokou melodii, jejíž strnule nasazované tóny znějí jako dechová sekce z kláves.	Country	country	383627818	80
+A080	dubstep	riddim dubstep	3	4	Táhlá modulovaná basa se vlní mezi řídkými ranami velkého a malého bubnu, jen se po několika taktech vyčerpá jediný zvuk basy.	Dubstep	dubstep	344977127	83
+A081	neoklasika pro sólový klavír	klavírní balada	2	4	Klavír vede zpěvnou melodii nad rozloženými akordy a citlivě mění hlasitost, místy ale tóny společně zhasnou až nepřirozeně rychle.	Sólový klavír	piano	303078675	80
+A082	melodický hard rock	alternativní rock	2	3	Vyšší sólová linka odpovídá na sekaný zkreslený riff, ale připomíná syntezátor a hlasitý virbl má stále stejný náraz i v přechodu.	Rock	rock	472094380	25
+A083	latinskoamerický jazz	samba	2	3	Synkopovanou basu a krátké akordy proplétají kovové perkuse a dechy, jejichž sólová linka přeskakuje mezi tóny bez slyšitelné práce s dechem.	Samba	samba	1563002575	71
+A084	argentinské tango	musette	3	4	Úsečné měchové akordy a důrazná basa nechávají vyniknout střídání hluboké a vysoké smyčcové melodie, jen akordové přírazy jsou pokaždé stejně ostré.	Tango	tango	808689740	31
+A085	bossa nova	latinskoamerický jazz	1	3	Měkká dechová melodie plyne nad vybrnkávanými akordy a synkopovanou basou, ale hlasité hluboké údery a suché víření bubínku se s ní přetahují.	Fusion / acid jazz	fusion	1234574056	58
+A086	brazilský funk	phonk	1	2	Krátký nosový riff s ohýbanými tóny se střídá s údery do kovově znějícího bubnu, po nástupu těžkého kopáku ale melodie náhle zmizí a zůstane holá smyčka.	Industrial	industrial	1863557913	61
+A087	smooth jazz	instrumentální soft rock	2	3	Čistá kytarová melodie zpívá nad měkkými klávesami a uvolněnou basou, ale stejný náběh tónů a těžkopádný virbl jí ubírají lehkost.	Blues	blues	1509606683	25
+A088	reggaeton	dancehall	3	3	Charakteristický rytmus dembow doprovází úsporná melodie s kulatým kytarovým zvukem, jen suché práskání virblu přehlušuje jemné akordy v pozadí.	Reggaeton	reggaeton	1362343259	19
+A089	lo-fi hip hop	downtempo	3	4	Teplé klavírní akordy se ztišenými činely nechávají místo pomalému beatu, ale společné useknutí dozvuků vytváří mezi frázemi nápadné díry.	Lo-fi beaty	lofi	866639955	34
+A090	chiptune	happy hardcore	3	4	Rychlé osmibitové běhy a pískavé glissando se proplétají s tvrdým kopákem a vířením elektronického virblu, jen pronikavé výšky téměř nedají uším odpočinout.	Chiptune (8bit)	chiptune	1490310175	80
+A091	dechovková polka	bavorská dechovka	2	3	Nad střídáním hlubokých basových tónů a krátkých přiznávek hrají dechy v souzvuku, ale delší tóny jsou tenké a drží se bez sebemenšího zakolísání.	Dechovka / polka	polka	491447109	31
+A092	neo soul	smooth jazz	2	4	Pružná elektrická basa se pěkně doplňuje s měkkými klávesami a čistou kytarovou linkou, jejíž dlouhé tóny ale zůstávají podezřele nehybné.	Lo-fi beaty	lofi	329067518	58
+A093	pomalé blues	soul jazz	2	3	Nad zvolna kráčející basou a klávesami se ozývá táhlý saxofonový hlas, ale při nástupu bubnového přechodu doprovod příliš náhle prořídne.	Reggae	reggae	1305479401	23
+A094	varhanní chorál	barokní komorní hudba	2	3	Nad hlubokými prodlevami se pohybuje několik hlasů s píšťalovým zabarvením, jejich společná odsazení jsou ale tak pravidelná, že fráze působí rozsekaně.	Baroko	baroque	1572599985	27
+A095	komorní klasicismus	komorní valčík	1	3	Zpěvné dřevěné dechy vystupují nad krátké smyčcové akordy, ale stále stejný tvrdý začátek i konec doprovodných tónů prozrazuje opakovaný vzorek.	Klasická hudba	classical	1880319604	31
+A096	funk	jazz fusion	3	4	Úderná slapová basa, sekané akordy a kovové perkuse tvoří živý propletený rytmus, místy se ale ostré špičky basy slévají s bubny.	Afrobeat	afrobeat	61073605	23
+A097	blues rock	klasický rock	2	3	Sólová kytara vytahuje tóny nad hutnými doprovodnými akordy, ale po přechodu působí její zvuk ploše a údery virblu jsou příliš stejnoměrné.	Rock	rock	900318704	76
+A098	barokní orchestrální hudba	orchestrální klasicismus	2	3	Zdobený vysoký hlas přechází přes plné vícehlasé akordy s výraznou basovou linkou, ale všechny nástroje se nadechují a zesilují téměř přesně současně.	Baroko	baroque	795926456	67
+A099	synthwave	synth pop	3	4	Jasná syntezátorová melodie se nese nad měkkými plochami a výrazným osmdesátkovým virblem s dozvukem, jehož hlasitost občas zatlačí basu do pozadí.	Synthwave	synthwave	1696760573	88
+A100	andský folk	latinskoamerická rumba	1	3	Flétnová melodie se houpe nad rychle přiznávanými akordy strunného nástroje a dutými perkusemi, ale ostré úhozy doprovodu často překrývají její jemnější začátky.	Keltská hudba	celtic	1829916576	84
+B001	jazzová balada	swing	3	3	Kontrabas zvolna podkládá klavírní obraty, šum kartáčů se ale opakuje příliš nápadně a činel při nástupu přehluší melodii.	Jazzová balada	jazzballad	749202085	64
+B002	reggae	blues	1	3	Pružná basa, akordy mezi dobami a protažený hlas znějící jako harmonika. Při odpovědi se sólová linka náhle propadne dozadu.	Reggae	reggae	1711297828	71
+B003	lo-fi hip hop	neo soul	2	3	Přiseknuté klávesové akordy se houpou přes opožděný virbl. Nástupy a především konce kláves se shodují skoro na vzorek.	Lo-fi beaty	lofi	135594361	75
+B004	acid techno	acid house	3	4	Po krátkém brnkavém úvodu přijde opravdu hluboký kopák a rytmické otvírání filtru basy, jen šum nad ním se zdvihá dost předvídatelně.	Techno	techno	104580823	71
+B005	blues rock	funk rock	2	3	Hutná šestistrunná basa nebo nízká kytara odpovídá na drobné ohyby vyšší kytary. Virbl působí pořád stejně silně a vyčnívá.	Blues	blues	1042783379	83
+B006	indie rock	pop punk	2	3	Rovné rychlé bicí a střídání hrubé kytary s čistými akordy sedí, basová struna při každém útoku kovově práskne.	Punk rock	punk	207451168	78
+B007	ambient	filmová hudba	3	4	Pod několika doznívajícími tóny piana se velmi pomalu mění měkká temná plocha. V nízkých středech je trochu zahuhlaná.	Ambient	ambient	453895386	70
+B008	salsa	latinský jazz	3	3	Vysoká trubka se střídá s úsečnými akordy a bubny conga nad synkopovanou basou. Na stejném tónu má trubka opakovaně stejně ostrý náběh.	Salsa	salsa	1285804136	80
+B009	punk rock	metal	2	3	Po úderné stěně zkreslených kytar přijdou rychlé krátké odpovědi a rovný běh bicích, zkreslení však mění intenzitu skokem.	Metal	metal	1533829131	76
+B010	filmová hudba	romantická symfonická hudba	3	4	Po táhlé houslové lince s drobnou ozdobou odpovídají žestě a spodní smyčce, které ke konci znějí dost slité.	Filmová / epická	film	1122198388	68
+B011	synth-pop	synthwave	2	4	Oktávové přeskoky basy, krátké vysoké motivy a nástupy syntezátorových žesťů nesou osmdesátkový rytmus, zvuk bicích drží i v odlehčené části stejnou barvu.	Synth-pop (80s)	synthpop	1972661618	84
+B012	soul	jazz fusion	1	3	Saxofon odpovídá na lehce houpající rytmus, za ním je varhanní plocha a krátké bicí přechody. Barva hlubších tónů je nápadně bzučivá.	Fusion / acid jazz	fusion	1772429081	59
+B013	swing	jazz fusion	2	3	Saxofon nad kráčející basou a krátké akordy mezi frázemi, rytmus jednotlivých odpovědí se mechanicky opakuje.	Swing / jazz	swing	1332481900	71
+B014	akustický folk	country	2	3	Akustická kytara zřetelně přechází od hlubokého vybrnkávání ke dvojhlasům s basou, některé tóny rezonují přehnaně silně.	Folk / akustika	folk	1217413950	24
+B015	funk	jazz fusion	2	3	Výrazně práskající basu doplňují krátké akordy a bubínky, které zakrývají odpovědi dechů a občas znějí jako metronom.	Funk	funk	981503194	69
+B016	tech house	deep house	2	3	Na rovném kopáku se houpe krátká filtrovaná figura, ale příliš dominantní tlesknutí a skoro úplně shodné opakování nedají ostatním motivům moc prostoru.	House	house	608371272	85
+B017	samba	bossa nova	2	3	Na jemnou kytaru a vysoké perkuse naváže výrazná trubka. Akcent hlubokého bubnu tlačí do druhé doby, její melodie se opakuje téměř stejně.	Samba	samba	1403425836	59
+B018	polka	tango	2	3	Dechový hluboký hlas a akordeon si předávají melodii přes krátké přiznávky, všechny hlasy znějí hodně vepředu a stejně nasazené.	Tango	tango	1632923708	24
+B019	acid techno	hard techno	3	4	Zkreslený šlapavý kopák, kyselá basa a řezavá protidoba tvoří účinný tlak, ale v šestnácti sekundách se motiv promění jen nepatrně.	Techno	techno	978565002	33
+B020	minimalismus	filmová hudba	3	4	Na hlubokém violoncellu se přeskupují údery marimby a postupně přibývají další hlasy, nejvyšší tón vždy trochu píchne.	Minimalismus	minimal	350564962	19
+B021	funk	disco	3	3	Utlumené kytarové akordy a krátké odpovědi dechů nad práskající basou, jedno basové zabzučení se opakuje skoro beze změny.	Funk	funk	1778373312	33
+B022	synthwave	synth-pop	2	4	Široké syntezátorové smyčce nad pomalou pravidelnou basou a krátce doznívajícím šumivým virblem. Virbl je hlasitější než melodie.	Synthwave	synthwave	1714177922	85
+B023	bossa nova	akustický folk	3	4	Měkká nylonová kytara posouvá akordy vůči drobným perkusím a samostatné melodii, akcentované nízké struny místy příliš vystoupí.	Bossa nova	bossa	759112267	16
+B024	dubstep	halftime drum and bass	3	4	Tvrdý virbl v půlce a měnící se vrčivá basa mají tah, na malé hlasitosti má ale virbl nad basou stále velkou převahu.	Dubstep	dubstep	616093785	79
+B025	electro	acid breakbeat	3	4	Úsečná basová figura odpovídá na lomený kopák, občasné akordy nechávají místo filtru. Po zlomu se téměř stejná linka opakuje.	Electro	electro	1016128487	61
+B026	akustický folk	country	2	3	Mezi údery do kytarových akordů zní jemné vybrnkávání, silné údery ale pokaždé zazvoní skoro stejně a přehluší zbytek.	Folk / akustika	folk	284960631	88
+B027	ambient	filmová hudba	3	4	Nad pomalu se vzdouvajícími smyčcovými plochami doznívají jednotlivé měkké tóny, ve druhém kole se celý motiv dost přesně opakuje.	Ambient	ambient	769583974	26
+B028	country swing	bluegrass	2	3	Svižné houslové dvojhlasy poskakují nad přiznávkami strunných nástrojů, housle mají místy až klávesově rovný tón a bubny dost trčí.	Country	country	1773213389	58
+B029	UK garage	breakbeat	2	4	Skákavý synkopovaný kopák se dobře doplňuje s krátkými akordy a kulatou basou, do pauzy s dozvukem se ale přechází dost náhle.	Electro	electro	721504839	26
+B030	soft rock	dream pop	2	4	Čisté kytarové rozklady se pěkně prolínají s táhlou melodií v dozvuku, pomalý bicí doprovod je dost jednotvárný.	Post-rock	postrock	693223034	27
+B031	dub	reggae	3	4	Hluboká pružná basa, úsečné akordy na lehkých dobách a ubývající ozvěny krásně využívají ticho, údery bubnu se opakují beze změny.	Dub	dub	795338248	28
+B032	klasický valčík	komorní hudba	2	3	Zpěvné vysoké hlasy se elegantně střídají nad třídobým doprovodem, v souzvucích je slyšet dost ostrý a jednolitý zvuk nástrojů.	Klasická hudba	classical	1038620182	70
+B033	dechovka	polka	2	3	Po dlouhé řadě krátkých hlubokých odfouknutí nastoupí živá žesťová melodie, v úvodu působí stále stejná artikulace basu strojově.	Dechovka / polka	polka	1417722182	67
+B034	trance	eurodance	3	4	Rychlý rovný beat a ostré tlesknutí vystřídá prostorová pasáž s postupně jasnějším syntezátorem, dlouho v ní ale zůstává jedna figura.	Trance	trance	511986744	31
+B035	deep house	minimal house	3	4	Tlumený pravidelný kopák, výrazná basa a krátké akordy mezi dobami dobře drží rytmus, v celé ukázce se mění jen pár tónů.	Deep house	deephouse	1481320530	18
+B036	salsa	latin jazz	3	4	Žestě si svižně odpovídají se synkopovaným klavírem nad pestrými perkusemi, některé vysoko nasazené tóny znějí dost ostře a useknutě.	Salsa	salsa	204385352	34
+B037	blues rock	elektrické blues	2	3	Nad těžkým kytarovým riffem se ozývá pronikavý tón připomínající foukací harmoniku, chybí mi plynulejší ohýbání tónů a pestřejší úhozy.	Blues	blues	192960453	28
+B038	jazz funk	jazz fusion	3	4	Hbitá basová linka s bicími pěkně podpírá saxofonové fráze a klávesové odpovědi, delší tóny sóla znějí trochu strnule.	Afrobeat	afrobeat	1365032692	78
+B039	bossa nova	samba	3	4	Měkká kytara v synkopách, nenápadné perkuse a lehce zadýchaná flétna k sobě sedí, melodie se vrací s až příliš stejnými přízvuky.	Bossa nova	bossa	360160574	77
+B040	funk rock	indie rock	1	3	Výrazný malý buben a pružnou basu doplňují krátké cinkavé kytarové figury, důrazy bicích jsou až nápadně pravidelné.	Indie / alternativa	indie	209664810	28
+B041	country	akustické blues	2	3	Mezi ráznými kytarovými akordy se proplétají nosné vybrnkávané tóny, oproti tichému doprovodu má kytara neúměrně tvrdý nástup.	Country	country	1125173629	22
+B042	klasický rock	blues rock	3	3	Zkreslenou doprovodnou kytaru hezky prořezávají krátké sólové odpovědi, malý buben i silné kytarové údery se brzy oposlouchají.	Rock	rock	1795399547	79
+B043	lo-fi hip hop	downtempo	3	4	Tlumený klavír, hluboká basa a lehce zpožděné údery tvoří uvolněný rytmus, ve zvuku zůstává mezi frázemi poměrně mnoho prázdného místa.	Lo-fi beaty	lofi	1782381492	33
+B044	epická filmová hudba	orchestrální herní hudba	3	4	Hutný opakovaný tah hlubokých smyčců s příchodem vyššího hlasu pěkně graduje, stejné nasazení krátkých tónů trochu prozrazuje samply.	Filmová / epická	film	1102588999	33
+B045	synthwave	synthpop	3	4	Pulzující syntezátorová basa, široké plochy a výrazný snare mají soudržný retro zvuk, melodie se pohybuje jen po několika tónech.	Synth-pop (80s)	synthpop	90269150	21
+B046	drum and bass	breakbeat	3	4	Rychlý lámaný beat a vrčivá modulovaná basa mají tah, po jejich odmlčení zůstává až překvapivě dlouho jen tenký motiv v ozvěně.	Drum & bass	dnb	653263219	21
+B047	minimalismus	hravá filmová hudba	2	4	Propletené vzorce znějící jako marimba a pizzicato mají působivý houpavý rytmus, při opakování se málo mění intenzita úhozů.	Minimalismus	minimal	1526407560	85
+B048	pop rock	alternativní rock	2	3	Kytarové akcenty a krátká sóla si dobře odpovídají přes důrazný rytmus, tóny ve vyšší poloze se ale spojují dost nepřirozeně.	Rock	rock	931919661	19
+B049	popová balada	chill hop	1	3	Jemná klávesová melodie a vybrnkávání nad pomalým beatem působí příjemně, hlasitý malý buben a závěrečný elektronický náběh z toho dost vystupují.	Pop	pop	903750185	30
+B050	keltský folk	irský jig	3	4	Rychlá zdobená melodie píšťaly s houslemi se po přidání dalšího doprovodu pěkně rozběhne, souběžné hlasy jsou místy až mechanicky přesné.	Keltská hudba	celtic	1231220931	18
+B051	funk rock	alternativní rock	2	3	Výrazně vybrnkávaná basa a zkreslené kytarové akcenty pěkně zabírají proti sobě, ale údery virblu znějí pořád stejně.	Metal	metal	1195403545	29
+B052	reggae	dub	3	4	Krátké akordy na lehkých dobách nechávají dost místa kulaté base, jen klávesové přírazy jsou nezvykle přesné.	Reggae	reggae	324974363	17
+B053	indie rock	pop rock	2	3	Nad rovnými bicími se vrství čisté zvonivé kytary, jejich pravidelně se vracející fráze mají trochu umělý dozvuk.	Indie / alternativa	indie	1575018946	65
+B054	jazz funk	smooth jazz	2	4	Měkké klávesové akordy hezky kontrastují s ostrými synkopami baskytary, které občas působí přehnaně vystouplé z mixu.	Fusion / acid jazz	fusion	1047878967	24
+B055	reggaeton	dancehall	3	3	Kopák a suchý praskavý virbl drží typický rytmus dembow, po úvodním pískavém motivu zůstává dost holý opakovaný doprovod.	Reggaeton	reggaeton	475387192	81
+B056	house	tech house	3	4	Rovný kopák, otevřená hi-hat a krátký pružný syntezátor do sebe dobře zapadají, ale smyčka se skoro nevyvíjí.	House	house	1122943013	19
+B057	swing	tradiční jazz	3	4	Houpavý klavír a kráčející basa dobře nesou střídání dechových hlasů, vyšší tóny občas ostře vyčnívají.	Swing / jazz	swing	663002716	23
+B058	tango	cumbia	1	3	Táhlý nosový zvuk připomíná akordeon nad úsečnými akordy a chrastivými předěly, melodii schází jemnější odstínění tónů.	Cumbia	cumbia	1789103631	29
+B059	irský folk	keltský folk rock	3	4	Rychlou zdobenou melodii píšťaly podtrhují brnkané struny a dunivý buben, při souhře ve výškách zní nástroje trochu slité.	Keltská hudba	celtic	1566416908	63
+B060	trap	instrumentální hip hop	2	3	Pod jemným vybrnkávaným motivem duní hluboká basa s drobnými běhy hi-haty, hlasité tlesknutí pokaždé ostře přesekne doprovod.	Trap	trap	273140916	17
+B061	trip hop	downtempo	2	3	Táhlá temná basa se přelévá přes pomalý zastřený beat a občasné akordy, zvuk se vespod dost slévá.	Trip hop / downtempo	downtempo	1408379220	80
+B062	dubstep	brostep	3	4	Kolísavá zkreslená basa a mohutný virbl v polovičním tempu mají sílu, po několika stejných figurách přijde dost náhlý střih k samotným bicím.	Dubstep	dubstep	776510332	35
+B063	folk rock	country pop	2	3	Jasné drnčení akustických strun nad střídmými bicími pěkně vystřídá měkčí vybrnkávání, v akordech je slyšet mechanicky stejný náběh.	Soul / Motown	soul	390354112	88
+B064	valčík	francouzský šanson	2	3	Lehká flétnová melodie se pohupuje nad basou a krátkými přiznávkami akordeonu, jednotlivé tóny na sebe trochu strnule navazují.	Dechovka / polka	polka	1918183474	23
+B065	komorní klasická hudba	barokní hudba	2	3	Výrazná spodní smyčcová linka odpovídá vysokým akordům, u hlasitějších souzvuků jsou slyšet téměř shodné ostré nástupy smyčců.	Baroko	baroque	1684343977	31
+B066	soft rock	popová balada	2	4	Čistá kytara nechává jednotlivé tóny hezky doznívat přes měkké plochy, krátký přechod na virbl zní oproti zbytku dost tvrdě.	Post-rock	postrock	1568158786	58
+B067	funk	disco	3	4	Sekaná kytara a synkopovaná baskytara vytvářejí svižný tah, v pravidelných úderech bicích by prospěla větší dynamika.	Disco	disco	228244851	29
+B068	chiptune	8bitová herní hudba	3	5	Rychlé skoky mezi pípavými hlasy, bzučivá basa a šumové bicí tvoří výraznou melodii, ve druhé části jsou výšky místy pronikavé.	Chiptune (8bit)	chiptune	1372136354	34
+B069	electro house	techno	2	3	Tvrdý kopák a krátké bzučivé basové tóny se dobře doplňují, přechod do prázdné pasáže s kovovými údery je ale hodně useknutý.	Industrial	industrial	1794613364	31
+B070	jazzový hip hop	neo soul	2	4	Houpavý beat a měkká basa podpírají barevné klavírní obraty, opakovaný zvuk virblu se trochu tlačí dopředu.	Soul / Motown	soul	30568695	17
+B071	afrobeat	latinský jazz	2	4	Mezi úsečnými kytarovými tóny a drobnými perkusemi se proplétá živá basová linka, delší tóny trubky místy znějí uměle.	Afrobeat	afrobeat	405237018	21
+B072	neoklasika	klavírní balada	3	4	Sólový klavír střídá rozložené akordy s výrazně vystupující melodií, některé akcenty ve výškách znějí až nepřiměřeně tvrdě.	Sólový klavír	piano	1171189423	25
+B073	trap	elektronický hip hop	3	3	Pod krátkým syntezátorovým motivem se ozývá hluboký kopák a rychlé rolování hi-haty, pořád stejný hlasitý zvuk tlesknutí brzy dominuje.	Trap	trap	471163238	82
+B074	UK garage	deep house	2	3	Poskakující kopák s mezírkami, tleskání a krátké duté syntezátorové tóny se rytmicky doplňují, ale motiv se opakuje téměř beze změny.	UK garage	garage	1973924790	67
+B075	future bass	melodický trap	2	4	Široké zvlněné akordy a jasný vysoký motiv plují nad pomalým úderným beatem, prudké tlesknutí chvílemi přebíjí melodii.	Future bass	futurebass	1718827284	80
+B076	reggae	ska	3	3	Průrazná zaoblená basa a usekávané akordy na lehké doby pěkně houpou, ale krátké dechové odpovědi znějí pořád stejně.	Cumbia	cumbia	1976892676	80
+B077	future bass	melodický dubstep	2	4	Široké zvlněné syntezátory s jasnou vybrnkávanou melodií a řídkým ostrým virblem mají pěknou hloubku, rytmus ale málo obměn.	Future bass	futurebass	606169752	22
+B078	acid techno	hard techno	3	4	Tvrdý čtyřdobý kopák a rychle pulzující kyselá basa dobře gradují přes filtr a šum, po návratu kopáku se motiv trochu zasekne.	Industrial	industrial	1810015374	55
+B079	neoklasika	klavírní balada	2	4	Sólový klavír střídá rozložené basy a zvonivé dvojhmaty s citelnou dynamikou, některé silné úhozy z fráze dost trčí.	Sólový klavír	piano	1270422253	75
+B080	smooth jazz	trip hop	2	3	Táhlá saxofonová melodie se nese nad pomalými údery a smyčcovou plochou, dlouhé tóny ale mají dost strnulý náběh i barvu.	Jazzová balada	jazzballad	1678207355	25
+B081	chiptune	happy hardcore	3	4	Rychlé arkádové pípání, skákavá basa a chrastivé elektronické přechody mají tah, pronikavá hlavní linka skoro nedá vydechnout.	Chiptune (8bit)	chiptune	1312033459	77
+B082	indie rock	pop punk	2	3	Svižný rovný rytmus s výrazným virblem a lehce nakreslenými kytarami má spád, ale opakované úhozy kytary trochu splývají s basou.	Punk rock	punk	733285940	18
+B083	trance	eurodance	2	4	Pravidelný kopák, ostrá tlesknutí a třpytivá syntezátorová figura dobře fungují i při změně rejstříku, doprovod je dost jednotvárný.	Trance	trance	1728241409	75
+B084	latin jazz	bossa nova	2	4	Synkopovaná kytara a drobné perkuse se pěkně proplétají s poskakující basou, trumpeta občas přeskakuje mezi tóny až moc ostře.	Samba	samba	333094068	26
+B085	neo soul	smooth jazz	2	4	Měkké klávesové akordy a čistá kytarová sóla dobře sedí na uvolněném rytmu, opakovaný suchý klapavý úder z mixu vyčnívá.	Neo-soul / R&B	neosoul	1002557157	88
+B086	komorní klasika	orchestrální pochod	2	2	Hluboké smyčce se přetahují s vysokými akordy ve slavnostním rytmu, nástupy celých hlasů najednou znějí ostře a strojově.	Baroko	baroque	112818534	77
+B087	instrumentální pop rock	funk rock	1	3	Šustivá rychlá hi-hat kontrastuje s táhlými čistými kytarovými tóny, po pěkném ztišení je slyšet, jak málo se fráze mění.	Pop	pop	1227518987	84
+B088	dub	reggae	3	4	Vystouplá brnkavá basa, dlouhé ozvěny na virblu a krátké akordy mezi dobami vytvářejí prostor, basa místy přehluší zbytek.	Dub	dub	562181867	58
+B089	minimal house	tech house	3	4	Úsporný taneční puls pěkně rozhýbávají krátké rozpité akordy a cvrlikání, hlasité tleskání ale na každou druhou dobu zní stejně.	UK garage	garage	764894237	20
+B090	neo soul	jazz funk	2	4	Vyhrávky čisté kytary nad teplými klávesami střídá dobře načasované sólo basy, drobné pauzy se ale opakují dost předvídatelně.	Neo-soul / R&B	neosoul	144022419	35
+B091	trip hop	downtempo	2	4	Temná plocha a lehce rozladěná vrčící basa vyplňují mezery v pomalém zlomeném rytmu, melodický nápad zazní až na konci.	Trip hop / downtempo	downtempo	1499059190	16
+B092	deep house	minimal house	3	4	Tlumený kopák a měkká synkopovaná basa se dobře doplňují s krátkými akordy, stále stejná hlasitá tlesknutí brzy dominují.	Deep house	deephouse	1996196068	73
+B093	komorní klasika	lidová hudba	2	3	Měkké dřevěné dechy v několika hlasech pěkně krouží nad brnkaným doprovodem, některé dlouhé tóny drží nepřirozeně rovně.	Klasická hudba	classical	1604436299	28
+B094	boom bap	jazz rap	3	4	Řízný virbl a vysazené klavírní akordy se pěkně doplňují v houpavé smyčce, krátké useknutí dozvuku je velmi nápadné.	Hip-hop (boom bap)	hiphop	984803003	27
+B095	reggaeton	dancehall	2	3	Vysoká pískavá melodie se vznáší nad synkopovanými údery a hlubokým kopákem, křehká melodie místy zaniká za cvakavými bicími.	Reggaeton	reggaeton	1003310708	33
+B096	instrumentální hip hop	neo soul	2	4	Elektrické piano přidává jemné běhy nad pružnou basou a pomalým rytmem, ostrý virbl má ale vůči klávesám neúměrnou sílu.	Hip-hop (boom bap)	hiphop	494942647	75
+B097	funk	disco	3	4	Cinkavá slapová basa výborně zapadá mezi sekané akordy a dechové akcenty, jednotlivá lupnutí basy jsou si až podezřele podobná.	Disco	disco	623845558	71
+B098	drum and bass	neurofunk	3	4	Rychlý zlomený beat žene vpřed hluboká vrčivá basa s proměnlivým filtrem, samotný virbl zůstává přes všechny změny dost statický.	Drum & bass	dnb	1142133277	75
+B099	tango	čardáš	2	3	Vysoké housle se vlní nad důraznými akordeonovými odpověďmi a pochodující basou, v souzvucích je nepřirozeně přesný společný nástup.	Tango	tango	244118875	82
+B100	synthwave	synthpop	3	4	Pravidelně pulzující basa, prostorný virbl a široká retro plocha pěkně nesou jasnou melodii, doprovod se ale rychle opakuje.	Synthwave	synthwave	324090425	22
+C001	dub reggae	blues	2	3	Po úvodní synkopované base a krátkých akordech zůstane nad dozvukem skoro samotná foukací harmonika, jejíž dlouhé tóny znějí příliš rovně.	Dub	dub	1611921200	57
+C002	country	folk pop	2	3	Nad poskakující basou a údery kytary se střídají housle s brnkavým sólem, ale stejný důraz na každou těžkou dobu brzy unaví.	Country	country	1098675818	24
+C003	tango	klezmer	2	3	Dramatické záseky v hlubokém rejstříku dobře odpovídají táhlé akordeonové melodii, hlasy však místy splývají v drsný zvuk.	Tango	tango	627826677	76
+C004	ambient	filmová hudba	3	4	Z měkké smyčcové plochy vystupují hlubší klávesové tóny a pěkně se prolínají, dynamika zůstává téměř stejná.	Ambient	ambient	1522000399	80
+C005	irský folk	bluegrass	2	3	Svižné houslové ozdoby a odlehčení doprovodu ve druhé půlce působí tanečně, krátké vysoké tóny ale mají pořád stejný ostrý náběh.	Keltská hudba	celtic	1693192026	84
+C006	phonk	trap	2	3	Klouzající basu protíná hlasitý práskavý úder a kovově zvonivé tóny, stejná kratičká fráze se opakuje skoro beze změny.	Industrial	industrial	1224253728	53
+C007	lo-fi hip hop	neo soul	3	4	Měkké akordy elektrického piana, zakulacená basa a tlumený rytmus mají příjemné mezery, jen návraty motivu jsou až příliš stejné.	Lo-fi beaty	lofi	1293527761	42
+C008	synthwave	synthpop	3	4	Zpěvný syntezátor se pěkně nese nad pulzujícími akordy a velkým doznívajícím virblem, místy má trochu pronikavé výšky.	Synthwave	synthwave	429231494	81
+C009	deep house	minimal house	3	4	Pravidelný kopák, krátká pružná basa a činely mezi dobami pěkně šlapou, přechod do samotných zvonivých kláves je dost náhlý.	Deep house	deephouse	631414502	78
+C010	dubstep	bass music	3	4	Výrazně modulovaná vrčivá basa se vlní proti řídkému tvrdému virblu, po několika taktech ale chybí výraznější obměna.	Dubstep	dubstep	1339650772	30
+C011	disco	funk	3	3	Sekané akordy mezi dobami a pohyblivá basa nesou taneční rytmus, doprovodné úhozy však mají nápadně jednotnou barvu a sílu.	Disco	disco	1595701122	50
+C012	trap	drill	3	4	Pod brnkanou smyčcovou figurou klouže hluboká basa a chrastí rychlé činely, ostré tlesknutí občas přehluší melodii.	Trap	trap	1574848657	65
+C013	salsa	latinskoamerický jazz	3	3	Synkopované piano, ruční perkuse a odpovědi žesťů vytvářejí živý dialog, vyšší trubka ale působí dost uměle.	Salsa	salsa	1727163853	76
+C014	jazz funk	afrobeat	2	3	Pružná basová linka s drobnými bubenickými výplněmi pěkně podpírá dechový motiv, který se vrací s až mechanicky shodným frázováním.	Afrobeat	afrobeat	1019572447	51
+C015	trip hop	downtempo	2	3	Mezi zpožděnými kytarovými akordy a hlubokou táhlou basou je hodně prostoru, po výpadku bicích už se nápad moc nerozvine.	Trip hop / downtempo	downtempo	316702232	26
+C016	house	eurodance	2	3	Odsekávané syntezátorové akordy si přehazují rytmus s basou, ale po celou dobu zůstávají skoro stejně hlasité a krátké.	Synth-pop (80s)	synthpop	740293902	39
+C017	punk rock	garážový rock	2	3	Rychlý virbl a zkreslený kytarový riff mají tah, v tišší části je hodně slyšet stále stejný náběh úderů do strun.	Punk rock	punk	493029696	85
+C018	komorní klasická hudba	pohádková filmová hudba	2	3	Vysoká flétna se proplétá s hlubším dřevěným dechem a smyčci, některé dlouhé tóny znějí nepřirozeně bez dechu.	Klasická hudba	classical	934757492	73
+C019	minimalistická klavírní hudba	neoklasika	3	4	Ke stále se vracejícímu klavírnímu rozkladu se postupně přidávají rychlejší tóny, místy by prospělo volnější tempo.	Minimalismus	minimal	517236010	25
+C020	reggaeton	dancehall	3	3	Synkopovaný rytmus s výrazným kopákem a úsečnými akordy je čitelný, vysoký pískavý tón je dost strnulý a pak náhle zmizí.	Reggaeton	reggaeton	615362532	56
+C021	elektrické blues	blues rock	3	3	Táhlá harmonika odpovídá řízným kytarovým akordům nad hutnou basou, virbl ale neústupně přebíjí jemnější detaily.	Blues	blues	933600603	38
+C022	trance	festivalové EDM	2	3	Nad opakovaným syntezátorovým motivem se postupně zhušťuje virbl a zvedá šum, koncem už buben skoro úplně zakryje melodii.	Drum & bass	dnb	715096445	43
+C023	reggae	ska	3	3	Pružná výrazná basa a krátké akordy mezi dobami dobře houpou, vysoká melodie má však dost plechový a jednotvárný zvuk.	Reggae	reggae	1352292938	46
+C024	soft rock	popová balada	2	4	Čistá kytara rozkládá akordy nad širokou smyčcovou plochou a pomalými bicími, doprovod je příjemný, ale melodicky málo výrazný.	Post-rock	postrock	210520392	32
+C025	epická filmová hudba	symfonická hudba	3	4	Opakované krátké smyky pod dlouhou melodií a nastupující hluboké bubny dobře stavějí napětí, smyčce mají místy až shodné akcenty.	Filmová / epická	film	438893458	80
+C026	deep house	UK garage	3	4	Kulatý kopák, výrazné tlesknutí a synkopované klávesové akordy pěkně šlapou, vysoké pípnutí se ale pořád vrací úplně stejně.	UK garage	garage	1854979926	24
+C027	lo-fi hip hop	downtempo	2	3	Měkká klavírní linka se pohupuje nad pomalým beatem, údery virblu jsou vůči ní dost tvrdé a mechanicky stejné.	Pop	pop	128038314	27
+C028	psytrance	acid techno	2	4	Pravidelný rychlý kopák s bzučivou basovou sekvencí má tah, v šestnáctinách bych čekal víc proměn barvy.	Techno	techno	300840556	17
+C029	akustický folk	bossa nova	2	3	Příjemně se střídají hluboké a vysoké vybrnkávané tóny kytary, po nástupu bicích působí některé akcenty dost násilně.	Folk / akustika	folk	1631162544	50
+C030	polka	tango	1	3	Skákavý bas a krátké harmonikové přírazy podpírají zpěvnou dechovou melodii, dlouhé tóny znějí dost uměle.	Dechovka / polka	polka	785036182	19
+C031	funk rock	blues rock	2	3	Pohyblivá baskytara dobře odpovídá elektrické kytaře a důraznému virblu, sólová linka má poněkud tenký a strnulý tón.	Rock	rock	83995532	69
+C032	chiptune	happy hardcore	3	4	Rychlé běhy výrazně hranaté melodie a osmibitové bicí se nápaditě střídají, ve výškách je to chvílemi dost ostré.	Chiptune (8bit)	chiptune	1776946847	39
+C033	swing	latin jazz	2	3	Klavírní přírazy, kráčející basa a lehké činely pěkně doprovázejí dechy, kterým chybí přirozené frázování.	Swing / jazz	swing	285240035	79
+C034	tech house	deep house	3	4	Pravidelný kopák, úsečná synkopovaná basa a tlesknutí dobře drží taneční puls, motiv se mění jen málo.	House	house	710189927	25
+C035	boom bap	lo-fi hip hop	3	4	Mezery mezi klavírními úryvky nechávají vyniknout hutnému kopáku a suchému virblu, ten je ale pořád stejně hlasitý.	Hip-hop (boom bap)	hiphop	1747253492	87
+C036	soul	jazz funk	2	3	Vláčná basová linka a teplé akordy nesou táhlé dechové fráze, které se opakují se skoro totožným nasazením.	Soul / Motown	soul	473238149	27
+C037	barokní komorní hudba	keltský folk	2	3	V rychlých ozdobách se proplétají housle, zvuk podobný cembalu a flétna, vysoké tóny dost řežou a místy splývají.	Baroko	baroque	1899944369	85
+C038	electro breakbeat	UK garage	2	4	Lámaný beat a pružná vrčící syntezátorová basa do sebe pěkně zapadají, schází mi obměna hlavního riffu.	Electro	electro	249011894	52
+C039	bossa nova	latin jazz	3	4	Synkopované kytarové akordy s lehkým klavírem a perkusí se příjemně houpou, některé basové údery trochu vyčnívají.	Bossa nova	bossa	1005384365	45
+C040	future bass	melodický dubstep	3	4	Široké zvlněné syntezátorové akordy s vysokým motivem hezky připravují vstup pomalého těžkého beatu, úvod je ve výškách přehuštěný.	Future bass	futurebass	1464642773	78
+C041	uplifting trance	eurodance	3	4	Rychlý rovný beat a proud krátkých syntezátorových tónů táhnou vysokou melodii dopředu, výrazné tlesknutí ji občas překrývá.	Trance	trance	1267568439	81
+C042	indie pop	pop rock	2	3	Čistá elektrická kytara vyhrává nad měkkými akordy a středně rychlými bicími, opakování motivu i úderů je až příliš přesné.	Indie / alternativa	indie	317462958	81
+C043	neoklasika	klavírní balada	3	4	Sólový klavír nechává mezi melodickými odpověďmi pěkně doznít basovou polohu, některé akordy vystřelí nepřiměřeně nahlas.	Sólový klavír	piano	1802344824	68
+C044	jazzhop	neo soul	2	4	Zaoblená basa a vzdušné jazzové klávesy skvěle sedí k pomalému beatu, ostré klapnutí na každé druhé době trochu ruší.	Neo-soul / R&B	neosoul	1502487811	35
+C045	blues rock	jazz fusion	2	3	Zpěvné elektrické sólo nad klavírem a živými přechody bicích má spád, tón kytary je ale dost uniformní a občas připomíná dechový nástroj.	Fusion / acid jazz	fusion	359165395	41
+C046	filmová hudba	ambient	2	3	Pomalé klavírní akordy a hluboké údery vytvářejí napětí, smyčcová plocha v pozadí zní nezvykle šustivě.	Jazzová balada	jazzballad	50298085	19
+C047	funk	ska	3	4	Krátké kytarové přírazy, synkopovaná basa a odpovědi dechů mají výborný rytmus, virbl trochu trčí z mixu.	Funk	funk	1314561198	31
+C048	cumbia	reggae	2	3	Flétnová melodie se houpe nad odsekávanými akordy a škrábavou perkusí, některé dlouhé tóny mají nepřirozeně rovný zvuk.	Cumbia	cumbia	778360408	77
+C049	salsa	latin jazz	3	4	Pestré perkuse a klavírní figurky rozhýbávají úsečné odpovědi žesťů, které občas působí dost strojeně.	Samba	samba	702912242	79
+C050	thrash metal	metalcore	3	3	Hutný zkreslený riff, rychlé kopáky a prudké záseky mají energii, ve spodních polohách ale kytara s bicími splývá.	Metal	metal	705233658	52
+D001	lo-fi hip hop	chillhop	2	3	Pomalý houpavý beat a měkké klavírní akordy příjemně kontrastují s basou, stejná hlasitá rána virblu ale přebíjí melodii.	Trip hop / downtempo	downtempo	1274451116	66
+D002	synthpop	melodic house	2	4	Skákavý syntezátor a jasné arpeggio se postupně hezky proplétají, jen bubny znějí po celou dobu stejně stroze.	Electro	electro	799568427	33
+D003	dubstep	brostep	3	4	Mohutný půlený beat a vrčivá modulovaná basa mají sílu, po pár opakováních bych čekal větší změnu v basové frázi.	Dubstep	dubstep	715291480	74
+D004	popová balada	smooth jazz	2	3	Zpěvné piano nad basou a pomalejšími bicími pěkně graduje, ale virbl i doprovodné akordy mají dost mechanický úhoz.	Pop	pop	925776035	84
+D005	tech house	minimal house	3	4	Pravidelný kopák, ostré tlesknutí a synkopované bublavé tóny výborně drží rytmus, v base je málo obměn.	UK garage	garage	1725533289	69
+D006	drum and bass	breakbeat	2	3	Rychlé synkopy kopáku s ostrým virblem nesou temný basový tón, mezi krátkými syntezátorovými odpověďmi zůstává hodně prázdna.	Drum & bass	dnb	76434188	35
+D007	deep house	tech house	3	4	Vzdušné akordy pěkně přejdou do úsporného tanečního rytmu s pružnou basou, tlesknutí místy dost vyčnívá.	UK garage	garage	777083989	57
+D008	hard techno	industrial techno	3	4	Tvrdý čtyřdobý kopák a kovové údery s drsným basovým pulzem mají tah, jeden zvuk bubnu ale příliš dominuje.	Industrial	industrial	1859137009	32
+D009	synthwave	synthpop	3	4	Široké retro klávesy, zpěvný vysoký syntezátor a velký virbl znějí soudržně, melodie občas trochu pronikavě.	Synthwave	synthwave	100105346	54
+D010	trance	eurodance	3	4	Rychlý rovný beat a jasná melodie nad pulzujícími arpeggii dobře gradují, ostré tleskání trochu unavuje.	Trance	trance	352119342	86
+D011	chillhop	neo soul	2	4	Zaoblená basa a jemné akordy nechávají vyniknout líné klávesové melodii, jednotlivé tóny ale mají nápadně podobný náběh.	Lo-fi beaty	lofi	570637812	48
+D012	synthwave	italo disco	3	4	Retro syntezátorová melodie se pěkně ohýbá přes výrazný basový puls a široké akordy, bicí mají malou dynamiku.	Synth-pop (80s)	synthpop	1534665812	50
+D013	drum and bass	neurofunk	3	4	Rychlý lámaný rytmus a drnčivá proměnlivá basa dobře zabírají, opakovaný virbl je ale až příliš vpředu.	Drum & bass	dnb	594183939	52
+D014	ambient	filmová hudba	3	5	Dlouhé měkce se vlnící plochy se krásně pojí s řídkými tóny piana, jen vespod se zvuky místy slévají.	Ambient	ambient	80354510	67
+D015	future bass	melodický dubstep	3	4	Kontrast zvonivé syntezátorové figury a rozvlněných širokých akordů po nástupu těžkého beatu funguje, výšky trochu řežou.	Future bass	futurebass	1622138018	83
+D016	melodické techno	progressive house	2	4	Úderný taneční úvod se s ozvěnou rozpadne do temné plochy a tlumených brnkavých tónů, které se pak málo vyvíjejí.	Techno	techno	1517194125	82
+D017	pop	pop rock	2	3	Cinkavá klávesová melodie na svižných bicích je chytlavá, doprovodné akordy i pravidelný činel ale působí dost uměle.	Pop	pop	246135047	84
+D018	bass house	tech house	3	4	Šum a rozbíhající se drobné tóny dobře připraví nástup pružné výrazné basy, po něm je rytmus dost jednotvárný.	House	house	904155702	41
+D019	acid techno	industrial techno	2	4	Dunivý pravidelný kopák a kovové bicí ženou kupředu bzučivou syntezátorovou linku, která se občas pod bubny ztrácí.	Industrial	industrial	1695032214	86
+D020	klavírní pop	soft rock	2	3	Piano nad rovnými bicími a čistou basou má hezké melodické odpovědi, ale bicí i úhoz kláves znějí strojově.	Pop	pop	171677797	88
+D021	drum and bass	neurofunk	3	4	Zkreslená táhlá basa se vlní pod rychlým lámaným beatem, virbl by snesl víc odstínů a rytmických odchylek.	Drum & bass	dnb	1364069368	48
+D022	hard techno	acid techno	3	4	Krátká gradace ústí do neúprosného kopáku s plechovým přízvukem a drnčivou basou, která zůstává dost v pozadí.	Industrial	industrial	1308298822	51
+D023	techno	psytrance	2	3	Rychlý rovný kopák s úsečným bzučením basy vytváří hypnotický rytmus, hlasité tleskání a minimální vývoj ale brzy unaví.	Techno	techno	115963714	78
+D024	chiptune	8bitová herní hudba	3	4	Rychlé skoky pípavých tónů a krátké šumové údery věrně navozují zvuk starých her, vysoké tóny dost pronikají.	Chiptune (8bit)	chiptune	84071967	82
+D025	deep house	melodický house	3	4	Měkká kulatá basa se doplňuje s krátkými akordy i vzdušnou mezihrou, jen tlesknutí je na tak jemný podklad hodně hlasité.	Deep house	deephouse	843853703	49

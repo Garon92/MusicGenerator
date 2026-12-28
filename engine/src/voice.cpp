@@ -225,7 +225,14 @@ void Voice::startSample(uint32_t turn) {
             case 46: ring = 1.3f; break;
             case 47: ring = 0.58f; break;
             case 41: case 43: case 45: case 48: case 50: ring = 0.9f; break;
-            case 38: case 40: ring = 0.43f; break;
+            case 38: case 40: {
+                // A harder stroke briefly pulls the skin tighter. Vary the
+                // point of contact across successive strokes in each layer.
+                constexpr float cents[] = {-4, 6, 1, -7, 3};
+                main.rate *= std::exp2((cents[z->rr % 5] + 15.f * (vel - 0.78f)) / 1200.f);
+                ring = 0.43f;
+                break;
+            }
             }
             // The sweep is one continuous brush gesture between beats.
             if (key == 39 && bank->name == "kit_brush") gate *= 2;
@@ -245,7 +252,12 @@ void Voice::startSample(uint32_t turn) {
     }
     const bool piano = family == "piano";
     const bool sustained = family == "sax" || family == "wind" || family == "strings" || family == "brass";
-    if (sustained) vibrato *= 0.28f; // the recorded player already varies the pitch
+    if (sustained) {
+        // The player is already on the recording. Keep extra vibrato out
+        // of short articulations and vary the pressure over longer ones.
+        vibrato *= 0.28f * clamp01(((float)gate / sr - 0.24f) / 0.43f);
+        if (arc > 0) arc *= 0.94f + 0.24f * vph;
+    }
     if (piano) {
         // A held chord leaves the strings free to resonate. Give short
         // detached notes only a hint of that recorded sound.
@@ -337,7 +349,7 @@ void Voice::sample(float* L, float* R, int n) {
         from *= connected(t);
         to *= connected(t + n / sr);
     }
-    bool filter = p->cut > 0 || mute > 0 || macro < 0.98f;
+    bool filter = p->cut > 0 || mute > 0 || macro < 0.98f || arc > 0;
     if (filter) {
         float c = 16000.f * macro;
         if (mute > 0) {
@@ -346,6 +358,13 @@ void Voice::sample(float* L, float* R, int n) {
             to *= std::exp(-mute * 9.f * (t + (float)n / sr));
         } else if (p->cut > 0) {
             c = p->cut * std::exp2(p->cutVel * (vel - 0.6f) * 2.f + p->track * (base - 60) / 12.f) * macro;
+        }
+        // Wind and string overtones recede before the fundamental at
+        // the end of a breath or stroke. A slur also softens the transient.
+        if (arc > 0) {
+            float end = clamp01(1.f - (float)gate / (0.23f * sr));
+            c *= 1.f - 0.60f * arc * end * end;
+            c *= 1.f - 0.43f * legato * clamp01(1.f - t / 0.08f);
         }
         for (auto& f : f1) f.set(sr, c, mute > 0 ? 0.25f : 0.05f);
     }

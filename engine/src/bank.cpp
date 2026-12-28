@@ -495,7 +495,10 @@ std::shared_ptr<Bank> renderKit(const std::string& name) {
     } else if (club) {
         add(36, {clubKick(breaks, t)}, 1);
         if (breaks) add(38, {clubSnare(true, true, t, t + 40), clubSnare(true, true, t, t + 41)}, 1, 0, 69);
-        add(38, {clubSnare(breaks, false, t, t + 10), clubSnare(breaks, false, t, t + 11)}, 1, breaks ? 70 : 0);
+        std::vector<std::vector<float>> takes;
+        for (int i = 0; i < (breaks ? 4 : 2); ++i)
+            takes.push_back(clubSnare(breaks, false, t, t + 10 + i));
+        add(38, std::move(takes), 1, breaks ? 70 : 0);
     } else if (id == "dembow") {
         Rng q(t);
         add(36, {kick(k, q)}, 1);
@@ -550,7 +553,8 @@ std::shared_ptr<Bank> renderKit(const std::string& name) {
     add(64, {tonal(240, 215, 0.02f, 0.09f, 0.2f, t + 28)}, 1);
     add(70, {shaker(t + 29, 0.045f), shaker(t + 30, 0.045f)}, 1);
     add(71, {shaker(t + 31, 0.06f)}, 0.85f);
-    add(54, {metal(k, 0.09f, t + 32, t + 9, 6400, 0, 0.9f)}, 0.9f);
+    if (factory) add(54, {factoryHat(k, 0.34f, t, t + 32), factoryHat(k, 0.29f, t, t + 33)}, 0.72f);
+    else add(54, {metal(k, 0.09f, t + 32, t + 9, 6400, 0, 0.9f)}, 0.9f);
     return b;
 }
 

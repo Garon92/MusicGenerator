@@ -21,6 +21,17 @@ void Composer::productionFor(BarOut& o, int owner) {
     recital(o, owner);
     roots(o, owner);
     guitars(o, owner);
+    // Rewritten breaks can add or silence the kick after stageLayers.
+    // Drive the sidechain and source indicators from the performed bar.
+    // combineParts already does this after assembling all the guests.
+    if (!spec.blend && (owner == styleIndex("pop") || owner == styleIndex("synthpop") ||
+                        book()[owner].family == "electronic")) {
+        std::fill_n(layer, RStab + 1, 0.f);
+        for (const auto& n : o.notes) {
+            int ch = n.ch / 2;
+            if (ch <= CStab && ch != CCym) layer[roleOf(ch)] = 1;
+        }
+    }
 }
 
 // Each player reads the same bar (including the other players' rests,

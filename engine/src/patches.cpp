@@ -129,6 +129,9 @@ static const std::vector<Patch> kPatches = {
     {.id="gtr_valve", .fam="guitar", .bank="gtr_di", .acoustic=0.8f, .lo=52, .hi=81, .r=0.13f, .dyn=15, .cut=5200, .vib=0.20f, .vibHz=5.1f, .vibDelay=0.20f, .mono=true, .hp=115, .midHz=1600, .midDb=1, .highDb=-2, .amp=0.245f, .rev=0.09f, .dly=0.10f, .poly=3},
     {.id="gtr_echo", .fam="guitar", .bank="gtr_di", .acoustic=0.85f, .lo=43, .hi=81, .a=0.012f, .r=0.34f, .dyn=15, .cut=5600, .cutVel=0.6f, .strum=true, .voicing=Voicing::Open, .size=4, .hp=136, .highDb=1, .chorus=0.36f, .sat=0.14f, .comp=0.42f, .rev=0.28f, .dly=0.60f, .poly=20},
     {.id="gtr_twang", .fam="guitar", .bank="gtr_di", .acoustic=0.9f, .lo=48, .hi=80, .r=0.085f, .dyn=16, .vib=0.15f, .vibDelay=0.19f, .mono=true, .hp=127, .midHz=2350, .midDb=3.0f, .highDb=1, .sat=0.10f, .comp=0.57f, .rev=0.065f, .dly=0.045f, .poly=3},
+    // Short, overdriven pulse against a slightly flat saw. The pitch stays
+    // fixed on retriggers so the gaps in the sequence remain audible.
+    {.id="bass_ebm", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=28, .hi=52, .a=0.001f, .d=0.127f, .s=0.57f, .r=0.035f, .dyn=10, .cut=560, .cutVel=0.74f, .cutEnv=2.1f, .fd=0.038f, .res=0.37f, .wave=1, .wave2=0, .det2=-0.14f, .mix2=0.88f, .sub=0.7f, .pw=0.33f, .drive=1.6f, .pole4=true, .mono=true, .hp=31, .midHz=880, .midDb=2, .sat=0.35f, .comp=0.31f, .poly=2},
 };
 // clang-format on
 

@@ -28,7 +28,8 @@ void recitalBook(std::vector<Style>& styles) {
     palette(film, RLead, {{"strings", 5}, {"violin", 3}, {"cello", 3}, {"horns", 3}, {"oboe", 1}});
     palette(film, RArp, {{"strings_spic", 4}, {"strings_pizz", 1}});
     film.rise = 0.16f;
-    film.mix[MRev] = 0.75f;
+    film.mix[MRev] = 0.63f;
+    film.mix[MDec] = 2.85f;
     progression(film, Aeolian, {"i","i","bVImaj7","bVImaj7","iv","iv","Vsus4","V"});
     auto& minimal = styles[styleIndex("minimal")];
     palette(minimal, RBass, {{"cellos_bass", 4}, {"contrabass", 3}});
@@ -112,10 +113,10 @@ void Composer::recital(BarOut& o, int owner) {
 
     auto balance = [&](int part) {
         if (part == CLead) return minimal ? -8.f : film ? -1.5f : -3.2f;
-        if (part == CComp) return minimal ? 4.5f : classical ? 2.0f : baroque ? -3.5f : -1.5f;
+        if (part == CComp) return minimal ? 4.5f : classical ? 2.0f : baroque ? -1.25f : -1.5f;
         if (part == CArp) return minimal ? 1.f : film ? 3.5f : -3.f;
         if (part == CPad || part == CCounter) return minimal ? -5.f : -2.5f;
-        if (part == CBass) return minimal ? -3.f : baroque ? -1.f : -2.f;
+        if (part == CBass) return minimal ? -3.f : baroque ? -3.3f : -2.f;
         return 0.f;
     };
     for (auto& s : o.sets) s.gain += balance(s.ch/2);
@@ -130,7 +131,11 @@ void Composer::recital(BarOut& o, int owner) {
             if (film && n.dur > 0.88f) n.swell = cadence ? -0.29f : 0.43f;
             if (minimal) n.vel *= 0.86f;
             if (classical) n.vel *= cadence ? 1.f - 0.16f * n.beat / beats : 0.93f;
-            if (baroque && n.dur < 0.60f) n.dur *= 0.91f;
+            if (baroque && n.dur > 0.24f && n.dur < 0.70f) {
+                bool start = std::abs(n.beat - std::round(n.beat)) < 0.01f;
+                n.dur *= start ? 0.98f : 0.89f;
+                n.vel *= start ? 0.97f : 0.88f;
+            }
         }
         if (ch == CPad && film) n.swell = 0.55f;
     }
@@ -295,17 +300,37 @@ void Composer::recital(BarOut& o, int owner) {
             // The cellist and keyboard player's left hand share one
             // bass, while the right hand moves between compact inversions.
             bool organ = slots[CComp].bank == "pipeorgan";
+            const auto scale = chordScale(keyMask(material(letter).mode), chord);
+            const int direction = (bar / 2 + shape) % 2 ? 1 : -1;
+            int previous = bass;
             for (int i = 0; i*pulseLen < span; ++i) {
                 float pos = at+i*pulseLen;
                 int low = i == 0 ? bass : registerAt(chord.root + (i%2 ? chord.fifth : std::max(chord.third,0)), 39);
                 bool land = cadence && pos >= beats-pulseLen;
-                if (active[CBass]) put(CBass, pos, pulseLen*0.87f, low, touch);
+                // Walk in the opposite direction to the treble. Join two
+                // chord tones by step, with a shorter bow on the weak note.
+                if (i > 0 && !land) {
+                    int next = stepInMask(previous, chord.mask(), i % 3 ? direction : -direction);
+                    if (next >= 38 && next <= 56) low = next;
+                }
+                bool walk = !land && i % 2 == (shape % 2) && pos + pulseLen < end && !opening;
+                if (active[CBass]) {
+                    put(CBass, pos, pulseLen * (walk ? 0.48f : i % 2 ? 0.78f : 0.97f), low,
+                        touch * (i % 2 ? 0.81f : 0.97f));
+                    if (walk) put(CBass, pos + pulseLen * 0.5f, pulseLen * 0.41f,
+                        stepInMask(low, scale, (i+1) % 3 ? direction : -direction), touch * 0.76f);
+                }
+                previous = low;
                 if (!active[CBass] || i%2 == 0 || land)
-                    put(CComp, pos, pulseLen*0.87f, low, touch*0.77f);
+                    put(CComp, pos, pulseLen*(walk ? 0.45f : 0.78f), low, touch*0.75f);
                 int inner = i%2 ? 1 : 0;
-                bool run = !land && !organ && (!active[CLead] || (i+shape+bar)%3 == 1);
-                put(CComp, pos, pulseLen*(run ? 0.42f : 0.80f), hand[inner], touch*0.86f);
-                if (organ || land || i == 0) put(CComp, pos, pulseLen*0.83f, hand[2], touch*0.95f);
+                bool run = !land && (!active[CLead] || (i+shape+bar)%3 == 1);
+                const float spread = (i == 0 || land) ? 0.055f * pulseLen : 0;
+                put(CComp, pos + spread, pulseLen*(run ? 0.40f : 0.78f), hand[inner], touch*0.86f);
+                if (organ || land || i == 0)
+                    put(CComp, pos + 2 * spread, pulseLen*0.83f, hand[2], touch*0.90f);
+                if (organ && run)
+                    put(CComp, pos + pulseLen * 0.5f, pulseLen * 0.45f, hand[1-inner], touch*0.74f);
                 if (!organ && !land) {
                     int high = i == 0 ? 1 : i%2 ? 2 : 3;
                     if (run) put(CComp, pos+pulseLen*0.25f, pulseLen*0.24f, hand[i ? 1-inner : 3], touch*0.76f);

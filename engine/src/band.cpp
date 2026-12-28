@@ -23,28 +23,36 @@ void disco(Style& s) {
     s.kits = {{"kit_rock", 1}};
     palette(s, RBass, {{"bass_flat", 1}});
     palette(s, RComp, {{"gtr_funk", 6}, {"gtr_clean", 2}});
-    palette(s, RLead, {{"strings", 5}, {"sax_alto", 3}, {"brass", 2}, {"trumpet", 1}});
+    palette(s, RComp2, {{"piano", 4}, {"rhodes", 2}});
+    palette(s, RLead, {{"strings", 5}, {"brass", 2}, {"piano", 1}});
     palette(s, RPad, {{"strings", 1}});
-    palette(s, RArp, {{"strings_spic", 4}, {"clav", 2}});
+    palette(s, RArp, {{"strings", 1}});
     // Offbeat hats and octave answers to a short bass note. The next
     // closed hit stops the open hat on each quarter.
     s.grooves = {
-        kit(0, {{36,"X...x...X...x..."}, {42,"x.x.x.x.x.x.x.x."}}),
-        kit(1, {{36,"X...x...X...x..."}, {38,"....X.......X..."}, {42,"x...x...x...x..."}, {46,"..x...x...x...x."}}),
-        kit(2, {{36,"X...X...X...X..."}, {38,"....X.......X..."}, {39,"....x.......x..."},
-                {42,"xo..xo..xo..xo.."}, {46,"..X...x...X...x."}})
+        kit(0, {{36,"X...x...X...x..."}, {42,"x.x.x...x.x.x..."}, {46,"......x.......x."}}),
+        kit(1, {{36,"X...8...X...8..."}, {38,"....X.......X..."}, {42,"x...x...x...x..."}, {46,"..x...X...x...X."}}),
+        kit(2, {{36,"X...X...X...X..."}, {38,"....X.......X..."}, {39,"....6.......7..."},
+                {42,"xo..x...xo..x...|x...xo..x...xo.."}, {46,"..X...x...X...x.|..x...X...x...X."}})
     };
     s.percs = {
         kit(1, {{54,"..x.X.x...x.X.x."}}, true),
-        kit(2, {{54,"x.x.X.x.x.x.X.x."}, {62,"..x..x....x..x.."}, {64,"x......x.x.....x"}}, true)
+        kit(2, {{54,"x.x.X.x.x.x.X.x."}, {62,"..x..x....x..x..|..x..x.........."}, {64,".......x.x.....x"}}, true)
     };
-    line(s, RBass, {"R.O-r.O.R.O-r.O.|R.O-r.O.5.7.O.a.", "R.Or..O.R.O.5.O.", "R.O.R.O.R.O.5.O.|R.O.R.O.5-..O.7."});
-    line(s, RComp, {".mXmm.xm.mXmm.xm", ".mxm.mX..mxm..X.", "..X.mmx...X.mmxm"});
-    line(s, RComp2, {"X--...x-X--.x...", "X--x--..X--..x.."});
-    line(s, RArp, {"........3.4.3.2.|1-..............", "....3.2.1...2.3."});
-    line(s, RStab, {"....X.....x...X.|....X...........", "........X..x..X."});
+    // Let the lower octave ring, then walk into the next root. Keep
+    // the guitar's prominent upstrokes out of the way of those pickups.
+    line(s, RBass, {"R-O.R.O.R-O.R.O.|R-O.R.O.5-7-O.a.", "R-O.r.O.R.O.5-O.|R-O.r.O.5-3-5.a.",
+                    "R-O.R.O.R-O.5-7-|R-O.R-O.5..3R-a-", "R-O.5-O.R-O.r.O.|R-O.5-O.R.35O-a-"});
+    line(s, RComp, {"..xm..X...xm..X.|..xm..X...X..mx.", "..x...X...xm..X.", "..X.mm.x..X...x."});
+    line(s, RComp2, {"X--...x-X-------|..x---..X--..x..", "X------.X--...x-"});
+    line(s, RLead, {"..x-X-------....", "X-----..x-X-----", "..X---x-X-------", "....X---..x-X---",
+                    "X---..x---X-....", "..x-x-X-----x---"});
+    line(s, RArp, {"........3---4---|3-----....2-----", "..3---4---3---..|2-------........"});
+    line(s, RStab, {"....X.....x...X.", "........X..x..X.", "....X..........."});
     s.mix[MSide] = 0.09f;
-    s.mix[MBass] = 1.01f;
+    s.mix[MKick] = 1.10f;
+    s.leap = 0.26f;
+    s.mix[MBass] = 1.08f;
     s.crash = 0.24f;
     s.rise = 0;
 }
@@ -52,112 +60,147 @@ void disco(Style& s) {
 void funk(Style& s) {
     palette(s, RBass, {{"bass_finger", 6}, {"bass_flat", 1}, {"bass_moog", 1}});
     palette(s, RComp, {{"gtr_funk", 5}, {"gtr_clean", 1}});
-    palette(s, RComp2, {{"clav", 5}, {"organ", 2}, {"wurli", 1}});
-    palette(s, RLead, {{"sax_tenor", 3}, {"sax_alto", 3}, {"trumpet", 2}, {"organ", 1}, {"gtr_clean", 1}});
+    palette(s, RComp2, {{"clav", 6}, {"organ", 1}, {"wurli", 1}});
+    palette(s, RLead, {{"sax_tenor", 3}, {"brass", 2}, {"organ", 2}, {"gtr_clean", 2}});
     // The band comes down on the one. The kick follows two later
     // bass accents, leaving space for ghost strokes and the clavinet.
     s.grooves = {
         kit(0, {{36,"X.....x........."}, {38,"....x.......x..."}, {42,"x.x.x.x.x.x.x.x."}}),
-        kit(1, {{36,"X.....x...x.....|X.....x...x..x.."}, {38,"....X..o.o..X..o"}, {42,"x.oxx.oxx.oxx.ox"}}),
-        kit(2, {{36,"X..o..x...x...x.|X.....x..ox..x.."}, {38,"....X..o.o..X..o"},
-                {42,"xoxoxoxoxoxoxo.."}, {46,"..............x."}})
+        kit(1, {{36,"X.....x...x.....|X.....x...x..x.."}, {38,"....X..o.o..X...|...oX..o....X..o"},
+                {42,"x.oxx.x.x.oxx.x.|x.x.x.oxx.x.x.ox"}}),
+        kit(2, {{36,"X..o..x...x...x.|X.....x..ox..x.."}, {38,"....X..o.o..X..o|.o..X..o..o.X..."},
+                {42,"xoxox.xoxoxoxo..|x.xoxoxox.oxo..."}, {46,"..............x."}})
     };
-    line(s, RBass, {"R--g..O.g.5..7O.|R--g..O..g5..Ra.", "R.gO..5.g.O..7g.", "R-.g..rO.g5...R."});
-    line(s, RComp, {".mXm.mxm.m.Xm.xm", ".mxmm..X.m.xm.X.", "m.xm..Xm.m.xm..X|.mXm.mxm.m.X..x."});
-    line(s, RComp2, {"...x..X...x..X..", "X..x...o..X..x.."});
-    line(s, RStab, {"X.....x...X.....|..........X..x..", "X.....X.........|......x...X...x."});
-    line(s, RLead, {"X--...x...Xx....", "...x--X...x--x..", "X..x..x-X---....", "X-x...X..x---...",
-                    "..X..x..X-x--...", "...X..x-x..x--.."});
+    s.percs = {kit(1, {{54,"....x.......x..."}}, true), kit(2, {{56,"x.....x...x.....|x.....x......x.."}}, true)};
+    line(s, RBass, {"R--g..O.g.5..7O.|R--g..O..g5..Ra.", "R-gO..5.g.O..7g.|R-gO..5...r..35.",
+                    "R-.g..rO.g5...R.|R-.g..rO..7..5a.", "R--g..5..gO..g7.|R--g..5..gO..3-5"});
+    line(s, RComp, {".mXm.mxm.m.Xm.xm|.mXm..mX.m.xm..X", ".mxmm..X.m.xm.X.", "m.xm..Xm.m.xm..X|.mXm.mxm.m.X..x."});
+    line(s, RComp2, {"...3..T...2..T..|...3..T..2...1..", "X..3...o..T..2..", "...1..3...T..2.."});
+    line(s, RStab, {"X.....x...X.....", "..........X..x..", "X.....X.........", "......x...X...x."});
+    line(s, RLead, {"X-....x...X.....", "...x..X......x..", "X..x..x-X-......", "X-....X..x-.....",
+                    "......x..xX--...", "...X..x-x.......", "X..x..X........."});
+    s.dens = 0.37f;
+    s.leap = 0.23f;
+    s.orn = 0.17f;
     s.mix[MRev] = 0.15f;
-    s.mix[MBass] = 1.12f;
+    s.mix[MBass] = 1.03f;
     s.crash = 0.17f;
 }
 
 void soul(Style& s, bool neo) {
     if (neo) {
         s.kits = {{"kit_rock", 3}, {"kit_jazz", 2}};
-        palette(s, RComp, {{"rhodes", 5}, {"rhodes_dark", 3}, {"wurli", 2}});
-        palette(s, RBass, {{"bass_flat", 5}, {"bass_finger", 3}, {"bass_moog", 1}});
-        palette(s, RLead, {{"sax_tenor", 3}, {"trumpet_mute", 3}, {"gtr_jazz", 3}, {"piano_soft", 2}});
-        palette(s, RArp, {{"vibes", 3}, {"piano_soft", 2}});
-        palette(s, RPad, {{"organ_soft", 3}, {"strings", 1}});
+        palette(s, RComp, {{"rhodes", 4}, {"rhodes_dark", 5}, {"wurli", 2}});
+        palette(s, RBass, {{"bass_flat", 6}, {"bass_finger", 2}, {"bass_moog", 1}});
+        palette(s, RLead, {{"gtr_jazz", 4}, {"piano_soft", 3}, {"rhodes_dark", 2}, {"gtr_clean", 1}});
+        palette(s, RArp, {{"piano_soft", 3}, {"rhodes_dark", 2}});
+        palette(s, RPad, {{"organ_soft", 1}});
         s.grooves = {
             kit(0, {{36,"X......x........"}, {37,"....x.......x..."}, {42,"o.x.o.x.o.x.o.x."}}),
-            kit(1, {{36,"X......x..x.....|X.....o.x.....x."}, {37,"....X.......X..."},
+            kit(1, {{36,"X......x..x.....|X.....o.x.....x."}, {37,"....X.......7...|....7.......X..."},
                     {42,"x.oxx.x.x.oxx.xo|x.x.x.oxx.xox.x."}}),
-            kit(2, {{36,"X......x..x..x..|X..x....x.x...x."}, {38,"....X..o.o..x..o"},
-                    {42,"x.oxx.xox.oxx..o"}, {46,"..............o."}})
+            kit(2, {{36,"X......x..x..x..|X..x....x.x...x."}, {37,"....X..........."}, {38,".......o.o..8..o|.......o....8..."},
+                    {42,"x.oxx.xox.oxx...|x.xox..xx.x.xo.."}, {46,"..............o."}})
         };
-        line(s, RBass, {"R----..5..7--.a.|R---..g.O---..5-", "R-----gR..5-..a.", "R--g...5..7--O.."});
-        line(s, RComp, {"X------..x---...|..x-----..o--.x-", "X-----..o.x----.", "..X------..x---."});
-        line(s, RComp2, {"...T--.....T--..", ".....3-..2-...3-"});
-        line(s, RLead, {"...x-X-----..x--", "..X----..x----..", "X----..x-X---...", ".x--x-X--..x--..",
-                        "......x-X----.x-", "X--..x---..X--.."});
+        // A sparse shaker behind the rim, leaving the pickup exposed.
+        s.percs = {kit(2, {{70,"o.x...xo..x...x.|..x.o.x...xo..x."}}, true)};
+        line(s, RBass, {"R----..5..7--.a.|R---..g.3---..5-", "R-----gR..5-..a.|R--5..g.R-----..",
+                        "R--g...5..7--O..|R----.g.5---..a."});
+        line(s, RComp, {"X------..x---...|..x-----..o--.x-", "X-----..o.x----.|...X------..x-..",
+                        "..X------..x---.|X----..o..x-----", "X---..o..x----..|...X----..o..x--"});
+        line(s, RComp2, {"...T--.....T--..|......2--..3....", ".....3-..2-...3-|...T-......T-..."});
+        line(s, RArp, {"...........3.2..|................", ".......2.3......|.............2--"});
+        line(s, RLead, {"...x-X-----.....", "..X----..x----..", "X----..x-X---...", ".x--x-X--.......",
+                        "......x-X----.x-", "X--..x---..X--..", ".......x..X---.."});
+        s.leap = 0.21f;
+        s.orn = 0.25f;
+        s.dens = 0.32f;
         progression(s, Dorian, {"i11", "i9", "IV13", "IV9sus4"});
         progression(s, Ionian, {"IVmaj9", "iii7", "ii9", "V13", "Imaj9", "vi9", "ii9", "V9sus4"}, 'b');
         s.crash = 0.10f;
         s.mix[MRev] = 0.29f;
         s.mix[MDly] = 0.13f;
     } else {
-        s.kits = {{"kit_rock", 4}, {"kit_jazz", 1}};
+        s.kits = {{"kit_rock", 1}};
         palette(s, RBass, {{"bass_flat", 1}});
-        palette(s, RComp, {{"piano", 4}, {"wurli", 4}, {"organ", 2}});
-        palette(s, RComp2, {{"gtr_clean", 5}, {"gtr_funk", 2}, {"organ", 2}});
-        palette(s, RLead, {{"sax_tenor", 5}, {"trumpet", 2}, {"organ", 2}, {"sax_alto", 2}});
+        palette(s, RComp, {{"piano", 5}, {"wurli", 3}, {"organ", 2}});
+        palette(s, RComp2, {{"gtr_clean", 4}, {"gtr_funk", 3}});
+        palette(s, RLead, {{"organ", 4}, {"brass", 3}, {"piano", 1}});
+        palette(s, RStab, {{"brass", 5}, {"brass_stab", 1}});
+        palette(s, RPad, {{"organ_soft", 1}});
         s.grooves = {
             kit(0, {{36,"X.......x......."}, {42,"x.x.x.x.x.x.x.x."}, {37,"....x.......x..."}}),
-            kit(1, {{36,"X.....x.x......."}, {38,"....X.......X..."}, {42,"x.x.X.x.x.x.X.x."}}),
-            kit(2, {{36,"X.....x.x..x..x."}, {38,"x...X...x...X..."}, {42,"x.x.X.x.x.x.X.x."}})
+            kit(1, {{36,"X.....x.x.......|X.....x.x.....x."}, {38,"....X.......X...|5...X...5...X..."}, {42,"x.o.X.x.x.o.X.x."}}),
+            kit(2, {{36,"X.....x.x..x..x.|X..x..x.X.....x."}, {38,"6...X...5...X...|x...X...6...X..."},
+                    {42,"x.x.X.x.x.x.X.x."}})
         };
         s.percs = {
-            kit(1, {{54,"....X.......X..."}}, true),
-            kit(2, {{54,"x.x.X.x.x.x.X.x."}, {39,"....x.......x..."}}, true)
+            kit(1, {{54,"....X.......X...|..o.X.......X.o."}}, true),
+            kit(2, {{54,"x.o.X.x.o.x.X.o.|x.x.X.o.x.x.X.x."}}, true)
         };
-        line(s, RBass, {"R---3-5-R-..5-3-|R---3-5-R--.7-a-", "R-.r..3-5---O-7-", "R--.3-5-R-.37-a-", "6:R---3-5---a-"});
-        line(s, RComp, {"X---..x-X---..x-", "X---..x-....X-..", "X-..X-..x-..X-..", "6:X---x-X---x-"});
-        line(s, RComp2, {"....x.......x...", "..x...x...x...x."});
-        line(s, RStab, {"........x-x-X---|....X---........", "..x-X---....x-X-|X---............"});
+        line(s, RBass, {"R---3-5-R-..5-3-|R--r..3-5--.3-a-", "R-.r..3-5---O-7-|R---5-3-R..r..a-",
+                        "R--.3-5-R-.37-a-|R---..5-3---R-a-", "R---..3-5-..7-O-|R-.g3-5-R--.5-a-", "6:R---3-5---a-"});
+        line(s, RComp, {"X---..x-X---..x-|X-------..x-X-..", "X-----x-....X-..", "X---x-..x---X-..", "6:X---x-X---x-"});
+        line(s, RComp2, {"....T.......T...|....T.....o.T...", "....x.......T...", "6:......x....."});
+        // stab() already selects the last bar of a phrase.
+        line(s, RStab, {"........x-x-X---", "..x-X---....x-X-", "..........x-X---"});
+        line(s, RLead, {"..x-X-----x-X-..", "X---..x-x-X-....", "..X-x-X---......", "X-x---..x-X-----",
+                        "X-----x-x---....", "..x-X---x-x-X---", "6:..x-X---x-x-"});
+        s.leap = 0.22f;
+        s.orn = 0.24f;
+        s.dens = 0.40f;
         progression(s, Ionian, {"I", "iii7", "IV", "iv6", "I/3", "vi7", "ii7", "V7"});
-        s.mix[MBass] = 0.96f;
+        progression(s, Ionian, {"I", "I/3", "IV", "I/3", "ii7", "IV", "I", "V7"});
+        s.mix[MRev] = 0.24f;
+        s.mix[MBass] = 1.01f;
         s.crash = 0.22f;
     }
 }
 
 void jazz(Style& s, bool ballad) {
     if (ballad) {
-        palette(s, RComp, {{"piano_soft", 5}, {"gtr_jazz", 3}, {"rhodes_dark", 1}, {"piano", 2}});
-        palette(s, RLead, {{"sax_tenor", 4}, {"trumpet_mute", 4}, {"piano", 3}, {"clarinet", 2}, {"gtr_jazz", 1}});
-        palette(s, RArp, {{"vibes", 3}, {"piano_soft", 4}});
+        palette(s, RComp, {{"piano_soft", 6}, {"gtr_jazz", 2}, {"rhodes_dark", 1}, {"piano", 2}});
+        palette(s, RLead, {{"sax_tenor", 3}, {"trumpet_mute", 2}, {"piano", 4}, {"clarinet", 2}, {"gtr_jazz", 2}});
+        palette(s, RArp, {{"vibes", 1}, {"piano_soft", 4}});
         // Key 139 selects a brush sweep from the kit, not a hand clap.
         s.grooves = {
             kit(0, {{139,"x...x...x...x..."}, {44,"....o.......o..."}}),
             kit(1, {{139,"x...x...x...x..."}, {44,"....o.......o..."}, {36,"o.......o......."}, {38,"....o.......o..."}}),
-            kit(2, {{139,"x...x...x...x..."}, {44,"....x.......x..."}, {36,"o.......o......."}, {38,"......o.......o."}})
+            kit(2, {{139,"x...x...x...x...|x...x...x...x.o."}, {44,"....x.......x..."},
+                    {36,"o.......o......."}, {38,"......o.......o.|....o.....o....."}})
         };
-        line(s, RBass, {"R-------5-----..", "R-------3-----a-", "R-----------..a-", "3:R---------a-"});
-        line(s, RComp, {"X----------.o--.", "..X--------.x---", "X-------..x----.", "3:X-------..o-"});
+        line(s, RBass, {"R-------5-----..|R-----------..a-", "R-------3-----a-|R-------5-------",
+                        "R-----------..a-|R-------3---5---", "3:R---------a-"});
+        line(s, RComp, {"X----------.o--.|..x-----..x-----", "..X--------.x---|X-------------..",
+                       "X-------..x----.|....x-----..x---", "3:X-------..o-"});
         line(s, RArp, {"..............3.|2-----..........", "..........2.3---"});
-        line(s, RLead, {"..x-X-------x---", "X-------..x-x---", "X-----..x-X-----", "....X---x-----..",
-                        "..x-X----.x---..", "X----------.x-x-", "3:..x-X-----x-"});
+        line(s, RLead, {"..x-X-------....", "X-----..x-x-X---", "X-----..x-X-----", "....X---x-----..",
+                        "..x-X----.x---..", "X----------.x-x-", "..x-x-X---......", "3:..x-X-----x-"});
+        s.orn = 0.30f;
+        s.leap = 0.27f;
         s.mix[MRev] = 0.41f;
         s.mix[MDec] = 1.9f;
         s.mix[MKick] = 0.37f;
         s.crash = 0;
     } else {
-        palette(s, RComp, {{"piano", 5}, {"gtr_jazz", 4}, {"vibes", 2}});
+        palette(s, RComp, {{"piano", 7}, {"gtr_jazz", 3}, {"vibes", 1}});
+        palette(s, RLead, {{"sax_tenor", 5}, {"clarinet", 3}, {"sax_alto", 2}, {"trumpet", 2},
+                           {"trumpet_mute", 1}, {"piano", 2}, {"vibes", 1}});
         // The second eighth is moved by warp(). Keep the skip beat
         // written straight so it follows the actual amount of swing.
         s.grooves = {
             kit(0, {{51,"x...X.x.x...X.x."}, {44,"....x.......x..."}}),
-            kit(1, {{51,"x...X.x.x...X.x."}, {44,"....x.......x..."}, {36,"o...o...o...o..."}, {38,"......o.......o."}}),
+            kit(1, {{51,"x...X.x.x...X.x."}, {44,"....x.......x..."}, {36,"o...o...o...o..."}, {38,"......o.......o.|..o.......o....."}}),
             kit(2, {{51,"x...X.x.x...X.x.|x...X.x.x.x.X.x."}, {44,"....X.......X..."},
                     {36,"o...o...o...o..."}, {38,"..o.......x.....|......o.....x..."}})
         };
         line(s, RBass, {"walk", "3:R---5---3-a-"});
-        line(s, RComp, {"..x---....X-....|....x-----....x-", "X-----x-....x-..", "......x---X-....",
-                       "x---....x-----x-", "3:X-----..x---"});
-        line(s, RComp2, {"x...x...x...x..."});
+        line(s, RComp, {"..x---....X-....|....x-----....x-", "X-----x-....x-..|..x-....X---....",
+                       "......x---X-....|x---....x-----x-", "x---....x-----x-|....x-....x-----", "3:X-----..x---"});
+        line(s, RComp2, {"x...X...x...X...", "3:x...X...x..."});
         line(s, RStab, {"......x-....X---", "..x---........x-"});
+        line(s, RLead, {"..x-X---x-x-X---", "X---..x-x---x-x-", "..x-X-x-..x-X---", "X-x-x-X-----....",
+                        "X-----x-x-x-X-..", "....x-x-X---..x-", "..x-x-X---x-x-x-", "3:..x-X---x-x-"});
         progression(s, Ionian, {"I6", "vi7", "ii7", "V9", "iii7", "VI7b9", "ii9", "V13"});
         s.mix[MKick] = 0.43f;
         s.crash = 0.13f;
@@ -165,25 +208,33 @@ void jazz(Style& s, bool ballad) {
 }
 
 void fusion(Style& s) {
+    palette(s, RBass, {{"bass_finger", 4}, {"bass_flat", 2}});
     palette(s, RComp, {{"rhodes", 5}, {"wurli", 2}, {"organ", 2}, {"rhodes_dark", 1}});
-    palette(s, RComp2, {{"gtr_funk", 3}, {"clav", 1}, {"gtr_clean", 2}});
-    palette(s, RLead, {{"sax_alto", 3}, {"gtr_lead", 4}, {"sax_tenor", 2}, {"trumpet", 1}, {"rhodes", 1}});
+    palette(s, RComp2, {{"gtr_clean", 4}, {"clav", 2}});
+    palette(s, RLead, {{"gtr_lead", 6}, {"sax_tenor", 2}, {"rhodes", 2}, {"sax_alto", 1}});
     palette(s, RPad, {{"organ_soft", 2}, {"pad_warm", 1}});
     // A sixteenth-note 3+3+2 cell shared by the low instruments.
     // The second bar answers in 3+2+3. Keep the snare in four.
     s.grooves = {
-        kit(0, {{36,"X.....x...x....."}, {42,"x.xxx.xxx.xxx.xx"}, {37,"....x.......x..."}}),
-        kit(1, {{36,"X..x..x.X.....x.|X..x.x..X..x.x.."}, {38,"....X..o....X..o"}, {42,"x.oxx.oxx.oxx.ox"}}),
-        kit(2, {{36,"X..x..x.X..x..x.|X..x.x..X..x.x.."}, {38,"....X..o.o..X..o"},
-                {51,"x..x..x.x..x..x."}, {44,"....X.......X..."}})
+        kit(0, {{36,"X..x..x.X.......|X..x.x..X......."}, {42,"x.xox.x.x.xox.x."}, {37,"....x.......x..."}}),
+        kit(1, {{36,"X..x..x.X.....x.|X..x.x..X..x.x.."}, {38,"....X..o....X..o"}, {51,"x..x..x.x..x..x.|x..x.x..x..x.x.."},
+                {44,"....x.......x..."}}),
+        kit(2, {{36,"X..x..x.X..x..x.|X..x.x..X..x.x.."}, {38,"....X..o.o..X..o|....X..o....X..."},
+                {51,"X..x..x.X..x..x.|X..x.x..X..x.x.."}, {44,"....X.......X..."}})
     };
-    line(s, RBass, {"R--5..7.O--5..7.|R--5.7..O--5.a..", "R--O..5.R--3..7.|R--5.O..R--7.a.."});
+    s.percs = {kit(2, {{70,"x.o.x.o.x.o.x.o."}}, true)};
+    line(s, RBass, {"R--5..7.O--5..7.|R--5.7..O--5.3..", "R--O..5.R--3..7.|R--5.O..R--7.5..",
+                    "R--3..5-R-.3..5.|R--3.5--7..5.3.."});
     line(s, RComp, {"X--...x-X-----x-|...X-x--..x--X--", "X--x--..X--x--x-|X----x--...x-X--"});
-    line(s, RComp2, {".mx..m.x.mX..m.x", "..x..x....X..x.."});
-    line(s, RStab, {"X..x..X.........|........X..x.x..", "........X..x..X."});
+    line(s, RComp2, {"...T..x.....T...|...T.x.....T....", "......T....x..T.|.....T.....x.T.."});
+    line(s, RLead, {"X--x..x-X-----..", "...x.x--X--x-x--", "X-----x-x--x..X-", "..xX--x-X-------",
+                    "X--x-x--..x-X-..", "...x..X---..x-x-", "X---..x-x--x..x-"});
+    line(s, RStab, {"X..x..X.........", "........X..x.x..", "........X..x..X."});
     progression(s, Dorian, {"i11", "i9", "IV13", "IV9", "i9", "bIIImaj9", "IV13", "IV13"});
     progression(s, Lydian, {"Imaj7#11", "II", "iii7", "II", "Imaj7#11", "II", "vi9", "II"}, 'b');
     s.crash = 0.32f;
+    s.leap = 0.29f;
+    s.orn = 0.24f;
     s.mix[MRev] = 0.27f;
     s.mix[MDly] = 0.13f;
 }
@@ -213,8 +264,12 @@ void Composer::band(BarOut& o, int owner) {
     if (!dance && !jazz && id != "neosoul" && id != "fusion") return;
     const auto& section = form[sec];
     if (section.letter == 'e' && bar + 2 >= section.bars) return;
-    bool full = std::strchr("absdc", section.letter);
-    bool peak = section.peak >= 0, turn = bar % 4 == 3;
+    const bool full = std::strchr("absdc", section.letter) || (dance && section.letter == 'p');
+    const bool peak = section.peak >= 0, turn = bar % 4 == 3;
+    const auto& changes = chordsAt(bar);
+    const bool answer = bar % 2;
+    Rng phrasing(combine(combine(pieceSeed, sec), bar + 0x62616e64));
+    const float lift = phrasing.range(0.94f, 1.04f) * (turn ? 0.94f : 1.f);
     auto active = [&](int part) {
         return std::any_of(o.notes.begin(), o.notes.end(), [part](const auto& n){ return n.ch / 2 == part; });
     };
@@ -228,15 +283,18 @@ void Composer::band(BarOut& o, int owner) {
     // Place answers in gaps or under held notes. Avoid conflict with a
     // soloist changing notes, and keep both voices within the instrument.
     auto reply = [&](int part, Role role, float beat, float dur, float vel, bool single = false) {
-        if (!slots[part].on || spec.src[role] < 0) return;
+        if (!slots[part].on || spec.src[role] != owner) return;
         auto& p = patches()[slots[part].patch];
         float start = warp(beat), end = warp(beat + dur);
-        auto c = chordAt(chordsAt(bar), beat);
+        auto c = chordAt(changes, beat);
         int third = c.third < 0 ? 0 : c.third;
         int other = c.seventh < 0 ? c.fifth : c.seventh;
-        for (int degree : {third, other}) {
+        // The horns move from an open fifth to the guide tones. Put
+        // a single answer near the middle of the instrument's register.
+        bool pickup = part == CStab && beat < 3;
+        for (int degree : {pickup ? 0 : third, pickup ? c.fifth : other}) {
             if (single && degree != (beat >= 3 ? third : other)) continue;
-            int k = production::registerAt(c.root + degree, std::max(p.lo, single ? 63 : 55));
+            int k = production::registerAt(c.root + degree, std::max(p.lo, single ? 60 : 55));
             if (k > p.hi) continue;
             bool free = std::none_of(o.notes.begin(), o.notes.end(), [&](const auto& n) {
                 if (n.beat >= end || n.beat + n.dur <= start) return false;
@@ -245,53 +303,134 @@ void Composer::band(BarOut& o, int owner) {
             });
             if (free) {
                 layer[role] = 1;
-                note(o, part, beat, dur, (float)k, vel);
+                note(o, part, beat, dur, (float)k, vel * lift);
             }
+        }
+    };
+    // Let one finger resolve a suspended fourth into the third while
+    // the rest of the chord rings. Use the existing attack and release,
+    // and leave a neighbour out if the melody or another finger owns it.
+    auto suspension = [&](float hold) {
+        if (!slots[CComp].on || spec.src[RComp] != owner) return;
+        const auto& patch = patches()[slots[CComp].patch];
+        const auto& c = changes.front().second;
+        if ((c.third != 3 && c.third != 4) || c.eleventh == 18) return;
+        for (auto& n : o.notes) {
+            if (n.ch / 2 != CComp || n.beat > 0.75f || n.dur < hold + 0.28f ||
+                mod((int)n.key - c.root, 12) != c.third) continue;
+            float upper = n.key + 5 - c.third;
+            if (upper > patch.hi || std::any_of(o.notes.begin(), o.notes.end(), [&](const auto& m) {
+                if (&m == &n || m.beat >= n.beat + hold || m.beat + m.dur <= n.beat) return false;
+                int ch = m.ch / 2;
+                return (ch == CLead || ch == CComp || ch == CComp2) && std::abs(m.key - upper) <= 1;
+            })) continue;
+            auto resolution = n;
+            resolution.beat += hold;
+            resolution.dur -= hold;
+            resolution.vel *= 0.92f;
+            n.key = upper;
+            n.dur = hold * 0.91f;
+            n.vel *= 0.88f;
+            o.notes.push_back(resolution);
+            return;
         }
     };
     // After an opening hook, let the bass player pick up the groove
     // with the drummer even when the arranger holds other players back.
-    if (full && active(CKick) && !active(CBass) && slots[CBass].on && spec.src[RBass] >= 0 &&
-        (!section.openingHook || bar > 0) && (dance || id == "fusion" || id == "neosoul")) {
+    if (full && !active(CBass) && slots[CBass].on && spec.src[RBass] == owner &&
+        (!section.openingHook || bar > 0) && (active(CKick) || (jazz && active(CHats)))) {
         layer[RBass] = 1;
         bass(o);
     }
-    // Flatwounds have a velocity-dependent low-pass filter. Pluck near
-    // the neck, letting the fundamental outlive the click of the attack.
-    if (id == "disco" || id == "soul") play(CBass, [&](auto& n) {
+    // Keep the open downbeat and soften the finger noise on pickups.
+    // Flatwounds also have a velocity-dependent low-pass filter.
+    if (dance || id == "neosoul" || id == "fusion") play(CBass, [&](auto& n) {
+        if (n.vel < 0.4f || n.dur < 0.09f) return;
         float weight = clamp01((n.key - 36) / 12);
-        float pressure = id == "disco" ? 0.71f : 0.66f;
+        float pressure = id == "soul" ? 0.68f : id == "neosoul" ? 0.63f : id == "funk" ? 0.80f : 0.72f;
         n.vel = std::min(n.vel, pressure + 0.36f * (n.vel - pressure)) - 0.035f * weight;
-        n.legato = (id == "disco" ? 0.14f : 0.26f) + 0.19f * weight;
+        n.legato = (id == "funk" ? 0.05f : id == "disco" ? 0.12f : 0.26f) + 0.19f * weight;
+        if (slots[CBass].bank == "bass_finger") {
+            n.legato += n.beat == 0 ? 0.15f : 0.32f;
+            n.vel *= n.beat == 0 ? 0.96f : 0.92f;
+        }
     });
     if (id == "disco") {
-        play(CHats, [](auto& n){ n.vel *= n.key == 46 ? 1.58f : 1.04f; });
-        play(CBass, [](auto& n) {
-            if (n.key >= 40) { n.dur = std::min(n.dur, 0.28f); n.vel *= 0.9f; }
-            else if (n.beat == 0 || n.beat == 2) n.vel *= 1.05f;
+        play(CHats, [&](auto& n) {
+            n.vel *= n.key == 46 ? (answer ? 1.20f : 1.29f) : 1.04f;
+            if (n.key == 46) n.ms -= 3;
         });
-        balance(CSnare, 0.88f);
-        balance(CComp, 0.87f);
-        balance(CLead, 0.92f);
-        shortChord(CComp, 0.16f);
+        play(CBass, [&](auto& n) {
+            if (n.beat == 0 || n.beat == 2) n.vel *= 1.05f;
+            else if (n.key >= 40) {
+                n.dur = std::min(n.dur, answer ? 0.24f : 0.32f);
+                n.vel *= answer ? 0.98f : 0.93f;
+            }
+        });
+        balance(CSnare, 0.84f);
+        balance(CPerc, 0.84f);
+        balance(CLead, 0.83f);
+        balance(CArp, 0.88f);
+        balance(CStab, 0.76f);
+        play(CComp, [](auto& n) {
+            const bool up = std::fmod(n.beat * 2, 1.f) > 0.3f;
+            n.vel *= n.mute ? 0.89f : up ? 0.80f : 0.74f;
+            n.dur = std::min(n.dur, up ? 0.115f : 0.19f);
+        });
         // Keep a sustained string line in the chorus and a shorter
         // response in the turn. No blanket of strings in the verse.
         play(CPad, [&](auto& n) {
-            n.vel *= peak ? 1.02f : 0.83f;
+            n.vel *= peak ? 0.97f : 0.81f;
             n.swell = 0.36f;
         });
-        if (full && (turn || (peak && bar % 2)) && !active(CArp)) {
-            reply(CArp, RArp, 2.5f, 0.31f, 0.62f, true);
-            reply(CArp, RArp, 3, 0.46f, 0.68f, true);
+        // The high desk rises above the offbeat guitar, then leans
+        // down into a long answer. Leave a bar free around the fill.
+        if (full && !turn && (answer || peak || bar % 4 == 2) &&
+            slots[CArp].on && spec.src[RArp] == owner && !active(CArp)) {
+            const auto& p = patches()[slots[CArp].patch];
+            int pitch = nearestInMask(answer ? 77 : 70, changes.front().second.mask());
+            auto bow = [&](float beat, float dur, int steps, float vel) {
+                const auto c = chordAt(changes, beat);
+                pitch = stepInMask(nearestInMask(pitch, c.mask()), c.mask(), steps);
+                while (pitch > std::min(p.hi, 82)) pitch -= 12;
+                while (pitch < std::max(p.lo, 66)) pitch += 12;
+                if (pitch > p.hi) return;
+                for (auto& n : o.notes) if (n.ch / 2 == CLead && std::abs(n.key - pitch) <= 1 &&
+                    n.beat < warp(beat + dur) && n.beat + n.dur > warp(beat)) return;
+                layer[RArp] = 1;
+                note(o, CArp, beat, dur, pitch, vel * lift, -9);
+                o.notes.back().swell = steps < 0 ? -0.24f : 0.31f;
+            };
+            if (answer) {
+                bow(0, 1.85f, 0, 0.74f);
+                bow(2, 0.90f, -1, 0.65f);
+                bow(3, 0.91f, -1, 0.61f);
+            } else {
+                bow(1, 0.91f, 0, 0.62f);
+                bow(2, 0.47f, 1, 0.66f);
+                bow(2.5f, 1.46f, 1, 0.73f);
+            }
         }
     } else if (id == "funk") {
-        balance(CSnare, 0.87f);
-        balance(CHats, 1.16f);
-        balance(CLead, 0.91f);
+        balance(CSnare, 0.86f);
+        balance(CHats, 1.11f);
+        balance(CPerc, 0.71f);
+        balance(CStab, 0.78f);
+        balance(CLead, 0.81f);
         balance(CPad, 0.56f);
-        play(CComp, [](auto& n) {
-            n.dur = std::min(n.dur, 0.125f);
-            n.vel *= n.mute ? 1.24f : 0.94f;
+        play(CComp, [&](auto& n) {
+            // Catch a few open strings on the accent, but release the
+            // fretting hand quickly on the next muted return stroke.
+            const bool accent = n.beat < 1 ? !answer : n.beat >= 2 && answer;
+            n.dur = std::min(n.dur, accent ? 0.153f : 0.103f);
+            n.vel *= n.mute ? 1.18f : accent ? 1.06f : 0.87f;
+            n.ms -= 3;
+        });
+        shortChord(CComp2, 0.24f);
+        balance(CComp2, 0.88f);
+        if (full && section.letter != 's') play(CLead, [&](auto& n) {
+            n.dur = std::min(n.dur, answer ? 0.84f : 0.60f);
+            n.vel *= n.beat < 0.1f ? 1.09f : n.dur < 0.35f ? 0.85f : lift;
         });
         play(CBass, [](auto& n) {
             if (n.beat == 0) n.vel *= 1.065f;
@@ -309,40 +448,73 @@ void Composer::band(BarOut& o, int owner) {
         }
         if (turn && active(CStab)) play(CComp, [](auto& n){ if (n.beat >= 2.5f) n.vel *= 0.56f; });
     } else if (id == "soul") {
-        balance(CSnare, 0.87f);
-        balance(CLead, 0.85f);
-        balance(CComp, 1.06f);
+        play(CSnare, [&](auto& n) {
+            n.vel *= n.beat == 1 || n.beat == 3 ? 0.78f : 0.67f;
+        });
+        balance(CLead, 0.86f);
+        balance(CComp, 1.04f);
+        balance(CStab, 0.93f);
+        balance(CComp2, 0.77f);
+        balance(CCounter, 0.78f);
+        if (full && !answer) suspension(peak ? 0.48f : 0.26f);
         play(CPerc, [](auto& n) {
             if (n.key == 54 && (n.beat == 1 || n.beat == 3)) {
-                n.vel *= 1.32f;
-                n.ms -= 5;
-            }
+                n.vel *= 0.95f;
+                n.ms -= 7;
+            } else n.vel *= 0.80f;
         });
-        // The snare and tambourine share beats two and four. The guitar
-        // reinforces the same pulse in the verse. Horns answer the singer.
-        if (full && active(CSnare) && !active(CComp2) && !turn) {
-            reply(CComp2, RComp2, 1, 0.21f, 0.61f);
-            reply(CComp2, RComp2, 3, 0.19f, 0.59f);
+        // The guitar and tambourine share two and four. Give an
+        // instrumental response the end of alternate vocal phrases.
+        if (full && active(CSnare) && !active(CComp2) && !turn && (!answer || peak)) {
+            reply(CComp2, RComp2, 1, 0.21f, 0.67f);
+            reply(CComp2, RComp2, 3, 0.19f, 0.64f);
         }
-        if (full && (turn || (peak && bar % 2)) && !active(CStab)) {
-            reply(CStab, RStab, 2.5f, 0.34f, 0.65f);
-            reply(CStab, RStab, 3, 0.82f, 0.7f);
+        shortChord(CComp2, 0.19f);
+        if (full && !active(CPad) && !answer && spec.src[RPad] == owner && slots[CPad].on) {
+            // A gospel organ holds the third and fifth through the
+            // handoff from the keyboard's suspension to the horns.
+            for (size_t j = 0; j < changes.size(); ++j) {
+                const auto& [at, c] = changes[j];
+                const auto end = j + 1 == changes.size() ? beats : changes[j + 1].first;
+                for (int degree : {c.third < 0 ? 0 : c.third, c.fifth}) {
+                    int pitch = production::registerAt(c.root + degree, 53);
+                    layer[RPad] = 1;
+                    note(o, CPad, at, (end - at) * 0.91f, pitch, 0.69f * lift);
+                }
+            }
         }
-        play(CPad, [](auto& n){ n.swell = 0.39f; });
+        if (full && answer && slots[CStab].on && spec.src[RStab] == owner) {
+            play(CLead, [](auto& n) {
+                if (n.beat < 2.25f) n.dur = std::min(n.dur, 2.25f - n.beat);
+            });
+            if (!active(CStab)) {
+                reply(CStab, RStab, turn ? 2.5f : 2, turn ? 0.36f : 0.77f, 0.74f);
+                reply(CStab, RStab, 3, turn ? 0.78f : 0.44f, 0.79f);
+            }
+        }
+        play(CPad, [](auto& n){ n.swell = 0.32f; n.vel *= 0.88f; });
     } else if (id == "neosoul") {
         // The kick is the reference. The right hand keeps time just
         // ahead of a deliberately late backbeat and a rolled key chord.
-        play(CHats, [](auto& n){ n.vel *= 1.12f; n.ms -= 4; });
-        play(CSnare, [](auto& n){
-            if (n.beat == 1 || n.beat == 3) { n.ms += 10; n.vel *= 0.88f; }
+        float drag = (answer ? 14.f : 10.f) * std::min(1.f, 98.f / (float)o.bpm);
+        play(CHats, [](auto& n){ n.vel *= 1.08f; n.ms -= 4; });
+        play(CSnare, [&](auto& n){
+            if (n.beat == 1 || n.beat == 3) {
+                n.ms += drag + (n.beat == 3 ? 5 : 0);
+                n.vel *= n.key == 37 ? 0.85f : 0.80f;
+            }
         });
         play(CComp, [&](auto& n){
-            n.ms += 3.f + clampf((n.key - 51) * 0.74f, 0, 17);
-            n.vel *= n.key >= 63 ? 1.12f : 1.045f;
+            n.ms += n.beat < 0.75f ? 5.f + drag : drag * 0.65f;
+            n.vel *= n.key >= 63 ? 1.055f : 1.08f;
         });
-        balance(CBass, 0.91f);
+        if (full && bar % 4 != 2 && phrasing.chance(0.6f)) suspension(answer ? 0.24f : 0.42f);
+        balance(CBass, 0.96f);
         balance(CPad, 0.61f);
-        balance(CLead, 0.95f);
+        balance(CArp, 0.73f);
+        balance(CLead, 0.88f);
+        balance(CComp2, 0.78f);
+        balance(CCounter, 0.66f);
         if (full && bar % 2 && !active(CComp2)) {
             reply(CComp2, RComp2, 2.25f, 0.37f, 0.52f, true);
             reply(CComp2, RComp2, 3, 0.62f, 0.59f, true);
@@ -352,8 +524,19 @@ void Composer::band(BarOut& o, int owner) {
         // Leave the kick at feathering level under the upright bass.
         balance(CKick, 0.79f);
         balance(CSnare, 0.74f);
-        balance(CLead, 0.88f);
-        balance(CComp, 1.08f);
+        // Only the soloist's quarter-note attacks sit behind the ride.
+        // Catch up at the swung eighth so the two hands meet there.
+        play(CLead, [&](auto& n) {
+            if (std::abs(n.beat - std::round(n.beat)) < 0.01f) {
+                n.ms += 0.038f * (60000.f / (float)o.bpm) * spec.s8;
+            } else n.vel *= n.dur < 0.43f ? 0.94f : 1.035f;
+            n.vel *= slots[CLead].bank.starts_with("trumpet") ? 0.74f : 0.86f;
+        });
+        balance(CStab, 0.71f);
+        balance(CHats, 1.20f);
+        balance(CComp, 1.025f);
+        balance(CComp2, 0.80f);
+        balance(CCounter, 0.70f);
         shortChord(CComp2, 0.24f);
         play(CBass, [](auto& n){
             if (n.beat == std::floor(n.beat)) n.ms -= 3;
@@ -368,26 +551,42 @@ void Composer::band(BarOut& o, int owner) {
         // tune. The piano can answer at the end of a long breath.
         balance(CKick, 0.74f);
         balance(CSnare, 0.76f);
-        balance(CPad, peak ? 0.68f : 0.54f);
-        balance(CComp, 1.06f);
-        balance(CLead, slots[CLead].bank == "trumpet_mute" ? 0.78f : 0.89f);
-        play(CHats, [](auto& n){ n.vel *= n.key == 39 ? 1.12f : 0.92f; });
+        balance(CPad, peak ? 0.51f : 0.43f);
+        balance(CArp, 0.80f);
+        balance(CCounter, 0.65f);
+        play(CComp, [](auto& n) {
+            if (n.vel > 0.66f) n.vel = 0.66f + (n.vel - 0.66f) * 0.45f;
+            else n.vel = lerp(n.vel, 0.61f, 0.18f);
+        });
+        play(CLead, [&](auto& n) {
+            n.vel *= slots[CLead].bank == "trumpet_mute" ? 0.71f : slots[CLead].bank.starts_with("sax") ? 0.80f : 0.87f;
+            if (n.dur > 1.3f) {
+                n.ms += answer ? 7.f : 12.f;
+                n.swell = answer ? -0.37f : 0.29f;
+            }
+        });
+        play(CHats, [](auto& n){
+            n.vel *= n.key != 39 ? 0.92f : n.beat == 0 || n.beat == 2 ? 1.13f : 0.99f;
+        });
         if (full && !active(CLead) && !active(CArp) && bar % 2 == 0) {
             // A two-bar exchange with the accompaniment in the bridge.
             // On the second bar leave the time to the drummer and bass.
             reply(CArp, RArp, 1.5f, 0.32f, 0.53f, true);
             reply(CArp, RArp, 2, 0.86f, 0.59f);
             reply(CArp, RArp, 3, 0.82f, 0.55f, true);
-        } else if (full && active(CLead) && turn && !active(CArp)) {
+        } else if (full && active(CLead) && answer && !active(CArp)) {
             reply(CArp, RArp, 2.5f, 0.32f, 0.49f, true);
             reply(CArp, RArp, 3, 0.84f, 0.55f, true);
         }
     } else {
         balance(CPad, 0.54f);
-        balance(CSnare, 0.86f);
-        balance(CLead, 0.88f);
-        balance(CBass, 0.83f);
-        shortChord(CComp2, 0.22f);
+        balance(CSnare, 0.85f);
+        balance(CLead, 0.89f);
+        balance(CBass, 0.88f);
+        balance(CStab, 0.72f);
+        balance(CComp2, 0.81f);
+        balance(CCounter, 0.69f);
+        shortChord(CComp2, 0.23f);
         // Make a band hit out of a shared accent. The last bar before
         // the next eight leaves a beat for the soloist and the drummer.
         if (full && active(CBass) && active(CKick)) {
@@ -396,6 +595,28 @@ void Composer::band(BarOut& o, int owner) {
                     return m.ch / 2 == CKick && m.beat == n.beat;
                 })) n.vel *= 1.075f;
             });
+            // An octave line for the second guitarist or clavinet. Read
+            // the actual bass pitches after its pickups and substitutions,
+            // including the shorter middle group in alternate bars.
+            if (slots[CComp2].on && spec.src[RComp2] == owner && spec.src[RBass] == owner &&
+                spec.stretch[RBass] == 1 && (bar % 4 < 2 || (turn && peak))) {
+                const auto& guitar = patches()[slots[CComp2].patch];
+                const float end = turn ? 3.f : 2.f;
+                std::erase_if(o.notes, [end](const NoteOut& n) { return n.ch / 2 == CComp2 && n.beat < end; });
+                for (float at : {0.f, 0.75f, answer ? 1.25f : 1.5f, 2.f, 2.75f}) {
+                    if (at >= end) break;
+                    auto low = std::find_if(o.notes.begin(), o.notes.end(), [&](const auto& n) {
+                        return n.ch / 2 == CBass && n.beat == warp(at) && n.vel > 0.34f;
+                    });
+                    if (low == o.notes.end()) continue;
+                    float k = low->key + 24;
+                    if (k < guitar.lo) k += 12;
+                    if (k > guitar.hi) continue;
+                    layer[RComp2] = 1;
+                    note(o, CComp2, at, at == 0 || at == 2 ? 0.59f : 0.20f, k,
+                         (at == 0 || at == 2 ? 0.72f : 0.62f) * lift, -3);
+                }
+            }
             if (bar % 8 == 7) {
                 std::erase_if(o.notes, [](const auto& n){
                     int ch = n.ch / 2;

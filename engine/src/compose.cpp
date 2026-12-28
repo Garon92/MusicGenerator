@@ -605,6 +605,11 @@ BarOut Composer::next() {
     // through the next bar and the rest of the rhythm section sits out.
     if (spec.blend && L == 'k' && heldBars && spec.src[RComp] >= 0 && !layer[RArp]) layer[RComp] = 1;
     if (spec.pianoShare > 0) stagePiano();
+    // A verse still needs a singer when a sparse arrangement is drawn.
+    // Bring back the actual tune in the first half of each four-bar phrase.
+    if (spec.produced && !spec.pianoPop && (L == 'a' || L == 'p') && bar % 4 < 2 &&
+        (spec.src[RLead] == styleIndex("pop") || spec.src[RLead] == styleIndex("synthpop")))
+        layer[RLead] = 1;
     pickInstruments(o, bar == 0);
 
     static const int chanOf[RoleCount] = {CKick, CSnare, CHats, CPerc, CBass, CComp, CComp2, CPad, CArp, CLead, CStab, CTex, -1, -1};

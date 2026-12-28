@@ -59,6 +59,31 @@ void Composer::interpret(BarOut& o) {
     playStrings(music);
     playBows(music);
     playKeys(music);
+    if (spec.produced) {
+        // Leave headroom for the last stroke of a roll. The machine kits
+        // keep their programmed accents and sample-accurate time.
+        auto& snare = music.part[CSnare];
+        if (snare.bank.starts_with("kit_")) {
+            for (size_t i = 1; i < snare.notes.size(); ++i) {
+                auto& n = *snare.notes[i];
+                float gap = (n.beat - snare.notes[i - 1]->beat) * music.beatMs;
+                if (gap > 0 && gap < 225 && (n.key == 38 || n.key == 40) &&
+                    std::abs(n.beat - std::round(n.beat)) > 0.08f)
+                    n.vel *= i % 2 ? 0.87f : 0.95f;
+            }
+        }
+        for (auto& part : music.part) {
+            if (!part.patch) continue;
+            const std::string_view family = part.patch->fam;
+            if (family == "piano" || family == "mallet") {
+                for (auto* n : part.notes) {
+                    if (n->vel > 0.83f) n->vel = 0.83f + (n->vel - 0.83f) * 0.64f;
+                    if (family == "mallet" && part.style == "minimal")
+                        n->vel *= 0.92f + 0.06f * std::sin((bar * beats + n->beat) * 1.17f);
+                }
+            }
+        }
+    }
 
     // Keep the previous gesture in the composer, not the audio thread,
     // so export, replay and a jump into the piece all agree.

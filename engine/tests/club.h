@@ -44,6 +44,12 @@ static void testClub() {
                         "DnB %d takt %d postrádá základní break", seed, info.bar);
                 } else if (plant) {
                     CHECK(hit(CCym, 0.75f) && hit(CSnare, 1) && hit(CSnare, 3), "industrial bez kovového akcentu");
+                    for (int t = 0; t < 4; ++t) CHECK(hit(CKick, t), "industrial bez pulzu na %d", t);
+                    if (info.patch[CComp] >= 0)
+                        CHECK(!patches()[info.patch[CComp]].mono, "industrial vyžaduje kytarový dvojhmat");
+                    int attacks = 0;
+                    for (auto& n : b.notes) if (n.ch / 2 == CBass) ++attacks;
+                    CHECK(attacks >= 8, "industrial ztratil sekvenci v basu, %d úhozů", attacks);
                 } else CHECK(hit(CSnare, 2), "dubstep ztratil half-time");
             }
         }

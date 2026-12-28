@@ -64,7 +64,13 @@ void pick(Performance& music, Player& player, bool bass) {
     bool harp = id == "harp", banjo = id == "banjo", nylon = id == "gtr_nylon";
     bool upright = id == "bass_upright", picked = id == "bass_pick";
     bool funk = id == "gtr_funk" || player.style == "funk" || player.style == "disco";
-    bool chug = music.info.generation >= GenreGeneration && player.style == "metal";
+    const bool produced = music.info.generation >= GenreGeneration;
+    const bool chug = produced && player.style == "metal";
+    const bool punk = produced && player.style == "punk";
+    const bool folk = produced && player.style == "folk" && !bass && !harp;
+    const bool country = produced && player.style == "country";
+    const bool post = produced && player.style == "postrock" && !bass;
+    const bool driven = produced && !bass && (chug || punk || player.style == "rock");
     const std::array<int, 6> open = bass ? std::array{28, 33, 38, 43, 128, 128}
                                          : std::array{p.lo == 38 ? 38 : 40, 45, 50, 55, 59, 64};
     const float beatMs = music.beatMs;
@@ -87,8 +93,8 @@ void pick(Performance& music, Player& player, bool bass) {
         float before = prev ? beat - prev->beat : 100;
         float after = end < line.size() ? line[end]->beat - beat : music.beats - beat;
         bool fast = funk || before < 0.37f || (end < line.size() && after < 0.37f);
-        bool downpick = music.info.generation >= GenreGeneration && player.style == "punk" && !fast;
-        bool up = !harp && !nylon && !banjo && !downpick && upstroke(beat, fast, music);
+        bool downpick = punk && !fast;
+        bool up = !harp && !nylon && !banjo && !folk && !downpick && upstroke(beat, fast, music);
         bool chord = count > 1, shortHit = shortest * beatMs < 180.f;
         bool close = prev && (before - prev->dur) * beatMs < 85.f;
         bool kick = bass && std::any_of(music.part[CKick].notes.begin(), music.part[CKick].notes.end(),
@@ -102,6 +108,9 @@ void pick(Performance& music, Player& player, bool bass) {
         if (fretted) hand = place(line, i, count, position, open);
         int shift = fretted ? std::abs(hand.position - position) : 0;
         float spacing = harp ? 17.f : nylon ? 6.f : banjo ? 3.5f : funk || p.amp > 0 ? 4.5f : 10.f;
+        if (folk) spacing = 3.5f;
+        if (country && !bass && !banjo && chord) spacing = up ? 9.f : 15.f;
+        if (driven) spacing *= first.mute ? 0.68f : 1.17f;
         spacing *= (1.45f - 0.8f * pressure) * (up ? 0.76f : 1.f);
         if (shortHit) spacing *= 0.68f;
         int span = fretted ? hand.string[count-1] - hand.string[0] : count - 1;
@@ -128,7 +137,7 @@ void pick(Performance& music, Player& player, bool bass) {
                 n.ms = start + delay;
                 float weight = 1.07f - 0.15f * travel;
                 if (up) weight *= 1.f - 0.20f * travel;
-                if (harp || nylon || banjo) weight = j == count-1 ? 1.08f : j == 0 ? 1.02f : 0.89f;
+                if (harp || nylon || banjo || folk) weight = j == count-1 ? 1.08f : j == 0 ? 1.02f : 0.89f;
                 n.vel = lerp(n.vel, pressure, 0.57f) * weight;
                 // Lift the whole grip together for a chop. Never push
                 // the trailing string through the written rest.
@@ -157,7 +166,7 @@ void pick(Performance& music, Player& player, bool bass) {
                         n.slide = prev->key < n.key ? -0.32f : 0.32f;
                         n.slideTime = 0.078f;
                     }
-                } else if (harp || banjo || nylon) {
+                } else if (harp || banjo || nylon || folk) {
                     // Anchor the roll with the thumb, and bring out a
                     // change of direction in a rising harp figure.
                     bool crown = (end == line.size() || n.key > line[end]->key) && (!prev || n.key > prev->key);
@@ -173,6 +182,44 @@ void pick(Performance& music, Player& player, bool bass) {
                         n.legato = n.key > prev->key ? 0.62f : 0.76f;
                         n.vel *= n.key > prev->key ? 0.90f : 0.86f;
                     } else n.vel *= up ? 0.94f : 1.03f;
+                }
+            }
+            if (folk) {
+                // The pad of a finger gives a rounder onset. Keep a little
+                // nail on the highest voice and stop only the bass thumb.
+                bool thumb = s <= 2 && n.key < 55;
+                n.legato = std::max(n.legato, thumb ? 0.39f : second ? 0.61f : 0.48f);
+                if (thumb && n.ch/2 == CComp) n.mute = std::max(n.mute, 0.095f);
+                if (!thumb) n.ms += chord ? 0.f : 3.5f;
+            } else if (post) {
+                // Swells have no distinct pick. The wrist still returns
+                // more lightly between accented strokes of a tremolo.
+                n.legato = std::max(n.legato, n.dur > 0.6f ? 0.77f : up ? 0.52f : 0.29f);
+            } else if (country && !bass && !banjo && chord) {
+                n.legato = std::max(n.legato, up ? 0.33f : 0.23f);
+            }
+            if (driven && n.ch/2 != CLead) {
+                // The pick digs in after a rest, easing off on a repeated
+                // pitch. A slight sharp attack settles back onto the fret.
+                if (close && !shift && (up || (punk && std::fmod(beat, 1.f) > 0.4f)))
+                    n.vel *= punk ? 0.91f : 0.94f;
+                if (!n.slide && (!chord || j == 0) && n.vel > 0.62f) {
+                    n.slide = (n.vel-0.58f) * (n.mute ? 0.49f : 0.28f);
+                    n.slideTime = n.mute ? 0.072f : 0.12f;
+                }
+            }
+            if (produced && n.ch/2 == CLead && !bass && !chord && !n.slide && !n.mute) {
+                const int degree = mod((int)n.key-music.info.key, 12);
+                const bool held = n.dur * beatMs > 305.f;
+                if (player.style == "blues" && held && (degree == 3 || degree == 7 || degree == 10)) {
+                    // Lift the minor third a little. Approach a sustained
+                    // fifth from the flat fifth, then let the note speak.
+                    n.slide = degree == 3 ? 0.31f : degree == 7 ? -1.02f : -0.55f;
+                    n.slideTime = degree == 3 ? 0.34f : 0.26f;
+                } else if ((country || player.style == "rock") && held && close && prev &&
+                           n.key > prev->key && n.key-prev->key <= 2.f) {
+                    n.slide = prev->key-n.key;
+                    n.slideTime = country ? 0.13f : 0.27f;
                 }
             }
             if (harp) {

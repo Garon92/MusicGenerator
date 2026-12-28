@@ -29,6 +29,22 @@ static void testGenres() {
                         CHECK(n.key >= p.lo && n.key <= p.hi, "%s takt %d mimo rozsah %s %.0f", id, info.pieceBar, p.id, n.key);
                     }
                 }
+                if (style.id == "downtempo" || style.id == "house" || style.id == "garage" || style.id == "pop") {
+                    CHECK((info.source[RKick] >= 0) == (info.patch[CKick] >= 0), "%s nesprávná stopa kopáku", id);
+                }
+                if (info.section == 'u' && (style.id == "electro" || style.id == "house" ||
+                    style.id == "garage" || style.id == "deephouse")) {
+                    int snare = 0;
+                    for (const auto& n : b.notes) if (n.ch / 2 == CSnare) ++snare;
+                    CHECK(snare <= 2, "%s přechází do univerzálního víření", id);
+                    if (info.bar + 1 != info.bars && (style.id == "electro" || style.id == "garage"))
+                        CHECK(hit(CKick, 2.5f) && !hit(CKick, 2), "%s ztrácí lomený rytmus při gradaci", id);
+                }
+                if (style.id == "pop" && info.section == 'b' && info.bar % 4 < 3) {
+                    std::set<int> pitches;
+                    for (auto& n : b.notes) if (n.ch / 2 == CLead) pitches.insert((int)n.key);
+                    CHECK(pitches.size() >= 2, "pop bez melodie refrénu");
+                }
                 if (info.section != 'a' || info.metre != 4) continue;
                 ++bars;
                 if (style.id == "trap") {
@@ -37,6 +53,8 @@ static void testGenres() {
                     for (auto& n : b.notes) if (n.ch / 2 == CHats && n.dur < 0.17f) ++rolls;
                 } else if (style.id == "hiphop") {
                     CHECK(hit(CSnare, 1) && hit(CSnare, 3) && hit(CKick, 0), "boom bap bez backbeatu");
+                } else if (style.id == "downtempo") {
+                    CHECK(hit(CKick, 0) && hit(CKick, 2.5f) && hit(CPad, 0), "trip hop postrádá break nebo plochu");
                 } else if (style.id == "house" || style.id == "deephouse") {
                     for (int j = 0; j < 4; ++j)
                         CHECK(hit(CKick, j) && hit(CHats, j + 0.5f), "%s bez pulsu", id);

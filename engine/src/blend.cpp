@@ -363,8 +363,18 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
         if (chan == CKick || chan == CSnare) gainDb -= 2.5f * drive;
         if (chan == CLead) gainDb += 1.5f * drive + (bank.empty() && patch == patchIndex("voice_ooh") ? 1.5f : 0.f);
     }
-    if (spec.produced && chan == CSnare && bank.starts_with("syn:"))
-        gainDb -= bank.starts_with("syn:warehouse:") ? 3.2f : 1.5f;
+    if (spec.produced && !spec.pianoPop) {
+        if (chan == CLead && spec.src[RLead] == styleIndex("pop")) gainDb += 3.6f;
+        if (chan == CBass && spec.src[RBass] == styleIndex("pop")) gainDb -= 2.8f;
+        if (chan == CSnare && spec.src[RSnare] == styleIndex("pop")) gainDb -= 2.f;
+    }
+    if (spec.produced && chan == CSnare) {
+        if (bank.starts_with("syn:")) gainDb -= bank.starts_with("syn:warehouse:") ? 4.7f : 3.f;
+        if (bank == "kit_rock") gainDb -= 1.6f;
+        if (bank == "kit_jazz") gainDb -= 1.2f;
+    }
+    if (spec.produced && bank.starts_with("syn:chip:"))
+        gainDb -= chan == CKick ? 6.f : chan == CSnare ? 3.f : 2.f;
     if (spec.produced && chan == CHats && bank.starts_with("syn:warehouse:"))
         gainDb -= 1.5f;
     if (spec.produced && chan == CHats && (bank.starts_with("syn:trap:") || bank.starts_with("syn:garage:")))
@@ -372,7 +382,7 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     if (spec.produced && chan == CSnare && (bank.starts_with("syn:garage:") || bank.starts_with("syn:trap:")))
         gainDb -= 2.f;
     if (spec.produced && bank.starts_with("syn:factory:"))
-        gainDb += chan == CCym ? 7.f : chan == CSnare ? -3.8f : 0.f;
+        gainDb += chan == CCym ? 1.8f : chan == CSnare ? -3.f : 0.f;
     if (spec.produced && chan == CComp && spec.src[RComp] == styleIndex("industrial") && bank == "gtr_di")
         gainDb += 6.f;
     // Give exposed piano the level formerly supplied by the string bed.

@@ -11,9 +11,10 @@
 nebo smíchej až pět. Po dohrání jedné skladby následuje další. Hudba funguje i bez internetu.
 Aplikace je zdarma, bez účtu a reklam.
 
-Ve verzi **1.16.0** přibyl **Industrial**. Změnily se i rytmy, nástroje a způsob hry v ostatních
-žánrech. V technu uslyšíš za úderem kopáku hluboký dozvuk, v drum & bass vede hlavní linku basa.
-V industriálu se mezi údery zkresleného kopáku ozývají rány do kovu.
+Ve verzi **1.17.0** dostaly nové party třeba country, blues, industrial, soul a pop.
+Změny uslyšíš i v přechodech mezi částmi skladeb a v souhře nástrojů v mixu.
+[Porovnej obě verze naslepo](https://garon.cz/musicgenerator/naslepo.html) nebo se podívej
+[co jsme slyšeli před úpravami a po nich](docs/poslech/poslech-117.md).
 
 <p>
   <img src="docs/obrazky/prehravac.png" width="200" alt="Přehrávač s poměry žánrů a posuvníkem pod názvem skladby">
@@ -25,6 +26,13 @@ V industriálu se mezi údery zkresleného kopáku ozývají rány do kovu.
 [Stránka aplikace](https://garon.cz/musicgenerator/) · [Další projekty od Garona](https://garon.cz/)
 
 ## Ukázky
+
+[**Poslech naslepo pro 1.16 a 1.17**](https://garon.cz/musicgenerator/naslepo.html)
+obsahuje všech 50 stylů a 10 mixů. Přepínej A a B během přehrávání nebo si oba úryvky pusť od začátku.
+Každý trvá 16 sekund. U každé dvojice jsou shodná počáteční čísla, čísla taktů a hlasitost po vyrovnání.
+Automatické tempo, výběr nástrojů a průběh skladby se mohou lišit. Žánr a verzi zjistíš až po odhalení.
+
+### Archiv verze 1.16
 
 | Co si pustit | Na co se zaměřit |
 | --- | --- |
@@ -69,7 +77,7 @@ nechá kráčející base.
 
 ## Jak znějí nástroje
 
-Hráči ve verzi 1.16.0 sdílejí drobné změny pulsu. Kytarista volí hmaty na šesti strunách,
+Hráči od verze 1.16.0 sdílejí drobné změny pulsu. Kytarista volí hmaty na šesti strunách,
 smyčce střídají tahy a dechy nechávají místo na nádech. Bubeník mění důraz podle ruky
 a místa ve frázi. Elektronické beaty drží přesnější rytmus.
 
@@ -180,7 +188,7 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.16.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
+**Verze 1.17.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
 Pravidla vycházejí z [popisu stylů](engine/data/styles.inc), [frází a akordických postupů](engine/data/idioms.inc)
 a [úprav pro jednotlivé žánry](engine/src/idiom.cpp). Při [rozdělení rolí](engine/src/arrangement.cpp)
 se vybírá také stavba skladby a způsob frázování. Při [skládání partů](engine/src/fusion.cpp)
@@ -238,6 +246,19 @@ jednotlivé žánry a jejich kombinace znějí, rozhoduje poslech.
 [Postup vydání na GitHubu](.github/workflows/release.yml) sestaví a podepíše APK při změnách
 aplikace nebo enginu ve větvi `main`. Interní `versionCode` odpovídá počtu commitů.
 Číslo vydání `versionName` je v [nastavení aplikace](app/build.gradle.kts).
+
+### Jak zopakovat porovnání 1.16 a 1.17
+
+V kořeni projektu spusť na macOS s příkazem `afconvert` a balíčky Pythonu
+`numpy`, `soundfile` a `pyloudnorm` následující příkazy. První spustitelný soubor
+`mgen` zkompiluj z revize `d79a204`, druhý z verze 1.17.0. Zkopírováním seznamu
+zopakuješ zveřejněný los. Bez něj se v novém adresáři vylosují nové skladby i takty.
+
+```sh
+mkdir -p /tmp/mg-poslech
+cp docs/ukazky/117/index.json /tmp/mg-poslech/
+python3 tools/listen/blind.py /cesta/1.16/mgen /cesta/1.17/mgen /tmp/mg-poslech
+```
 
 ### Jak zopakovat poslech pro 1.16.0
 
@@ -336,7 +357,13 @@ or account. It only goes online when you check for or download an update.
 Open the downloaded APK and allow installation from that source if Android asks. The app follows
 your phone’s language and supports Czech and English.
 
-### Listen to version 1.16.0
+### Listen without labels
+
+[Compare 1.16 and 1.17](https://garon.cz/musicgenerator/naslepo.html) across all 50 genres
+and ten blends. Switch between level-matched takes from the same seed and bar.
+Reveal the genre and versions after listening.
+
+### Archive of version 1.16.0
 
 **Industrial** joins the catalogue with a short, distorted kick, a staccato bass line and metallic
 percussion. Listen for the low rumble following each techno kick and the bass taking the lead
@@ -419,7 +446,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 
 ### Implementation and listening notes
 
-Version **1.16.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
+Version **1.17.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

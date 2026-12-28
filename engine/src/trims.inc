@@ -26,6 +26,7 @@
 {"bass_pluck", 5.4f},
 {"bass_chip", -4.6f},
 {"bass_roll", 1.0f},
+{"bass_ebm", 3.1f},
 {"bass_squelch", 1.6f},
 {"bass_neuro", 0.8f},
 {"gtr_clean", -2.1f},
