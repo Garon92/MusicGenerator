@@ -30,17 +30,31 @@ a:hover { text-decoration-color: currentColor }
 :focus-visible { outline: 3px solid #35E0FF; outline-offset: 3px }
 section { padding-block: clamp(44px, 7vw, 84px) }
 
-.uvod { display: grid; grid-template-columns: 1.25fr .75fr; gap: clamp(28px, 6vw, 80px); align-items: center; padding-top: clamp(28px, 5vw, 64px) }
-.uvod img.ikona { width: 76px; height: 76px; display: block; margin-bottom: 26px }
-.uvod p { color: var(--tise); font-size: clamp(17px, 2vw, 20px); margin-top: 20px; max-width: 34em }
-.stahni { display: inline-flex; align-items: center; min-height: 58px; padding: 10px 30px; margin-top: 30px; border-radius: 29px; background: var(--papir); color: var(--noc); font-weight: 700; font-size: 18px; text-decoration: none }
+.uvod { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: clamp(28px, 6vw, 80px); align-items: center; padding-block: clamp(28px, 5vw, 64px); border-bottom: 1px solid var(--cara) }
+.znacka { display: flex; align-items: center; gap: 14px; margin-bottom: clamp(24px, 3vw, 40px); font: 550 clamp(17px, 1.8vw, 21px)/1.2 Unbounded, sans-serif }
+.znacka img { width: clamp(44px, 5vw, 58px); height: auto }
+.uvod h1 span { color: #ff73bb }
+@supports (background-clip: text) {
+  .uvod h1 span { background: linear-gradient(105deg, #ff74b9 6%, #c887ff 64%, #92abff); background-clip: text; color: transparent }
+}
+@media (forced-colors: active) { .uvod h1 span { color: CanvasText } }
+.uvod p { color: var(--tise); font-size: clamp(17px, 2vw, 20px); margin-top: 22px; max-width: 29em }
+.akce { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; margin-top: 30px }
+.stahni, .poslech { display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; font-weight: 750 }
+.stahni { min-height: 58px; padding: 10px 26px; border-radius: 29px; background: var(--papir); color: var(--noc); font-size: 18px }
 .stahni:hover { background: #fff }
-.uvod p.pozn { font-size: 15px; margin-top: 14px }
-.telefon { width: min(290px, 100%); height: auto; justify-self: center; border-radius: 34px; border: 7px solid #23252f; display: block }
+.akce .stahni:hover { background: #ffd1e9 }
+.poslech { min-height: 44px; font-size: 16px }
+.poslech:hover { color: #ff94cd }
+.uvod p.pozn { font-size: 15px; margin-top: 16px }
+.pozn a { white-space: nowrap }
+.nahled { position: relative; isolation: isolate; display: grid; justify-items: center }
+.nahled::before { content: ""; position: absolute; z-index: -1; inset: -5% -5%; background: radial-gradient(ellipse at 30% 48%, #ff339f40, transparent 62%), radial-gradient(ellipse at 74% 58%, #765bff52, transparent 65%); filter: blur(35px) }
+.telefon { width: min(280px, 100%); height: auto; border-radius: 34px; border: 6px solid #2b2d3b; box-shadow: 0 0 0 1px #555361, 0 18px 50px #0008; display: block }
 
 .hlava { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: baseline; justify-content: space-between; margin-bottom: 22px }
 .hlava.dalsi { margin-top: clamp(36px, 5vw, 56px) }
-#skladby, #cele li { scroll-margin-block: 36px }
+#poslech, #skladby, #cele li { scroll-margin-block: 36px }
 .hlava p { color: var(--tise) }
 .ukazky { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--cara) }
 .ukazky li { border-bottom: 1px solid var(--cara) }
@@ -133,6 +147,10 @@ footer a { padding-block: 6px }
 
 @media (max-width: 760px) {
   .uvod, .instalace { grid-template-columns: 1fr }
+  .uvod { gap: 38px }
+  .nahled::before { inset-inline: 0 }
+  .akce { margin-top: 24px }
+  .uvod p.pozn { margin-top: 10px }
   .obrazky { grid-template-columns: repeat(2, 1fr) }
   .useky { display: block; padding-bottom: 10px }
   .ukazky .useky > button { padding: 14px 58px 2px 4px }
@@ -141,6 +159,12 @@ footer a { padding-block: 6px }
   .hraj { grid-row: span 2 }
   .pomer { grid-column: 2; grid-row: 2; height: 8px }
   .cas { grid-column: 3; grid-row: 1 / span 2 }
+}
+@media (max-width: 520px) {
+  .uvod h1 { font-size: clamp(29px, 9.5vw, 45px) }
+  .akce { display: grid; gap: 4px }
+  .akce .stahni { padding-inline: 12px }
+  .uvod p.pozn { text-align: center; font-size: 14px }
 }
 @media (max-width: 440px) {
   .vyber-ukazky { gap: 5px }
@@ -158,14 +182,24 @@ footer a { padding-block: 6px }
 <main>
   <section class="uvod">
     <div>
-      <img class="ikona" src="ikona.svg" alt="" width="76" height="76">
-      <h1>Hudba, která ještě neexistuje</h1>
-      <p>Music Generator je aplikace pro Android. Vyber si ze 150 žánrů nebo si namíchej třeba 70 % elektra a 30 % jazzu. Telefon začne sám skládat a hrát. Po každé skladbě začne další.</p>
-      <a class="stahni" href="https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk">Stáhnout pro Android</a>
-      <p class="pozn"><a href="poslech/121/">Poznáš žánr naslepo?</a> Porovnej všech 150 stylů.</p>
-      <p class="pozn">Zdarma, bez účtu a reklam. Android 8 a novější, asi 70 MB. <a href="#instalace">Jak nainstalovat</a></p>
+      <div class="znacka"><img src="ikona.svg" alt="" width="58" height="58">Music Generator</div>
+      <h1>Hudba, která ještě <span>neexistuje</span></h1>
+      <p>Vyber si ze 150 žánrů nebo jich smíchej až pět. Telefon ti bude skládat a hrát jednu skladbu za druhou. I bez internetu.</p>
+      <div class="akce">
+        <a class="stahni" href="https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk" download>
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          Stáhnout pro Android
+        </a>
+        <a class="poslech" href="#poslech">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1.5-.86l13 8a1 1 0 0 1 0 1.72l-13 8A1 1 0 0 1 6 20z"/></svg>
+          Poslechnout ukázky
+        </a>
+      </div>
+      <p class="pozn">APK · přibližně 70 MB · Android 8 a novější<br>Zdarma, bez účtu a reklam. <a href="#instalace">Jak nainstalovat</a></p>
     </div>
-    <img class="telefon" src="obrazky/prehravac.png" width="540" height="1200" alt="Přehrávač s barevnými podíly žánrů a posuvníkem pod názvem skladby">
+    <div class="nahled">
+      <img class="telefon" src="obrazky/prehravac.png" width="540" height="1200" alt="Přehrávač s barevnými podíly žánrů a posuvníkem pod názvem skladby">
+    </div>
   </section>
 
   <section aria-labelledby="poslech">
@@ -198,7 +232,7 @@ footer a { padding-block: 6px }
     <dl class="umi">
       <div><dt>Vyber si ze 150 žánrů</dt><dd>Klepni na názvy uvnitř kruhu. Hned uvidíš 13 žánrů. Tlačítkem Zobrazit všech 150 žánrů rozbalíš celou nabídku s vyhledáváním. Na kartě Jeden žánr vyber třeba techno a stiskni Hrát.</dd></div>
       <div><dt>Namíchej si vlastní poměr</dt><dd>Na kartě Mix žánrů spoj až pět žánrů. Během hraní táhni za hranici mezi dvěma barvami v pruhu s procenty.</dd></div>
-      <div><dt>Další skladba, stejný mix</dt><dd>Klepni vpravo od tlačítka Hrát a uslyšíš další skladbu. Vlevo se vrátíš k předchozí. Kostka vybere novou kombinaci žánrů.</dd></div>
+      <div><dt>Další skladba, stejný mix</dt><dd>Klepni vpravo od tlačítka Hrát a uslyšíš další skladbu. Vlevo se vrátíš k předchozí. Kostka vybere jiný mix a přepne na něj, jakmile jsou připravené nástroje prvního taktu.</dd></div>
       <div><dt>Rovnou na refrén</dt><dd>Posuň prstem jezdec pod názvem skladby. Pro přesný skok klepni na název a v mapě vyber část nebo konkrétní takt.</dd></div>
       <div><dt>Oblíbené a export</dt><dd>Klepnutím na srdce uložíš skladbu i se změnami poměrů. V knihovně ji přehraješ znovu nebo šipkou dolů uložíš do souboru M4A.</dd></div>
       <div><dt>Co hrálo včera večer?</dt><dd>V knihovně otevři Naposledy a hledej podle názvu nebo žánru. Na kartě Mixy najdeš svoje uložené poměry i hotové kombinace.</dd></div>
@@ -217,16 +251,15 @@ footer a { padding-block: 6px }
     <div>
       <h2>Jak nainstalovat</h2>
       <ol>
-        <li>V telefonu klepni na <a href="https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk">Stáhnout pro Android</a>.</li>
-        <li>Otevři stažený soubor. Když se telefon zeptá, povol instalaci z tohoto zdroje.</li>
-        <li>Když se ukáže Google Play Protect, nech aplikaci zkontrolovat, případně zvol „Další podrobnosti“ a „Přesto nainstalovat“.</li>
+        <li>V telefonu klepni na <a href="https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk" download>Stáhnout pro Android</a>.</li>
+        <li>Otevři soubor <b>MusicGenerator.apk</b>. Pokud tě o to Android požádá, povol prohlížeči instalaci aplikací z tohoto zdroje.</li>
+        <li>Dokonči instalaci a klepni na „Otevřít“.</li>
       </ol>
     </div>
     <div>
       <h2>Nové verze</h2>
-      <p>V aplikaci otevři „O aplikaci“ a klepni na „Zkontrolovat novou verzi“. Stáhne se sama a Android se zeptá, jestli ji nainstalovat.</p>
-      <p>Uložené mixy a oblíbené skladby v knihovně zůstanou. Aplikace už nepoužívá dřívější ruční nastavení tempa, nálady a nástrojů, takže některé skladby můžou znít jinak.</p>
-      <p>Jindy aplikace internet nepoužívá.</p>
+      <p>Tlačítko ke stažení vždy nabízí <a href="https://github.com/Garon92/MusicGenerator/releases/latest">nejnovější vydání</a>. V aplikaci najdeš aktualizace v nabídce „O aplikaci“ pod volbou „Zkontrolovat novou verzi“.</p>
+      <p>Při aktualizaci ti zůstanou uložené mixy i oblíbené skladby.</p>
     </div>
   </section>
 </main>
