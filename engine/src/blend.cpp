@@ -181,6 +181,14 @@ Spec Composer::preview(const Settings& s, int version) {
     return resolve(s, w, 1, version, true);
 }
 
+// The adventure cue uses longer instrumental answers at a lower tempo.
+// When it lends a part, keep the original short arcade articulation and
+// pace. The shared arranger plays the guest part continuously.
+static const Style& ensemblePart(const Style& player, bool blend) {
+    if (blend && player.id == "videogamemusic") return idioms()[styleIndex(player.id)];
+    return player;
+}
+
 Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, int generation, bool plain) {
     auto& st = generation >= GenreGeneration ? genres() : generation >= StyleGeneration ? idioms() : styles();
     Spec o;
@@ -189,7 +197,9 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
     float sum = 0;
     for (size_t i = 0; i < w.size(); i++) { sum += w[i]; if (w[i] > w[(size_t)o.lead]) o.lead = (int)i; }
     if (sum <= 0) sum = 1;
-    auto avg = [&](auto f) { float a = 0; for (size_t i = 0; i < w.size(); i++) if (w[i] > 0) a += w[i] / sum * f(st[i]); return a; };
+    const bool multiple = o.produced && !w.empty() && w[o.lead] < sum;
+    auto player = [&](size_t i) -> const Style& { return ensemblePart(st[i], multiple); };
+    auto avg = [&](auto f) { float a = 0; for (size_t i = 0; i < w.size(); i++) if (w[i] > 0) a += w[i] / sum * f(player(i)); return a; };
     for (int t = 0; t < TraitCount; t++) o.traits[t] = avg([&](const Style& x) { return x.traits[t]; });
     for (int m = 0; m < MixCount; m++) o.mix[m] = avg([&](const Style& x) { return x.mix[m]; });
     o.s8 = avg([](const Style& x) { return x.s8; });
@@ -209,17 +219,18 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
     }
 
     // Tempo: a mean on the musical scale, where double time counts as the same speed.
-    const Style& lead = st[(size_t)o.lead];
+    const Style& lead = player(o.lead);
     Rng tr(combine(seed, 11));
     float lg = 0;
     std::vector<float> rate(w.size(), 1.f);
     for (size_t i = 0; i < w.size(); i++) if (w[i] > 0) {
-        float ratio = st[i].bpm / lead.bpm;
+        const Style& source = player(i);
+        float ratio = source.bpm / lead.bpm;
         // A ballad and midtempo pop share a pulse. Reserve double time
         // for styles near a real 2:1 relation, e.g. hip hop and DnB.
         if (!o.currentBook && (generation < MixGeneration || ratio >= 1.75f || ratio <= 1.f / 1.75f))
             rate[i] = fold(ratio);
-        lg += w[i] / sum * std::log2(st[i].bpm * rate[i]);
+        lg += w[i] / sum * std::log2(source.bpm * rate[i]);
     }
     float u = plain ? 0.f : tr.gauss() * 0.33f;
     o.bpm = std::exp2(lg);
@@ -263,7 +274,7 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
         // a fairly narrow tempo window. Pull the ensemble into that window
         // in proportion to the drummer's weight, including the random drift.
         int kit = o.src[RKick];
-        const Style& pulse = st[kit];
+        const Style& pulse = player(kit);
         bool tight = pulse.tight();
         float focus = tight ? 0.97f : pulse.family == "electronic" ? 0.79f : 0.48f;
         float pull = clamp01((w[kit] / sum - 0.19f) / 0.26f);
@@ -316,7 +327,11 @@ int Composer::choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t se
         ids.push_back(patch);
         lot.add(combine(hashStr(p.id), salt), w);
     };
-    if (sp.src[r] >= 0) for (auto& x : (sp.produced ? genres() : sp.currentBook ? idioms() : styles())[(size_t)sp.src[r]].part[r].patches) add(x.patch, x.w, (uint64_t)sp.src[r]);
+    if (sp.src[r] >= 0) {
+        const auto& source = (sp.produced ? genres() : sp.currentBook ? idioms() : styles())[sp.src[r]];
+        for (auto& x : ensemblePart(source, sp.produced && sp.blend).part[r].patches)
+            add(x.patch, x.w, (uint64_t)sp.src[r]);
+    }
     // When the user asks for other instruments than the style knows, these stand in.
     struct Alt { Role r; const char* ids; };
     static const Alt alts[] = {
@@ -349,6 +364,10 @@ static std::string chooseKit(const Settings& s, const Style& style, uint64_t see
     for (auto& k : style.kits) add(k.id, k.w);
     if (s.traits[Acoustic] >= 0) { add("kit_rock", 0.05f); add("909", 0.05f); }
     std::string id = lot.winner < 0 ? "kit_rock" : ids[(size_t)lot.winner];
+    // Specialise after the lottery so a shared palette keeps its original
+    // probabilities and seed. Preload and playback both go through here.
+    if (id == "garage" && style.id == "garage") id = "two_step";
+    if (id == "breaks" && style.id == "dnb") id = "roller";
     return id.rfind("kit_", 0) == 0 ? id : "syn:" + id + ":" + std::to_string(seed % 997 + 1);
 }
 
@@ -369,7 +388,7 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     }
     if (spec.produced && chan == CSnare) {
         if (bank.starts_with("syn:")) gainDb -= bank.starts_with("syn:warehouse:") ? 5.3f :
-            bank.starts_with("syn:breaks:") ? 5.6f : bank.starts_with("syn:factory:") ? 4.5f : 4.7f;
+            (bank.starts_with("syn:breaks:") || bank.starts_with("syn:roller:")) ? 5.6f : bank.starts_with("syn:factory:") ? 4.5f : 4.7f;
         if (bank == "kit_rock") gainDb -= 4.3f;
         if (bank == "kit_jazz") gainDb -= 2.7f;
         if (spec.src[RSnare] == styleIndex("hiphop")) gainDb -= 2.1f;
@@ -401,10 +420,20 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
         gainDb -= chan == CKick ? 6.f : chan == CSnare ? 3.f : 2.f;
     if (spec.produced && chan == CHats && bank.starts_with("syn:warehouse:"))
         gainDb -= 1.5f;
-    if (spec.produced && chan == CHats && (bank.starts_with("syn:trap:") || bank.starts_with("syn:garage:")))
+    if (spec.produced && chan == CHats && (bank.starts_with("syn:trap:") || bank.starts_with("syn:garage:") || bank.starts_with("syn:two_step:")))
         gainDb += 3.7f;
-    if (spec.produced && chan == CSnare && (bank.starts_with("syn:garage:") || bank.starts_with("syn:trap:")))
+    if (spec.produced && chan == CSnare && (bank.starts_with("syn:garage:") || bank.starts_with("syn:two_step:") || bank.starts_with("syn:trap:")))
         gainDb -= 2.f;
+    if (spec.produced && bank.starts_with("syn:two_step:")) {
+        // Keep the delayed clap and the rim audible through the shuffled
+        // hats, without adding gain to the weight of the kick.
+        if (chan == CSnare) gainDb += 3.35f;
+        if (chan == CHats) gainDb -= 1.25f;
+        if (chan == CCym) gainDb += 1.35f;
+    }
+    if (spec.produced && chan == CComp && spec.src[RComp] == styleIndex("garage")) gainDb += 1.6f;
+    if (spec.produced && chan == CBass && spec.src[RBass] == styleIndex("garage"))
+        gainDb += patch == patchIndex("bass_reese") ? 1.95f : .6f;
     if (spec.produced && bank.starts_with("syn:factory:"))
         gainDb += chan == CCym ? 1.8f : chan == CSnare ? -0.5f : 0.f;
     if (spec.produced && chan == CComp && spec.src[RComp] == styleIndex("industrial") && bank == "gtr_di")
@@ -499,7 +528,7 @@ void Composer::pickInstruments(BarOut& o, bool all) {
     auto kitFor = [&](Role r, const char* salt) {
         if (spec.src[r] < 0) return std::string();
         if (spec.pianoPop && !spec.locked[BandDrums]) return std::string("kit_rock");
-        return chooseKit(have, book()[spec.src[r]], pieceSeed, salt);
+        return chooseKit(have, ensemblePart(book()[spec.src[r]], spec.produced && spec.blend), pieceSeed, salt);
     };
     int drumsPatch = patchIndex("drums"), percPatch = patchIndex("perc");
     std::string k = kitFor(RKick, "kit"), sn = kitFor(RSnare, spec.src[RSnare] == spec.src[RKick] ? "kit" : "snare"), h = kitFor(RHats, spec.src[RHats] == spec.src[RKick] ? "kit" : "hats");

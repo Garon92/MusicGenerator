@@ -135,8 +135,14 @@ void Composer::fitVoices(BarOut& o) {
             // An open drone string can be played more quietly but can't
             // be retuned to a third to accommodate a passing solo note.
             bool fixedDrone = !spec.blend && std::string_view(patch.id) == "tanpura";
+            // An unamplified, individually picked treble note is free
+            // to move to a nearby chord tone. The hand position is
+            // computed later in picking.cpp. Never displace the thumb,
+            // a damped riff or a note in an already chosen grip.
+            bool treble = generation >= GenreGeneration && !spec.blend &&
+                          fretted && patch.amp == 0 && !n.mute && pitch >= 55;
             if (!fixedDrone && !chord && (ch != CPad || generation >= GenreGeneration) &&
-                (!fretted || generation < GenreGeneration)) {
+                (!fretted || generation < GenreGeneration || treble)) {
                 // A single broken-chord note can use a nearby chord tone
                 // instead, provided it fits for its entire duration.
                 uint16_t tones = written.front().second.mask();

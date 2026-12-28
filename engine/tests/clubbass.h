@@ -37,7 +37,7 @@ static void testClubBass() {
         }
         return result;
     };
-    for (auto id : {"bass_roll", "bass_squelch", "bass_neuro"}) {
+    for (auto id : {"bass_roll", "bass_squelch", "bass_neuro", "bass_reese"}) {
         int index = patchIndex(id);
         CHECK(index >= 0, "%s: chybí nástroj", id);
         if (index < 0) continue;

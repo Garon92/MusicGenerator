@@ -1,6 +1,7 @@
 // Performance decisions above the note patterns. A player can answer, lay out for
 // a phrase or take the foreground, without changing the harmony or the clock.
 #include "production.h"
+#include <bit>
 
 namespace mg {
 namespace direction {
@@ -33,6 +34,59 @@ const Profile& forStyle(int index) {
     auto p = list[index];
     return p ? *p : neutral;
 }
+
+// The compressor follows the player, not the chosen sample. Attack is in
+// milliseconds. Release follows subdivisions of the current quarter note.
+struct Room {
+    float attack, release, duck, saturation, ambience;
+};
+
+static Room room(const Profile& p) {
+    switch (p.player) {
+    case Machine:
+        if (p.id == "dnb") return {17, .24f, .43f, .18f, .60f};
+        if (p.id == "techno") return {13, .32f, .78f, .23f, .44f};
+        return {10, .33f, .66f, .19f, .68f};
+    case Hard:  return {16, .28f, .87f, .22f, .48f};
+    case Roll:  return {12, .21f, .34f, .12f, .55f};
+    case Dance: return {15, .29f, .65f, .10f, .76f};
+    case Pulse: return {12, .26f, .62f, .06f, .84f};
+    case Dub:   return {16, .34f, .59f, .10f, .71f};
+    case Break: return {18, .22f, .40f, .13f, .80f};
+    case Bell:  return {14, .21f, .55f, .15f, .59f};
+    case Crate: return {8, .26f, .44f, .19f, .73f};
+    case Half:  return {15, .30f, .42f, .13f, .57f};
+    case Heavy: return {18, .20f, .37f, .16f, .79f};
+    case Riff:  return {22, .28f, .47f, .07f, .94f};
+    case Pocket:return {20, .19f, .45f, .04f, .87f};
+    case Combo: return {25, .31f, .38f, -.10f, 1.06f};
+    case Island:return {21, .22f, .43f, .05f, .83f};
+    case Latin: return {23, .18f, .39f, -.05f, .93f};
+    case Chorus:return {16, .26f, .56f, .04f, .89f};
+    case Ballad:return {22, .27f, .49f, -.08f, .94f};
+    case Arcade:return {9, .18f, .48f, -.06f, .52f};
+    case Drift: return {24, .38f, .74f, -.10f, 1.13f};
+    case Chamber: case Orchestra: return {30, .39f, .42f, -.16f, 1.18f};
+    case Keys: case Raga: case String: return {26, .30f, .38f, -.14f, 1.01f};
+    }
+    return {12, .25f, .72f, 0, 1};
+}
+
+struct Trim { std::string_view style; float low, mid, air; };
+static const Trim& adjustment(int index) {
+    static const std::vector<Trim> values = [] {
+        constexpr Trim table[]{
+#include "../data/studio.inc"
+        };
+        std::vector<Trim> result(styles().size());
+        for (auto item : table) {
+            int k = styleIndex(item.style);
+            if (k >= 0) result[k] = item;
+        }
+        return result;
+    }();
+    return values[index];
+}
 } // namespace direction
 
 bool completeDirections() {
@@ -47,9 +101,19 @@ void Composer::balance(MixState& mix) const {
     // selected drummer must not abruptly flip the colour of the entire ensemble.
     for (size_t i=0; i<now.size(); ++i) if (now[i] > 0) {
         const auto& p = direction::forStyle((int)i);
-        mix.lowDb += now[i]*p.low;
-        mix.presenceDb += now[i]*p.mid;
-        mix.airDb += now[i]*p.air;
+        const auto& eq = direction::adjustment((int)i);
+        const auto r = direction::room(p);
+        mix.lowDb += now[i]*(p.low + eq.low);
+        mix.presenceDb += now[i]*(p.mid + eq.mid);
+        mix.airDb += now[i]*(p.air + eq.air);
+        mix.drumAttack += now[i]*(r.attack - 12);
+        mix.drumRelease += now[i]*(r.release - .25f);
+        mix.duckBeats += now[i]*(r.duck - .72f);
+        mix.drumColour += now[i]*r.saturation;
+        mix.drumRoom += now[i]*(r.ambience - 1);
+        // Sparse plucked attacks need a little more headroom over the room tail.
+        if (p.id == "tango" || p.id == "celtic" || (p.id == "fado" && (spec.blend || have.families)))
+            mix.expressionDb += .85f*now[i];
     }
 }
 
@@ -214,20 +278,69 @@ void Composer::direct(BarOut& out, int owner) {
                     pulse(CHats,t,.26f,56,t==0?.68f:.56f);
             }
         }
+        if (id=="jungle" && (verse || peak) && !spec.blend && have.rhythm==RhythmAuto &&
+            sounding(CBass) && sounding(CSnare)) {
+            // Reserve the first half of each four-bar break for the
+            // sub and the chopped kit. A single delayed chord can
+            // answer the snare before the turn.
+            if (phase%4!=2) remove(CComp);
+            else {
+                std::erase_if(out.notes,[](const auto& n){
+                    return n.ch/2==CComp && n.beat>=1.8f;
+                });
+                for(auto& n:out.notes) if(n.ch/2==CComp) {
+                    n.vel*=.85f;
+                    n.dur=std::min(n.dur,.21f);
+                }
+                out.mix.echoSend[CComp]=.29f;
+            }
+            if (phase!=3) remove(CStab);
+            remove(CArp);
+            if (!late || phase%4!=3) remove(CPad);
+        }
         if (p.player==Break && (verse || peak) && slots[CSnare].on) {
             // Written cuts of individual kit strokes. Keep the two principal
             // accents in liquid, but displace every other jungle response.
             if (id=="jungle" && phase%2==1) {
                 remove(CSnare);
-                int lateHit = phase==7 ? 14 : odd ? 10 : 12;
-                for(int t:{2,4,7,9,lateHit,15}) {
+                // Re-cut the last half of the bar as a unit. The hat is
+                // interrupted with the snare, not a second loop over it.
+                int cut = (int(combine(pieceSeed,0x64616e63)%3)+phrase+s.turn+phase/2)%3;
+                int lateHit = phase==7 ? 14 : cut==0 ? 10 : cut==1 ? 12 : 11;
+                int before = cut==2 ? 8 : 9;
+                const float accent = phase==7 ? .98f : cut ? .84f : .91f;
+                for(int t:{2,4,cut==0?6:7,before,lateHit,15}) {
                     bool main = t==4 || t==lateHit;
-                    pulse(CSnare,t,main?.43f:.15f,38,main?.92f:.38f,main?0.f:-4.f);
+                    pulse(CSnare,t,main?.43f:.15f,38,main?(t==4?.90f:accent):t==before?.47f:.32f,main?0.f:-4.f);
                 }
                 if (phase==7) pulse(CSnare,13,.16f,38,.68f,-2.f);
+                else if (cut==1 && response)
+                    pulse(CSnare,11,.12f,38,.54f,-6.f);
                 if (phase==3 && slots[CKick].on) {
                     remove(CKick);
                     for(int t:{0,6,11}) pulse(CKick,t,.42f,36,t==0?.94f:.78f);
+                }
+                if (slots[CHats].on && have.rhythm==RhythmAuto && !spec.blend) {
+                    remove(CHats);
+                    for (int t:{0,2,3,5,6,8,10,11,12,14}) {
+                        if (t==lateHit || (t>11 && phase==7) || (t==5 && cut!=2)) continue;
+                        const bool open=t==6 || (t==12 && cut==0);
+                        pulse(CHats,t,open?.36f:.12f,open?46:42,open?.65f:t%2?.28f:.48f,t%2?-4:1);
+                    }
+                }
+            } else if (id=="jungle" && response && slots[CKick].on && !spec.blend &&
+                       have.rhythm==RhythmAuto && !last) {
+                // Pick up the downbeat with a pair of softer bass-drum
+                // slices, leaving the following two snare accents exposed.
+                remove(CKick);
+                for (int t:{0,odd?3:2,odd?9:10,spare?13:14})
+                    pulse(CKick,t,t==0?.51f:.32f,36,t==0?.96f:t<4?.61f:t>12?.68f:.82f);
+                if (late && phase==6) {
+                    remove(CSnare);
+                    for (int t:{1,4,6,7,9,11,14,15}) {
+                        bool strong=t==4 || t==11;
+                        pulse(CSnare,t,strong?.43f:.13f,38,strong?.91f:t%2?.46f:.29f,strong?0.f:-3.f);
+                    }
                 }
             } else if (id=="liquidfunk") {
                 for (auto& n:out.notes) if (n.ch/2==CSnare && n.vel<.6f) n.vel*=.77f;
@@ -260,6 +373,105 @@ void Composer::direct(BarOut& out, int owner) {
                 auto c = chord(tick);
                 int voice = (tick==5 || tick==10) ? c.fifth : 0;
                 pulse(CArp,tick,.27f,production::registerAt(c.root+voice,61),tick==10?.74f:.57f);
+            }
+        }
+        if (id=="numetal" && !spec.blend && (verse || l=='b') && have.rhythm==RhythmAuto &&
+            slots[CKick].on && slots[CBass].on && slots[CComp].on && slots[CSnare].on) {
+            // Write one syncopated low-string part. A muted string and
+            // the bass player's left hand choke together. In the answer
+            // release the fretting hand after the snare and let the next
+            // open fifth ring. Keep the second guitarist out of the gaps.
+            constexpr int cells[][5] = {{0,3,6,10,14}, {0,2,7,10,13},
+                                        {0,3,7, 9,14}, {0,6,9,11,15}};
+            int call = int(combine(pieceSeed,0x646f776e) % std::size(cells));
+            int reply = (call + 1 + (phrase+s.turn)%3) % std::size(cells);
+            // The pickup and downbeat stay recognisable when the
+            // refrain returns. Answer with a different end to that
+            // same riff before borrowing the next cell.
+            int cell[5];
+            const auto& pattern = cells[bar%2 && phase!=5 ? reply : call];
+            std::copy_n(pattern,5,cell);
+            if ((phrase+s.turn+int(response))%2) {
+                cell[3] = pattern[3] < 11 ? pattern[3]+1 : 10;
+                cell[4] = pattern[4]==15 ? 14 : 15;
+            }
+            remove(CKick); remove(CSnare); remove(CBass); remove(CComp);
+            remove(CArp);
+            if (!peak || phase!=7) remove(CComp2);
+            const int low = std::max(patches()[slots[CComp].patch].lo,
+                                     patches()[slots[CBass].patch].lo+12);
+            for (int j=0;j<5;++j) {
+                int t=cell[j];
+                if (j==4 && (last || (peak && !response))) continue;
+                bool open = j==0 || (j==3 && (peak || response));
+                int pitch = production::registerAt(chord(t).bass,low);
+                float span = .25f*((j==4 ? 16 : cell[j+1])-t);
+                float len = open ? span*(peak?.95f:.77f) : std::min(.23f,span*.74f);
+                float attack = open ? .96f : j==4 ? .71f : .85f;
+                pulse(CKick,t,.33f,36,attack);
+                pulse(CBass,t,len,pitch-12,attack*.95f,1);
+                pulse(CComp,t,len,pitch,attack,-2);
+                out.notes.back().mute=open ? .15f : .79f;
+                if (open || (peak && j==2) || (response && j==1)) {
+                    pulse(CComp,t,len,pitch+7,attack*.91f,1);
+                    out.notes.back().mute=open ? .11f : .65f;
+                }
+            }
+            pulse(CSnare,4,.46f,38,.85f,7);
+            pulse(CSnare,12,.54f,38,.94f,9);
+            if (response && cell[2]!=7) pulse(CSnare,7,.13f,38,.35f);
+            if (peak && slots[CHats].on) {
+                remove(CHats);
+                for (int t=0;t<16;t+=2) {
+                    if ((t==0 && phase%4==0 && sounding(CCym)) || (last && t>=12)) continue;
+                    bool open = t==6 || t==14 || (response && t==2);
+                    pulse(CHats,t,open?.49f:.25f,open?46:42,open?.74f:t%4?.53f:.68f);
+                }
+            }
+        }
+        if (!spec.blend && have.rhythm==RhythmAuto && slots[CKick].on && !last) {
+            if (id=="kpop" && (verse || (l=='b' && response))) {
+                // A broken beat under the verse. Let the straight kick
+                // return with the hook and alternate with a cut-up reply.
+                remove(CKick);
+                for (int t : {0, spare ? 3 : 6, response ? 9 : 10, 14}) {
+                    if (t==14 && !peak && !response) continue;
+                    pulse(CKick,t,.36f,36,t==0?.93f:t==14?.74f:.84f);
+                }
+            }
+            if (id=="metalcore" && verse && sounding(CComp)) {
+                // Let the foot trace the low guitar syncopations in the
+                // verse. Save the continuous double pedal for the chorus.
+                int strokes=0;
+                for (auto& n:out.notes) if (n.ch/2==CComp && n.key<=54)
+                    strokes|=1 << std::clamp(int(4*n.beat+.5f),0,15);
+                if (std::popcount((unsigned)strokes)>=3) {
+                    remove(CKick);
+                    for (int t=0;t<16;++t) if (strokes>>t & 1)
+                        pulse(CKick,t,.23f,36,t%4?.84f:.95f);
+                }
+            }
+            if ((id=="punk" || id=="poppunk") && slots[CSnare].on && peak && phase<6) {
+                // Return to 2 and 4 for the chant.
+                // Keep the fast offbeat snare for the turnaround.
+                remove(CSnare);
+                pulse(CSnare,4,.34f,38,.91f);
+                pulse(CSnare,12,.37f,38,.97f);
+            }
+        }
+        if (id=="popballad" && !spec.blend && have.rhythm==RhythmAuto && slots[CSnare].on &&
+            (peak || (verse && (s.turn || late)))) {
+            // Move from side stick to a full backbeat. A brush pickup
+            // leads into the next phrase. Keep the existing drum fill.
+            if (!last) {
+                remove(CSnare);
+                pulse(CSnare,4,.32f,peak?38:37,peak?.66f:.42f,8);
+                pulse(CSnare,12,.44f,peak?38:37,peak?.76f:.54f,13);
+                if (peak && phase==3) pulse(CSnare,15,.15f,38,.32f,4);
+            }
+            if (peak && !sounding(CKick)) {
+                pulse(CKick,0,.54f,36,.81f);
+                if (!last) pulse(CKick,response?10:8,.42f,36,.66f);
             }
         }
         if (id=="metalcore" && l=='c' && slots[CKick].on && slots[CComp].on) {
@@ -301,7 +513,16 @@ void Composer::direct(BarOut& out, int owner) {
         break;
     case direction::Pulse:
         wait = verse && !late && !s.turn;
-        if (id=="newwave") breathe=true;
+        if (id=="newwave") {
+            // The guitar chops against the keyboard on alternate phrases.
+            breathe=true;
+            wait = verse || !response;
+            rest = verse && phase==7;
+            if (!spec.blend && body && sounding(CComp)) {
+                if (!peak || response) remove(CPad);
+                if (peak && !response) remove(CArp);
+            }
+        }
         break;
     case Dub:
         rest = !solo && (l=='k' || (body && (!response || (odd && !peak))));
@@ -334,12 +555,48 @@ void Composer::direct(BarOut& out, int owner) {
         // string ringing on the call, mute between pick attacks in the reply.
         rest = verse && ((p.player==Heavy && (phase>=6 || (phase==3 && !s.turn))) ||
             (p.player==Riff && !s.turn && phase==7));
-        if (id=="punk" || id=="numetal") rest = verse ? response || phase==5 : peak && bar%4==3;
+        if (id=="punk") rest = verse ? response || phase==5 : peak && bar%4==3;
+        if (id=="numetal" && !spec.blend) {
+            // The low riff is the hook. A single mid-register reply
+            // enters after four bars, then clears the returning pedal.
+            if (verse || l=='b') {
+                remove(CCounter);
+                if (phase!=4 && phase!=5) remove(CLead);
+                else for (auto& n : out.notes) if (n.ch/2==CLead) {
+                    const auto& guitar = patches()[slots[CLead].patch];
+                    while (n.key>66 && n.key-12>=guitar.lo) n.key-=12;
+                    n.vel *= .82f;
+                    n.slide = 0;
+                    n.dur = std::min(n.dur,.78f);
+                }
+            }
+            gain(CComp,3.8f);
+            gain(CBass,-.9f);
+            gain(CLead,-3.6f);
+            gain(CComp2,-2.5f);
+            rest=false;
+        }
         if (id=="metalcore" && l=='c') rest=true;
         wait = verse && !late && !s.turn;
         if (id=="grunge" || id=="alternativerock") {
             expression=peak?.72f:verse?-1.35f:0;
             if(verse) back=.81f;
+        } else if (id=="metal") {
+            // The guitar states the pedal motif, then gives the last
+            // beat back to the drummer before the open refrain.
+            if (verse) {
+                rest = response && (!s.turn || phase==7);
+                back = late ? .91f : .82f;
+            }
+            if (peak) expression=.48f;
+        } else if (id=="poppunk") {
+            // Tighter palm in the verse, open strum over the backbeat.
+            for (auto& n:out.notes) if (n.ch/2==CComp) {
+                if (verse && n.beat>0) {
+                    n.mute=std::max(n.mute,.64f);
+                    n.dur=std::min(n.dur,.31f);
+                } else if (peak) n.mute*=.25f;
+            }
         } else if (verse && !late) back=.90f;
         break;
     case Pocket:
@@ -349,6 +606,13 @@ void Composer::direct(BarOut& out, int owner) {
         if (id=="funk" && bar>=8 && phase>=6) rest=false;
         wait = !peak && !solo && !response;
         breathe = !solo && id!="funk";
+        if (id=="disco" && body && !spec.blend && sounding(CComp)) {
+            // Keep the moving high string answer, but release the
+            // sustained desk and the doubled backing beneath it.
+            if (sounding(CArp) || !peak) remove(CPad);
+            if (sounding(CArp) && sounding(CLead)) remove(CComp2);
+            if (!response || sounding(CArp)) remove(CStab);
+        }
         if (id=="motown") {
             gain(CPerc,1.3f);
             if (verse && !s.turn) back=.79f;
@@ -364,6 +628,13 @@ void Composer::direct(BarOut& out, int owner) {
         break;
     case Island: case Latin:
         wait = (verse && !late && !s.turn) || solo;
+        if (id=="bachata" && body && !solo) {
+            // Expose the requinto's answer above the rhythm guitar
+            // instead of having both players pick a continuous line.
+            rest = verse && phase==7;
+            wait = !response;
+            if (!spec.blend && !response && sounding(CComp) && sounding(CLead)) remove(CArp);
+        }
         if (id=="mariachi" || id=="ranchera" || id=="banda") {
             rest = !solo && bar%8==7 && !last;
             wait = !response || solo;
@@ -407,6 +678,12 @@ void Composer::direct(BarOut& out, int owner) {
             noKit=true;
         }
         if (id=="indiefolk" || id=="countrypop") wait=verse || !response;
+        if (id=="folkrock") {
+            wait = verse || !response;
+            rest = verse && phase==7;
+            if (verse) back = late ? .9f : .78f;
+            if (peak) expression=.61f;
+        }
         if (id=="flamenco") {
             expression = response ? .3f : -.4f;
             wait = solo || (verse && !late);
@@ -442,10 +719,19 @@ void Composer::direct(BarOut& out, int owner) {
             expression=(peak?.68f:l=='c'?-1.65f:-.5f) + .75f*(progress-.5f);
             back = id=="baroque" ? (l=='c'?.69f:peak?1.f:.89f) : (peak?1.f:response?.82f:.70f);
             wait = id=="classical" ? !peak && !response : l=='c' && !response;
-            // A chamber cadence yields to the accompaniment. The baroque
-            // bass continues throughout the echo, with the upper part resting.
-            if (id=="classical") rest = verse && (phase==7 || (phase==3 && !s.turn));
-            else if (l=='c' && !late) rest = bar%4==3;
+            // Leave room just before the answer. Keep the final note
+            // of both cadences audible above the accompaniment.
+            if (id=="classical") {
+                rest = verse && phase==5 && !s.turn;
+                if (!spec.blend && body && !solo && !peak && phase==1 &&
+                    sounding(CBass) && sounding(CLead)) remove(CComp);
+            } else {
+                rest = (l=='c' && !late && bar%4==3) || (verse && phase==5 && odd);
+                // In the echo, the keyboard continues the bass without
+                // the cello doubling it. The upper parts keep moving.
+                if (!spec.blend && verse && (phase==4 || phase==5) &&
+                    sounding(CComp) && sounding(CLead) && !rest) remove(CBass);
+            }
         }
         if (id=="orchestra") expression=full?1.1f:l=='c'?-2.3f:-.95f;
         break;
@@ -455,6 +741,43 @@ void Composer::direct(BarOut& out, int owner) {
         wait = !peak || (!late && !s.turn);
         expression = peak?.6f:verse&&!s.turn?-1.25f:0;
         back = verse&&!s.turn?.78f:1;
+        if (id=="singersongwriter" || id=="fado") {
+            rest = verse && (phase==7 || (id=="fado" && phase==3 && !s.turn));
+            if (id=="fado") {
+                wait = !response && !solo;
+                // Include the acoustic lift before the soft knee so the
+                // final sung response still has room to grow.
+                if (!spec.blend) expression += .85f;
+            }
+            if (verse && !s.turn && !spec.blend && sounding(CComp) && sounding(CLead) &&
+                !rest && (phase==1 || phase==5)) remove(CBass);
+            if (verse && !late) back *= .87f;
+        }
+        if (id=="popballad" && !spec.blend && have.rhythm==RhythmAuto && metre==4) {
+            // Let the pianist carry the eighth notes until the drummer
+            // answers on the closed hat. Keep the cross-stick behind
+            // the melody, even when the last fill opens up.
+            gain(CSnare,-4.5f);
+            gain(CKick,-1.7f);
+            gain(CComp,1.3f);
+            gain(CLead,.8f);
+            if (slots[CHats].on && !last && (peak || l=='p' || (verse && late && response))) {
+                const int start = peak ? 0 : 8;
+                for (int tick = start; tick < 16; tick+=2) {
+                    const float t=warp(.25f*tick);
+                    if (std::any_of(out.notes.begin(),out.notes.end(),[&](const NoteOut& n) {
+                        return (n.ch/2==CHats || n.ch/2==CCym) && std::abs(n.beat-t)<.1f;
+                    })) continue;
+                    const float strength=(tick%4 ? .33f : .45f) + (peak ? .09f : 0.f);
+                    pulse(CHats,tick,.19f,42,strength,tick%4 ? 8.f : -3.f);
+                }
+            }
+        }
+        if (id=="popballad" || id=="mandopop") {
+            rest = verse && phase==7;
+            if (verse && !late) back *= .85f;
+            if (peak) expression = .68f + .66f*s.peak;
+        }
         breathe=true;
         break;
     case Chorus:
@@ -470,6 +793,11 @@ void Composer::direct(BarOut& out, int owner) {
             gain(CKick,-1.7f);
             gain(CComp,1.4f);
         } else breathe=true;
+        if (id=="jpop" || id=="arabpop" || id=="turkishpop") {
+            wait = !peak || !response;
+            rest = verse && phase==7;
+            if (verse && !late) back*=.84f;
+        }
         break;
     case Drift:
         if (id=="ambient" || id=="minimal") rest=body && phase<3 && odd;
@@ -484,6 +812,12 @@ void Composer::direct(BarOut& out, int owner) {
         break;
     case Arcade:
         wait = body && (verse || !response);
+        // In the adventure cue these voices take over, not double,
+        // the tune and ostinato. Thinning them would leave a hole.
+        if (id=="videogamemusic" && verse && response && metre==4 && have.rhythm==RhythmAuto &&
+            ((!sounding(CLead) && sounding(CCounter)) ||
+             (sounding(CArp) && std::none_of(out.notes.begin(), out.notes.end(),
+                [](const auto& n){ return n.ch/2==CComp && n.beat>=2; })))) wait=false;
         if (id=="chiptune" && verse && phase==7) rest=true;
         break;
     case Raga:

@@ -273,6 +273,72 @@ void Composer::phrase(Material& m, const Style& style, const Patch& patch) {
             }
         }
     }
+    if (spec.produced && !spec.blend && !solo && !riff && end >= 2*beats &&
+        (section.letter == 'a' || section.letter == 'b')) {
+        const int toWritten = mod(m.key - m.themeKey + 6, 12) - 6;
+        const auto& changes = m.chords[(first+1)%m.chords.size()];
+        const auto& next = changes.front().second;
+        const auto& id = style.id;
+        if (id == "baroque" && !answer && head >= 3 && !motif.empty()) {
+            // Sequence the subject through the next harmony. The rhythm
+            // and diatonic intervals belong to this particular subject.
+            // On a return, invert its tail while preserving the entry.
+            line.resize(head);
+            int entry = nearestInMask(line.front().pitch + toWritten - 2, next.mask());
+            const auto tones = chordScale(scaleMask(m.key, m.mode), next);
+            const bool invert = (pass + first/4) % 2;
+            for (const auto& cell : motif) {
+                int steps = invert ? -cell.steps : cell.steps;
+                int target = stepInMask(entry, tones, steps) - toWritten;
+                line.push_back({beats+cell.pos, cell.dur, target,
+                                cell.accent ? .74f : .63f, 0, cell.accent});
+            }
+        } else if (answer && (id == "classical" || id == "baroque") &&
+                   (next.root == m.key || mod(next.root-m.key,12) == 7)) {
+            // Let the ear hear the question on scale degree 2 above V.
+            // Resolve 7–1 or 2–1 on the return to I. Both notes belong to
+            // their sounding chords even over the cadential six-four.
+            const bool home = next.root == m.key;
+            const int goal = home ? m.key : mod(m.key + 2, 12);
+            const auto& before = m.chords[first%m.chords.size()].back().second;
+            const int approach = home ? (pass % 2 ? 2 : -1) : 1;
+            const float beat = metre == 6 ? 1.5f : 1.f;
+            float pickup = beats - .5f*beat;
+            while (!line.empty() && line.back().pos >= pickup-.01f) line.pop_back();
+            head = std::min(head, (int)line.size());
+            int near = line.empty() ? (patch.lo+patch.hi)/2 : line.back().pitch+toWritten;
+            const int landing = nearestInMask(near, 1u << goal);
+            int step = nearestInMask(landing+approach, before.mask());
+            line.push_back({pickup, .465f*beat, step-toWritten, .71f, 0, true});
+            line.push_back({beats, beats*(home?.77f:.52f), landing-toWritten, home?.74f:.68f, 0, true});
+            shift = 0;
+        } else if (style.kind == LeadKind::Hook && !line.empty() && !drift) {
+            // One line of the hook lasts through the accented beat.
+            // Avoid an endless chain of different syllables. Leave the
+            // original lead-in alone and lengthen only a real chord tone.
+            if (chorus && answer && line.size() > (size_t)head+2) {
+                auto tail = std::find_if(line.begin()+head, line.end(), [&](const Mel& n) {
+                    return n.pos >= beats && n.pos < end-1.1f && n.strong;
+                });
+                if (tail != line.end() && tail+1 != line.end()) {
+                    float stop = end - (id == "popballad" || id == "mandopop" ? .75f :
+                                        id == "pop" ? .5f : .48f);
+                    tail->dur = stop - tail->pos;
+                    tail->vel *= 1.06f;
+                    line.erase(tail+1,line.end());
+                }
+            } else if (!chorus && !answer && line.size() > (size_t)head+1) {
+                // In the verse the short weak syllables lead into the
+                // stressed word on one repeated pitch.
+                for (size_t i = std::max(head,1); i+1 < line.size(); ++i) {
+                    if (line[i].strong || line[i].dur > .59f || line[i].pos < beats) continue;
+                    line[i].pitch = line[i+1].pitch;
+                    line[i].vel *= .89f;
+                    break;
+                }
+            }
+        }
+    }
     fitPhrase(line, m, patch, first, previous, shift, cadence, head);
 
     // One gesture per answer, chosen before playing either bar. Never break up the

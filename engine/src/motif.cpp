@@ -15,7 +15,7 @@ void Composer::makeMotif() {
     // swing, Latin anticipations and the grouping of compound metres.
     Lottery rhythm(r.next());
     std::vector<std::vector<Ev>> choices;
-    auto consider = [&](const Pattern& pattern) {
+    auto consider = [&](const Pattern& pattern, bool local = false) {
         if (pattern.metre != 4 && pattern.metre != metre) return;
         auto v = events(pattern, 0, 1);
         if (v.size() < 3 || v.front().pos >= beats * 0.4f) return;
@@ -41,10 +41,16 @@ void Composer::makeMotif() {
             if (v.front().pos > 0 && (s.kind == LeadKind::Riff || s.kind == LeadKind::Head)) weight *= 2;
             if (have.rhythm == Steady && v.front().pos > 0) weight *= 0.15f;
         }
+        // The general "folk", "sync" etc. cells appear in many books.
+        // Give the style's own written rhythms the opening statement
+        // more often, keeping the general pool available for variation.
+        if (local) weight *= 4.f;
         rhythm.add(hashStr(pattern.raw), weight);
         choices.push_back(std::move(v));
     };
-    for (auto& cell : s.cells) consider(cell);
+    const auto& common = styles()[melodyStyle()].cells;
+    for (size_t i = 0; i < s.cells.size(); ++i)
+        consider(s.cells[i], spec.produced && (i >= common.size() || s.cells[i].raw != common[i].raw));
     if (metre == 3 || metre == 6) for (auto& cell : metreCells(metre)) consider(cell);
 
     std::vector<Ev> pattern;

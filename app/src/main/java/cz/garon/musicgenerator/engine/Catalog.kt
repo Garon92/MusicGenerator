@@ -230,7 +230,7 @@ class Catalog(val styles: List<Style>, private val instruments: List<Int>) {
             put(R.string.inst_accordion, "accordion")
             put(R.string.inst_upright, "bass_upright", "contrabass", "cellos_bass")
             put(R.string.inst_ebass, "bass_finger", "bass_pick", "bass_flat")
-            put(R.string.inst_synthbass, "bass_moog", "bass_sub", "bass_saw", "bass_acid", "bass_reese", "bass_wobble",
+            put(R.string.inst_synthbass, "bass_moog", "bass_sub", "bass_saw", "bass_acid", "bass_reese", "bass_roller", "bass_skip", "bass_wobble",
                 "bass_fm", "bass_pluck", "bass_chip", "bass_neuro", "bass_squelch", "bass_roll", "bass_ebm")
             put(R.string.inst_808, "bass_808")
             put(R.string.inst_eguitar, "gtr_clean", "gtr_funk", "gtr_jazz", "gtr_valve", "gtr_echo", "gtr_twang")
@@ -264,7 +264,7 @@ class Catalog(val styles: List<Style>, private val instruments: List<Int>) {
             put(R.string.inst_synth, "synth_stab", "supersaw", "saw_pluck", "pluck_soft", "arp_saw", "arp_square", "chip_arp", "strings_synth", "brass_synth", "lead_saw", "lead_super", "lead_square", "lead_soft", "lead_whistle", "lead_chip", "lead_fm")
             put(R.string.inst_pad, "pad_warm", "pad_saw", "pad_glass", "pad_dark")
             put(R.string.inst_bell, "fm_bell")
-            put(R.string.inst_voices, "choir", "voice_ooh")
+            put(R.string.inst_voices, "choir", "voice_ooh", "vocal_cut")
             put(R.string.inst_talkbox, "talkbox")
             put(R.string.inst_timpani, "timpani")
         }

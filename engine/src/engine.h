@@ -42,6 +42,7 @@ public:
 
     // May be called from any thread.
     void set(const Settings& s, int revision = 0);
+    void setAndSkip(const Settings& s, int revision);   // select the next piece without warming an edit of this one
     void setLevels(int drums, int bass, int backing, int lead); // 0..150%, applied at the next audio block
     void planRadio(const Settings& s, int id, int bars); // one edit on a phrase boundary, 0 for the next ready bar
     bool cancelRadio();                                  // true if the edit was still cancellable
@@ -135,6 +136,8 @@ private:
     bool warmRadio() const { return radio && radio->due <= streamBar + 3; } // four bars ahead
     void resetRadio();
     std::vector<std::string> wanted();
+    void setLocked(const Settings& s, int revision);
+    void skipLocked();
     void ask();                         // for the instruments of the coming music
     std::vector<std::string> ahead;     // those of the next piece, asked for before this one ends                   // instruments of what will play next
     double waited = 0;
@@ -144,6 +147,7 @@ private:
     uint32_t solo_ = 0;
     std::atomic<uint32_t> levels{0x64646464u}; // four percentages, 100% each
     Smooth faders[4], effectReturn;
+    bool movingFaders = false;
     double nextBar = 0;
     uint64_t order = 0;
     uint64_t firstIncoming = 0;
@@ -168,6 +172,7 @@ private:
     Biquad tiltLow, tiltHigh, busBody, kLow, kHigh;
     Biquad hallCut, roomCut, echoCut, backingEq;
     float leadFocus = 0;
+    float drumAttack = 12, drumRelease = .25f, drumColour = 0, drumRoom = 1;
     Compressor glue, drumGlue;
     Limiter limiter;
     double kSum = 0, beforeFaders = 0, afterFaders = 0;

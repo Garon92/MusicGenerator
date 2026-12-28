@@ -16,7 +16,8 @@ void touch(Performance& m, Player& hand, int channel) {
     const bool left = piano && !lead && m.spec.pianoShare && channel == CComp;
     const bool alone = m.part[CBass].notes.empty() && m.part[CKick].notes.empty();
     const bool arrival = m.ending || m.info.bar % 4 == 3;
-    const bool dry = pluck || hand.style == "funk" || hand.style == "baroque" ||
+    const bool dry = (m.spec.produced && hand.style == "ragtime") ||
+                     pluck || hand.style == "funk" || hand.style == "baroque" ||
                      hand.style == "swing" || hand.style == "reggae" || hand.style == "bossa";
     const float beat = m.beatMs;
     const float time = std::min(1.f, beat / 500.f);

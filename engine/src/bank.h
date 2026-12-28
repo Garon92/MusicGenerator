@@ -16,6 +16,7 @@ struct Zone {
     float root, gain;
     uint32_t start, len, loop, loopLen;
     Articulation art = Articulation::Attack;
+    uint32_t onset = 0;  // frames to the first sustained sound, measured after decode
 };
 
 struct Bank {

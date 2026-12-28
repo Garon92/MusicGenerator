@@ -39,6 +39,7 @@ struct NoteOut {
     int ch;
     float key, vel, slide = 0, slideTime = 0.06f, swell = 0, pan = 0, ms = 0, mute = 0;
     float legato = 0, arc = 0;   // connected attack and a swell within one bow or breath
+    float nail = 0;              // nail contact on a plucked string
     float scatter = 0;           // independent velocity noise in the original written part
 };
 struct ChannelSet { int ch; int patch; std::string bank; float gain, pan, rev, dly; };
@@ -46,6 +47,8 @@ enum class AutoKind : uint8_t { Cut, Gain, Wobble };
 struct Auto { float beat; int chan; AutoKind kind; float value, beats; };   // chan = part, both slots follow
 struct MixState {
     float lowDb = 0, presenceDb = 0, airDb = 0;
+    float drumAttack = 12, drumRelease = .25f, duckBeats = .72f;
+    float drumColour = 0, drumRoom = 1;
     float echoSend[ChanCount]{}; // additive throws on individual instruments, scoped to this bar
     float v[MixCount]{}, delayBeats = 0.75f, expressionDb = 0;
     bool breakdown = false, clarity = false;
@@ -196,6 +199,7 @@ private:
     void perform(BarOut& o);
     int producerOf(int channel) const;
     void productionFor(BarOut& o, int owner);
+    void foreground(BarOut& out, int owner);
     void direct(BarOut& o, int owner);
     void balance(MixState& mix) const;
     void combineParts(BarOut& o);

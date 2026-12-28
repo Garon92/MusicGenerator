@@ -14,6 +14,170 @@ int Composer::producerOf(int channel) const {
     return spec.src[roleOf(channel)];
 }
 
+// Final handoffs between players. Preserve the characteristic rhythm and
+// original note starts. For a blend the separate conductor below decides
+// which guest owns a response, so never thin the guest's entire score here.
+void Composer::foreground(BarOut& out, int owner) {
+    if (spec.blend || have.families || have.rhythm!=RhythmAuto ||
+        std::any_of(std::begin(spec.locked), std::end(spec.locked), [](bool x){return x;})) return;
+    const auto& section = form[sec];
+    const char l = section.letter;
+    const bool verse = l=='a', peak = section.peak>=0 || l=='d';
+    if (section.openingHook || (!verse && !peak && l!='b' && l!='s' && l!='c' && l!='k')) return;
+    const auto& id=book()[owner].id;
+    const int phase=bar%8;
+    const bool response=bar%4>=2;
+    const bool last=bar+1==section.bars;
+    const bool reprise=section.turn || bar>=section.bars/2;
+    auto playing=[&](int ch) {
+        return std::any_of(out.notes.begin(),out.notes.end(),[ch](const auto& n){ return n.ch/2==ch; });
+    };
+    auto rest=[&](int ch) { std::erase_if(out.notes,[ch](const auto& n){return n.ch/2==ch;}); };
+    if (metre==4 && !last && (verse || peak) && slots[CSnare].on) {
+        if (id=="metalcore" && slots[CKick].on && playing(CComp)) {
+            // Reserve the continuous double pedal for the long chord.
+            // In the answering line, the feet follow the short chugs
+            // and stop a sixteenth before the crash.
+            if (response || (verse && !reprise)) {
+                bool strikes[16]{};
+                int count=0;
+                for (auto& n:out.notes) if(n.ch/2==CComp) {
+                    int t=std::clamp(int(4*n.beat+.5f),0,15);
+                    if (t<15 && !strikes[t]) { strikes[t]=true; ++count; }
+                }
+                if (count>=2) {
+                    rest(CKick);
+                    for (int t=0;t<15;++t) if (strikes[t]) {
+                        note(out,CKick,.25f*t,.23f,36,t%4?.87f:.96f);
+                        if (t%4==0 && !strikes[t+1] && !strikes[t+2] && phase!=7)
+                            note(out,CKick,.25f*(t+1),.18f,36,.73f);
+                    }
+                }
+            }
+        }
+        if (id=="symphonicmetal" || id=="folkrock" || id=="soul") {
+            // Leave fills alone. Anchor the guitars at 2 and 4, with a
+            // softer rim response behind the voice in the acoustic verse.
+            if (peak || phase<6) {
+                bool metal=id=="symphonicmetal";
+                rest(CSnare);
+                for (int t : {1,3}) {
+                    float v=metal?.91f:id=="soul"?.74f:peak?.81f:.65f;
+                    note(out,CSnare,(float)t,metal?.45f:.32f,
+                         !metal && verse && !reprise && t==1?37:38,
+                         v+(t==3?.04f:-.03f),metal?-1.f:id=="soul"?13.f:6.f);
+                }
+                if (id=="soul" && response) note(out,CSnare,2.75f,.15f,38,.29f,7.f);
+            }
+        }
+    }
+
+    if (id=="ragtime" || id=="classicalguitar" || id=="flamenco" ||
+        id=="ranchera" || id=="banda" || id=="singersongwriter" || id=="celtic") {
+        // Shape a complete strain. A lighter return of the left hand
+        // leaves room for the right hand's syncopations or ornament.
+        bool rag=id=="ragtime", pick=id=="classicalguitar" || id=="flamenco";
+        bool soft=l=='c' || (verse && !section.turn && phase<4);
+        for (auto& n:out.notes) {
+            int ch=n.ch/2;
+            if (ch<CBass || ch>CStab) continue;
+            bool tune=ch==CLead || ch==CCounter;
+            if (soft) n.vel*=tune?.93f:rag?.76f:pick?.81f:.85f;
+            else if (peak && reprise) n.vel=std::min(.99f,n.vel*(tune?1.06f:1.04f));
+            if (rag && ch==CComp && (phase==3 || l=='c'))
+                n.dur=std::min(n.dur,.29f);
+            if (pick && !tune && phase==3 && !last && n.beat<beats-.35f)
+                n.dur=std::min(n.dur,beats-.30f-n.beat);
+        }
+    }
+
+    if (id=="garage" || id=="dancehall" || id=="trap") {
+        // A vocal chop answers the beat. No continuous solo over the
+        // verse or the first half of the breakdown.
+        if (playing(CBass) && (playing(CComp) || playing(CHats)) &&
+            ((verse && response) || (l=='k' && !reprise) || (peak && phase==6))) {
+            rest(CLead);
+            rest(CCounter);
+        }
+        if (verse && !section.turn && id=="garage")
+            for(auto& n:out.notes) if(n.ch/2>=CBass && n.ch/2<=CStab) n.vel*=.85f;
+    }
+
+    if (!playing(CLead) || !playing(CComp)) return;
+    if (id=="reggaeton") {
+        // Expose the syncopated snare. A pad is for the gap after the
+        // call, not a held chord underneath the whole dembow.
+        rest(CPad);
+        if (!response) rest(CArp);
+        if (verse || !response) rest(CComp2);
+    } else if (id=="soul" || id=="nudisco" || id=="electropop" ||
+               id=="poprap" || id=="mandopop" || id=="filmi") {
+        if (verse || !response) {
+            if (id=="soul") rest(CPad);
+            else rest(CStab);
+            rest(CComp2);
+            if (id=="mandopop" || id=="soul") rest(CArp);
+            else rest(CPad);
+        } else {
+            if (playing(CArp)) rest(CComp2);
+            if (id!="mandopop" && id!="filmi") rest(CPad);
+            if (id=="nudisco") rest(CStab);
+            if (id=="soul") rest(CArp);
+        }
+    } else if (id=="film" || id=="postrock" || id=="progressiverock") {
+        // Reserve the full string desk or second guitar for the final
+        // statement. Trade tremolo and held voicings on earlier passes.
+        if (!peak || !reprise) {
+            if (!response || playing(CArp)) rest(CComp2);
+            if (response || verse) rest(CPad);
+            if (playing(CArp)) rest(CStab);
+        }
+    }
+    if (id=="bachata" || id=="norteno" || id=="pagode" || id=="bluegrass" ||
+        id=="ranchera" || id=="mariachi" || id=="banda") {
+        // Let the requinto, accordion or fiddle keep its approach note.
+        // On simultaneous picked semitones, place the accompaniment in
+        // the adjacent octave, respecting the register and hand position.
+        for (auto& n:out.notes) {
+            const int ch=n.ch/2;
+            if (ch<CComp || ch>CArp || slots[ch].patch<0) continue;
+            auto edge=[&](float pitch) {
+                return std::any_of(out.notes.begin(),out.notes.end(),[&](const auto& m){
+                    return m.ch/2==CLead && std::abs(n.beat-m.beat)<.05f &&
+                           std::abs(std::abs(m.key-pitch)-1.f)<.25f;
+                });
+            };
+            if (!edge(n.key)) continue;
+            // Keep the bellows melody intact. The guitarist can leave
+            // one string out of a strum instead of jumping an octave.
+            if (id=="norteno") {
+                if (std::any_of(out.notes.begin(),out.notes.end(),[&](const auto& m){
+                    return &m!=&n && m.ch==n.ch && std::abs(n.beat-m.beat)<.075f && !edge(m.key);
+                })) {
+                    n.vel=0;
+                    continue;
+                }
+                n.dur=std::min(n.dur,.13f);
+                n.vel*=.62f;
+                continue;
+            }
+            const auto& p=patches()[slots[ch].patch];
+            bool shifted=false;
+            for (float key : {n.key-12,n.key+12}) {
+                if (key<p.lo || key>p.hi || edge(key)) continue;
+                bool blocked=std::any_of(out.notes.begin(),out.notes.end(),[&](const auto& m){
+                    return &n!=&m && m.ch==n.ch && std::abs(m.beat-n.beat)<.055f &&
+                           (std::abs(m.key-key)<.5f || std::abs(m.key-key)>14.f);
+                });
+                if (!blocked) { n.key=key; shifted=true; break; }
+            }
+            if (!shifted) { n.vel*=.58f; n.dur=std::min(n.dur,.105f); }
+        }
+        if (id=="norteno")
+            std::erase_if(out.notes,[](const NoteOut& n){ return n.vel==0; });
+    }
+}
+
 void Composer::productionFor(BarOut& o, int owner) {
     electronic(o, owner);
     song(o, owner);
@@ -22,6 +186,7 @@ void Composer::productionFor(BarOut& o, int owner) {
     roots(o, owner);
     guitars(o, owner);
     direct(o, owner);
+    foreground(o, owner);
     // Rewritten breaks can add or silence the kick after stageLayers.
     // Drive the sidechain and source indicators from the performed bar.
     // combineParts already does this after assembling all the guests.
@@ -193,6 +358,144 @@ void Composer::combineParts(BarOut& o) {
                 // guest's picking as it answers the second half.
                 if (ch == CArp && hits[CComp] && rhythmBusy && call && !lastPeak)
                     n.vel *= .76f;
+            }
+        }
+    }
+
+    // Keep the riff, bass and soloist in their written registers. A
+    // different player holding strings or a pad can use an open inversion
+    // above the low guitar, and lift non-common tones at the change.
+    auto frets = [&](int ch) {
+        if (!slots[ch].on || owners[ch] < 0) return false;
+        const auto& p = patches()[slots[ch].patch];
+        return p.strum && std::string_view(p.fam) == "guitar";
+    };
+    auto shift = [&](NoteOut& n, float key) {
+        n.key = key;
+        n.pan = clampf((key-64.f)/26.f, -1, 1)*.55f*spec.mix[MWide];
+    };
+    const bool bassGuitar = frets(CBass), rhythmGuitar = frets(CComp);
+    if (count > 1 && slots[CPad].on && ((bassGuitar && owners[CPad]!=owners[CBass]) ||
+        (rhythmGuitar && owners[CPad]!=owners[CComp])) &&
+        std::any_of(o.notes.begin(),o.notes.end(),[](const auto& n){ return n.ch/2==CPad; }) &&
+        std::any_of(o.notes.begin(),o.notes.end(),[&](const auto& n){
+            int ch = n.ch/2;
+            return ((ch==CBass && bassGuitar) || (ch==CComp && rhythmGuitar)) &&
+                   owners[ch]!=owners[CPad] && n.key<55;
+        })) {
+        const auto& pad = patches()[slots[CPad].patch];
+        const auto& changes = chordsAt(bar);
+        const auto following = chordsAfter();
+        for (auto& n : o.notes) {
+            if (n.ch/2 != CPad || n.dur < .75f) continue;
+            auto release = [&](float at, const Chord& chord) {
+                if (at > n.beat+.08f && at < n.beat+n.dur && !chord.has((int)n.key))
+                    n.dur = std::max(.08f, at-n.beat-.12f);
+            };
+            for (auto& [at,c] : changes) release(warp(at),c);
+            if (n.beat+n.dur > beats) release(beats,following.front().second);
+            if (n.key >= 55 || n.key+12 > pad.hi) continue;
+            bool close = false, room = true;
+            for (const auto& m : o.notes) {
+                const int ch = m.ch/2;
+                if (&m == &n || ch<CBass || ch>CStab ||
+                    std::min(n.beat+n.dur,m.beat+m.dur)-std::max(n.beat,m.beat) < .20f) continue;
+                const float distance = std::abs(m.key-(n.key+12));
+                if (distance==1 || (distance==0 && (ch==CPad || ch==CLead || m.dur>=.65f)) ||
+                    (ch==CLead && distance==13)) room = false;
+                if (!((ch==CBass && bassGuitar) || (ch==CComp && rhythmGuitar)) ||
+                    owners[ch]==owners[CPad] || m.key>=55) continue;
+                const float gap = std::abs(n.key-m.key);
+                close |= gap>0 && gap<5;
+            }
+            if (room && close) shift(n,n.key+12);
+        }
+    }
+
+    // A player can add extensions after reading the score. Keep the
+    // held colour (e.g. a major seventh), letting the guitar thumb play
+    // the upper neighbour in a lower octave. Check that the surrounding
+    // notes of the arpeggio still fit a four-fret hand position.
+    if (count > 1 && frets(CArp) && !patches()[slots[CArp].patch].amp &&
+        ((owners[CComp]>=0 && owners[CArp]!=owners[CComp]) ||
+         (owners[CPad]>=0 && owners[CArp]!=owners[CPad]))) {
+        const auto& changes = chordsAt(bar);
+        auto positions = [](int key) {
+            unsigned mask = 0;
+            for (int open : {40,45,50,55,59,64}) {
+                int fret = key-open;
+                if (!fret) return ~0u;
+                if (fret>0 && fret<=18) mask |= 15u << fret;
+            }
+            return mask;
+        };
+        for (auto& n : o.notes) {
+            if (n.ch/2!=CArp || n.key<64 || n.dur<.45f || n.mute) continue;
+            const Chord* harmony=&changes.front().second;
+            for (auto& [at,c] : changes) if (warp(at)<=n.beat+.01f) harmony=&c;
+            if (!harmony->has((int)n.key)) continue;
+            bool neighbour = false;
+            unsigned hand = ~0u;
+            for (const auto& m : o.notes) {
+                int ch=m.ch/2;
+                if (ch==CArp && &m!=&n && std::abs(n.beat-m.beat)<.32f)
+                    hand &= positions((int)m.key);
+                if ((ch==CComp || ch==CPad) && owners[ch]!=owners[CArp] &&
+                    m.key==n.key-1 && m.dur>=.75f &&
+                    std::min(n.beat+n.dur,m.beat+m.dur)-std::max(n.beat,m.beat)>.33f)
+                    neighbour=true;
+            }
+            if (!neighbour || !hand) continue;
+            float doubled = 0;
+            for (float lower : {n.key-12,n.key-24}) {
+                if (lower<std::max(45,patches()[slots[CArp].patch].lo) ||
+                    !(positions((int)lower) & hand)) continue;
+                bool room=true, unison=false;
+                for (const auto& m : o.notes) {
+                    const int ch=m.ch/2;
+                    if (&m==&n || ch<CBass || ch>CStab) continue;
+                    if (ch==CArp && std::abs(n.beat-m.beat)<.36f &&
+                        (m.key==lower || std::abs(m.key-lower)>21)) room=false;
+                    if (std::min(n.beat+n.dur,m.beat+m.dur)-std::max(n.beat,m.beat)<.20f) continue;
+                    const float gap = std::abs(m.key-lower);
+                    if (gap==0 && (ch==CComp || ch==CPad)) unison=true;
+                    if (gap==1 || (gap==0 && ch!=CArp && ch!=CComp && ch!=CPad) ||
+                        (lower<55 && m.key<55 && gap>0 && gap<5) ||
+                        (ch==CLead && gap==13)) room=false;
+                }
+                if (!room) continue;
+                if (!unison) { shift(n,lower); doubled=0; break; }
+                if (!doubled) doubled=lower;
+            }
+            if (doubled) shift(n,doubled);
+        }
+    }
+
+    // Two rhythm sections can both have a left hand. Keep each written
+    // attack, but clear sustained close intervals in the bass register.
+    // A crossing above middle C, an octave, a passing note or a doubled
+    // metal riff is intentional. The tune and bass keep their phrasing.
+    if (count > 1 && owners[CBass] >= 0) {
+        for (auto& n : o.notes) {
+            const int ch = n.ch/2;
+            if (ch < CComp || ch > CStab || ch == CLead || n.key >= 54 ||
+                n.dur < .36f || owners[ch] == owners[CBass]) continue;
+            for (const auto& bass : o.notes) {
+                if (bass.ch/2 != CBass || bass.key >= 51) continue;
+                const float gap = std::abs(n.key-bass.key);
+                if (gap < .5f || gap > 4.1f) continue;
+                const float overlap = std::min(n.beat+n.dur,bass.beat+bass.dur)
+                                    - std::max(n.beat,bass.beat);
+                if (overlap < .32f) continue;
+                if (bass.beat-n.beat > .24f) {
+                    n.dur = bass.beat-n.beat-.035f;
+                } else {
+                    // Retain the pick or hammer noise and lift the hand
+                    // before the low partials build up under the bass.
+                    n.dur = .21f;
+                    n.vel *= .79f;
+                }
+                break;
             }
         }
     }

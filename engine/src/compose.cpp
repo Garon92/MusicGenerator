@@ -260,6 +260,18 @@ void Composer::planHarmony(Material& m, char letter) {
     m.lockedHarmony = spec.locked[BandHarmony];
     const Style& s = st[(size_t)hs];
     const bool idiomatic = generation >= StyleGeneration;
+    const bool ownHarmony = spec.produced && !spec.blend && !m.lockedHarmony && have.mode < 0;
+    // The high open tonic is a guitar colour over bII. In a shared
+    // four-beat chart the other chord player or pad would sustain it
+    // under the returning root. Give them bII, keeping the approach
+    // from iv7 and bIII7. Keep the open string in the guitar's own
+    // accompaniment and in the compound metre.
+    const bool sharedFlamenco = spec.produced && spec.blend && !m.lockedHarmony &&
+        have.mode < 0 && metre == 4 && s.id == "flamenco" &&
+        ((spec.src[RComp] >= 0 && spec.src[RComp] != hs) ||
+         (spec.src[RPad] >= 0 && spec.src[RPad] != hs));
+    const bool chamber = ownHarmony && (s.id == "classical" || s.id == "baroque");
+    const bool fifths = ownHarmony && s.family == "rock";
     const bool jazz = s.family == "jazz" || s.id == "neosoul" || s.id == "lofi";
     const bool loop = s.family == "electronic" || s.kind == LeadKind::Riff || s.kind == LeadKind::Drift;
     Rng r(combine(combine(pieceSeed, (uint64_t)letter), 21));
@@ -336,8 +348,13 @@ void Composer::planHarmony(Material& m, char letter) {
         Rng cr(er.s + (uint64_t)b * 31);                          // the same chord keeps its colour in every round
         for (size_t i = 0; i < src.size(); i++) {
             Chord ch = transpose(src[i], key);
-            if (ch.third < 0) { ch.third = km >> mod(ch.root + 4, 12) & 1 ? 4 : 3; }
+            // A written power chord leaves the third open. In a solo rock
+            // arrangement the singer may supply it, the distorted rhythm
+            // section should not commit the riff to major or minor.
+            if (ch.third < 0 && !fifths) { ch.third = km >> mod(ch.root + 4, 12) & 1 ? 4 : 3; }
             enrich(ch, colour, cr, km);
+            if (sharedFlamenco && ch.root == mod(key + 1, 12) && ch.seventh == 11)
+                ch.seventh = -1;
             if (ha < 0.3f) ch.ninth = ch.eleventh = ch.thirteenth = -1;
             if (ha < 0.15f && s.traits[Harmony] < 0.5f && !ch.dominant() && ch.fifth != 6) ch.seventh = -1;
             float at = src.size() == 1 ? 0.f : (beats == 4 ? 2.f * (float)i : (metre == 6 ? 1.5f * (float)i : (i ? std::ceil(beats / 2) : 0.f)));
@@ -366,6 +383,35 @@ void Composer::planHarmony(Material& m, char letter) {
         Chord b = transpose(parseRoman(isMinor(m.mode) ? (r.chance(0.5f) ? "IV" : "bVImaj7") : (r.chance(0.5f) ? "iv" : "bVII")), key);
         if (ha < 0.2f) b.seventh = -1;
         x = {{0.f, b}};
+    }
+    // Keep the cadence audible under both hands. The first four bars
+    // of a period end on V. The answer accelerates the harmonic rhythm,
+    // holding the dominant bass under the cadential six-four and V7.
+    // A sequence in the baroque part needs its intermediate links,
+    // so only its final two bars are redirected.
+    if (chamber && (letter == 'a' || letter == 'b') && out.size() == 8) {
+        const bool minor = isMinor(m.mode);
+        const auto degree = [key](const char* name){ return transpose(parseRoman(name), key); };
+        auto home = degree(minor ? "i" : "I");
+        if (s.id == "classical") {
+            Chord subdominant = degree(minor ? "iv" : "IV");
+            Chord firstInversion = degree(minor ? "iio/4" : "ii/4");
+            bool alternate = r.chance(.5f);
+            out[2] = {{0, alternate ? subdominant : firstInversion}};
+            out[3] = {{0, degree("V")}};
+            out[4] = {{0, home}};
+            out[5] = {{0, alternate ? firstInversion : subdominant}};
+            float split = metre == 6 ? 1.5f : std::ceil(beats/2);
+            out[6] = {{0, degree(minor ? "i/5" : "I/5")}, {split, degree("V7")}};
+        } else {
+            out[6] = {{0, degree("V7")}};
+        }
+        out[7] = {{0, home}};
+    }
+    if (ownHarmony && s.id == "flamenco" && metre == 6 && !cadence && out.size() >= 4) {
+        // Count ten of the last twelve is a resolution, leaving eleven
+        // open. Spell it in the shared chart so the falseta lands there too.
+        out.back() = {{0,transpose(parseRoman("bII"), key)}, {2,transpose(parseRoman("I"), key)}};
     }
     if (letter == 'p') {
         if (idiomatic) {

@@ -30,7 +30,7 @@ static const std::vector<Patch> kPatches = {
     {.id="bass_808", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=26, .hi=45, .a=0.002f, .d=1.5f, .s=0.0f, .r=0.12f, .dyn=6, .cut=900, .cutEnv=1.5f, .fd=0.05f, .wave=3, .glide=0.07f, .drive=0.55f, .mono=true, .hp=24, .sat=0.55f, .poly=2},
     {.id="bass_saw", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=28, .hi=50, .a=0.002f, .d=0.25f, .s=0.6f, .r=0.05f, .dyn=8, .cut=420, .cutVel=1, .cutEnv=2.2f, .fd=0.16f, .fs=0.1f, .res=0.25f, .wave=0, .wave2=0, .det2=0.09f, .mix2=0.9f, .sub=0.45f, .drive=0.3f, .pole4=true, .mono=true, .hp=28, .comp=0.4f, .poly=2},
     {.id="bass_acid", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=31, .hi=55, .a=0.002f, .d=0.3f, .s=0.7f, .r=0.03f, .dyn=8, .cut=300, .cutVel=1.8f, .cutEnv=3.0f, .fd=0.14f, .fs=0, .res=0.78f, .wave=0, .glide=0.05f, .drive=0.5f, .pole4=true, .mono=true, .hp=45, .sat=0.4f, .dly=0.08f, .poly=2},
-    {.id="bass_reese", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=26, .hi=45, .a=0.01f, .r=0.1f, .dyn=6, .cut=700, .res=0.2f, .wave=0, .uni=4, .spread=0.32f, .sub=0.7f, .glide=0.06f, .drive=0.4f, .pole4=true, .mono=true, .hp=26, .sat=0.3f, .poly=2},
+    {.id="bass_reese", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=26, .hi=45, .a=.006f, .d=.24f, .s=.91f, .r=.066f, .dyn=7, .cut=760, .cutVel=.49f, .cutEnv=.52f, .fd=.096f, .res=.52f, .track=.44f, .sub=.99f, .glide=.048f, .drive=2.1f, .mono=true, .hp=26, .comp=.20f, .poly=2, .circuit=BassCircuit::Reese},
     {.id="bass_wobble", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=26, .hi=45, .a=0.004f, .r=0.05f, .dyn=6, .cut=380, .cutEnv=2.6f, .fd=0.2f, .fs=0.35f, .res=0.45f, .wave=0, .wave2=1, .det2=0.14f, .mix2=0.8f, .uni=2, .spread=0.2f, .sub=0.7f, .drive=0.7f, .pole4=true, .mono=true, .hp=26, .sat=0.6f, .poly=2},
     {.id="bass_fm", .fam="bass", .kind=Kind::Fm, .acoustic=0.1f, .lo=28, .hi=50, .a=0.001f, .d=0.7f, .s=0.25f, .r=0.05f, .dyn=12, .r1=1, .i1=1.9f, .d1=0.16f, .r2=3, .i2=0.8f, .d2=0.05f, .mono=true, .hp=32, .lowDb=1, .comp=0.5f, .poly=2},
     {.id="bass_pluck", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=28, .hi=52, .a=0.001f, .d=0.22f, .s=0.1f, .r=0.06f, .dyn=10, .cut=260, .cutVel=1, .cutEnv=3.2f, .fd=0.09f, .res=0.2f, .wave=1, .wave2=3, .det2=-12, .mix2=0.9f, .mono=true, .hp=28, .comp=0.3f, .poly=2},
@@ -40,7 +40,7 @@ static const std::vector<Patch> kPatches = {
     {.id="gtr_clean", .fam="guitar", .bank="gtr_di", .acoustic=0.8f, .lo=45, .hi=79, .r=0.12f, .dyn=16, .strum=true, .voicing=Voicing::Open, .size=4, .hp=110, .midHz=400, .midDb=-1.5f, .highDb=3.5f, .chorus=0.45f, .comp=0.5f, .rev=0.05f},
     {.id="gtr_funk", .fam="guitar", .bank="gtr_di", .acoustic=0.8f, .lo=52, .hi=81, .r=0.03f, .dyn=14, .strum=true, .voicing=Voicing::Rootless, .size=3, .hp=230, .midHz=2400, .midDb=3, .highDb=4, .comp=0.8f},
     {.id="gtr_crunch", .fam="guitar", .bank="gtr_di", .acoustic=0.75f, .lo=40, .hi=76, .r=0.07f, .dyn=12, .strum=true, .voicing=Voicing::Guitar, .size=4, .hp=90, .midHz=900, .midDb=1, .amp=0.22f, .rev=0.03f},
-    {.id="gtr_dist", .fam="guitar", .bank="gtr_di", .acoustic=0.7f, .lo=38, .hi=64, .r=0.04f, .dyn=8, .strum=true, .voicing=Voicing::Power, .size=3, .hp=85, .midHz=500, .midDb=-1.5f, .amp=0.62f},
+    {.id="gtr_dist", .fam="guitar", .bank="gtr_di", .acoustic=0.7f, .lo=38, .hi=64, .r=0.04f, .dyn=8, .strum=true, .voicing=Voicing::Power, .size=3, .hp=85, .midHz=500, .midDb=-1.5f, .highDb=2.8f, .amp=0.72f},
     {.id="gtr_lead", .fam="guitar", .bank="gtr_di", .acoustic=0.7f, .lo=55, .hi=86, .r=0.1f, .dyn=8, .vib=0.22f, .vibHz=5.6f, .vibDelay=0.28f, .mono=true, .hp=160, .midHz=1100, .midDb=2.5f, .amp=0.8f, .rev=0.08f, .dly=0.14f, .poly=3},
     {.id="gtr_jazz", .fam="guitar", .bank="gtr_jazz", .acoustic=0.9f, .lo=45, .hi=81, .r=0.09f, .dyn=16, .cut=2600, .cutVel=1, .strum=true, .voicing=Voicing::Rootless, .size=4, .hp=80, .rev=0.05f},
     {.id="gtr_steel", .fam="guitar", .bank="gtr_steel", .lo=40, .hi=79, .r=0.14f, .dyn=16, .strum=true, .voicing=Voicing::Guitar, .size=6, .hp=95, .midHz=250, .midDb=-2, .highDb=0.5f, .comp=0.35f, .poly=18},
@@ -125,7 +125,7 @@ static const std::vector<Patch> kPatches = {
     {.id="bass_squelch", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=29, .hi=54, .a=0.002f, .d=0.40f, .s=0.69f, .r=0.058f, .dyn=10, .cut=158, .cutVel=1.1f, .cutEnv=3.6f, .fd=0.108f, .res=0.918f, .track=0.4f, .sub=0.64f, .glide=0.064f, .drive=2.2f, .mono=true, .hp=28, .comp=0.33f, .poly=2, .circuit=BassCircuit::Acid},
     {.id="bass_neuro", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=28, .hi=48, .a=0.004f, .d=0.26f, .s=0.91f, .r=0.074f, .dyn=9, .cut=1070, .cutVel=0.66f, .cutEnv=0.9f, .fd=0.093f, .res=0.58f, .track=0.38f, .sub=0.79f, .glide=0.042f, .drive=2.6f, .mono=true, .hp=28, .comp=0.32f, .poly=2, .circuit=BassCircuit::Neuro},
     // The same DI takes through four different guitar rigs.
-    {.id="gtr_heavy", .fam="guitar", .bank="gtr_di", .acoustic=0.7f, .lo=38, .hi=67, .r=0.052f, .dyn=12, .cut=4800, .strum=true, .voicing=Voicing::Power, .size=3, .hp=59, .lowDb=3.5f, .midHz=215, .midDb=2.7f, .highDb=-3, .amp=0.48f},
+    {.id="gtr_heavy", .fam="guitar", .bank="gtr_di", .acoustic=0.7f, .lo=38, .hi=67, .r=0.052f, .dyn=12, .cut=4800, .strum=true, .voicing=Voicing::Power, .size=3, .hp=68, .lowDb=1.5f, .midHz=425, .midDb=-1.2f, .highDb=3.5f, .amp=0.84f},
     {.id="gtr_valve", .fam="guitar", .bank="gtr_di", .acoustic=0.8f, .lo=52, .hi=81, .r=0.13f, .dyn=15, .cut=5200, .vib=0.20f, .vibHz=5.1f, .vibDelay=0.20f, .mono=true, .hp=115, .midHz=1600, .midDb=1, .highDb=-2, .amp=0.245f, .rev=0.09f, .dly=0.10f, .poly=3},
     {.id="gtr_echo", .fam="guitar", .bank="gtr_di", .acoustic=0.85f, .lo=43, .hi=81, .a=0.012f, .r=0.34f, .dyn=15, .cut=5600, .cutVel=0.6f, .strum=true, .voicing=Voicing::Open, .size=4, .hp=136, .highDb=1, .chorus=0.36f, .sat=0.14f, .comp=0.42f, .rev=0.28f, .dly=0.60f, .poly=20},
     {.id="gtr_twang", .fam="guitar", .bank="gtr_di", .acoustic=0.9f, .lo=48, .hi=80, .r=0.085f, .dyn=16, .vib=0.15f, .vibDelay=0.19f, .mono=true, .hp=127, .midHz=2160, .midDb=0.4f, .highDb=-1.5f, .sat=0.06f, .comp=0.40f, .rev=0.065f, .dly=0.045f, .poly=3},
@@ -138,6 +138,13 @@ static const std::vector<Patch> kPatches = {
     {.id="oud", .fam="folk", .bank="oud", .lo=44, .hi=78, .a=.001f, .r=.16f, .dyn=17, .vib=.056f, .vibHz=5.1f, .vibDelay=.23f, .size=2, .hp=80, .rev=.06f, .poly=6},
     {.id="guitarra_pt", .fam="folk", .bank="guitarra_pt", .lo=50, .hi=84, .a=.001f, .r=.23f, .dyn=17, .size=3, .hp=115, .rev=.09f, .poly=8},
     {.id="cavaquinho", .fam="guitar", .bank="cavaquinho", .lo=50, .hi=79, .a=.001f, .r=.086f, .dyn=18, .strum=true, .size=4, .hp=139, .rev=.045f, .poly=8},
+    // A weightier fundamental under the moving upper pair. Leave a notch
+    // around the snare body without filtering the entire break.
+    {.id="bass_roller", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=26, .hi=45, .a=.006f, .d=.26f, .s=.96f, .r=.057f, .dyn=7, .cut=990, .cutVel=.47f, .cutEnv=.59f, .fd=.082f, .res=.50f, .track=.44f, .sub=1.39f, .glide=.042f, .drive=2.22f, .mono=true, .hp=26, .midHz=296, .midDb=-2.4f, .comp=.20f, .poly=2, .circuit=BassCircuit::Reese},
+    // The short upper partials strike on the skip. One operator carries
+    // the root under the glide even when the phrase opens the FM depth.
+    {.id="bass_skip", .fam="bass", .kind=Kind::Fm, .acoustic=.1f, .lo=28, .hi=49, .a=.003f, .d=.53f, .s=.54f, .r=.052f, .dyn=9, .glide=.043f, .r1=1, .i1=.38f, .d1=.087f, .r2=4, .i2=1.05f, .d2=.047f, .mono=true, .hp=27, .midHz=330, .midDb=-2.3f, .comp=.41f, .poly=2},
+    {.id="vocal_cut", .fam="voice", .kind=Kind::Chop, .acoustic=.26f, .lo=55, .hi=78, .a=.005f, .d=.21f, .s=.73f, .r=.038f, .dyn=9, .vib=.09f, .vibHz=5.1f, .vibDelay=.12f, .mono=true, .hp=240, .midHz=1920, .midDb=1.4f, .comp=.15f, .rev=.07f, .dly=.04f, .poly=2},
 };
 // clang-format on
 

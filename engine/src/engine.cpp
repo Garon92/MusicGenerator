@@ -125,6 +125,23 @@ void Engine::ask() {
 }
 void Engine::set(const Settings& s, int id) {
     std::lock_guard l(m);
+    setLocked(s, id);
+    ask();
+}
+void Engine::setAndSkip(const Settings& s, int id) {
+    std::lock_guard l(m);
+    // The destination uses a different seed. Let neither the composer nor
+    // the bank loaders see the new selection on the outgoing piece.
+    setLocked(s, id);
+    skipLocked();
+    ask();
+}
+void Engine::skip() {
+    std::lock_guard l(m);
+    skipLocked();
+    ask();
+}
+void Engine::setLocked(const Settings& s, int id) {
     ++command;
     resetRadio();
     // An edit made before the jump reaches the next bar belongs to the
@@ -135,17 +152,14 @@ void Engine::set(const Settings& s, int id) {
     pending = s;
     hasPending = true;
     waited = 0;
-    ask();
 }
-void Engine::skip() {
-    std::lock_guard l(m);
+void Engine::skipLocked() {
     ++command;
     jump.reset();
     wantReplay = 0;
     requested.reset();
     wantSkip = true;
     waited = 0;
-    ask();
 }
 uint64_t Engine::reserveJump() {
     std::lock_guard l(m);
@@ -358,7 +372,7 @@ void Engine::compose() {
         const auto end = f + static_cast<int64_t>(n.dur * bf + advance * sr);
         v.gate = std::max<int64_t>(end - v.start, 200);
         v.channel = n.ch; v.key = n.key; v.vel = n.vel; v.slide = n.slide; v.slideTime = n.slideTime; v.swell = n.swell; v.pan = n.pan; v.mute = n.mute;
-        v.legato = n.legato; v.arc = n.arc;
+        v.legato = n.legato; v.arc = n.arc; v.nail = n.nail;
         // Alternate the takes of each string, key or drum independently.
         // A four-note chord must not use the same four recordings forever.
         int key = std::clamp((int)std::lround(v.key), 0, 127);
@@ -380,7 +394,7 @@ void Engine::start(const Note& n, int delay, uint32_t take) {
     const Patch& p = *c.p;
     Note v = n;
     int part = n.channel / 2;
-    if (part == CKick) { duckT = -(float)delay / (float)sr; duckLen = clampf((float)(beatFrames / sr) * 0.72f, 0.16f, 0.42f); }
+    if (part == CKick) { duckT = -(float)delay / (float)sr; duckLen = clampf((float)(beatFrames / sr) * mix.duckBeats, 0.10f, 0.42f); }
     int count = 0;
     Voice* free = nullptr;
     Voice* weakest = nullptr;
@@ -464,11 +478,20 @@ void Engine::block() {
     lowDb += follow * (mix.lowDb - lowDb);
     presenceDb += follow * (mix.presenceDb - presenceDb);
     airDb += follow * (mix.airDb - airDb);
+    drumAttack += follow * (mix.drumAttack - drumAttack);
+    drumRelease += follow * (mix.drumRelease - drumRelease);
+    drumColour += follow * (mix.drumColour - drumColour);
+    drumRoom += follow * (mix.drumRoom - drumRoom);
     for (int k = 0; k < MixCount; k++) mixNow[k] += glide * (mix.v[k] - mixNow[k]);
     if (std::fabs(mixNow[MDec] - decayNow) > 0.05f) { decayNow = mixNow[MDec]; hall.set(clampf(decayNow, 0.6f, 9.f), lerp(3200, 7800, mixNow[MBright]), 24); }
     echo.set(mix.delayBeats * (float)beatFrames / f, 0.30f + 0.28f * mixNow[MDly], 0.30f + 0.25f * mixNow[MBright]);
     if ((pos / kBlock) % 32 == 0) {
         float b = mixNow[MBright];
+        // Release before the next subdivision. Keep the attack on a
+        // mechanical kick shorter than on picked or acoustic sounds.
+        const float releaseMs = mix.clarity ?
+            clampf(drumRelease * 1000.f * (float)beatFrames / f, 62.f, 245.f) : 110.f;
+        drumGlue.set(f, -12.f, 2.5f, drumAttack, releaseMs, 0);
         // Reuse the same three filters. A change of genre glides at the
         // same rate as the sends, without spending another pass over PCM.
         tiltHigh.shelf(f, 4200, (b - 0.5f) * 9.f + airDb, true);
@@ -511,11 +534,15 @@ void Engine::block() {
         return from != 1 || to != 1;
     };
     float level[4][kBlock], tail[kBlock];
-    bool custom = false;
-    for (int i = 0; i < 4; ++i)
-        custom |= ramp(faders[i], (float)((target >> (8 * i)) & 255) / 100.f, level[i]);
-    // Shared effects decay naturally unless the listener mutes the whole band.
-    bool muteEffects = ramp(effectReturn, target == 0 ? 0.f : 1.f, tail);
+    // Most sessions stay at unity. Once all ramps have ended, skip
+    // building five arrays of ones on every 64-frame block.
+    bool custom = false, muteEffects = false;
+    if (first || target != 0x64646464u || movingFaders) {
+        for (int i = 0; i < 4; ++i)
+            custom |= ramp(faders[i], (float)((target >> (8 * i)) & 255) / 100.f, level[i]);
+        muteEffects = ramp(effectReturn, target == 0 ? 0.f : 1.f, tail);
+        movingFaders = custom || muteEffects;
+    }
     // Only the split-band circuit has a high-passed side signal.
     // Keep every other bass, and the common sub oscillator, centred.
     float growl[kBlock]{}, stage[2][kBlock]{};
@@ -556,7 +583,7 @@ void Engine::block() {
         const float* volume = level[levelPart(part)];
         float g = c.gain.tick(), gl = g * c.panL, gr = g * c.panR;
         float (*bus)[kBlock] = part <= CPerc || part == CTimp ? drum : (part == CBass ? bassB : (part == CLead || part == CRiser || part == CImpact || part == CTex ? solo : body));
-        float rv = c.rev * (0.35f + 1.3f * mixNow[MRev]), rm = part <= CPerc ? 0.16f : 0.06f, dl = c.dly * (0.3f + 1.5f * mixNow[MDly]) + mix.echoSend[part];
+        float rv = c.rev * (0.35f + 1.3f * mixNow[MRev]), rm = part <= CPerc ? 0.16f * drumRoom : 0.06f, dl = c.dly * (0.3f + 1.5f * mixNow[MDly]) + mix.echoSend[part];
         if (part == CKick || part == CBass) rm = 0.01f;
         const bool recorded = p.kind == Kind::Sample && !c.bank.starts_with("syn:");
         const bool orchestral = p.fam == std::string_view("strings") || p.fam == std::string_view("wind") ||
@@ -615,7 +642,10 @@ void Engine::block() {
     float shape = x >= 1 ? 0.f : (duckT < 0.004f ? std::max(0.f, duckT / 0.004f) : (1 - x) * (1 - x) * (1 + 0.6f * x));
     duck = 1 - depth * 0.85f * clamp01(shape);
     drumGlue.run(drum[0], drum[1], kBlock);
-    for (int c = 0; c < 2; c++) for (int k = 0; k < kBlock; k++) drum[c][k] = 0.92f * fastTanh(1.25f * drum[c][k]);
+    // Match small-signal gain while varying the way peaks round off.
+    const float pushKit = 1.25f + drumColour, backKit = 1.15f / pushKit;
+    for (auto& side : drum) for (float& sample : side)
+        sample = backKit * fastTanh(pushKit * sample);
     echo.run(dlyIn[0], dlyIn[1], wetD[0], wetD[1], kBlock);
     for (int k = 0; k < kBlock; k++) { hallIn[0][k] += wetD[0][k] * 0.18f; hallIn[1][k] += wetD[1][k] * 0.18f; }
     hall.run(hallIn[0], hallIn[1], wet[0], wet[1], kBlock);

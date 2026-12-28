@@ -48,6 +48,7 @@ static Settings randomSettings(Rng& r) {
 }
 
 #include "samples.h"
+#include "bank122.h"
 #include "bowing.h"
 #include "drummer.h"
 #include "picking.h"
@@ -55,15 +56,23 @@ static Settings randomSettings(Rng& r) {
 #include "clubbass.h"
 #include "clubkits.h"
 #include "club.h"
+#include "breaks122.h"
+#include "hands122.h"
+#include "punk122.h"
+#include "arcade122.h"
 #include "genres.h"
 #include "factory.h"
 #include "reset.h"
 #include "fusion.h"
+#include "register122.h"
 #include "guitars.h"
 #include "roots.h"
 #include "recital.h"
 #include "band.h"
 #include "direction.h"
+#include "phrasing122.h"
+#include "answers122.h"
+#include "guestcalls122.h"
 
 static void data() {
     CHECK(completeDirections(), "chybí profil hráčů nebo barvy zvuku");
@@ -84,6 +93,7 @@ static void data() {
         CHECK(!decodeBank("x", {}), "prázdný soubor prošel");
     });
     testSamples();
+    testBank122();
     testDrummer();
     testPicking();
     testBowing();
@@ -93,6 +103,10 @@ static void data() {
     testClubBass();
     testClubKits();
     testClub();
+    testBreaks122();
+    testHands122();
+    testPunk122();
+    testArcade122();
     testFactory();
     testReset();
     testGenres();
@@ -101,6 +115,10 @@ static void data() {
     testRecital();
     testBand();
     testDirection();
+    testPhrasing122();
+    testAnswers122();
+    testGuestCalls122();
+    testRegister122();
 }
 
 static void repeatable() {
@@ -315,6 +333,16 @@ static void variety() {
         // Compare who actually plays in each section, ignoring its length.
         using Lineup = std::set<std::tuple<char, int, int>>;
         std::set<Lineup> sounds;
+        const auto& id = styles()[(size_t)i].id;
+        // A piano rag, a guitar with palmas or a pitched vocal chop should
+        // not have to change solo instruments to demonstrate variety.
+        // Compare performed answers within the first eight bars of the
+        // main section, ignoring key, patch, velocity and human jitter.
+        bool small = id=="ragtime" || id=="flamenco" || id=="garage";
+        using Attacks = std::set<std::tuple<int, int, int>>;
+        std::set<Attacks> patterns;
+        Attacks attacks;
+        int bars = 0;
         Lineup lineup;
         std::set<int> soloists;
         std::set<int> tempi, keys;
@@ -327,7 +355,21 @@ static void variety() {
             for (int ch=0; ch<=CStab; ++ch) if (b.info.patch[ch]>=0)
                 lineup.emplace(b.info.section, ch, b.info.patch[ch]);
             if (b.info.patch[CLead]>=0) soloists.insert(b.info.patch[CLead]);
+            if (small && bars<8 && b.info.section==(id=="garage" ? 'd' : 'a')) {
+                for (auto& note : b.notes) {
+                    const int part = note.ch/2;
+                    if (part==CLead || part==CComp || part==CBass || (id=="garage" && part<=CPerc))
+                        attacks.emplace(bars, part, (int)std::lround(4*note.beat));
+                }
+                ++bars;
+            }
             if (b.info.pieceBar+1==b.info.pieceBars) {
+                if (small) {
+                    CHECK(bars>=4 && !attacks.empty(), "%s: chybí hlavní fráze", id.c_str());
+                    patterns.insert(attacks);
+                    attacks.clear();
+                    bars = 0;
+                }
                 sounds.insert(lineup);
                 lineup.clear();
             }
@@ -340,9 +382,15 @@ static void variety() {
         size_t n = tune.size();
         CHECK(n >= 20 && n <= 130, "%s: %zu skladeb za 3 hodiny", styles()[(size_t)i].id.c_str(), n);
         CHECK(keys.size() >= 5, "%s: jen %zu tónin", styles()[(size_t)i].id.c_str(), keys.size());
-        const auto& id = styles()[(size_t)i].id;
         bool few = id == "piano" || id == "chiptune" || id == "classicalguitar";     // one instrument on purpose
-        if (id=="hindustaniclassical") {
+        if (small) {
+            CHECK(patterns.size() >= n/2,
+                  "%s: jen %zu odlišných rytmických odpovědí z %zu skladeb", id.c_str(),patterns.size(),n);
+            if (id=="garage") CHECK(sounds.size()>=9 && soloists.size()==1, "garage: nevyužité obsazení");
+            if (id=="ragtime") CHECK(soloists.size()==1 && soloists.count(patchIndex("piano_bright")), "ragtime: změna sólového nástroje");
+            if (id=="flamenco") CHECK(soloists.size()==1, "flamenco: nylonová kytara ztratila hlavní hlas");
+            printf("  %s: %zu rytmických odpovědí, %zu obsazení, %zu skladeb\n",id.c_str(),patterns.size(),sounds.size(),n);
+        } else if (id=="hindustaniclassical") {
             CHECK(soloists.size()==3 && sounds.size()>=3, "nestřídají se sólisté nad tanpúrou");
         } else CHECK(few || sounds.size() >= std::min<size_t>(n / 4, 12), "%s: jen %zu různých obsazení z %zu skladeb", styles()[(size_t)i].id.c_str(), sounds.size(), n);
         CHECK(tempi.size() >= 4, "%s: jen %zu temp", styles()[(size_t)i].id.c_str(), tempi.size());
@@ -633,7 +681,7 @@ static bool sameMusic(const BarOut& a, const BarOut& b) {
     return std::equal(a.notes.begin(), a.notes.end(), b.notes.begin(), b.notes.end(), [](const NoteOut& p, const NoteOut& q) {
         return p.ch / 2 == q.ch / 2 && p.beat == q.beat && p.dur == q.dur && p.key == q.key && p.vel == q.vel &&
                p.slide == q.slide && p.slideTime == q.slideTime && p.swell == q.swell && p.pan == q.pan && p.ms == q.ms && p.mute == q.mute &&
-               p.legato == q.legato && p.arc == q.arc;
+               p.legato == q.legato && p.arc == q.arc && p.nail == q.nail;
     });
 }
 
@@ -747,6 +795,7 @@ static void replayTimeline(int generation) {
 #include "seek.h"
 #include "transitions.h"
 #include "radio.h"
+#include "atomic_skip.h"
 
 // A saved rock piece from 1.5 and 1.6. Bar 16 has two distinct melodic
 // answers and two drum fills. All three versions shared the same form.
@@ -911,7 +960,7 @@ static void little() {
 int main(int argc, char** argv) {
     gBank = argc > 1 ? argv[1] : "app/src/main/assets/bank";
     std::string only = argc > 2 ? argv[2] : "";
-    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"live", live}, {"little", little}};
+    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testAtomicSkip}, {"live", live}, {"little", little}};
     bool ran = false;
     for (auto& [name, f] : all) {
         if (!only.empty() && only != name) continue;

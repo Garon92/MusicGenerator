@@ -781,7 +781,7 @@ Composer::Unit Composer::makeUnit(const std::vector<BarChords>& ch, int bar0, in
                 if (strong) {
                     x += chordTone ? 1.6f : -0.9f;
                     int q = mod(k - c.root, 12);
-                    if (q == mod(c.third, 12)) x += 0.35f;
+                    if (q == c.third) x += 0.35f;
                     if (!chordTone && (tones >> mod(k - 1, 12) & 1)) x -= 1.6f;                // a semitone above a chord tone grates
                 } else x += chordTone ? 0.25f : 0.f;
                 if (cadence && i + 1 == rn.size()) { int q = mod(k - tonic, 12); x += q == 0 ? 1.6f : (q == 7 || q == 3 || q == 4 ? 0.7f : -0.6f); }
@@ -955,6 +955,16 @@ void Composer::lead(BarOut& o) {
     if (!slots[CLead].on) return;
     int leadPatch = develop ? slots[CLead].planned : slots[CLead].patch;
     Patch p = patches()[(size_t)leadPatch];
+    if (spec.produced && !spec.blend && s.id == "flamenco" && metre == 6) {
+        p.lo = 62;
+        p.hi = 79;
+    }
+    if (spec.produced && !spec.blend && s.id == "ragtime" && std::string_view(p.fam) == "piano") {
+        // Write the melody above the short left-hand chords from the
+        // outset. Folding individual notes later can invert the motif.
+        p.lo = 63;
+        p.hi = 88;
+    }
     if (pianist && std::string_view(p.fam) == "piano") {
         p.lo = 62;
         p.hi = 84;
@@ -966,7 +976,17 @@ void Composer::lead(BarOut& o) {
         // Even when a short intro foreshadows it, write the whole verse or chorus.
         char theme = develop ? M.letter : L;
         Rng r(combine(combine(pieceSeed, (uint64_t)theme), 31 + (L == 's' ? (uint64_t)sec : 0)));
-        std::vector<Pattern> cells = s.cells;
+        // A written idiom has its own continuation too. For most main
+        // sections keep that rhythm vocabulary across the whole theme.
+        // Retain the full book for solos and some contrasting sections.
+        const auto& common = styles()[melodyStyle()].cells;
+        size_t begin = 0;
+        if (spec.produced && theme != 's' && s.cells.size() > common.size() &&
+            combine(pieceSeed, (uint64_t)theme + 0x726879) % 4 != 0 &&
+            std::equal(common.begin(), common.end(), s.cells.begin(),
+                [](const Pattern& a, const Pattern& b){ return a.raw == b.raw; }))
+            begin = common.size();
+        std::vector<Pattern> cells(s.cells.begin() + begin, s.cells.end());
         if (metre == 3 || metre == 6) for (auto& c : metreCells(metre)) cells.push_back(c);
         float d = clamp01(s.dens * 0.6f + spec.traits[Melody] * 0.35f + (have.traits[Melody] >= 0 ? (have.traits[Melody] - 0.5f) * 0.5f : 0.f));
         float leap = clamp01(s.leap + (have.traits[Melody] >= 0 ? (have.traits[Melody] - 0.5f) * 0.4f : 0.f));

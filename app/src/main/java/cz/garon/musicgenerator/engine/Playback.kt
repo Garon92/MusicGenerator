@@ -205,12 +205,16 @@ class Playback private constructor(private val context: Context) {
     private fun queueNext() {
         earlier = null
         navigatingTo = null
-        if (seeking?.isActive == true) {
+        if (seeking?.isActive == true || applying?.isActive == true) {
             seeking?.cancel()
             applying?.cancel()
-            send(library.tuning.value)
-        } else flush()
-        Native.skip(native)
+            // Send a pending edit with the skip. The outgoing piece will
+            // never play it and must not load a second set of instruments.
+            val t = library.tuning.value
+            Native.setAndSkip(native, catalog.indices(t), t.weights(), FloatArray(0), nextRevision())
+        } else {
+            Native.skip(native)
+        }
     }
 
     /** The piece before this one, or one from the favourites. */

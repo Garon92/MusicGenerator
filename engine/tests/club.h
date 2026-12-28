@@ -9,7 +9,7 @@ static void testClub() {
             int muted = 0, unanswered = 0, held = 0;
             std::set<int> bassShapes;
             auto b = composer.next();
-            auto kit = floor ? "syn:warehouse:" : breaks ? "syn:breaks:" : plant ? "syn:factory:" : "syn:dub:";
+            auto kit = floor ? "syn:warehouse:" : breaks ? "syn:roller:" : plant ? "syn:factory:" : "syn:dub:";
             for (const auto& change : b.sets)
                 if (change.ch / 2 <= CHats) CHECK(change.bank.starts_with(kit), "%s sada %s", genre, change.bank.c_str());
             for (; b.info.piece == 0; b = composer.next()) {

@@ -61,6 +61,7 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
     main = colour = resonance = tail = {};
     vibrato = p->vib;
     pressure = colourHz = settle = 0;
+    contact = palmLoss = palmCut = layerTravel = ringGain = low[0] = low[1] = 0;
     legato = n.legato;
     arc = n.arc;
     damping = false;
@@ -70,6 +71,7 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
     outgoing = n.outgoing;
     key = (int)std::lround(n.key);
     base = n.key + n.bend;
+    hz = midiToHz(base);
     mute = n.mute;
     vel = clamp01(n.vel);
     amp = dbToGain(-(1.f - vel) * p->dyn);
@@ -94,7 +96,7 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
     n1 = n2 = 0;
     level = amp;
     if (p->kind == Kind::Sample) {
-        if (bank) startSample(turn);
+        if (bank) startSample(turn, n.nail);
         if (!main.zone) { finish(); return; }
     } else {
         int u = clampf((float)p->uni, 1, 7);
@@ -166,7 +168,8 @@ float Voice::envelope() {
     if (stage == 0) { env += envStep * (envStep > 0 ? 1.f : 0.f); if (env >= 1.f || envStep == 0) { env = 1.f; stage = 1; } }
     else if (stage == 1) { if (p->s < 1.f) env += (p->s - env) * (1.f - std::exp(-(float)kStep / (p->d * 0.4f * sr))); }
     else env *= relK;
-    fenv += (p->fs - fenv) * (1.f - std::exp(-(float)kStep / (p->fd * sr)));
+    if (p->kind != Kind::Sample)
+        fenv += (p->fs - fenv) * (1.f - std::exp(-(float)kStep / (p->fd * sr)));
     float e = env;
     if (swell != 0) {
         float x = clamp01(1.f - (float)gate / (float)gate0);
@@ -200,7 +203,7 @@ void Voice::render(float* L, float* R, int n, float cutMacro) {
             float start = std::max(0.f, 1.f - t * 9.f);
             v += settle * start * start + 0.036f * pressure * kSin(vph + 1.71f * t);
         }
-        hz = midiToHz(base + s + v);
+        if (slide != 0 || pressure > 0 || vibrato > 0) hz = midiToHz(base + s + v);
         float* l = L + at;
         float* r = R + at;
         switch (p->kind) {
@@ -209,6 +212,7 @@ void Voice::render(float* L, float* R, int n, float cutMacro) {
             case Kind::Fm: fm(l, r, m); break;
             case Kind::Pluck: pluck(l, r, m); break;
             case Kind::Organ: organ(l, r, m); break;
+            case Kind::Chop: vocalCut(l, r, m); break;
             case Kind::Choir: choir(l, r, m); break;
             default: effect(l, r, m); break;
         }
@@ -229,14 +233,25 @@ void Voice::Take::open(const Zone& z, float scale, float amount) {
     rate = scale / midiToHz(z.root);
 }
 
-void Voice::startSample(uint32_t turn) {
+// Engine schedules the same pre-roll for all notes in a section. Trim
+// only the excess of slow attacks, allowing some natural ensemble spread.
+// The measured onset is in source frames, so compensate for transposition.
+void Voice::alignAttack(Take& take) {
+    const Zone& z = *take.zone;
+    if (!z.onset) return;
+    const float lead = sr * (bank->lead + .006f) * hz * take.rate;
+    const float trim = std::min(z.onset - lead, .068f * bank->sr);
+    if (trim > 0) take.pos += std::min<double>(trim, take.end - take.pos - 1);
+}
+
+void Voice::startSample(uint32_t turn, float nail) {
     int velocity = (int)std::lround(vel * 127.f);
     auto z = bank->find(key, velocity, turn);
     if (!z) return;
     const float scale = (float)bank->sr / sr;
     const std::string_view family = p->fam;
     const bool wind = family == "sax" || family == "wind" || family == "brass";
-    const bool sustained = wind || family == "strings";
+    const bool sustained = wind || family == "strings" || bank->name == "contrabass" || bank->name == "strings";
     const bool liveKit = (family == "drums" || family == "perc") && bank->name.starts_with("kit_");
     if (liveKit && z->rrN >= 3 && turn >= z->rrN) {
         // A straight rotation locks each recorded hit to the same
@@ -262,10 +277,32 @@ void Voice::startSample(uint32_t turn) {
         }
     }
     main.open(*z, scale, 1);
+    alignAttack(main);
+    // Reinforce or soften the high-frequency component of the recorded
+    // attack only. Keep the two microphones and the natural room tail.
+    auto touch = [&](float amount, float seconds, float frequency) {
+        contact = amount;
+        contactTime = seconds;
+        contactK = 1.f - std::exp(-2.f * kPi * frequency / sr);
+    };
     if (family == "drums" || family == "perc") {
         // Stick contact is short even when a cymbal rings out for seconds.
         // Closing the hi-hat can still choke it early (Engine::start).
         if (liveKit) {
+            if (bank->name == "kit_rock") {
+                if (key == 35 || key == 36) touch(1.05f * vel, .036f, 1150);
+                if (key == 38 || key == 40) {
+                    touch(.44f * clamp01((vel - .48f) * 2.f), .042f, 1700);
+                    ringGain = .23f * clamp01((vel - .52f) * 3.f);
+                    ringTime = .154f;
+                }
+                if (key == 46 || key == 47 || key == 49 || key == 51 || key == 57 || key == 59) {
+                    ringGain = .16f * vel;
+                    ringTime = .48f;
+                }
+                if (key == 41 || key == 43 || key == 45 || key == 48 || key == 50)
+                    touch(.46f * vel, .027f, 970);
+            }
             // Softer strokes lose stick noise while the body of the drum
             // is still audible. Leave the hard rim and crash transients
             // alone. Do not mix two attacks from different recordings.
@@ -299,6 +336,38 @@ void Voice::startSample(uint32_t turn) {
     }
     if (auto noise = bank->find(key, velocity, turn, Articulation::Release))
         tail.open(*noise, scale, 1.f);
+    const bool electric = bank->name == "gtr_di";
+    if (electric) {
+        const float pick = (1.f - legato) * (.25f + .62f * vel);
+        touch(pick * (p->amp > .4f ? 1.18f : .65f), .031f, 1350);
+        if (mute > 0) {
+            // A resting palm leaves a sharp initial click but quickly
+            // kills the upper modes. Strong chugs stop well before a
+            // second picked note, even through the high-gain amplifier.
+            palmLoss = mute * (6.f + 13.f * mute);
+            palmCut = lerp(4100.f, 530.f + 410.f * vel, mute);
+            if (!slide) {
+                slide = mute * vel * .16f;
+                slideTime = .057f;
+            }
+        }
+    } else if (std::string_view(p->id) == "bass_pick") {
+        touch((1.f - legato) * (.58f + .92f * vel), .050f, 680);
+    } else if (nail > 0 && bank->name == "gtr_nylon") {
+        // The finger pad releases the string first. The nail gives a
+        // short bright contact, especially on the outward fan. Use the
+        // actual recorded transient and let the body ring unchanged.
+        touch(3.15f * nail * (1.f - legato), .152f, 990.f);
+        if (!slide && legato < .2f) {
+            slide = (.10f + .12f * vel) * nail;
+            slideTime = .044f;
+        }
+    } else if (bank->name == "gtr_nylon" || bank->name == "harpsi") {
+        // These sets have a single velocity layer. Keep a plucked
+        // harpsichord less sensitive to touch than a nylon string.
+        const float strength = bank->name == "gtr_nylon" ? 1.15f : .35f;
+        touch(strength * (vel - .55f - .28f * legato), .081f, 1420);
+    }
     if (mute > 0) {
         if (auto pick = bank->find(key, velocity, turn, Articulation::Mute)) {
             float shift = clampf(key - pick->root, -2, 2);
@@ -314,6 +383,12 @@ void Voice::startSample(uint32_t turn) {
         vibrato *= 0.28f * clamp01(((float)gate / sr - 0.24f) / 0.43f);
         if (arc > 0) arc *= 0.94f + 0.24f * vph;
         if (z->loopLen) {
+            // The recording already has its own bow attack. Do not mask
+            // it with a second full-length fade on short, accented bows.
+            if (envStep > 0) {
+                float shortNote = clamp01((.37f - (float)gate / sr) * 4.f);
+                envStep *= 1.f + shortNote * (1.f - legato) * (.35f + .9f * vel);
+            }
             pressure = (p->mono ? 0.94f : 0.61f) * rng.range(0.78f, 1.05f);
             settle = (wind ? -0.068f : -0.052f) * pressure * rng.range(-0.45f, 1.22f);
             colourHz = (family == "sax" ? 6400.f : wind ? 8300.f : 10200.f) *
@@ -341,10 +416,22 @@ void Voice::startSample(uint32_t turn) {
     const bool up = v > (z->velLo + z->velHi) * 0.5f;
     const int next = up ? z->velHi + 1 : z->velLo - 1;
     const float edge = next + (up ? -0.5f : 0.5f);
+    // Let held sections move between softer and stronger recordings
+    // during the stroke. Single players keep one bow or breath, to avoid
+    // doubling the soloist. An accent or short stab is still one attack.
+    const bool section = z->loopLen && !p->mono && sustained && gate > .35f * sr;
+    const float travel = section ? std::min(13.f, std::abs(swell) * 29.f) : 0;
     const float width = 6.f;
-    if (next < 0 || next > 127 || std::fabs(v - edge) >= width) return;
+    if (next < 0 || next > 127 || std::fabs(v - edge) >= width + (up ? 0 : travel)) return;
     const auto adj = bank->find(takeKey, next, turn);
     if (!adj || adj->start == z->start || std::fabs(adj->root - z->root) > 2.2f) return;
+    if (travel > 0 && adj->loopLen) {
+        layer = .5f * (1 - std::fabs(v - edge) / width);
+        layerTravel = (up ? -.5f : .5f) * travel / width;
+        colour.open(*adj, scale, 1);
+        alignAttack(colour);
+        return;
+    }
     float x = 0.5f * (1 - std::fabs(v - edge) / width);
     float a = std::cos(x * kPi * 0.5f), b = std::sin(x * kPi * 0.5f);
     // Phase-aligned piano strikes share some energy. Reduce the gain
@@ -364,6 +451,7 @@ void Voice::startSample(uint32_t turn) {
     }
     main.gain *= a;
     colour.open(*adj, scale, b);
+    alignAttack(colour);
 }
 
 void Voice::Take::read(const Bank& data, float* left, float* right, int frames, float frequency) {
@@ -388,19 +476,52 @@ void Voice::Take::read(const Bank& data, float* left, float* right, int frames, 
         };
         float a = interpolate(0);
         left[i] += a;
-        right[i] += channels == 1 ? a : interpolate(1);
+        if (channels == 2) right[i] += interpolate(1);
         pos += step;
     }
 }
 
 void Voice::sample(float* L, float* R, int n) {
     float left[kStep]{}, right[kStep]{};
+    if (layerTravel != 0 && main.zone && colour.zone) {
+        float progress = clamp01(1.f - (float)gate / (float)gate0);
+        float quiet = swell > 0 ? 1.f - progress : progress;
+        quiet = quiet * quiet * (3.f - 2.f * quiet);
+        float angle = .25f * clamp01(layer + quiet * layerTravel);
+        // The silent take also advances, so opening the second layer
+        // in mid-phrase never retriggers its recorded attack.
+        main.gain = kSin(.25f - angle) * (main.zone->gain / 32768.f);
+        colour.gain = kSin(angle) * (colour.zone->gain / 32768.f);
+    }
     main.read(*bank, left, right, n, hz);
     colour.read(*bank, left, right, n, hz);
     resonance.read(*bank, left, right, n, hz);
+    const bool stereo = bank->channels == 2;
+    if (contact != 0 && t < contactTime) {
+        const float x = 1.f - t / contactTime;
+        for (int c = 0; c < bank->channels; ++c) {
+            float* y = c ? right : left;
+            float lp = low[c];
+            for (int i = 0; i < n; ++i) {
+                lp += contactK * (y[i] - lp);
+                y[i] += (contact * x * x) * (y[i] - lp);
+            }
+            low[c] = lp;
+        }
+    }
     float from = n1 > 0 ? n1 : env;
     float to = envelope();
     n1 = std::max(to, 1e-9f);
+    if (ringGain > 0 && t < ringTime) {
+        // Bring the skin and open cymbal wash forward after the stick,
+        // preserving the sharp peak, the choke and the end of the room tail.
+        auto body = [&](float time) {
+            float x = clamp01(time / ringTime);
+            return 1.f + ringGain * clamp01((x - .065f) * 11.f) * (1.f - x);
+        };
+        from *= body(t);
+        to *= body(t + (float)n / sr);
+    }
     if (legato > 0) {
         // Fade out the tongue/bow noise on slurred notes while the
         // preceding pitch is still ringing. Keep the sustain intact.
@@ -414,7 +535,11 @@ void Voice::sample(float* L, float* R, int n) {
     bool filter = p->cut > 0 || mute > 0 || macro < 0.98f || arc > 0 || colourHz > 0;
     if (filter) {
         float c = 16000.f * macro;
-        if (mute > 0) {
+        if (palmLoss > 0) {
+            c = palmCut + (6600.f - palmCut) * std::exp(-t * 99.f);
+            from *= std::exp(-palmLoss * t);
+            to *= std::exp(-palmLoss * (t + (float)n / sr));
+        } else if (mute > 0) {
             c = (420.f + 1500.f * vel) * (1.f + 1.6f * std::exp(-t * 60.f));
             from *= std::exp(-mute * 9.f * t);
             to *= std::exp(-mute * 9.f * (t + (float)n / sr));
@@ -437,12 +562,12 @@ void Voice::sample(float* L, float* R, int n) {
             c *= 1.f - 0.60f * arc * end * end;
             c *= 1.f - 0.43f * legato * clamp01(1.f - t / 0.08f);
         }
-        for (auto& f : f1) f.set(sr, c, mute > 0 ? 0.25f : 0.05f);
+        for (int i = 0; i < bank->channels; ++i) f1[i].set(sr, c, mute > 0 ? 0.25f : 0.05f);
     }
     for (int i = 0; i < n; ++i) {
         float g = lerp(from, to, (float)i / n);
         left[i] = (filter ? f1[0].low(left[i]) : left[i]) * g;
-        right[i] = (filter ? f1[1].low(right[i]) : right[i]) * g;
+        if (stereo) right[i] = (filter ? f1[1].low(right[i]) : right[i]) * g;
     }
     if (stage == 2 && tail.zone) {
         tail.read(*bank, left, right, n, midiToHz(base));
@@ -453,7 +578,7 @@ void Voice::sample(float* L, float* R, int n) {
     }
     for (int i = 0; i < n; ++i) {
         L[i] += left[i] * amp * panL;
-        R[i] += right[i] * amp * panR;
+        R[i] += (stereo ? right[i] : left[i]) * amp * panR;
     }
     if (!main.zone && !colour.zone && (stage != 2 || !tail.zone)) finish();
 }
@@ -501,6 +626,7 @@ void Voice::analog(float* L, float* R, int n) {
 void Voice::clubBass(float* L, float* R, int n) {
     const bool neuro = p->circuit == BassCircuit::Neuro;
     const bool acid = p->circuit == BassCircuit::Acid;
+    const bool reese = p->circuit == BassCircuit::Reese;
     const float rate = sr * 2;
     const float attack = fenv;
     const float e0 = n1 > 0 ? n1 : env, e1 = envelope();
@@ -534,10 +660,10 @@ void Voice::clubBass(float* L, float* R, int n) {
     }
     // Only the rolling patch punches down in pitch at the start of a note.
     float dt = hz / rate;
-    if (!neuro && !acid) dt *= 1.f + 0.54f * std::exp(-t * 145.f);
+    if (!neuro && !acid && !reese) dt *= 1.f + 0.54f * std::exp(-t * 145.f);
     const float drift = (1.11f + 0.44f * vowel) / rate;
     float width = 0.34f + 0.12f * attack;
-    float mids = neuro ? 0.82f : acid ? 0.66f : 0.72f;
+    float mids = reese ? .95f : neuro ? 0.82f : acid ? 0.66f : 0.72f;
     float gain = amp * e0 * 0.26f, step = (amp * e1 * 0.26f - gain) / n;
     for (int i = 0; i < n; ++i) {
         float pair[2]{}, sub = 0;
@@ -564,7 +690,18 @@ void Voice::clubBass(float* L, float* R, int n) {
                 band[1] = 0.5f * (left - band[1]);
             } else {
                 float core;
-                if (acid) {
+                if (reese) {
+                    // Beating saws with a gradually changing notch. Keep
+                    // the sub phase coherent through the detuning and
+                    // use the octave for definition on phone speakers.
+                    const float gap = .81f / rate;
+                    float a = osc(0, ph[0], dt-gap, 0);
+                    float b = osc(0, ph2[0], dt+gap, 0);
+                    ph[0] = wrap(ph[0] + dt-gap);
+                    ph2[0] = wrap(ph2[0] + dt+gap);
+                    float octave = osc(0, wrap(2*sph), 2*dt, 0);
+                    core = fastTanh(1.13f*(a+b) + .64f*octave);
+                } else if (acid) {
                     core = osc(0, sph, dt, 0) - 0.19f * osc(1, sph, dt, width);
                 } else {
                     core = osc(0, wrap(sph * 2), dt * 2, 0) - 0.44f * fundamental;
@@ -638,6 +775,38 @@ void Voice::organ(float* L, float* R, int n) {
         if (flt) s = f1[0].low(s);
         L[i] += s * g * panL; R[i] += s * g * panR; g += gd;
     }
+}
+
+// One clipped syllable. A softer release closes sooner, and a repeated
+// cut keeps the same onset instead of starting another detuned choir.
+void Voice::vocalCut(float* L, float* R, int n) {
+    const float e0 = env, e1 = envelope();
+    const float onset = std::exp(-t * 64.f);
+    const float close = clamp01((t - .042f) * 7.4f);
+    const float back = clamp01((vel - .55f) * 4.5f);
+    const float vowel = close*close*(3 - 2*close);
+    float pitch = 1.f + .012f * (base - 62);
+    float f0 = lerp(650.f, 410.f, vowel) - onset * 210.f;
+    float f1Hz = lerp(1990.f, 1010.f, back) + vowel*lerp(460.f,-220.f,back);
+    fm3[0][0].set(sr, pitch*f0, .81f);
+    fm3[1][0].set(sr, pitch*f1Hz, .89f);
+    fm3[2][0].set(sr, pitch*(2990.f-370.f*back), .9f);
+    float dp = hz*(1.f-.028f*onset+.002f*kSin(vph+9.3f*t))/sr;
+    float a = ph[0], g = amp*e0*.48f, dg = (amp*e1*.48f-g)/n;
+    for (int i=0; i<n; ++i) {
+        float open = a < .68f ? a*(1.f/.68f) : 1.f;
+        float flow = open*(1.f-open);
+        // Asymmetric glottal pulse, its steep return and a short aspirate.
+        float pulse = 3.4f*flow*(1.f-3.f*open);
+        float air = rng.range(-1,1)*(.022f+.29f*onset)*(.43f+flow*2.f);
+        float src = pulse*(1.f-.58f*onset)+air;
+        float y = .2f*src+.43f*fm3[0][0].band(src)+.52f*fm3[1][0].band(src)
+                 +.28f*fm3[2][0].band(src)+.55f*air;
+        L[i]+=y*g*panL; R[i]+=y*g*panR;
+        g+=dg;
+        a=wrap(a+dp);
+    }
+    ph[0]=a;
 }
 
 void Voice::choir(float* L, float* R, int n) {

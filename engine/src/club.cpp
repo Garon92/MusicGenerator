@@ -47,7 +47,7 @@ void clubBook(std::vector<Style>& book) {
             progression(s, Dorian, {"i","bVII","i","IV"});
             progression(s, Aeolian, {"i","bVI","iv","v"});
             if (step) palette(s, RBass, {{"bass_neuro",4},{"bass_wobble",3}});
-            else palette(s, RBass, {{"bass_reese",6},{"bass_saw",2}});
+            else palette(s, RBass, {{"bass_roller",7},{"bass_reese",2}});
         }
         palette(s, RComp, {{"synth_stab",4},{"arp_saw",2}});
         palette(s, RLead, {{"synth_stab",4},{"arp_saw",2},{"arp_square",1}});
@@ -109,11 +109,17 @@ bool Composer::club(BarOut& out, int owner) {
         for (auto& s : out.sets) if (s.ch / 2 == ch) s.gain += db;
         for (auto& a : out.autos) if (a.chan == ch) a.value += db;
     };
-    if (breaks) trim(CHats, .8f);
-    if (breaks || step) trim(CSnare, step ? -1.1f : .45f);
+    if (breaks) {
+        trim(CHats, -.55f);
+        trim(CLead, -2.0f);
+        trim(CComp, -1.2f);
+        trim(CKick, -.30f);
+        if (slots[CBass].patch == patchIndex("bass_reese")) trim(CBass, 3.35f);
+    }
+    if (breaks || step) trim(CSnare, step ? -1.1f : .12f);
     if (floor) {
-        trim(CCym, 1.45f);
-        trim(CHats, .65f);
+        trim(CCym, 1.75f);
+        trim(CHats, 1.1f);
         trim(CLead, -2.35f);
         trim(CComp, -1.25f);
         trim(CKick, .8f);
@@ -141,7 +147,19 @@ bool Composer::club(BarOut& out, int owner) {
         out.autos.push_back({tick * 0.25f, ch, AutoKind::Cut, to, len});
     };
     auto kick = [&](int tick, float v) { put(CKick, tick, floor ? 0.97f : 0.61f, 36, v); };
-    auto snare = [&](int tick, float v) { put(CSnare, tick, 0.53f, floor ? 39 : 38, v, v < 0.6f ? 3.f : 0.f); };
+    auto snare = [&](int tick, float v) {
+        // Keep the main backbeats exactly in time. A ghost preceding a
+        // downbeat is shorter and slightly early, the answering one late.
+        bool ghost = v < .6f;
+        float offset = ghost ? (tick%4 == 3 ? -5.f : 6.f) : 0.f;
+        // Keep the ring of the sampled ghost. On the full backbeat the
+        // skin is damped so the next slice has room to cut through.
+        bool tight = breaks && !ghost && slots[CSnare].bank.starts_with("syn:roller:");
+        put(CSnare, tick, breaks && ghost ? .18f : tight ? .33f : .53f, floor ? 39 : tight ? 40 : 38, v,
+            breaks ? offset : ghost ? 3.f : 0.f);
+        if (breaks && slots[CSnare].on && tick < (stop ? 13 : 16))
+            out.notes.back().ms = offset;
+    };
     // The anvil leads the press. The valve opens between two hits and
     // the barrel answers it, leaving the snare free on the backbeat.
     const int stroke = 5 + (movement % 3);
@@ -188,12 +206,14 @@ bool Composer::club(BarOut& out, int owner) {
             if (!thin) {
                 if (pickup || (accents == 1 && answer)) kick(3, 0.77f);
                 if (turnaround || (peak && movement == 3 && !answer)) kick(14, 0.83f);
-                snare(7, answer ? 0.51f : 0.45f);
-                if (!sparse || pickup) snare(9, 0.48f);
-                if (answer != variation) kick(6, pickup ? 0.81f : 0.68f);
-                if (bar % 2 || (peak && reverse)) snare(15, 0.48f);
-                if (variation && answer) snare(5, 0.34f);
-                if (pickup && !stop) snare(turnaround ? 13 : 11, 0.49f);
+                // Alternate two little cuts of a break over the fixed
+                // two-step. Leave the first bar of a drop to the bass.
+                const bool splice = answer != variation;
+                if (bar % 4 || !peak) snare(splice ? 7 : 9, splice ? .48f : .39f);
+                if (splice && (pickup || !sparse)) kick(6, pickup ? .8f : .65f);
+                if ((bar%2 || (peak && reverse)) && !turnaround) snare(15, .41f);
+                if (variation && answer && !pickup) snare(5, .34f);
+                if (pickup && !stop) snare(turnaround ? 13 : 11, .46f);
             }
         } else {
             kick(0, 1.f);
@@ -227,15 +247,28 @@ bool Composer::club(BarOut& out, int owner) {
                 }
                 continue;
             }
+            if (breaks) {
+                // A clean eighth-note clock. Occasional short sixteenths
+                // pick up into the backbeat instead of masking the snare.
+                const bool off = (i&1) != 0;
+                if (off && (thin || !(i==3 || (i==11 && !pickup)) || answer==variation)) continue;
+                bool vent = !thin && i==(answer ? 6 : 14);
+                bool back = i==4 || i==12;
+                float weight = vent ? .77f : off ? .39f : back ? .33f : i%4 ? .71f : .61f;
+                put(CHats,i,vent ? .39f : .15f,vent ? 46 : 42,weight,off ? -3.f : 0.f);
+                continue;
+            }
             bool open = i == (answer ? 6 : 14) && !thin;
             if (i % 2 && ((!peak && !breaks) || thin || (i / 4 == skip && i % 4 == 1))) continue;
             if (step && i % 2 && !pickup) continue;
             const float weight = open ? 0.9f : i % 4 == 2 ? 0.81f : i % 2 ? (i + accents) % 4 < 2 ? 0.52f : 0.38f : 0.63f;
-            put(CHats, i, open ? 0.46f : 0.18f, open ? 46 : 42,
-                breaks && i % 2 ? (i + accents) % 4 < 2 ? 0.68f : 0.52f : weight);
+            put(CHats, i, open ? .46f : .18f, open ? 46 : 42, weight);
         }
         if (!plant && peak && (section.peak > 0.5f || progress > 0.55f) && !turnaround)
-            for (int i = 0; i < 16; i += floor ? 4 : 2) put(CCym, i, 0.53f, 51, i % 4 ? 0.5f : 0.68f);
+            for (int i = 0; i < 16; i += floor ? 4 : 2) {
+                if (breaks && (i%4 || !variation)) continue;
+                put(CCym, i, .53f, 51, i % 4 ? .5f : .68f);
+            }
         if (turnaround && !thin) {
             if (floor) put(CCym, 11, 0.4f, 45, 0.73f);
             if (!plant) put(CCym, 14, 0.4f, 41, 0.76f);
@@ -274,6 +307,22 @@ bool Composer::club(BarOut& out, int owner) {
             int rate = progress < 0.36f ? 4 : progress < 0.78f ? 2 : 1;
             for (int i = 0; i < 16; i += rate) snare(i, 0.49f + 0.23f * progress + (i % 4 == 0 ? 0.14f : 0));
         }
+    } else if (space && floor) {
+        // The middle eight loses the sub, not the clock. Answer the
+        // crossing tom phrase with a short hat, then let the kick return
+        // under it. A whole beat of silence cues the next phrase.
+        for (int tick : {2,6,10,14}) {
+            if (bar+1 == section.bars && tick == 14) break;
+            bool vent = progress > .46f && tick == (answer ? 6 : 14);
+            put(CHats, tick, vent ? .33f : .16f, vent ? 46 : 42, .44f + .29f*progress);
+        }
+        if (progress >= .46f) {
+            for (int tick : {0,4,8,12}) {
+                if (tick==12 && bar+1==section.bars) continue;
+                if (progress < .72f && tick%8) continue;
+                kick(tick, .64f + .25f*progress);
+            }
+        }
     } else if (space && (progress > 0.45f || breaks)) {
         if (breaks) {
             // Pull out the downbeat, keeping the backbeat at full speed.
@@ -304,9 +353,10 @@ bool Composer::club(BarOut& out, int owner) {
     };
     float opening = (thin ? 0.41f : 0.53f + push * 0.92f) *
                     (answer ? 0.84f : 1.f) * riff.range(0.82f, 1.18f);
-    // A low-pass with no envelope (Reese) otherwise disappears behind
-    // the snare on small speakers. Leave a moving midrange on it.
-    if (slots[CBass].patch == patchIndex("bass_reese")) opening *= 2.45f;
+    // The filter's release answers the next snare. There is more room
+    // for the detuned pair at the peak than under the first break.
+    if (slots[CBass].patch == patchIndex("bass_reese") || slots[CBass].patch == patchIndex("bass_roller"))
+        opening *= peak ? 1.35f : .69f;
     if (slots[CBass].patch == patchIndex("bass_wobble")) opening *= 1.68f;
     if (!floor && !plant) cut(CBass, 0, opening, 0.24f);
     out.autos.push_back({0, CBass, AutoKind::Wobble, 0, 0});
@@ -493,7 +543,8 @@ bool Composer::club(BarOut& out, int owner) {
 
     // A short answer in a different register, with the filter moving in
     // the opposite direction. Keep it out of the half-bar before a fill.
-    if (!plant && drive && !thin && !pickup && answer && (peak || !sparse)) {
+    if (!plant && drive && !thin && !pickup && answer && (peak || !sparse)
+        && (!breaks || (peak && variation))) {
         cut(CArp, 0, 0.21f + 0.26f * (1 - progress), 0.5f);
         int t = floor ? 11 : 4 + accents;
         int fifth = registerAt(chord(t).root + chord(t).fifth, 48);
@@ -560,10 +611,10 @@ bool Composer::club(BarOut& out, int owner) {
     // At half time, leave whole phrases to the wobble bass. The short
     // treble answer is a signpost at the turn, not a second bass rhythm.
     bool call = step ? (build || (!answer && bar%4==0 && (variation || peak))) : (!answer || build);
-    if (!plant && !floor && !final && !thin && call) {
+    if (!plant && !floor && !final && !thin && call && (!breaks || build || bar%4==1)) {
         constexpr int shapes[][4] = {{3,6,9,14}, {2,5,11,14}, {1,7,10,13}, {3,7,10,15},
                                      {2,6,9,12}, {1,4,7,13}};
-        int count = build ? 4 : 1;
+        int count = build ? (breaks && progress < .65f ? 2 : 4) : 1;
         if (space) count = 1;
         for (int i = 0; i < count; ++i) {
             int t = shapes[movement][i];
@@ -575,7 +626,7 @@ bool Composer::club(BarOut& out, int owner) {
                 put(CComp, t, 0.24f, pitch + c.fifth, 0.55f);
         }
     }
-    if (final || space || build || (!floor && (intro || (answer && !peak && !sparse)))) {
+    if (final || space || build || (!floor && (intro || (!breaks && answer && !peak && !sparse)))) {
         cut(CPad, 0, build ? 0.31f + progress * 0.81f : 0.54f, 1.4f);
         int base = registerAt(chord(0).root, 43);
         float weight = space || final ? 0.78f : floor ? 0.66f + 0.09f*progress : 0.58f;
@@ -591,6 +642,34 @@ bool Composer::club(BarOut& out, int owner) {
         }
         if (step && space && progress > 0.5f)
             bass(6 + accents, pickup ? 0.59f : 1.33f, 0, 0.72f);
+    }
+    if (breaks && !final) {
+        // Leave the first half of each build to a thin break, then close
+        // up the slices and pull everything except the pickup out before
+        // the drop. The tonic lands with the first full kick and snare.
+        if (build && progress < .5f) {
+            std::erase_if(out.notes, [](const auto& n) {
+                return n.ch/2==CBass || (n.ch/2==CComp && n.beat>0);
+            });
+        }
+        if (build && stop)
+            std::erase_if(out.notes, [](const auto& n) { return n.beat >= 2.5f; });
+        if (!peak) {
+            for (auto& n : out.notes) {
+                int ch=n.ch/2;
+                if (ch>CStab) continue;
+                if (space && (ch==CSnare || ch==CKick)) continue;
+                if (space || build) n.vel *= .86f + .13f*progress;
+                else if (drive && ch!=CSnare) n.vel *= .86f + .06f*progress;
+            }
+        } else {
+            // Different replies on consecutive drops, always with the
+            // same two-step anchors. The filter closes on the pickup.
+            bool hold = ((bar/4 + section.turn + accents) % 2)==0;
+            cut(CBass, 4, opening*(hold ? .46f : .95f), .69f);
+            cut(CBass, 9, opening*(hold ? 1.19f : .53f), .44f);
+            if (pickup) cut(CBass, 13, .32f, .57f);
+        }
     }
     static constexpr Role role[] = {RKick, RSnare, RHats, RHats, RPerc, RBass, RComp, RComp2, RPad, RArp, RLead};
     for (auto& n : out.notes) if (n.ch / 2 <= CLead) layer[role[n.ch / 2]] = 1;

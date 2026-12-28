@@ -124,7 +124,9 @@ void pick(Performance& music, Player& player, bool bass) {
     const bool driven = produced && !bass && (chug || punk || player.style == "rock");
     const bool electricLead = (driven || blues) && line.front()->ch/2 == CLead;
     const bool brush = produced && !bass && !banjo && (country || player.style == "celtic");
-    const bool roll = driven || brush || blues || indie || post;
+    const bool flamenco = produced && nylon && player.style == "flamenco";
+    const bool soloFlamenco = flamenco && music.info.metre == 6 && !music.spec.blend;
+    const bool roll = driven || brush || blues || indie || post || flamenco;
     const bool skank = produced && !bass && (player.style == "dub" || player.style == "reggae");
     Rng touch(combine(music.info.seed, 0x72616b65 + music.info.pieceBar * ChanCount + line.front()->ch/2));
     const std::array<int, 6> open = bass ? std::array{28, 33, 38, 43, 128, 128}
@@ -152,6 +154,8 @@ void pick(Performance& music, Player& player, bool bass) {
         bool downpick = punk && !fast;
         bool up = !harp && !nylon && !banjo && !folk && !downpick && upstroke(beat, fast, music);
         bool chord = count > 1, shortHit = shortest * beatMs < 180.f;
+        if (flamenco && chord)
+            up = std::abs(beat-2.5f) < .02f || std::abs(beat-.75f) < .02f;
         bool palm = first.mute > 0;
         bool close = prev && (before - prev->dur) * beatMs < 85.f;
         // After digging into the first string the wrist loosens. A light
@@ -172,6 +176,8 @@ void pick(Performance& music, Player& player, bool bass) {
         if (brush && chord) spacing = up ? 12.f : 20.f;
         if (driven) spacing = palm ? 4.5f : chug ? 7.f : punk ? 8.f : 12.f;
         if (blues && chord) spacing = up ? 7.f : 13.f;
+        if (flamenco && chord) spacing = up ? 8.f : shortHit ? 9.f : 12.f;
+        if (soloFlamenco && chord) spacing *= 1.31f;
         if (roll) spacing *= ease;
         spacing *= (1.45f - 0.8f * pressure) * (up ? 0.76f : 1.f);
         if (shortHit) spacing *= roll ? 0.86f : 0.68f;
@@ -246,6 +252,11 @@ void pick(Performance& music, Player& player, bool bass) {
                     // change of direction in a rising harp figure.
                     bool crown = (end == line.size() || n.key > line[end]->key) && (!prev || n.key > prev->key);
                     bool thumb = harp ? crown : s <= 2 || (banjo && s < lastString);
+                    if (flamenco && close && i && s == lastString && before * beatMs < 255 &&
+                        std::abs(n.key-prev->key) <= 2 && n.key != prev->key) {
+                        n.legato = n.key > prev->key ? .57f : .72f;
+                        n.vel *= .93f;
+                    }
                     n.vel *= thumb ? 1.08f : second ? 0.94f : 0.99f;
                     if (second && !thumb) n.ms += 2.f;
                 } else if (electricLead && !n.mute) {
@@ -261,7 +272,17 @@ void pick(Performance& music, Player& player, bool bass) {
                     } else n.vel *= up ? 0.94f : 1.03f;
                 }
             }
-            if (folk) {
+            if (soloFlamenco) {
+                // Strike towards the bridge with the nails. The thumb
+                // stays rounder. Short brushes spring off a little early.
+                const bool low = n.ch/2 == CBass;
+                n.nail = (low ? .24f : chord ? (up ? .67f : .92f) : second ? .43f : .56f) *
+                         (.57f + .42f * n.vel);
+                if (chord && shortHit) n.swell = -.34f;
+                if (up && chord) n.ms -= 5.f;
+                if (n.legato > 0) n.nail *= .24f;
+                if (low) n.ms -= 4.f;
+            } else if (folk) {
                 // The pad of a finger gives a rounder onset. Keep a little
                 // nail on the highest voice and stop only the bass thumb.
                 bool thumb = s <= 2 && n.key < 55;

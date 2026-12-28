@@ -18,7 +18,7 @@ struct Note {
     float pan = 0;
     float mute = 0;         // the palm on the strings: darker and short
     float bend = 0;         // semitones, detunes the second take of a doubled guitar
-    float legato = 0, arc = 0;
+    float legato = 0, arc = 0, nail = 0;
     bool outgoing = false;  // queued before a manual jump
 };
 
@@ -46,6 +46,7 @@ private:
     void fm(float* L, float* R, int n);
     void pluck(float* L, float* R, int n);
     void organ(float* L, float* R, int n);
+    void vocalCut(float* L, float* R, int n);
     void choir(float* L, float* R, int n);
     void effect(float* L, float* R, int n);
     float envelope();                                       // amplitude at the next control step
@@ -59,10 +60,15 @@ private:
         void open(const Zone& z, float scale, float amount);
         void read(const Bank& data, float* left, float* right, int frames, float frequency);
     };
-    void startSample(uint32_t turn);
+    void startSample(uint32_t turn, float nail);
+    void alignAttack(Take& take);
     Take main, colour, resonance, tail;   // attack, neighbouring layer or mute, strings, release
     float vibrato = 0, legato = 0, arc = 0;
     float pressure = 0, colourHz = 0, settle = 0;
+    float contact = 0, contactTime = 0, contactK = 0, low[2]{};
+    float ringGain = 0, ringTime = 0;
+    float palmLoss = 0, palmCut = 0;
+    float layer = 0, layerTravel = 0;
     bool damping = false;
     Rng rng;
     float sr = 48000, vel = 0.7f, amp = 1, base = 60, slide = 0, slideTime = 0.05f, swell = 0, mute = 0, panL = 0.7f, panR = 0.7f;

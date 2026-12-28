@@ -21,10 +21,34 @@ const Zone* Bank::find(int key, int vel, uint32_t turn, Articulation art) const 
 // Recorded drums are mostly peaks and little body, so every piece gets the level it has in a finished mix (measured, dB).
 static float kitGain(const std::string& kit, int key) {
     struct G { int key; float rock, jazz, brush; };
-    static const G t[] = {{35, 8, 3, 6}, {36, 8, 3, 6}, {37, 2, 6, 0}, {38, 7, 8, 4}, {39, 0, 0, -3}, {40, 9, 8, 4}, {42, 3, 7, -4}, {44, -5, -2, -4}, {46, 2, 4, -1}, {47, 2, 4, -1},
-                          {41, 5, 2, 4}, {43, 5, 2, 4}, {45, 5, 2, 4}, {48, 5, 3, 4}, {50, 6, 3, 4}, {49, 4, -2, 0}, {57, 4, -2, 0}, {51, 3, 6, -2}, {53, 1, 3, -2}, {59, 3, 5, -2}};
+    static const G t[] = {{35, 8, 3, 6}, {36, 8, 3, 6}, {37, 2, 6, 0}, {38, 7, 8, 4}, {39, 0, 0, -3}, {40, 9, 8, 4}, {42, 5, 7, -4}, {44, -5, -2, -4}, {46, 4, 4, -1}, {47, 4, 4, -1},
+                          {41, 5, 2, 4}, {43, 5, 2, 4}, {45, 5, 2, 4}, {48, 5, 3, 4}, {50, 6, 3, 4}, {49, 6, -2, 0}, {57, 6, -2, 0}, {51, 5, 6, -2}, {53, 3, 3, -2}, {59, 5, 5, -2}};
     int c = kit == "kit_rock" ? 0 : (kit == "kit_jazz" ? 1 : (kit == "kit_brush" ? 2 : -1));
     if (c >= 0) for (auto& g : t) if (g.key == key) return c == 0 ? g.rock : (c == 1 ? g.jazz : g.brush);
+    return 0;
+}
+
+// A bank has one scheduling lead, but individual bows and breaths can
+// take twice that long to speak. Look for two consecutive 5 ms windows
+// with appreciable energy, avoiding an isolated click or a noisy breath.
+// Both channels contribute even when the microphones are out of phase.
+static uint32_t onsetFrames(const Bank& b, const Zone& z) {
+    const uint32_t hop = std::max(1, b.sr / 200);
+    float level[60]{};
+    int count = (int)std::min(60u, z.len / hop);
+    float peak = 0;
+    const int16_t* in = b.pcm.data() + (size_t)z.start * b.channels;
+    for (int i = 0; i < count; ++i) {
+        float e = 0;
+        for (size_t j = 0; j < (size_t)hop * b.channels; ++j) {
+            float v = *in++;
+            e += v * v;
+        }
+        level[i] = e;
+        peak = std::max(peak, e);
+    }
+    for (int i = 0; i + 1 < count; ++i)
+        if (level[i] >= peak * .20f && level[i + 1] >= peak * .12f) return i * hop;
     return 0;
 }
 
@@ -63,6 +87,9 @@ std::shared_ptr<Bank> decodeBank(const std::string& name, const std::vector<uint
     b->pcm.resize(((size_t)frames + 8) * b->channels);
     int got = stb_vorbis_get_samples_short_interleaved(stream.get(), b->channels, b->pcm.data(), (int)frames * b->channels);
     if (got != (int)frames) return nullptr;
+    if (b->lead > .012f)
+        for (auto& z : b->zones)
+            if (z.art == Articulation::Attack) z.onset = onsetFrames(*b, z);
     return b;
 }
 
@@ -89,6 +116,7 @@ const KitSpec kKits[] = {
     {"wave", 210, 47, 0.034f, 0.30f, 0.55f, 1.8f, 0.80f, 1.00f, 0.30f, 1.8f, 170, 0.26f, 0.050f, 0.32f, 7000, 0.50f, 0},
     {"electro", 180, 45, 0.036f, 0.46f, 0.45f, 1.5f, 0.75f, 0.80f, 0.16f, 1.5f, 190, 0.18f, 0.034f, 0.30f, 7600, 0.80f, 0},
     {"garage", 190, 50, 0.024f, 0.22f, 0.55f, 1.5f, 0.55f, 0.65f, 0.12f, 1.3f, 215, 0.15f, 0.036f, 0.22f, 8000, 0.55f, 0},
+    {"two_step", 204, 53, 0.017f, 0.165f, 0.74f, 1.5f, 0.48f, 0.89f, 0.12f, 1.4f, 221, 0.14f, 0.032f, 0.19f, 7520, 0.51f, 0},
     {"chip", 320, 60, 0.050f, 0.16f, 0.10f, 6.0f, 0.10f, 1.00f, 0.12f, 1.0f, 220, 0.12f, 0.030f, 0.14f, 6500, 0.0f, 0.9f},
     {"dembow", 205, 48, 0.017f, 0.24f, 0.56f, 2.2f, 0.62f, 0.9f, 0.107f, 1.55f, 268, 0.12f, 0.028f, 0.15f, 7750, 0.35f, 0},
 };
@@ -263,8 +291,9 @@ std::vector<float> clubKick(bool breaks, uint64_t seed) {
     Drum d(breaks ? 0.25f : 0.44f, seed);
     float hz = breaks ? d.r.range(53, 59) : d.r.range(45, 49);
     float slope = d.r.range(0.94f, 1.06f) * (breaks ? 0.0125f : 0.017f);
-    Svf click;
+    Svf click, shell;
     click.set(SR, d.r.range(2650, 3800), 0.58f);
+    shell.set(SR, d.r.range(1010, 1430), 0.69f);
     float phase = 0;
     for (int i = 0; i < d.n(); i++) {
         float t = (float)i / SR;
@@ -277,7 +306,10 @@ std::vector<float> clubKick(bool breaks, uint64_t seed) {
         float env = breaks ? std::exp(-std::max(0.f, t - 0.034f) / 0.042f)
                            : std::exp(-std::max(0.f, t - 0.080f) / 0.043f);
         float tick = fastTanh(2.3f * click.band(d.r.range(-1, 1))) * std::exp(-t / 0.005f);
-        d.x[i] = std::min(t * 4000, 1.f) * (body * env + 0.57f * tick);
+        // A short, midrange knock tied to the head rather than extra
+        // broadband noise. The low tail keeps its original pitch.
+        float knock = shell.band(body) * std::exp(-t / (breaks ? .012f : .020f));
+        d.x[i] = std::min(t * 4000, 1.f) * (body * env + .64f * tick + .50f * knock);
     }
     if (!breaks) rumble(d.x, hz);
     return d.x;
@@ -301,12 +333,13 @@ std::vector<float> clubSnare(bool breaks, bool ghost, uint64_t seed, uint64_t ta
         phase += 2 * kPi * hz / SR * (1 + (ghost ? 0.23f : 0.74f) * std::exp(-t / 0.009f));
         float shell = std::sin(phase) + 0.64f * std::sin(1.69f * phase) * std::exp(-t / 0.042f);
         float w = d.r.range(-1, 1);
-        float crack = (1.55f * stick.band(w) + 1.2f * mid.band(w)) * std::exp(-t / 0.018f);
+        float crack = (1.55f * stick.band(w) + (breaks ? 1.95f : 1.2f) * mid.band(w))
+                      * std::exp(-t / (breaks ? .023f : .018f));
         float tail = std::exp(-t / decay);
         float buzz = 0.85f * tail + 0.63f * std::exp(-std::fabs(t - 0.008f) / 0.003f)
                                  + 0.38f * std::exp(-std::fabs(t - 0.023f) / 0.007f);
         float body = shell * std::exp(-t / (breaks ? 0.047f : 0.032f));
-        float dry = body + wire.high(w) * buzz * 0.86f + crack * (ghost ? 0.2f : snap);
+        float dry = body + wire.high(w) * buzz * (breaks ? .65f : .86f) + crack * (ghost ? .2f : snap);
         d.x[i] = std::min(t * 5000, 1.f) * fastTanh(dry * (ghost ? 1.f : breaks ? 2.7f : 1.9f));
     }
     return d.x;
@@ -492,13 +525,15 @@ std::shared_ptr<Bank> renderKit(const std::string& name) {
     uint64_t seed = c2 == name.npos ? 1 : std::strtoull(name.c_str() + c2 + 1, nullptr, 10);
     // Keep the existing tom, clap and auxiliary percussion palettes.
     bool hard = id == "hardstyle";
-    bool breaks = id == "breaks", factory = id == "factory", club = breaks || id == "warehouse" || factory || hard;
+    bool roller = id == "roller";
+    bool breaks = roller || id == "breaks", factory = id == "factory", club = breaks || id == "warehouse" || factory || hard;
     std::string_view palette = !club ? std::string_view(id) : breaks ? "dnb" : "techno";
     const KitSpec* spec = nullptr;
     for (auto& k : kKits) if (palette == k.id) spec = &k;
     if (!spec) return nullptr;
     const KitSpec& k = *spec;
-    Rng r(combine(seed, hashStr(id)));
+    // The performance changes, the drum tuning for a given song stays put.
+    Rng r(combine(seed, hashStr(roller ? "breaks" : id == "two_step" ? "garage" : id)));
     auto b = std::make_shared<Bank>();
     b->name = name;
     b->sr = (int)SR;
@@ -544,6 +579,22 @@ std::shared_ptr<Bank> renderKit(const std::string& name) {
         for (int i = 0; i < (breaks ? 4 : 2); ++i)
             takes.push_back(clubSnare(breaks, false, t, t + 10 + i));
         add(38, std::move(takes), 1, breaks ? 70 : 0);
+        if (roller) {
+            // Strike near the rim, then damp the drum head. Keep this
+            // separate from the open strokes and rolls used in jungle.
+            std::vector<std::vector<float>> tight;
+            for (int i = 0; i < 4; ++i) {
+                auto strike = clubSnare(true, false, t, t + 10 + i);
+                strike.resize((size_t)(.156f * SR));
+                Biquad body;
+                body.peak(SR, 263.f, -3.4f, .74f);
+                body.run(strike.data(), (int)strike.size(), 0);
+                for (int j=0; j<(int)strike.size(); ++j)
+                    strike[j] *= std::exp(-std::max(0.f,j/SR-.022f) * 28.f);
+                tight.push_back(std::move(strike));
+            }
+            add(40, std::move(tight), .98f);
+        }
     } else if (id == "dembow") {
         Rng q(t);
         add(36, {kick(k, q)}, 1);

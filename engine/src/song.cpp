@@ -68,6 +68,57 @@ void Composer::song(BarOut& out, int owner) {
         std::any_of(std::begin(spec.locked), std::end(spec.locked), [](bool lock){ return lock; })) return;
     const auto& id = book()[owner].id;
     const bool trap = id == "trap", boom = id == "hiphop", synth = id == "synthpop";
+    if (id == "popballad" && !spec.blend && have.rhythm == RhythmAuto) {
+        const auto& s = form[sec];
+        const bool verse = s.letter=='a', chorus = s.peak>=0;
+        const bool returnHook = chorus && s.peak>0;
+        const bool question = bar%4 < 2;
+        const bool opening = (s.letter=='i' && bar < 2) ||
+                             (verse && !s.turn && bar < 2);
+        // Keep the written hook and piano flourishes. The sustained
+        // players wait for the answer in a verse, and breathe before
+        // the next phrase. A reprise can sustain through that gap.
+        std::erase_if(out.notes, [&](const NoteOut& n) {
+            const int ch=n.ch/2;
+            if (ch==CPad && (opening || (verse && question && !s.turn))) return true;
+            if (opening && (ch==CBass || ch==CComp2 || ch<=CCym)) return true;
+            return false;
+        });
+        for (auto& n : out.notes) {
+            const int ch=n.ch/2;
+            if (ch==CPad && !returnHook) {
+                n.vel *= chorus ? .90f : .76f;
+                if (bar%4==3) n.dur=std::min(n.dur,std::max(.08f,3.55f-n.beat));
+            }
+            if (ch==CBass && (verse || bar%4==3))
+                n.dur=std::min(n.dur,bar%4==3 ? 1.62f : 2.45f);
+        }
+        // A two-note upper answer in the pianist's free hand.
+        // Leave an occupied register or a repeated hammer alone.
+        if (slots[CComp].on && !question && (verse || chorus) && bar+1<s.bars) {
+            const auto& harmony=chordsAt(bar);
+            const int top=69 + int(pieceSeed%4);
+            for (int j=0;j<2;++j) {
+                const float at = (bar%4==3 ? 2.5f : 1.5f) + .5f*j;
+                const auto c=chordAt(harmony,at);
+                const int pitch=nearestInMask(top+(returnHook ? 4 : 0)+(j ? -2 : 2),c.mask());
+                const float t=warp(at);
+                if (std::any_of(out.notes.begin(),out.notes.end(),[&](const NoteOut& n) {
+                    const int ch=n.ch/2;
+                    if (ch!=CComp && ch!=CLead) return false;
+                    if (ch==CLead && std::abs(n.beat-t)<.23f) return true;
+                    return std::abs(n.key-pitch)<2.f && n.beat<t+.41f && n.beat+n.dur>t;
+                })) continue;
+                note(out,CComp,at,j ? .69f : .37f,pitch,j ? .50f : .57f,7.f);
+            }
+        }
+        // Ease the low end out of the piano. Bring forward the
+        // sound of the pick and brush without doubling the bass.
+        out.mix.lowDb -= 1.4f;
+        out.mix.presenceDb += 1.8f;
+        out.mix.airDb += 1.1f;
+        return;
+    }
     if (!trap && !boom && !synth && id != "pop") return;
     const auto& section = form[sec];
     const char l = section.letter;

@@ -162,6 +162,26 @@ void caribbean(Style& s, bool dub) {
 
 void rootsBook(std::vector<Style>& book) {
     for (auto& s : book) {
+        if (s.id == "flamenco") {
+            // Nylon guitars and hand percussion. A guest may still call
+            // for the original four-beat patterns over another drummer.
+            for (Role role : {RBass,RComp,RComp2,RArp,RLead}) palette(s,role,{{"gtr_nylon",1}});
+            s.grooves.clear();
+            s.metres = {{6,1}};
+            s.s16 = s.s8 = 0;
+            s.mix[MDly] = 0;
+            s.mix[MRev] = .36f;
+            s.mix[MDec] = 1.07f;
+            s.progs.clear();
+            progression(s, PhrygianDominant, {"iv","bIII","bII","I"});
+            // Against the lowered second the high open tonic is a
+            // major seventh. The final grip releases the suspension.
+            progression(s, PhrygianDominant, {"I","bIImaj7","iv","I"});
+            progression(s, PhrygianDominant, {"iv7","bIII7","bIImaj7","I"});
+            progression(s, PhrygianDominant, {"iv","iv","bIII","bIII","bII","iv","bII","I"});
+            for (const char* pattern : {"6:X-x-xxX---x-", "6:..xxxxX-x-x-", "6:X---xxX-x-xx", "6:xxX-xxX-----"})
+                s.cells.push_back(genrePattern(pattern));
+        }
         if (s.id == "salsa") salsa(s);
         if (s.id == "samba" || s.id == "bossa") brazil(s, s.id == "samba");
         if (s.id == "reggae" || s.id == "dub") caribbean(s, s.id == "dub");
@@ -327,8 +347,308 @@ void rootsBook(std::vector<Style>& book) {
 // The complete ensemble can coordinate a break or an answer. Preserve a
 // guest's part, a forced instrument palette and the metre adaptations.
 void Composer::roots(BarOut& o, int owner) {
-    if (have.families || metre != 4 ||
+    if (have.families ||
         std::any_of(std::begin(spec.locked), std::end(spec.locked), [](bool lock){ return lock; })) return;
+    if (metre == 6 && !spec.blend && book()[owner].id == "flamenco" &&
+        have.rhythm == RhythmAuto && have.mode < 0 && slots[CComp].on && slots[CBass].on) {
+        // A bulería starts on twelve. Across the two written bars the
+        // palmas group the same six eighths first as 3+3, then 2+2+2.
+        const auto& s = form[sec];
+        const char l = s.letter;
+        const bool second = bar % 2, closing = l == 'e';
+        const bool remate = second && (bar%4 == 3 || bar+1 == s.bars);
+        const bool intro = l == 'i' && bar < 2;
+        const bool peak = s.peak >= 0;
+        const bool extra = (combine(pieceSeed,0x676f6c70) + bar/2 + s.turn) % 2;
+        const bool solo = l == 's' || l == 'c' || (l == 'a' && bar%8 < 4);
+        const bool exposed = solo && !remate && (l != 'a' || !s.turn || !second);
+        const bool cadence = closing && bar + 2 >= s.bars;
+        // The guitar takes the front of the room in a falseta. The
+        // cajón leaves it to the thumb and returns with the dancers.
+        auto lift = [](int channel) {
+            return channel == CLead ? 4.2f : channel == CComp ? 2.45f :
+                   channel == CBass ? 4.5f : channel == CPerc ? 9.2f : channel == CArp ? 5.3f : 0.f;
+        };
+        for (auto& setup : o.sets) {
+            if (setup.ch / 2 == CPerc) setup.pan = 0;
+            if (setup.ch / 2 == CComp) setup.pan = -.23f;
+            if (setup.ch / 2 == CBass) setup.pan = -.09f;
+            if (setup.ch / 2 == CLead) setup.pan = .18f;
+            if (setup.ch / 2 == CArp) setup.pan = .28f;
+            if (setup.ch / 2 >= CPerc && have.reverb < 0)
+                setup.rev += setup.ch / 2 == CPerc ? .48f : setup.ch / 2 == CBass ? .21f : .45f;
+            setup.gain += lift(setup.ch / 2);
+        }
+        for (auto& action : o.autos)
+            if (action.kind == AutoKind::Gain) action.value += lift(action.chan);
+        const auto& harmony = chordsAt(bar);
+        auto strike = [&](float at, float gate, float strength, bool full) {
+            const auto c = chordAt(harmony,at);
+            // Upper four strings of an E or A barre shape, picking
+            // whichever root can be reached nearer the nut.
+            const bool open = c.root == mod(tonic+1,12) && !c.minor() && (extra || remate || peak);
+            const int root = production::registerAt(c.root,open ? 41 : 40);
+            const bool shapeE = root < (open ? 46 : 45);
+            const int third = c.minor() ? 3 : 4;
+            std::array<int,4> notes = shapeE ?
+                std::array{root+12,root+12+third,root+19,root+24} :
+                std::array{root+7,root+12,root+12+third,root+19};
+            if (c.seventh >= 0) {
+                if (shapeE) notes[3] = root + 12 + c.seventh;
+                else notes[1] = root + c.seventh;
+            }
+            // As the hand moves one fret above the home barre leave
+            // the treble at the capo. In E this gives F A B E. In A
+            // it gives F Bb D E. Keep that open fifth into count ten.
+            if (open && shapeE) {
+                notes[2] = root + 18;
+                notes[3] = root + 23;
+            } else if (open) notes[3] = root + 18;
+            for (int j=full ? 0 : 1; j<4; ++j) {
+                if (open || c.has(notes[j])) note(o,CComp,at,gate,notes[j],strength,-4.f);
+            }
+        };
+        auto thumb = [&](float at,float gate,float v) {
+            note(o,CBass,at,gate,production::registerAt(chordAt(harmony,at).bass,40),v,-4.f);
+        };
+        // One guitarist steps out for the answer. On a closing count
+        // they lift off together, letting the final stroke ring.
+        std::erase_if(o.notes,[&](const auto& n) {
+            if (n.ch/2 != CLead || cadence) return true;
+            if (remate && n.beat >= 1.36f) return true;
+            if (peak && second && extra) return false;
+            return !solo && !intro && (second || (!peak && !extra));
+        });
+        if (cadence) {
+            if (bar+2 == s.bars) {
+                thumb(0,4.6f,.87f);
+                strike(0,4.8f,.83f,true);
+            }
+            return;
+        }
+        for (auto& n : o.notes) {
+            if (remate) n.dur = std::min(n.dur,1.42f-n.beat);
+            if (n.dur > .75f && !second) n.dur *= .91f;
+            n.vel *= exposed ? 1.09f : .89f;
+        }
+        // The second guitar answers the melody in the gaps. A picado
+        // changes its two upper notes with the chord, and the fingers
+        // stop before the rhythm player closes the phrase on ten.
+        const auto scale = scaleMask(tonic,PhrygianDominant);
+        if (o.notes.empty() && !closing && (remate || extra || (second && peak))) {
+            const auto c = harmony.front().second;
+            // Move up the neck for the reply, then drop back to the
+            // lower register when the rhythm guitar closes the cycle.
+            const int landing = nearestInMask(remate ? 67 : peak ? 72 : 70,c.mask());
+            const auto line = chordScale(scale,c);
+            const int turn = (int)((pieceSeed + bar/4 + s.turn) % 3);
+            static constexpr int contour[][5] = {
+                {2,1,0,-1,0}, {-2,-1,0,1,0}, {1,2,1,0,0}
+            };
+            const float start = remate ? 0.f : second ? 1.f : 1.5f;
+            int k = 0;
+            for (int step : contour[turn]) {
+                const int pitch = stepInMask(landing,line,step);
+                note(o,CLead,start+.25f*k,k==4 ? (remate?.29f:.49f) : .24f,pitch,
+                     k==4 ? .84f : k%2 ? .62f : .74f);
+                ++k;
+            }
+        } else if (exposed && extra && !o.notes.empty()) {
+            // A five-stroke tremolo divides a held melody note. The
+            // thumb on the low string gets the start of the beat.
+            auto first = std::find_if(o.notes.begin(),o.notes.end(),[](auto& n) {
+                return n.beat == 0 && n.dur >= .82f;
+            });
+            if (first != o.notes.end()) {
+                const float end = first->dur;
+                const int pitch = (int)first->key;
+                const float pressure = first->vel;
+                first->beat = .19f;
+                first->dur = .17f;
+                for (int j=1; j<4; ++j) {
+                    const float t = .19f + .19f*j;
+                    note(o,CLead,t,j == 3 ? end-t : .17f,pitch,pressure*(j==2?.91f:.8f));
+                }
+            }
+        }
+        // A quick upper neighbour falls back onto the fretted
+        // melody note without re-plucking. Only ornament a sustained
+        // tone on the way out of the solo, avoiding the closing chord.
+        if (exposed && !extra && !closing) {
+            auto held = std::find_if(o.notes.begin(),o.notes.end(),[](auto& n) {
+                return n.dur > .48f && n.key <= 76 && n.beat >= 1.f;
+            });
+            if (held != o.notes.end()) {
+                const auto c = chordAt(harmony,held->beat);
+                const int to = (int)held->key;
+                const int from = stepInMask(to,chordScale(scale,c),1);
+                const float t = held->beat;
+                const float v = held->vel;
+                held->beat += .125f;
+                held->dur -= .125f;
+                held->legato = .75f;
+                note(o,CLead,t,.13f,from,v*.85f);
+            }
+        }
+        const bool singing = !o.notes.empty();
+        if (!intro && !closing) {
+            // A two-string answer to the low grip. In E the first
+            // string traces G-A, A-G, G-F, D-E over Am, G, F, E.
+            // Leave the string below it ringing through each turn.
+            if (slots[CArp].on && (!exposed || (!extra && second))) {
+                const auto c = harmony.front().second;
+                const int degree = mod(c.root-tonic,12);
+                const bool close = remate && degree == 1 && chordAt(harmony,2.f).root == tonic;
+                const int home = production::registerAt(tonic,63);
+                const int chordRoot = production::registerAt(c.root,home-6);
+                // When the lower guitar leaves B and E open over F,
+                // play G up to A instead, keeping the E underneath.
+                const bool open = degree == 1 && (extra || peak || remate);
+                const int goal = close ? home+4 : open ? home+5 : chordRoot;
+                const int turn = open ? home+3 : chordRoot + ((degree == 5 || degree == 0) ? -2 : 2);
+                const int lower = open ? home : chordRoot-5;
+                const float pos = (second || extra) ? .25f : .75f;
+                const float end = close ? 2.f : second ? 1.f : 1.5f;
+                // At the cierre keep the tonic under the ninth of
+                // the flat II. Raise the ninth a semitone to land
+                // on the third of I on ten, together with the fan.
+                // Leave the falseta the top voice. When two fingers
+                // would sound a minor second against it, let that
+                // string rest. Don't move the accent or the cadence.
+                auto pluck = [&](float at, float gate, int key, float strength, float ms=0.f) {
+                    const float start = warp(at), finish = warp(at+gate);
+                    for (const auto& n : o.notes) {
+                        if (n.ch/2 != CLead || std::abs(n.key-key) >= 1.5f) continue;
+                        if (n.beat >= finish || n.beat+n.dur <= start) continue;
+                        if (n.beat <= start+.12f) return;
+                        gate = std::min(gate,n.beat-start-.04f);
+                    }
+                    if (gate > .07f) note(o,CArp,at,gate,key,strength,ms);
+                };
+                pluck(pos,end-pos-.03f,turn,singing ? .65f : .76f);
+                pluck(pos+.5f,end-pos+.28f,lower,.62f,5.f);
+                pluck(end,close ? .94f : remate ? .43f : 1.32f,goal,close || peak ? .8f : .69f);
+                if (peak && !remate) {
+                    const int inner = open ? chordRoot-5 : chordRoot-(c.minor() ? 9 : 8);
+                    pluck(2.25f,.71f,inner,.64f);
+                }
+            }
+            const float hands = exposed ? .51f : peak ? .78f : .67f;
+            // The palmero marking the compás uses cupped palms under
+            // the solo. Across the room a second pair of hands answers
+            // between counts, then joins the accent at the close.
+            auto clap = [&](float t,float v,bool reply = false) {
+                if (!slots[CPerc].on) return;
+                note(o,CPerc,t,reply ? .15f : .25f,39,v,reply ? -8.f : 11.f);
+                auto& n = o.notes.back();
+                n.pan = reply ? -.43f : .34f;
+                if ((exposed || (!peak && !extra)) && !reply) n.mute = .23f;
+                // The second palmero answers more sharply. Different
+                // contact points also keep doubled claps distinct.
+                n.slide = reply ? 1.1f : n.mute > 0 ? -1.6f : -.85f;
+                n.slideTime = .16f;
+            };
+            clap(0,hands);
+            if (second) {
+                clap(1,hands*.92f);
+                clap(2,hands*1.16f);
+            } else clap(1.5f,hands*1.12f);
+            if (!remate && (!exposed || peak || extra)) {
+                clap(second ? .5f : 1.f,peak ? .59f : .45f);
+                clap(second ? 1.5f : 2.5f,peak ? .56f : .43f);
+            }
+            if (!remate && (peak || extra)) {
+                clap(.25f,.53f,true);
+                clap(second ? 1.25f : 1.75f,.49f,true);
+                if (peak) clap(2.75f,.57f,true);
+            }
+            // The softer hand lifts the last offbeat into count six
+            // and into twelve. Leave the space after the closing ten.
+            if (!remate && !exposed && !peak && !extra)
+                clap(2.5f-(second ? 0.f : .25f),second ? .53f : .47f,true);
+            if (remate && peak) clap(2,.73f,true);
+            if (!exposed && slots[CPerc].on) {
+                note(o,CPerc,0,.55f,33,peak?.94f:.83f,-5.f);
+                auto& bass = o.notes.back();
+                bass.slide = -1.3f;
+                bass.slideTime = .28f;
+                note(o,CPerc,second?2.f:1.5f,.22f,34,remate?.82f:.63f);
+                if (peak) note(o,CPerc,second?1.f:1.5f,.37f,33,.84f);
+                if (second && !remate) note(o,CPerc,2.25f,.14f,34,.34f,3.f);
+                // Closed and open strokes on the box answer one
+                // another on the way back into count twelve.
+                if (peak || extra) {
+                    note(o,CPerc,second?.75f:1.25f,.19f,34,.48f);
+                    if (!remate) note(o,CPerc,second?2.5f:2.f,.31f,33,.64f);
+                }
+            }
+        }
+        thumb(0,second ? .94f : 1.24f,exposed?.68f:.82f);
+        if (!second && !closing && !intro) {
+            // Alternate bass strings beneath the second accented group.
+            const auto c = chordAt(harmony,1.5f);
+            note(o,CBass,1.5f,.69f,production::registerAt(c.root+c.fifth,40),exposed?.61f:.69f,-3.f);
+        }
+        if (exposed || intro) {
+            // Let the line travel alone, then answer the held top note
+            // on a lower string. If the singer rests, reveal the grip
+            // one string at a time instead of sustaining a full chord.
+            const auto c = harmony.front().second;
+            if (!singing || intro) {
+                int prev = production::registerAt(c.root,48);
+                for (int i=1;i<=5;++i) {
+                    prev = stepInMask(prev,c.mask(),i <= (extra ? 3 : 4) ? 1 : -1);
+                    note(o,CComp,.5f*i,.71f,prev,i==3?.73f:.58f);
+                }
+            } else {
+                const float t = second ? 1.f : 1.5f;
+                note(o,CComp,t,.82f,nearestInMask(53,c.mask()),.65f);
+                if (second) thumb(2,.52f,.61f);
+                if (!closing) {
+                    // Let two treble strings answer from below the
+                    // melody, sometimes straddling a thumb stroke.
+                    const int top = nearestInMask(62,c.mask());
+                    for (int j=0; j<2; ++j) {
+                        const float at = (second ? 1.75f : .75f) + .5f*j;
+                        const int key = j ? top : stepInMask(top,c.mask(),-1);
+                        if (std::none_of(o.notes.begin(),o.notes.end(),[&](const auto& n) {
+                            return n.ch/2 == CLead && n.beat < at+.4f &&
+                                   n.beat+n.dur > at && n.key <= key+1;
+                        })) note(o,CComp,at,.67f,key,j ? .69f : .58f);
+                    }
+                }
+            }
+        } else {
+            // Resolve an outward three-finger fan into one accented
+            // brush. Shorten the answering upstroke to the top strings.
+            const float accent = second ? 2.f : 1.5f;
+            const bool stop = extra && !remate && (!singing || peak);
+            if (!singing || peak || second) strike(0,stop ? .45f : second ? .79f : .99f,peak?.73f:.66f,true);
+            if (second) strike(1,.31f,remate?.72f:.61f,false);
+            if (stop) {
+                // A left hand stop as the wrist turns back. The
+                // fingertips rest on two wound strings for the scrape.
+                const int fret = production::registerAt(harmony.front().second.root,40);
+                for (int key : {fret+7,fret+12}) {
+                    note(o,CComp,.5f,.12f,key,.52f);
+                    o.notes.back().mute = .88f;
+                }
+            }
+            if (remate || (peak && extra)) {
+                strike(accent-.36f,.135f,.46f,false);
+                strike(accent-.18f,.135f,.62f,false);
+            } else if (!second) {
+                strike(.75f,.15f,.51f,false);
+                if (peak || extra) strike(1.f,.23f,.58f,false);
+            }
+            if (second && (remate || harmony.size()>1)) thumb(2,.73f,.84f);
+            strike(accent,remate?.88f:second?.43f:.82f,remate?.86f:peak?.79f:.69f,true);
+            if (!remate && (!singing || peak || extra) && (!second || extra))
+                strike(2.5f,.21f,.54f,false);
+        }
+        return;
+    }
+    if (metre != 4) return;
     const auto& id = book()[owner].id;
     const auto& section = form[sec];
     bool peak = section.peak >= 0, answer = bar % 4 >= 2;
@@ -454,7 +774,69 @@ void Composer::roots(BarOut& o, int owner) {
         std::erase_if(o.notes, [](const auto& n){ return n.ch/2 == CStab && n.dur <= 0; });
         if (!active(CStab)) layer[RStab] = 0;
     };
-    if (id == "salsa") {
+    if ((id == "fado" || id == "bachata") && !spec.blend && full) {
+        const bool fado = id == "fado";
+        const bool verse = section.letter == 'a';
+        const bool solo = section.letter == 's';
+        const bool response = verse && (bar%8==7 || (fado && bar%4==3 && !section.turn));
+        const auto& changes = chordsAt(bar);
+        // The lower guitar keeps the pulse with its thumb. Leave the two
+        // upper strings room to decay after the stroke in fado. In bachata
+        // the heel cuts them off and the fourth beat gets a short accent.
+        part(CComp,[&](auto& n) {
+            bool low = n.key < 53;
+            bool back = n.beat == 1 || n.beat == 3;
+            if (fado) {
+                n.vel *= low ? .96f : back ? .87f : .76f;
+                n.dur = std::min(n.dur, low ? 1.64f : .81f);
+            } else {
+                bool damp = !low && !back && std::abs(n.beat-std::round(n.beat))>.18f;
+                n.vel *= n.beat == 3 ? 1.10f : damp ? .72f : .94f;
+                if (damp) n.mute = .69f;
+                n.dur = std::min(n.dur,damp ? .16f : low ? .71f : .32f);
+            }
+        });
+        if (fado) line(.97f, 9.f, 76.f);
+        if (!response) {
+            trade(CArp,RArp);
+            trade(CComp2,RComp2);
+            if (!solo && answer && bar%2 && owns(CArp,RArp) && !active(CArp) &&
+                space(warp(3.5f)) > .38f)
+                reply(CArp,RArp,3.5f,.36f,.56f);
+        } else if (owns(CArp,RArp)) {
+            // The melody player yields an entire bar to the upper guitar.
+            // Pass the last contour into a short linking figure. The new
+            // harmony determines its destination and the next pickup.
+            int origin = lastTouch[CLead].patch>=0 ? int(lastTouch[CLead].note.key) : -1;
+            std::erase_if(o.notes, [](const auto& n) {
+                int ch=n.ch/2;
+                return ch==CLead || ch==CCounter || ch==CArp || ch==CComp2;
+            });
+            const auto& patch = patches()[slots[CArp].patch];
+            const auto scale = keyMask(material(section.letter).mode);
+            const auto next = chordsAfter().front().second;
+            int target = nearestInMask(fado ? 70 : 66, next.mask());
+            int sign = origin>0 && origin!=target ? (origin>target ? 1 : -1) :
+                       (bar/4+section.turn+int(pieceSeed%2))%2 ? 1 : -1;
+            const int count = fado ? 6 : 8;
+            int previous = target;
+            for (int j=0; j<count; ++j) {
+                int k=count-1-j;
+                float pos = .5f * (7-k);
+                Chord c=chordAt(changes,pos);
+                int steps = k<4 ? k : k-2;
+                const auto pitches = chordScale(scale,c);
+                int key = stepInMask(nearestInMask(target,pitches),pitches,steps*sign);
+                if (j==0 || k==0 || pos==2) key=nearestInMask(key,c.mask());
+                if (key<patch.lo || key>patch.hi) continue;
+                float touch = j==0 || pos==2 ? .77f : k==0 ? .61f : .67f;
+                note(o,CArp,pos,fado ? .47f : .34f,key,touch,fado ? 11.f-2.f*j : -3.f);
+                if (j && std::abs(key-previous)<=2 && key!=previous && (j%2 || fado))
+                    o.notes.back().legato=.52f;
+                previous=key;
+            }
+        }
+    } else if (id == "salsa") {
         // The last bass attack anticipates the new harmony and is tied
         // across the barline. A pickup in the next bar ends that tie.
         part(CBass, [&](auto& n) {

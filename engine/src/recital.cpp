@@ -6,6 +6,18 @@ using production::progression;
 using production::registerAt;
 
 void recitalBook(std::vector<Style>& styles) {
+    // One upright, with a rounder low register and the hammers audible
+    // above middle C. Keep the same touch through the contrasting strain.
+    auto& rag = styles[styleIndex("ragtime")];
+    palette(rag, RBass, {{"piano", 1}});
+    palette(rag, RComp, {{"piano_bright", 1}});
+    palette(rag, RLead, {{"piano_bright", 1}});
+    rag.mix[MRev] = .15f;
+    rag.mix[MDec] = .84f;
+    rag.s8 = rag.s16 = 0;
+    rag.leap = .36f;
+    // The contrast moves to IV, with a secondary dominant on the return.
+    progression(rag, Ionian, {"IV","I7","IV","IV","ii7","II7","V7","I7"}, 'c');
     auto& chamber = styles[styleIndex("classical")];
     palette(chamber, RComp, {{"piano", 5}, {"strings_pizz", 3}, {"strings_spic", 2}});
     palette(chamber, RLead, {{"violin", 3}, {"clarinet", 4}, {"flute", 4}, {"oboe", 3}, {"piano", 2}});
@@ -94,6 +106,84 @@ void Composer::recital(BarOut& o, int owner) {
     const auto& id = book()[owner].id;
     const bool classical = id == "classical", baroque = id == "baroque";
     const bool film = id == "film", minimal = id == "minimal", piano = id == "piano";
+    if (id == "ragtime" && !spec.blend && metre == 4 && slots[CBass].on &&
+        have.rhythm == RhythmAuto && have.swing < 0) {
+        const auto& strain = form[sec];
+        const char letter = strain.letter;
+        if (letter == 'e' && bar + 2 >= strain.bars) return;
+        const bool strong = strain.peak >= 0;
+        const bool variation = strain.turn > 0 || bar >= 8;
+        const bool bridge = letter == 'c';
+        const bool end = bar % 4 == 3;
+        const auto& harmony = chordsAt(bar);
+        // Keep the contour that belongs to this piece. Lean into a note
+        // tied across the beat and let it go before the next answer.
+        std::erase_if(o.notes, [](const auto& n) { return n.ch/2 != CLead; });
+        std::vector<NoteOut> answer;
+        bool ornament = variation && bar%2 && !end;
+        float previous = 0;
+        for (auto& n : o.notes) {
+            if (n.key < 63) n.key += 12;
+            const float beat = std::floor(n.beat) + 1;
+            const bool off = beat - n.beat < .84f;
+            const bool tied = off && n.beat + n.dur > beat + .04f;
+            if (tied) n.vel *= 1.12f;
+            else if (!bridge) n.dur *= off ? .91f : .79f;
+            if (ornament && n.beat - previous > .18f && n.key >= 65 && n.dur >= .35f) {
+                NoteOut grace = n;
+                grace.beat -= .14f;
+                grace.key -= 1;
+                grace.dur = .10f;
+                grace.vel *= .70f;
+                answer.push_back(grace);
+                ornament = false;
+            }
+            previous = n.beat + n.dur;
+            // Thicken the syncopation on a return, rather than adding a
+            // separate countervoice that would require a third hand.
+            if (!off || n.dur < .32f || (!strong && !variation)) continue;
+            const auto c = chordAt(harmony, n.beat);
+            if (!c.has(int(n.key))) continue;
+            int k = nearestInMask(int(n.key)-3,c.mask(),-1);
+            if (strong && variation && tied && n.key >= 76) k = int(n.key) - 12;
+            if (k < 63 || n.key-k > 12) continue;
+            NoteOut thumb = n;
+            thumb.key = (float)k;
+            thumb.dur = std::min(n.dur*.78f, beat-n.beat+.05f);
+            thumb.vel *= .74f;
+            answer.push_back(thumb);
+        }
+        o.notes.insert(o.notes.end(),answer.begin(),answer.end());
+        // Bass and chord are two positions of the same hand. The fifth
+        // alternates with the root unless the harmony itself has moved.
+        for (int half=0; half<2; ++half) {
+            const float at = half * 2.f;
+            const auto c = chordAt(harmony, at);
+            const bool alternate = half && harmony.front().second == c;
+            const int root = registerAt(alternate ? c.root+c.fifth : c.bass,40);
+            const float touch = bridge ? .73f : strong ? .88f : .81f;
+            note(o, CBass, at, bridge ? .64f : .49f, root, touch - .05f*half,-3.f);
+            // Compact inversions. Avoid an exposed minor ninth with
+            // the right hand, even when a chromatic turn crosses it.
+            int used = 0;
+            const int middle = registerAt(c.root + c.third, 50);
+            for (int pitch : {middle,registerAt(c.root + (c.seventh>=0 ? c.seventh : c.fifth),50),
+                              registerAt(c.root,50)}) {
+                if (std::any_of(o.notes.begin(),o.notes.end(),[&](const auto& n){
+                    return n.ch/2 == CLead && n.beat < at + 1.35f && n.beat+n.dur > at + 1.f &&
+                           std::abs(n.key-pitch) == 13;
+                })) continue;
+                note(o, CComp, at+1, bridge ? .41f : end && half ? .24f : .32f,
+                     pitch, touch * (used ? .80f : .90f), 1.f);
+                ++used;
+            }
+            if (end && half && bar + 1 < strain.bars && variation) {
+                const int next = registerAt(chordsAt(bar+1).front().second.bass,40);
+                note(o, CBass, 3.5f,.26f,next == 40 ? next+1 : next-1,.64f);
+            }
+        }
+        return;
+    }
     if (!classical && !baroque && !film && !minimal && !piano) return;
     const auto& section = form[sec];
     const char letter = section.letter;

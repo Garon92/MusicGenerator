@@ -91,6 +91,15 @@ void Composer::stageLayers() {
     auto signature = [&](Role r) {
         return spec.src[r] >= 0 && styles()[spec.src[r]].sig[r] >= 0.7f;
     };
+    // Let a melody-only guest answer the groove in the verse, then
+    // lead the call at the peak. Keep the written rests and pickups.
+    const int guest = spec.src[RLead];
+    if (spec.produced && spec.blend && !spec.pianoPop && guest >= 0 &&
+        !have.families && !spec.locked[BandLead] && have.traits[Melody] < 0 &&
+        spec.share[RLead] >= .35f && !s.openingHook &&
+        ((s.letter == 'a' && answer) || (s.peak >= 0 && !answer)) &&
+        std::count(spec.src, spec.src + RStab + 1, guest) == 1)
+        layer[RLead] = 1;
     if (s.letter == 'a' || s.letter == 'c' || s.letter == 'p') {
         // Keep a characteristic pulse (clave, ostinato, ...) throughout.
         // A later verse picks up where the first one left off.
