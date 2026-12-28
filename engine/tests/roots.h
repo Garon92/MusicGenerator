@@ -11,7 +11,9 @@ static void testRoots() {
         std::set<int> replies;
         std::set<int> congaRhythms;
         int bellWithBass = 0, guitarPickups = 0;
-        int detail = 0;
+        int tresillo = 0, offbeats = 0;
+        std::set<int> bellRhythms;
+        int detail = 0, shakerReturns = 0;
         auto settings = mixOf({{genre, 1}});
         for (int seed : {13, 87}) {
             Composer player(seed);
@@ -44,6 +46,9 @@ static void testRoots() {
                     });
                 };
                 if (id == "salsa") {
+                    if (info.patch[CBass] >= 0)
+                        CHECK(info.patch[CBass] == patchIndex("bass_flat") || info.patch[CBass] == patchIndex("bass_upright"),
+                              "salsa ztratila měkký nástup basy");
                     bool tie = std::any_of(b.notes.begin(), b.notes.end(), [](const auto& n) {
                         return n.ch / 2 == CBass && n.beat == 3 && n.dur > 1;
                     });
@@ -69,10 +74,18 @@ static void testRoots() {
                     }
                     detail += second > 0 && first > second;
                 } else if (id == "tango") {
+                    tresillo += at(CBass, 0) && at(CBass, 1.5f) && at(CBass, 3) &&
+                                at(CComp, 0) && at(CComp, 1.5f) && at(CComp, 3);
                     rhythm += at(CBass, 0) && at(CBass, 1) && at(CBass, 2) && at(CBass, 3);
                     colour += info.patch[CComp] == patchIndex("accordion") && info.patch[CComp2] == patchIndex("piano");
                     for (auto& n : b.notes) if (n.ch / 2 == CComp && n.dur > 0.65f) ++detail;
                 } else if (id == "cumbia") {
+                    if (info.patch[CLead] == patchIndex("clarinet") && info.patch[CComp2] >= 0 &&
+                        info.bar % 2 && std::strchr("absdc", info.section))
+                        for (const auto& n : b.notes) if (n.ch / 2 == CLead)
+                            CHECK(n.beat < 3, "klarinet nenechal místo akordeonu");
+                    offbeats += at(CComp, 0.5f) && at(CComp, 1.5f) && at(CComp, 2.5f) &&
+                                at(CComp, 3.5f) && at(CPerc, 1.5f, 62) && at(CPerc, 3.5f, 62);
                     rhythm += at(CPerc, 0, 74) && at(CPerc, 1, 73) && at(CPerc, 1.5f, 73);
                     colour += at(CPerc, 0, 64) && at(CPerc, 0.5f, 62);
                     if (std::strchr("absdc", info.section) && info.patch[CPerc] >= 0)
@@ -87,6 +100,8 @@ static void testRoots() {
                     colour += at(CBass, 2) && at(CComp, 2.5f) && at(CBass, 3) && at(CComp, 3.5f);
                     for (auto& n : b.notes) if (n.ch / 2 == CComp && n.beat == 1.5f && n.dur < 0.18f) ++detail;
                 } else if (id == "bossa") {
+                    shakerReturns += at(CComp, 0) && at(CComp, 2) && at(CPerc, 1.5f, 71) &&
+                                     at(CPerc, 1.75f, 70) && at(CPerc, 3.75f, 70);
                     rhythm += at(CComp, 0) && at(CComp, 2);
                     for (const auto& n : b.notes) if (n.ch / 2 == CComp && n.key < 52 && n.dur > 1)
                         colour += info.patch[CComp] == patchIndex("gtr_nylon");
@@ -104,20 +119,26 @@ static void testRoots() {
                     if (id == "dub") detail += b.mix.echoSend[CCym] > 0.6f && at(CCym, 3.25f);
                     else detail += at(CComp2, 0.25f) && at(CComp, 0.5f) && at(CComp2, 0.75f);
                 } else {
+                    if (info.bar % 4 == 3 && std::strchr("absdc", info.section))
+                        for (const auto& n : b.notes) if (n.ch / 2 == CLead)
+                            CHECK(n.beat < 3, "dechy překryly závěr kytarového riffu");
                     if (info.patch[CBass] >= 0)
                         CHECK(info.patch[CBass] == patchIndex("bass_flat"), "afrobeat ztratil měkký zvuk basy");
                     rhythm += at(CKick, 0) && at(CKick, 1.5f) && !at(CKick, 1);
                     colour += info.patch[CComp] >= 0 && info.patch[CComp2] >= 0 && info.patch[CStab] >= 0;
                     detail += at(CComp, 0.5f) && at(CComp, 1.25f) && at(CComp, 2) && at(CComp, 2.5f)
                               && at(CComp, 3.25f) && at(CComp2, 1.75f) && !at(CComp2, 2);
-                    int conga = 0;
+                    int conga = 0, bell = 0;
                     bool held = false;
                     for (const auto& n : b.notes) {
                         if (n.ch / 2 == CPerc && n.key == 63)
                             conga |= 1 << (int)std::lround(n.beat * 4);
+                        if (n.ch / 2 == CPerc && n.key == 67)
+                            bell |= 1 << (int)std::lround(n.beat * 4);
                         if (n.ch / 2 == CBass && n.dur > 0.85f && n.legato > 0.3f) held = true;
                     }
                     if (conga) congaRhythms.insert(conga);
+                    if (bell) bellRhythms.insert(bell);
                     bellWithBass += held && at(CPerc, 0, 68) && at(CPerc, 0.75f, 67)
                                     && at(CPerc, 1.5f, 67) && at(CPerc, 2.25f, 68);
                     guitarPickups += info.bar % 4 == 3 && at(CComp, 3.75f) && !at(CComp2, 3.75f);
@@ -133,7 +154,11 @@ static void testRoots() {
         CHECK(rhythm >= 12 && colour >= 4, "%s, chybí základ (%d) nebo odpověď (%d)", genre, rhythm, colour);
         CHECK(detail >= 3, "%s postrádá typickou artikulaci nebo souhru (%d)", genre, detail);
         CHECK(replies.size() >= 4, "%s má jen %zu rytmů melodie", genre, replies.size());
+        if (id == "bossa") CHECK(shakerReturns >= 8, "v bosse chybí návrat chřestidla před úhozem palce");
+        if (id == "tango") CHECK(tresillo >= 8, "basa a měchy nepřejdou z marcata k souhře 3+3+2");
+        if (id == "cumbia") CHECK(offbeats >= 8, "cumbia: chybí protidoby doprovodu s bubnem llamador");
         if (id == "afrobeat") {
+            CHECK(bellRhythms.size() >= 3, "v afrobeatu se nemění závěry zvonce");
             CHECK(congaRhythms.size() >= 3, "v afrobeatu se nemění odpovědi vyššího bubnu");
             CHECK(bellWithBass >= 12, "v afrobeatu chybí dvouzvuký zvonec nad drženou basou");
             CHECK(guitarPickups >= 4, "v afrobeatu se ztrácí předtaktí první kytary");

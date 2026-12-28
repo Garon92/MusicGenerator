@@ -24,6 +24,7 @@ static void testMix() {
                   now.src[RHarm] == piano, "malý podíl rozbil sólový klavír při %d %%", percent);
     }
 
+    int backbeats = 0, pushes = 0;
     for (float weight : {0.25f, 0.49f, 0.5f, 0.51f, 0.75f, 1.f}) for (int seed = 1; seed <= 16; ++seed) {
         Settings s = mixOf({{"pop", 1 - weight}, {"piano", weight}});
         Composer c(seed);
@@ -48,6 +49,10 @@ static void testMix() {
                         CHECK(n.key >= 62, "pravá ruka klesla do doprovodu");
                     } else {
                         left = true;
+                        if (weight == 0.5f && b.section == 'b') {
+                            if (n.beat == 1 || n.beat == 3) ++backbeats;
+                            if (n.beat == 1.5f && n.dur > 0.75f) ++pushes;
+                        }
                         const auto& chord = b.harmony->at(n.beat / out.beats);
                         CHECK(n.key <= 60 && (chord.mask >> mod((int)n.key, 12) & 1), "levá ruka mimo akord či rejstřík");
                     }
@@ -66,6 +71,7 @@ static void testMix() {
         CHECK(verse && chorus && drum == (weight < 0.5f) && bass == drum, "chybí sloka, refrén či rytmus");
     }
 
+    CHECK(backbeats > 200 && pushes > 30, "v klavírním refrénu chybí popový rytmus levé ruky");
     auto solo = mixOf({{"piano", 1}, {"pop", 1}});
     solo.band[BandBacking] = piano;
     CHECK(Composer::preview(solo).src[RPad] < 0, "zamčený klavír přidal třetí ruku");

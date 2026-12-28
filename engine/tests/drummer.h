@@ -66,6 +66,39 @@ static void testDrummer() {
     playDrums(m);
     CHECK(dotted.vel > weak.vel, "v 6/8 chybí důraz na druhé tečkované čtvrti");
 
+    spec.produced = true;
+    info.metre = 4;
+    m.beats = 4;
+    m.beatMs = 320;
+    for (auto& p : m.part) p = {};
+    m.part[CSnare].bank = "kit_rock";
+    m.part[CHats].bank = "kit_jazz";
+    m.part[CHats].style = "swing";
+    auto& head = hit(CSnare, 1, 38, 0.84f);
+    auto& tap = hit(CSnare, 2.75f, 38, 0.36f);
+    auto& rim = hit(CSnare, 3, 38, 0.84f);
+    auto& two = hit(CHats, 1, 51);
+    auto& skip = hit(CHats, 1.67f, 51);
+    auto& four = hit(CHats, 3, 51);
+    playDrums(m);
+    CHECK(head.key == 38 && rim.key == 40 && head.vel < rim.vel && head.ms > rim.ms,
+          "virbl: bez změny přízvuku a úhozu na konci fráze");
+    CHECK(tap.key == 38 && tap.dur < rim.dur && tap.swell < rim.swell && rim.swell < 0 &&
+          tap.dur * m.beatMs <= 100 && rim.dur * m.beatMs < 230,
+          "virbl: odraz paličky nezkrátil dozvuk podle dalšího úderu a tempa");
+    CHECK(four.vel > two.vel && two.vel > skip.vel && skip.ms > two.ms,
+          "swing: chybí střídání akcentů na ride");
+
+    for (auto& p : m.part) p = {};
+    m.part[CSnare].bank = "kit_rock";
+    m.part[CSnare].style = "punk";
+    for (int i = 0; i < 4; ++i) hit(CSnare, i + 0.5f, 38, 0.84f);
+    playDrums(m);
+    auto& fast = m.part[CSnare].notes;
+    CHECK(fast[0]->vel < fast[1]->vel && fast[2]->vel < fast[3]->vel &&
+          fast[1]->key == 38 && fast[3]->key == 40 && fast[3]->dur * m.beatMs < 170,
+          "punk: čtyři stejné nebo příliš dlouhé údery virblu v protidobách");
+
     for (auto& p : m.part) p = {};
     notes.clear();
     for (int c : {CKick, CSnare, CHats, CCym}) {
@@ -76,5 +109,6 @@ static void testDrummer() {
     hit(CPerc, 0, 70);
     hit(CPerc, 0.25f, 70);
     playDrums(m);
-    for (auto& n : notes) CHECK(n.ms == 3 && n.vel == 0.7f && n.dur == 0.4f, "posunuté programované bicí");
+    for (auto& n : notes) CHECK(n.ms == 3 && n.vel == 0.7f && n.dur == 0.4f && n.swell == 0 &&
+          (n.ch / 2 != CSnare || n.key == 38), "posunuté programované bicí");
 }

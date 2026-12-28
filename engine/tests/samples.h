@@ -190,6 +190,30 @@ struct Player {
 }  // namespace sampleTests
 
 static void testSamples() {
+    // Same pitch, pressure and expression seed. Only the player's turn
+    // changes. At a register boundary the original take is allowed.
+    for (const char* name : {"sax_tenor", "clarinet", "trumpet", "violin"}) {
+        auto bank = decodeBank(name, reader()(std::string(name) + ".mgi"));
+        int id = patchIndex(name);
+        CHECK(bank && id >= 0, "chybí nástroj %s", name);
+        if (!bank || id < 0) continue;
+        for (int sr : {44100, 48000}) {
+            sampleTests::Player player{bank, patches()[id], sr};
+            int different = 0;
+            for (int key = 60; key < 76; ++key) {
+                auto play = [&](int turn) {
+                    Voice v = player.note(key, 84, turn);
+                    return player.render(v, 180);
+                };
+                auto a = play(0), b = play(1), c = play(2);
+                CHECK(a == play(3), "%s %d Hz, tón %d neopakuje svůj cyklus", name, sr, key);
+                CHECK(std::min({sampleTests::rms(a), sampleTests::rms(b), sampleTests::rms(c)}) > 1e-5,
+                      "%s %d Hz, neslyšitelný tón %d", name, sr, key);
+                different += std::max(sampleTests::rms(a,b), sampleTests::rms(a,c)) > 1e-4;
+            }
+            CHECK(different >= 5, "%s %d Hz, jen %d tónů střídá nahrávky", name, sr, different);
+        }
+    }
     for (const char* name : {"kit_rock", "kit_jazz", "kit_brush", "piano", "accordion", "gtr_steel"}) {
         auto bank = decodeBank(name, reader()(std::string(name) + ".mgi"));
         CHECK(bank, "chybí nahrávky pro test %s", name);

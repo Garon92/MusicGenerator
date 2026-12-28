@@ -70,7 +70,13 @@ void pick(Performance& music, Player& player, bool bass) {
     const bool folk = produced && player.style == "folk" && !bass && !harp;
     const bool country = produced && player.style == "country";
     const bool post = produced && player.style == "postrock" && !bass;
+    const bool indie = produced && player.style == "indie" && !bass;
+    const bool blues = produced && player.style == "blues" && !bass;
     const bool driven = produced && !bass && (chug || punk || player.style == "rock");
+    const bool brush = produced && !bass && !banjo && (country || player.style == "celtic");
+    const bool roll = driven || brush || blues || indie || post;
+    const bool skank = produced && !bass && (player.style == "dub" || player.style == "reggae");
+    Rng touch(combine(music.info.seed, 0x72616b65 + music.info.pieceBar * ChanCount + line.front()->ch/2));
     const std::array<int, 6> open = bass ? std::array{28, 33, 38, 43, 128, 128}
                                          : std::array{p.lo == 38 ? 38 : 40, 45, 50, 55, 59, 64};
     const float beatMs = music.beatMs;
@@ -96,7 +102,11 @@ void pick(Performance& music, Player& player, bool bass) {
         bool downpick = punk && !fast;
         bool up = !harp && !nylon && !banjo && !folk && !downpick && upstroke(beat, fast, music);
         bool chord = count > 1, shortHit = shortest * beatMs < 180.f;
+        bool palm = first.mute > 0;
         bool close = prev && (before - prev->dur) * beatMs < 85.f;
+        // After digging into the first string the wrist loosens. A light
+        // brush travels more slowly and catches less of the low strings.
+        float ease = touch.range(0.82f, 1.18f);
         bool kick = bass && std::any_of(music.part[CKick].notes.begin(), music.part[CKick].notes.end(),
             [beat](const NoteOut* k) { return std::fabs(k->beat - beat) < 0.001f && k->vel > 0.46f; });
 
@@ -109,10 +119,12 @@ void pick(Performance& music, Player& player, bool bass) {
         int shift = fretted ? std::abs(hand.position - position) : 0;
         float spacing = harp ? 17.f : nylon ? 6.f : banjo ? 3.5f : funk || p.amp > 0 ? 4.5f : 10.f;
         if (folk) spacing = 3.5f;
-        if (country && !bass && !banjo && chord) spacing = up ? 9.f : 15.f;
-        if (driven) spacing *= first.mute ? 0.68f : 1.17f;
+        if (brush && chord) spacing = up ? 12.f : 20.f;
+        if (driven) spacing = palm ? 4.5f : chug ? 7.f : punk ? 8.f : 12.f;
+        if (blues && chord) spacing = up ? 7.f : 13.f;
+        if (roll) spacing *= ease;
         spacing *= (1.45f - 0.8f * pressure) * (up ? 0.76f : 1.f);
-        if (shortHit) spacing *= 0.68f;
+        if (shortHit) spacing *= roll ? 0.86f : 0.68f;
         int span = fretted ? hand.string[count-1] - hand.string[0] : count - 1;
         float spread = std::min(spacing * span, beatMs * std::max(0.f, std::min(shortest, after)) * 0.36f);
 
@@ -138,11 +150,19 @@ void pick(Performance& music, Player& player, bool bass) {
                 float weight = 1.07f - 0.15f * travel;
                 if (up) weight *= 1.f - 0.20f * travel;
                 if (harp || nylon || banjo || folk) weight = j == count-1 ? 1.08f : j == 0 ? 1.02f : 0.89f;
-                n.vel = lerp(n.vel, pressure, 0.57f) * weight;
-                // Lift the whole grip together for a chop. Never push
-                // the trailing string through the written rest.
-                float gate = shortHit && !harp ? shortest : n.dur;
-                n.dur = std::min(n.dur, std::max(0.02f, gate - delay / beatMs));
+                n.vel = lerp(n.vel, pressure, roll ? 0.24f : 0.57f) * weight;
+                // A left-hand chop closes as a unit. Otherwise the heel
+                // lands on the wound strings first, leaving the top free
+                // until the written rest. This is independent of pick direction.
+                float gate = shortHit && !harp && !roll ? shortest : n.dur;
+                float release = 0;
+                if (roll || skank) {
+                    float lead = skank ? 12.f : palm ? 14.f : brush ? 82.f : driven ? 38.f : 54.f;
+                    release = (1.f - t) * std::min(gate * beatMs * 0.29f, lead * ease);
+                    if (!palm && j == 0 && (brush || blues) && !up)
+                        n.mute = touch.range(0.08f, 0.20f);
+                }
+                n.dur = std::min(n.dur, std::max(0.02f, gate - (delay + release) / beatMs));
                 // A short, bright accent can still be stopped cleanly.
                 // Reserve the dead-string take for scratches and ghost strokes.
                 bool scratch = (funk && pressure < 0.8f) || (up && pressure < 0.63f) || pressure < 0.50f;
@@ -194,11 +214,25 @@ void pick(Performance& music, Player& player, bool bass) {
             } else if (post) {
                 // Swells have no distinct pick. The wrist still returns
                 // more lightly between accented strokes of a tremolo.
-                n.legato = std::max(n.legato, n.dur > 0.6f ? 0.77f : up ? 0.52f : 0.29f);
-            } else if (country && !bass && !banjo && chord) {
+                n.legato = std::max(n.legato, n.dur > 0.6f ? 0.81f : up ? 0.64f : 0.36f);
+            } else if (indie && n.ch/2 == CComp) {
+                n.legato = std::max(n.legato, n.key >= 64 ? 0.51f : up ? 0.37f : 0.18f);
+            } else if (brush && chord) {
                 n.legato = std::max(n.legato, up ? 0.33f : 0.23f);
             }
             if (driven && n.ch/2 != CLead) {
+                // Close the entire grip before the next pick, including
+                // upper strings that are skipped by the next low note.
+                // Allow time for the amp and the second take to die away.
+                if ((chug || punk) && (n.ch/2 == CComp || n.ch/2 == CComp2)) {
+                    float room = after * beatMs;
+                    // Give a low, palm-muted string at least a few
+                    // periods before stopping it for the next stroke.
+                    float gap = chug && palm ? std::min(room*0.25f, 27.f) :
+                                std::min(room * 0.39f, palm ? 39.f : punk ? 46.f : 34.f);
+                    float next = end < line.size() ? line[end]->ms : 0.f;
+                    n.dur = std::min(n.dur, std::max(0.02f, (room + next - n.ms - gap) / beatMs));
+                }
                 // The pick digs in after a rest, easing off on a repeated
                 // pitch. A slight sharp attack settles back onto the fret.
                 if (close && !shift && (up || (punk && std::fmod(beat, 1.f) > 0.4f)))
@@ -207,6 +241,19 @@ void pick(Performance& music, Player& player, bool bass) {
                     n.slide = (n.vel-0.58f) * (n.mute ? 0.49f : 0.28f);
                     n.slideTime = n.mute ? 0.072f : 0.12f;
                 }
+            }
+            if (produced && n.ch/2 == CLead && !bass && !chord && !n.mute &&
+                (blues || country || (driven && !chug))) {
+                // Move into a bend on the fretting hand. A connected
+                // second note isn't re-picked just because the melody
+                // crosses the nominal string boundary of an open shape.
+                bool hammer = prev && close && n.key != prev->key && std::abs(n.key-prev->key) <= 3.f &&
+                              before*beatMs < 350 && std::fmod(beat, 1.f) > 0.1f;
+                if (hammer) {
+                    n.legato = std::max(n.legato, n.key > prev->key ? 0.66f : 0.73f);
+                    n.vel *= 0.92f;
+                } else if (country) n.legato = std::max(n.legato, up ? 0.31f : 0.18f);
+                if (n.key > 70) n.vel *= 1.f - clamp01((n.key - 70.f)/12.f) * 0.10f;
             }
             if (produced && n.ch/2 == CLead && !bass && !chord && !n.slide && !n.mute) {
                 const int degree = mod((int)n.key-music.info.key, 12);
@@ -229,7 +276,12 @@ void pick(Performance& music, Player& player, bool bass) {
                     break;
                 }
             } else if (fretted) {
-                if (auto* old = ringing[s]) damp(*old, n, beatMs, old->key == n.key ? (chug ? 12.f : 26.f) : 8.f);
+                if (auto* old = ringing[s]) {
+                    bool repeated = old->key == n.key;
+                    float prepare = repeated ? (chug ? 12.f : post ? 9.f : 26.f) : 8.f;
+                    if (roll && repeated) prepare *= ease;
+                    damp(*old, n, beatMs, prepare);
+                }
                 ringing[s] = &n;
                 lastString = s;
             }

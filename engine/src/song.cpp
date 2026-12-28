@@ -18,8 +18,8 @@ void songBook(std::vector<Style>& styles) {
     auto& trap = styles[styleIndex("trap")];
     palette(trap, RLead, {{"strings_pizz",3},{"piano_soft",4},{"gtr_nylon",2},{"saw_pluck",2}});
     palette(trap, RComp, {{"piano_soft",4},{"strings_pizz",3},{"pad_dark",1}});
-    palette(trap, RPad, {{"pad_dark",5},{"strings_low",2}});
-    palette(trap, RArp, {{"harp",2},{"gtr_nylon",2},{"saw_pluck",1}});
+    palette(trap, RPad, {{"pad_dark",5},{"strings_low",1}});
+    palette(trap, RArp, {{"gtr_nylon",2},{"saw_pluck",3},{"piano_soft",1}});
     palette(trap, RBass, {{"bass_808",1}});
     trap.mix[MBass] = 1.43f;
     trap.mix[MRev] = 0.25f;
@@ -33,13 +33,22 @@ void songBook(std::vector<Style>& styles) {
     // A compact keyboard band. Let the piano sing over a darker
     // midrange, reserving strummed attacks for a second texture.
     palette(pop, RLead, {{"piano",5},{"piano_bright",2},{"rhodes",1}});
-    palette(pop, RComp, {{"rhodes_dark",4},{"piano_soft",3},{"pluck_soft",1}});
+    palette(pop, RComp, {{"gtr_steel",4},{"piano_soft",2},{"gtr_clean",3}});
     palette(pop, RComp2, {{"gtr_clean",2},{"pluck_soft",3},{"rhodes",2}});
     palette(pop, RArp, {{"piano_soft",3},{"pluck_soft",3}});
     palette(pop, RPad, {{"pad_warm",3},{"strings",2}});
-    palette(pop, RBass, {{"bass_moog",2},{"bass_flat",4},{"bass_sub",3}});
-    pop.kits = {{"electro",3},{"909",2},{"kit_rock",4}};
+    palette(pop, RBass, {{"bass_flat",4},{"bass_finger",5}});
+    pop.kits = {{"electro",2},{"kit_rock",7}};
     pop.orn = 0.07f;
+    pop.s16 = 0.08f;
+    pop.s8 = 0.f;
+    pop.lay = 1;
+    pop.progs.clear();
+    progression(pop, Ionian, {"I","V","vi","IV"});
+    progression(pop, Ionian, {"vi","IV","I","V"});
+    progression(pop, Ionian, {"I","iii","IV","V"});
+    progression(pop, Ionian, {"IV","I","V","vi"});
+    progression(pop, Aeolian, {"i","bVI","bIII","bVII"});
     pop.rise = 0.12f;
     pop.mix[MRev] = 0.31f;
     pop.mix[MBright] = 0.54f;
@@ -120,14 +129,20 @@ void Composer::song(BarOut& out, int owner) {
             const auto& firstChord = harmony.front().second;
             int anchor = nearestInMask(target, firstChord.mask());
             const int variation = bar % 8 == 6 ? -direction : direction;
+            const bool finalAnswer = answer && (section.peak > 0.55f || bar % 8 >= 6);
             int count = pickup ? 3 : bar % 2 ? 4 : 5;
             const int motion[] = {0, turn == 0 ? variation : 0, variation * (turn == 2 ? 3 : 2),
                                   variation, answer ? -2 * variation : 0};
             for (int j = 0; j < count; ++j) {
                 int t = rhythm[j];
+                if (finalAnswer && j == 1 && t + 1 < rhythm[2]) ++t;
                 auto c = chordAt(harmony, t * 0.25f);
                 int pitch = stepInMask(anchor, chordScale(scale, c),
                     (bar % 2 ? -1 : 1) * motion[j]);
+                // Save the resolution for the fourth bar. The high point
+                // returns later with a longer, stepwise descent into it.
+                if (pickup && j == count-1)
+                    pitch = nearestInMask(anchor - (finalAnswer ? 4 : 2), c.mask());
                 if (j == 0 || j == count - 1) pitch = nearestInMask(pitch, c.mask());
                 else if (j == 2 && !c.has(pitch))
                     pitch = stepInMask(anchor, c.mask(), pitch > anchor ? 1 : -1);
@@ -136,6 +151,10 @@ void Composer::song(BarOut& out, int owner) {
                 int next = j + 1 == count ? (pickup ? 13 : 16) : rhythm[j + 1];
                 float gate = (next - t) * 0.25f - (j + 1 == count ? 0.15f : 0.046f);
                 float v = j == 0 ? 0.85f : j == 2 ? 0.88f : j == count - 1 ? 0.81f : 0.72f;
+                if (pickup && j == count-1) {
+                    gate += finalAnswer ? 0.47f : 0.22f;
+                    v = finalAnswer ? 0.81f : 0.76f;
+                }
                 note(out, CLead, 0.25f * t, gate, pitch, synth ? 0.87f * v : v);
             }
             layer[RLead] = 1;
@@ -153,9 +172,12 @@ void Composer::song(BarOut& out, int owner) {
                     if (t == 8 && !chorus && anticipate) continue;
                     note(out, CKick, t * 0.25f, 0.49f, 36, t % 8 ? 0.79f : 0.93f);
                 }
-                const bool clap = chorus && slots[CSnare].bank.starts_with("syn:");
-                for (int t : {1,3}) note(out, CSnare, t, 0.38f, clap ? 39 : 38,
-                    (clap ? 0.72f : chorus ? 0.78f : 0.68f) - (t == 1 && !answer ? 0.048f : 0), chorus ? 0 : 7);
+                for (int t : {1,3}) {
+                    bool clap = chorus && t == 3 && !pickup && slots[CSnare].bank.starts_with("syn:");
+                    note(out, CSnare, t, 0.38f, clap ? 39 : 38,
+                         (clap ? 0.70f : chorus ? 0.77f : 0.68f) - (t == 1 && !answer ? 0.048f : 0),
+                         chorus ? 0 : 7);
+                }
             }
             const auto& p = patches()[slots[CComp].patch];
             constexpr int backing[][3] = {{0,6,12},{0,7,10},{0,6,10},{0,3,8}};
@@ -180,6 +202,33 @@ void Composer::song(BarOut& out, int owner) {
                 layer[RPad] = 1;
             }
         }
+        // Give the verse a sustained bass note. The answer anticipates
+        // the backbeat with the kick, then walks into the next phrase.
+        if (!synth && !spec.pianoPop && (verse || chorus || l == 'p') && slots[CBass].on &&
+            have.rhythm != HalfTime && spec.src[RBass] == owner && !(section.openingHook && bar < 4)) {
+            std::erase_if(out.notes, [](const auto& n){ return n.ch / 2 == CBass; });
+            const auto& p = patches()[slots[CBass].patch];
+            std::vector<int> line{0};
+            if (chorus || answer) line.push_back(anticipate ? 6 : 7);
+            if (!anticipate || !answer || chorus) line.push_back(8);
+            if (chorus || pickup) line.push_back(10 + turn);
+            if (pickup && !turn) line.push_back(14);
+            for (auto& [pos, chord] : harmony) {
+                if (pos > 0 && pos < 4) line.push_back(int(std::round(pos * 4)));
+            }
+            std::sort(line.begin(), line.end());
+            line.erase(std::unique(line.begin(), line.end()), line.end());
+            for (size_t i = 0; i < line.size(); ++i) {
+                int t = line[i], next = i + 1 == line.size() ? 16 : line[i+1];
+                auto c = chordAt(harmony, t*0.25f);
+                int key = registerAt(c.bass, std::max(p.lo, 31));
+                if (t >= 10 && answer) key = registerAt(c.root + (t == 14 ? std::max(0,c.third) : c.fifth), key);
+                if (key > p.hi) key -= 12;
+                note(out, CBass, t*0.25f, (next-t)*(t%8 ? 0.19f : 0.234f), key,
+                     t == 0 ? 0.89f : t == 8 ? 0.81f : 0.72f);
+            }
+            layer[RBass] = 1;
+        }
         // In synth-pop the octave sequence acts as a second hook. It
         // answers the melody in the same place every four bars.
         if (synth && (verse || chorus) && slots[CBass].on && !(section.openingHook && bar < 4)) {
@@ -202,6 +251,51 @@ void Composer::song(BarOut& out, int owner) {
     }
 
     if (!slots[CBass].on || !slots[CComp].on || !slots[CLead].on) return;
+    if ((trap || boom) && (l == 'k' || l == 'c') && have.rhythm != HalfTime) {
+        // Strip down to the record and a broken version of the beat.
+        // Keep the 808 answers and the half-time clap in the same pocket
+        // as the verse, including during a long instrumental middle eight.
+        const bool back = bar * 2 >= section.bars;
+        const bool breath = bar + 1 == section.bars;
+        std::erase_if(out.notes, [&](const NoteOut& n) {
+            int ch = n.ch / 2;
+            return ch <= CBass || ch == CRiser || ch == CCounter || ch == CComp2 ||
+                   ch == CArp || ch == CStab || (ch == CPad && bar % 4) ||
+                   (ch == CComp && n.beat > (answer ? 2.1f : 0.9f)) ||
+                   (ch == CLead && (n.beat >= 3 || (!answer && n.beat < 0.5f)));
+        });
+        for (auto& n : out.notes) if (n.ch / 2 == CLead) n.vel *= 0.84f;
+        auto beat = [&](int part, float at, int key, float v, float gate) {
+            if (slots[part].on && (!breath || at < 2.6f)) note(out, part, at, gate, key, v);
+        };
+        if (!breath && (bar % 2 == 0 || back)) beat(CKick, 0, 36, 0.89f, 0.46f);
+        if (answer || back) beat(CKick, trap ? 2.75f : 2.5f, 36, 0.77f, 0.38f);
+        if (trap) beat(CSnare, 2, slots[CSnare].bank.starts_with("syn:") ? 39 : 38, 0.79f, 0.4f);
+        else for (int t : {1,3}) beat(CSnare, t, 38, t == 1 ? 0.74f : 0.81f, 0.36f);
+        for (int i = 0; i < 8; ++i) {
+            if (!back && (i + turn) % 4 == 0) continue;
+            bool roll = trap && i == (pickup ? 4 : 2 + turn) && (answer || back);
+            int count = roll ? (pickup ? 4 : 3) : 1;
+            for (int j = 0; j < count; ++j)
+                beat(CHats, i * 0.5f + j * 0.5f / count, 42,
+                     roll ? 0.57f + 0.068f*j : i%2 ? 0.58f : 0.73f, 0.19f / count);
+        }
+        if (bar%2 || back) {
+            auto c = chordAt(harmony, 0);
+            const auto& p = patches()[slots[CBass].patch];
+            int root = registerAt(c.bass, std::max(p.lo, trap ? 27 : 29));
+            beat(CBass, 0, root, 0.83f, trap ? 1.78f : 0.89f);
+            if (answer && !breath) {
+                int next = registerAt(chordAt(harmony, 2.5f).bass, std::max(p.lo, trap ? 27 : 29));
+                beat(CBass, trap ? 2.75f : 2.5f, next, 0.85f, trap ? 1.1f : 0.7f);
+                if (trap) {
+                    out.notes.back().slide = pickup ? 12.f : 7.f;
+                    out.notes.back().slideTime = 0.098f;
+                }
+            }
+        }
+        return;
+    }
     if (l == 'o' || l == 'e' || l == 'k' || l == 'c') {
         for (auto& n : out.notes) if (n.ch / 2 == CLead) n.vel *= 0.83f;
         return;

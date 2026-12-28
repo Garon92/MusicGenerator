@@ -109,6 +109,20 @@ void Composer::pianoBacking(BarOut& o) {
             }
         }
         float pulse = metre == 6 ? 1.5f : 1.f;
+        // In a two-hand pop arrangement the left thumb can suggest the
+        // backbeat. Repeat the rhythm in pairs, then anticipate the
+        // third beat just before the tune resolves.
+        if (spec.pianoPop && !bass && !sparse && metre == 4 && len == 4 &&
+            have.rhythm != Steady && (chorus || build || (s.letter == 'a' && !broad && bar%2))) {
+            bool push = syncopate || bar%4 == 2;
+            key(0, root, 1.01f, push ? 1.45f : 1.94f);
+            if (chorus && broad) key(0.5f, fifth, 0.72f, 0.78f);
+            pair(1, top, third, chorus ? 0.87f : 0.77f, push ? 0.39f : 0.64f);
+            key(push ? 1.5f : 2.f, root, 0.90f, push ? 1.48f : 0.94f);
+            if (push && chorus && bar%4 != 3) key(2.5f, fifth, 0.68f, 0.38f);
+            pair(3, top, third, bar%4 == 3 ? 0.69f : 0.83f, 0.88f);
+            continue;
+        }
         if (chorus || build) {
             // The chorus trades flowing eighths for a firmer, wider
             // chord attack. The last return adds an answering upbeat.
@@ -151,6 +165,7 @@ void Composer::shapePiano(BarOut& o) {
                             song.family == "rock" || song.id == "baroque";
     const bool exposed = !layer[RKick] && !layer[RBass];
     const bool closing = form[sec].letter == 'e';
+    const bool recital = spec.pianoPop || (!spec.blend && song.id == "piano");
     for (auto& n : o.notes) {
         int ch = n.ch / 2;
         if ((ch != CComp && ch != CLead) || slots[ch].bank != "piano") continue;
@@ -161,6 +176,33 @@ void Composer::shapePiano(BarOut& o) {
         n.ms = n.ms * 0.75f + (left ? -1.f : 5.f);
         n.vel = clampf(lerp(n.vel, left ? 0.55f : 0.67f, 0.12f) * (left && !down ? 0.94f : 1.f) +
             (left ? 0.f : 0.023f * std::sin(kPi * (bar % 4 + n.beat / beats) / 4)), 0.05f, 1.f);
+        if (recital && exposed && !closing) {
+            // Both hands lean into the second bar and settle at the end
+            // of the reply. A repeated melody note has a lighter return.
+            float phase = (bar%4 + n.beat / beats) * 0.25f;
+            float arc = std::sin(kPi * phase);
+            n.ms += 19.f * phase * phase - 8.f * arc;
+            float touch = (left ? 0.86f : 0.90f) + 0.12f * arc;
+            if (!left) {
+                const NoteOut* prev = nullptr;
+                for (const auto& other : o.notes)
+                    if (other.ch == n.ch && other.beat < n.beat && (!prev || other.beat > prev->beat))
+                        prev = &other;
+                if (prev && prev->key == n.key && n.beat - prev->beat <= 1.f) touch *= 0.88f;
+                if (!down && n.dur < 0.45f) touch *= 0.90f;
+            }
+            n.vel = clampf(n.vel * touch, 0.05f, 1.f);
+            if (spec.pianoPop) {
+                // Keep the low voice under a chord change. Ease off the
+                // hammer on exposed treble accents so the last notes of
+                // the previous phrase are still audible under them.
+                if (left && n.key < 49) n.vel = lerp(n.vel, 0.65f, 0.21f);
+                if (!left) {
+                    float knee = 0.73f - 0.07f * clamp01((n.key - 69.f) / 12.f);
+                    if (n.vel > knee) n.vel = knee + (n.vel - knee) * 0.42f;
+                }
+            }
+        }
         if (shortTouch || closing || n.dur < 0.32f || n.beat + n.dur > beats) continue;
         const Chord* current = &changes.front().second;
         float lift = beats;
@@ -169,7 +211,7 @@ void Composer::shapePiano(BarOut& o) {
             else { lift = warp(pos); break; }
         }
         if (!current->has((int)n.key)) continue;
-        float spill = left ? (exposed ? 1.1f : 0.32f) : 0.19f;
+        float spill = left ? (exposed ? 1.1f : 0.32f) : recital && exposed ? 0.55f : 0.19f;
         for (const auto& next : o.notes) {
             if (next.ch != n.ch || next.beat <= n.beat) continue;
             if (std::abs(next.key - n.key) <= 1 || (!left && std::abs(next.key - n.key) <= 2))

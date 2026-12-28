@@ -17,7 +17,7 @@ void recitalBook(std::vector<Style>& styles) {
     auto& baroque = styles[styleIndex("baroque")];
     palette(baroque, RBass, {{"cello", 6}, {"bassoon", 3}, {"cellos_bass", 1}});
     palette(baroque, RComp, {{"harpsi", 7}, {"pipeorgan", 2}});
-    palette(baroque, RLead, {{"violin", 4}, {"oboe", 3}, {"flute", 3}});
+    palette(baroque, RLead, {{"violin", 5}, {"oboe", 2}, {"flute", 4}});
     palette(baroque, RArp, {{"strings_spic", 1}});
     baroque.traits[Harmony] = 0.31f;
     baroque.mix[MRev] = 0.48f;
@@ -113,14 +113,23 @@ void Composer::recital(BarOut& o, int owner) {
 
     auto balance = [&](int part) {
         if (part == CLead) return minimal ? -8.f : film ? -1.5f : -3.2f;
+        if (part == CComp && baroque && slots[CComp].bank == "pipeorgan") return -6.f;
+        if (part == CComp && baroque && slots[CComp].bank == "harpsi") return -4.7f;
+        if (part == CCounter && baroque) return -5.3f;
+        if (part == CComp && classical && slots[CComp].bank == "strings_spic") return -1.5f;
         if (part == CComp) return minimal ? 4.5f : classical ? 2.0f : baroque ? -1.25f : -1.5f;
         if (part == CArp) return minimal ? 1.f : film ? 3.5f : -3.f;
         if (part == CPad || part == CCounter) return minimal ? -5.f : -2.5f;
-        if (part == CBass) return minimal ? -3.f : baroque ? -3.3f : -2.f;
+        if (part == CBass) return minimal ? -3.f : baroque ? -5.2f : classical ? -3.3f : -2.f;
         return 0.f;
     };
-    for (auto& s : o.sets) s.gain += balance(s.ch/2);
-    for (auto& a : o.autos) if (a.kind == AutoKind::Gain) a.value += balance(a.chan);
+    // The more lightly articulated continuo leaves the trio below the
+    // level matcher's input range, particularly with a solo violin.
+    // Restore the ensemble at the input, before automatic gain and the
+    // limiter. A guest player in a blend retains the conductor's level.
+    const float ensemble = baroque && !spec.blend ? 6.f : 0.f;
+    for (auto& s : o.sets) s.gain += balance(s.ch/2) + ensemble;
+    for (auto& a : o.autos) if (a.kind == AutoKind::Gain) a.value += balance(a.chan) + ensemble;
     if (last) return;
     const auto& harmony = chordsAt(bar);
     bool active[ChanCount]{};
@@ -130,7 +139,15 @@ void Composer::recital(BarOut& o, int owner) {
         if (ch == CLead) {
             if (film && n.dur > 0.88f) n.swell = cadence ? -0.29f : 0.43f;
             if (minimal) n.vel *= 0.86f;
-            if (classical) n.vel *= cadence ? 1.f - 0.16f * n.beat / beats : 0.93f;
+            if (classical) n.vel *= cadence ? 1.f - 0.22f * n.beat / beats : 0.91f;
+            if ((classical || baroque) && !spec.blend) {
+                // Shape the pair of bars as one breath. Give the
+                // answer more time on the way down to the cadence.
+                float phase = (bar%2 + n.beat / beats)*0.5f;
+                n.vel *= 0.84f + 0.17f * std::sin(kPi*phase);
+                if (n.beat > 0) n.ms += 10.f*(phase - 0.35f);
+                if (n.dur > 0.58f) n.swell = phase < 0.43f ? 0.26f : -0.29f;
+            }
             if (baroque && n.dur > 0.24f && n.dur < 0.70f) {
                 bool start = std::abs(n.beat - std::round(n.beat)) < 0.01f;
                 n.dur *= start ? 0.98f : 0.89f;
@@ -293,7 +310,12 @@ void Composer::recital(BarOut& o, int owner) {
                     }
                     int tone = pattern[i%4];
                     if (peak && i%4 == 3 && bar%2 == 0) tone = 3;
-                    put(CComp, pos, plucked ? 0.36f : 0.52f, hand[tone], touch*(i%4 == 0 ? 1.f : 0.83f));
+                    bool echo = bar%4 == 2 && i >= 4;
+                    if (echo && i%4 == 3) continue;
+                    if (echo) tone = 2 - i%4;
+                    float stress = i%4 == 0 ? 1.f : i%4 == 2 ? 0.89f : 0.78f;
+                    put(CComp, pos, plucked ? 0.36f : i%4 == 3 ? 0.41f : 0.52f,
+                        hand[tone], touch*stress*(echo ? 0.86f : 1.f));
                 }
             }
         } else if (baroque) {
@@ -315,23 +337,33 @@ void Composer::recital(BarOut& o, int owner) {
                 }
                 bool walk = !land && i % 2 == (shape % 2) && pos + pulseLen < end && !opening;
                 if (active[CBass]) {
-                    put(CBass, pos, pulseLen * (walk ? 0.48f : i % 2 ? 0.78f : 0.97f), low,
-                        touch * (i % 2 ? 0.81f : 0.97f));
+                    put(CBass, pos, pulseLen * (walk ? 0.48f : i % 2 ? 0.87f : 0.98f), low,
+                        touch * (i % 2 ? 0.77f : 0.91f));
                     if (walk) put(CBass, pos + pulseLen * 0.5f, pulseLen * 0.41f,
                         stepInMask(low, scale, (i+1) % 3 ? direction : -direction), touch * 0.76f);
                 }
                 previous = low;
-                if (!active[CBass] || i%2 == 0 || land)
+                if (!active[CBass] || i == 0 || land || (peak && !organ && i%2 == 0 && !walk))
                     put(CComp, pos, pulseLen*(walk ? 0.45f : 0.78f), low, touch*0.75f);
                 int inner = i%2 ? 1 : 0;
-                bool run = !land && (!active[CLead] || (i+shape+bar)%3 == 1);
+                bool run = !land && (!active[CLead] || (!walk && (i+shape+bar)%4 == 1));
+                // Let the treble carry the strong beat. On alternate
+                // statements the harpsichord enters after it, flowing
+                // down through the inversion instead of striking a block.
+                if (!organ && !land && active[CLead] && i == 0 && (bar+shape)%2 && span >= 2.f) {
+                    put(CComp, pos+pulseLen*0.25f, pulseLen*0.45f, hand[2], touch*0.78f);
+                    put(CComp, pos+pulseLen*0.5f, pulseLen*0.32f, hand[1], touch*0.73f);
+                    put(CComp, pos+pulseLen*0.75f, pulseLen*0.22f, hand[0], touch*0.67f);
+                    continue;
+                }
                 const float spread = (i == 0 || land) ? 0.055f * pulseLen : 0;
                 put(CComp, pos + spread, pulseLen*(run ? 0.40f : 0.78f), hand[inner], touch*0.86f);
-                if (organ || land || i == 0)
-                    put(CComp, pos + 2 * spread, pulseLen*0.83f, hand[2], touch*0.90f);
+                if (land || i == 0 || (organ && i%2 == 0 && peak))
+                    put(CComp, pos + 2 * spread, organ && !land ? std::min(end-pos-2*spread, pulseLen*1.78f)
+                                                            : pulseLen*0.83f, hand[2], touch*0.90f);
                 if (organ && run)
                     put(CComp, pos + pulseLen * 0.5f, pulseLen * 0.45f, hand[1-inner], touch*0.74f);
-                if (!organ && !land) {
+                if (!organ && !land && (run || !active[CLead] || !walk || i%2)) {
                     int high = i == 0 ? 1 : i%2 ? 2 : 3;
                     if (run) put(CComp, pos+pulseLen*0.25f, pulseLen*0.24f, hand[i ? 1-inner : 3], touch*0.76f);
                     put(CComp, pos+pulseLen*0.5f, pulseLen*(run ? 0.22f : 0.42f), hand[high], touch*0.85f);

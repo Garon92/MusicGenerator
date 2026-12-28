@@ -1,6 +1,6 @@
 # Co prozradí čtyřicet sekund
 
-[Hlavní zpráva](poslech-117.md) · [Kratší úryvky z kol A až D](tipy-117.md) · [Vlastní poslech naslepo](https://garon.cz/musicgenerator/naslepo.html)
+[Hlavní zpráva](poslech-117.md) · [Kratší úryvky z kol A až D](tipy-117.md) · [Vlastní poslech naslepo](https://garon.cz/musicgenerator/naslepo.html?archiv=117)
 
 Výběr se soustředil na obtížně rozlišitelné styly. Každý úryvek slyšela jedna instance modelu se zvukovým vstupem, v každém kole nové instance bez předchozí konverzace. V kole E si dvě rozdělily deset úryvků, ve F tři po pěti a v G tři po čtyřech. Neměly k dispozici jména stylů ani jejich seznam. Odhady a poznámky byly uložené před odtajněním každého kola. Popisují dojmy z poslechu, včetně možných omylů o nástrojích. Lidský poslechový panel neproběhl.
 

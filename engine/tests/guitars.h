@@ -2,6 +2,7 @@ static void testGuitars() {
     int lock = 0, chugs = 0, lower = 0, pick = 0, tremolo = 0, shuffle = 0, jig = 0, brushes = 0;
     int train = 0, walk = 0, cuts = 0, ring = 0, returnStroke = 0, pedal = 0, slides = 0;
     int builds = 0, moving = 0, rolls = 0, walls = 0, swells = 0;
+    int separated = 0, sustained = 0, palm = 0, rockBrush = 0, breath = 0, longShuffle = 0;
     for (auto style : {"rock", "indie", "metal", "punk", "postrock", "blues", "country", "folk", "celtic"}) {
         std::string_view id(style);
         int rhythm = 0;
@@ -32,6 +33,8 @@ static void testGuitars() {
                             walking.insert((int)n.key);
                         if (ch == CLead) {
                             if (id == "celtic" && metre == 6 && n.dur < 0.16f) ++cuts;
+                            if (id == "celtic" && metre == 6 && o.info.bar%4 == 1 && n.beat >= 1.5f &&
+                                n.beat+n.dur <= 2.6f && n.dur > 0.6f) ++breath;
                             if (id == "blues" && n.slide < -0.5f) ++bent;
                         }
                         if (id == "metal" && ch == CComp2 && n.key <= 51 && n.dur > 0.32f &&
@@ -49,8 +52,26 @@ static void testGuitars() {
                         if (id == "indie" && n.key >= 64 && n.dur > 1.1f) ++pedal;
                         if (metre == 4 && id == "metal") {
                             if (n.mute > 0.6f) ++chugs;
+                            if (n.mute > 0.6f) for (auto& b : o.notes) {
+                                if (b.ch/2 != CBass) continue;
+                                if (b.beat < n.beat && b.beat + b.dur > n.beat + 0.06f) {
+                                    CHECK(mod((int)(n.key - b.key), 12) == 0,
+                                          "metal: druhý úhoz se rozchází s drženou basou");
+                                    ++sustained;
+                                }
+                                if (b.beat != n.beat) continue;
+                                CHECK(n.key > b.key, "metal: podladěná kytara a basa hrají unisono");
+                                ++separated;
+                            }
                             if (n.key < 51 && n.mute > 0.6f) for (auto& k : o.notes)
                                 if (k.ch/2 == CKick && k.beat == n.beat) ++lock;
+                        }
+                        if (id == "punk" && o.info.section == 'b' && n.mute >= 0.36f) ++palm;
+                        if (id == "blues" && n.dur > 0.7f && n.slide < -0.5f) ++longShuffle;
+                        if (id == "rock" && n.beat > 0 && n.key >= 52 && n.mute == 0) {
+                            for (auto& low : o.notes)
+                                if (low.ch/2 == CComp && low.beat < n.beat && low.beat+low.dur > n.beat+0.12f &&
+                                    low.key == n.key-12) ++rockBrush;
                         }
                         if (id == "blues" && n.beat-std::floor(n.beat) > 0.58f) ++shuffle;
                         if (id == "celtic" && metre == 6 && std::fabs(n.beat-1.5f) < 0.04f) ++jig;
@@ -87,7 +108,13 @@ static void testGuitars() {
     }
     printf("  kytary: %d souher s kopákem, %d tlumených úhozů, %d prsty, %d tremolo, %d shuffle, %d jig, %d country\n",
            lock, chugs, pick, tremolo, shuffle, jig, brushes);
+    CHECK(sustained > 20, "metal: chybí dvojice úhozů nad jedním basovým tónem");
     CHECK(lower > 60, "metal: chybí držená spodní struna druhé kytary");
+    CHECK(separated > 50 && palm > 15 && rockBrush > 20,
+          "kytary: oddělení od basy %d, tlumení v refrénu %d, návraty přes znějící strunu %d",
+          separated, palm, rockBrush);
+    CHECK(breath > 5 && longShuffle > 20, "chybí nádech v jigu (%d) nebo delší bluesové sklouznutí (%d)",
+          breath, longShuffle);
     CHECK(train > 20 && returnStroke > 50, "country: schází slabé meziúdery nebo doznívající tah přes struny");
     CHECK(walk > 30 && slides > 10, "blues: chybí kráčející basa nebo vytahování tónů");
     CHECK(cuts > 12 && ring > 300, "keltská taneční ozdoba nebo měkký úhoz prstem se ztratily");

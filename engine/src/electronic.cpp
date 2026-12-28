@@ -22,16 +22,18 @@ void electronicBook(std::vector<Style>& styles) {
     progression(deep, Dorian, {"i9","i9","bVIImaj7","IV9"});
     progression(deep, Aeolian, {"i9","iv9","i9","v7"});
     auto& garage = styles[styleIndex("garage")];
-    palette(garage, RBass, {{"bass_saw",2},{"bass_wobble",4},{"bass_reese",4}});
+    palette(garage, RBass, {{"bass_moog",2},{"bass_fm",3},{"bass_reese",5}});
     palette(garage, RComp, {{"rhodes",3},{"organ_stab",4}});
-    palette(garage, RLead, {{"organ_stab",4},{"synth_stab",3}});
+    palette(garage, RLead, {{"voice_ooh",5},{"organ_stab",2}});
     garage.s16 = 0.93f;
     garage.mix[MRev] = 0.23f;
-    garage.mix[MBass] = 1.31f;
+    garage.mix[MKick] = 1.09f;
+    garage.mix[MBass] = 1.18f;
     auto& electro = styles[styleIndex("electro")];
-    palette(electro, RBass, {{"bass_ebm",2},{"bass_squelch",5},{"bass_saw",3}});
-    palette(electro, RLead, {{"talkbox",6},{"lead_square",1}});
-    electro.mix[MBass] = 1.23f;
+    palette(electro, RBass, {{"bass_ebm",2},{"bass_fm",5},{"bass_pluck",3}});
+    palette(electro, RLead, {{"talkbox",5},{"brass_synth",2}});
+    electro.kits = {{"808",3},{"electro",2}};
+    electro.mix[MBass] = 1.11f;
     electro.s16 = 0.f;
     auto& trance = styles[styleIndex("trance")];
     palette(trance, RLead, {{"lead_super",5},{"saw_pluck",3}});
@@ -93,6 +95,7 @@ void Composer::electronic(BarOut& out, int owner) {
     const char l = section.letter;
     const bool peak = section.peak >= 0 || l == 'd', ending = l == 'e' || l == 'o';
     const bool fill = bar % 4 == 3, reply = bar % 4 >= 2;
+    const bool variation = (bar / 4 + section.turn) % 2;
     const bool intro = l == 'i', build = l == 'u' || l == 'p';
     const bool air = l == 'k' || l == 'c' || ending || build;
     const float energy = clamp01(intensity + (peak ? 0.1f : 0));
@@ -128,7 +131,7 @@ void Composer::electronic(BarOut& out, int owner) {
         for (auto& n : out.notes) {
             if (n.ch / 2 == CPad) {
                 n.swell = 0.48f + 0.19f * std::sin(n.key * 0.77f + bar);
-                n.dur += n.key < 55 ? 0.43f : 1.08f;
+                n.dur += n.key < 55 ? 0.43f : variation ? 1.68f : 0.86f;
             }
             if (n.ch / 2 == CLead) { n.vel *= 0.79f; n.dur *= 1.25f; }
         }
@@ -143,8 +146,14 @@ void Composer::electronic(BarOut& out, int owner) {
     if (metre != 4) return;
     const bool house = id == "house", deep = id == "deephouse", uk = id == "garage", robot = id == "electro";
     auto chord = [&](int tick) { return chordAt(chords, tick * 0.25f); };
+    // A power chord in a blend has no third. Double the root there.
+    auto third = [](const Chord& c) { return std::max(0, c.third); };
     auto low = [&](int tick, float length, int shift, float vel) {
-        put(CBass, tick * 0.25f, length, registerAt(chord(tick).bass, 29) + shift, vel);
+        if (!slots[CBass].on) return;
+        const auto& p = patches()[slots[CBass].patch];
+        int base = registerAt(chord(tick).bass, uk || robot ? p.lo : 29);
+        if ((uk || robot) && shift == 12 && base + 12 > p.hi) shift = chord(tick).fifth;
+        put(CBass, tick * 0.25f, length, base + shift, vel);
     };
 
     if (id == "downtempo" || id == "lofi") {
@@ -175,7 +184,13 @@ void Composer::electronic(BarOut& out, int owner) {
             if (!ending) {
                 int root = registerAt(chord(0).root, 46);
                 put(CPad, 0, 4.18f, root, 0.71f);
-                put(CPad, 0, 3.64f, root + chord(0).fifth, 0.61f);
+                put(CPad, 0, variation ? 4.33f : 3.64f, root + chord(0).fifth, 0.61f);
+                if (variation && reply) {
+                    int t = fill ? 7 : 10;
+                    auto c = chord(t);
+                    put(CComp, t * 0.25f, fill ? 2.67f : 1.43f, registerAt(c.root + third(c), 52), 0.58f);
+                    out.mix.echoSend[CComp] = 0.25f;
+                }
                 filter(CPad, 0, reply ? 0.82f : 0.40f, 3.5f);
                 if (!intro || bar > 1) {
                     low(0, reply ? 1.54f : 2.19f, 0, 0.94f);
@@ -190,7 +205,7 @@ void Composer::electronic(BarOut& out, int owner) {
                     if (fill) put(CKick, 3.75f, 0.21f, 36, 0.67f);
                     for (int i : {4,12}) if (!intro || i == 12) note(out, CSnare, i * 0.25f,
                         fill && i == 12 ? 0.18f : 0.59f, 38, i == 12 ? 0.87f : 0.81f, 18);
-                    if (!intro) put(CSnare, flip ? 2.25f : 1.75f, 0.16f, 38, 0.49f);
+                    if (!intro && !fill) put(CSnare, flip != variation ? 2.25f : 1.75f, 0.16f, 38, 0.45f);
                     for (int t = 0; t < 16; t += 2) {
                         if (t / 4 == lift && !peak) continue;
                         put(CHats, 0.25f * t, 0.22f, t == 6 && reply ? 46 : 42, t % 4 ? 0.68f : 0.56f);
@@ -206,10 +221,11 @@ void Composer::electronic(BarOut& out, int owner) {
             // Slight tape-speed drift is shared by the notes of each chop.
             for (auto& n : out.notes) {
                 int ch = n.ch / 2;
+                if (ch == CBass && (bar + lift) % 4 < 2) n.slide = 0;
                 if (ch != CComp && ch != CLead && ch != CComp2) continue;
                 n.slide += 0.088f * std::sin(0.82f * (bar * beats + n.beat) + shape);
                 n.slideTime = 0.36f;
-                if (ch == CComp && !reply && n.beat < 0.3f) n.dur += 0.39f;
+                if (ch == CComp && !reply && n.beat < 0.3f) n.dur += variation ? 0.87f : 0.39f;
             }
             filter(CComp, 0, fill ? 0.44f : 0.66f, 1.8f);
             filter(CSnare, 0, 0.41f, 0.19f);
@@ -244,9 +260,10 @@ void Composer::electronic(BarOut& out, int owner) {
         const bool stop = build && bar + 1 == section.bars;
         const bool strip = (intro && bar < 2) || l == 'k' || l == 'c' || ending;
         const bool odd = bar % 2, turn = (bar + lift) % 4 == 3;
-        const bool variation = (bar / 4 + section.turn) % 2;
         const float strength = strip ? 0.82f : 1.f;
-        remove([](int ch, const NoteOut&) { return (ch <= CStab && ch != CCym) || ch == CRiser; });
+        remove([](int ch, const NoteOut& n) {
+            return (ch <= CStab && !(ch == CCym && n.beat == 0 && n.key == 49)) || ch == CRiser;
+        });
         auto drum = [&](int ch, int tick, int key, float velocity, float gate) {
             if (!stop || tick < 12) put(ch, tick * 0.25f, gate, key, velocity * strength);
         };
@@ -254,88 +271,119 @@ void Composer::electronic(BarOut& out, int owner) {
         // breakdown the kick answers the snare alone on alternate bars.
         if (!stop && (!strip || !odd || (uk && !turn))) drum(CKick, 0, 36, 0.98f, 0.55f);
         if (!stop && (!ending || !fill)) {
-            if (robot) drum(CKick, 6, 36, 0.91f, 0.38f);
-            else if (!strip && (odd || peak)) drum(CKick, turn != flip ? 3 : 7, 36, 0.76f, 0.24f);
+            if (robot) {
+                if (odd && !strip && !build) drum(CKick, 3, 36, 0.73f, 0.26f);
+                drum(CKick, 6, 36, 0.91f, 0.38f);
+            }
+            else if (!strip && (odd != variation || fill)) drum(CKick, turn != flip ? 3 : 7, 36, 0.83f, 0.31f);
             drum(CKick, !build && turn ? (uk ? 9 : 11) : 10, 36, 0.94f, 0.48f);
-            if (!air && (fill || (robot && reply))) drum(CKick, flip ? 13 : 14, 36, 0.77f, 0.27f);
+            if (!air && (fill || (robot && reply))) drum(CKick, uk ? 15 : flip ? 13 : 14, 36, 0.77f, 0.27f);
         }
         for (int t : {4,12}) {
-            bool clap = uk && slots[CSnare].bank.starts_with("syn:") && t == 12 && fill;
-            drum(CSnare, t, clap ? 39 : 38, clap ? 0.64f : (t == 4 ? 0.84f : 0.79f), 0.34f);
+            bool clap = uk && slots[CSnare].bank.starts_with("syn:") && t == 12 && !turn;
+            drum(CSnare, t, clap ? 39 : 38, clap ? 0.7f : (t == 4 ? 0.87f : 0.81f), 0.34f);
+            if (robot && slots[CCym].bank.starts_with("syn:"))
+                drum(CCym, t, 39, t == 12 ? 0.83f : 0.68f, 0.38f);
         }
 
         if (uk) {
             // Alternating loud/soft pairs expose the swung sixteenths.
             // Avoid an open hat on each upbeat, even at the peak.
             for (int t : {1,2,3,5,6,7,8,9,11,13,14,15}) {
-                if ((strip && (t == 1 || t == 8 || t == 13)) || (turn && t == 6)) continue;
-                bool open = t == (odd ? 11 : 6);
-                drum(CHats, t, open ? 46 : 42, open ? 0.88f : t % 4 == 3 ? 0.94f : t % 2 ? 0.65f : 0.76f,
+                if ((strip && (t == 1 || t == 8 || t == 13)) || (turn && t == 6) ||
+                    (variation && (t == 2 || t == 9)) || (fill && t == 15)) continue;
+                bool open = t == (odd != variation ? 11 : turn ? 3 : 6);
+                drum(CHats, t, open ? 46 : 42, open ? 0.84f : t % 4 == 3 ? 0.92f : t % 2 ? 0.51f : 0.68f,
                      open ? 0.3f : 0.15f);
             }
             for (int t : {3,7,9,15}) {
-                if (t == 9 && !reply) continue;
-                drum(CPerc, t, 70, t == 7 ? 0.82f : 0.69f, 0.16f);
+                if ((t == 9 && !reply) || (t == 15 && !odd)) continue;
+                drum(CPerc, t, 70, t == 7 ? 0.76f : 0.54f, 0.16f);
             }
             if (!build) {
-                drum(CSnare, odd ? 5 : 7, 37, 0.78f, 0.14f);
-                if (!strip) drum(CSnare, reply ? 15 : 11, 38, 0.40f, 0.13f);
+                // A short rimshot and a softer snare answer on opposite
+                // sides of the second kick. Keep the rim in the midrange.
+                drum(CSnare, odd ? 5 : 7, 37, turn ? 0.77f : 0.68f, 0.14f);
+                drum(CSnare, reply ? 15 : 11, 38, strip ? 0.49f : 0.57f, 0.13f);
             }
             if (!stop && (!strip || odd)) {
                 // Leave a hole for the first kick, then bend a long
                 // answer into the space where beat three would land.
-                if (!strip) low(flip != variation ? 1 : 2, turn ? 0.27f : 0.56f, 0, 0.94f);
-                low(5, 0.35f, odd != variation ? 12 : chord(5).fifth, 0.83f);
-                low(7, turn ? 0.37f : 0.62f, 0, 0.98f);
-                if (slots[CBass].on && (reply || flip)) {
-                    out.notes.back().slide = 4.5f;
-                    out.notes.back().slideTime = 0.13f;
+                if (!strip && (!reply || !variation))
+                    low(flip != variation ? 1 : 2, turn ? 0.27f : 0.64f, 0, 0.94f);
+                low(5, turn ? 0.14f : 0.28f, odd != variation ? 12 : chord(5).fifth, 0.86f);
+                const bool sustain = reply != variation && !fill;
+                low(7, sustain ? 1.26f : turn ? 0.29f : 0.56f, 0, 1.f);
+                if (slots[CBass].on && sustain && (odd || reply)) {
+                    out.notes.back().slide = chord(7).fifth;
+                    out.notes.back().slideTime = 0.16f;
                 }
-                if (!strip) low(11, odd ? 0.36f : 0.78f, 0, 0.96f);
-                if (odd || peak) {
-                    int t = turn ? 15 : 14;
-                    low(t, 0.20f, fill ? 12 : chord(t).fifth, 0.81f);
+                if (!strip && !sustain) {
+                    int t = variation ? 9 : 11;
+                    low(t, fill ? 0.28f : 0.49f, variation ? third(chord(t)) : chord(t).fifth, 0.91f);
+                    if (fill) low(13, 0.41f, 12, 0.81f);
                 }
+                if (!strip || peak) low(fill ? 15 : 13 + offset % 2, fill ? 0.31f : 0.47f,
+                    sustain ? chord(13).fifth : 0, 0.94f);
             }
-            filter(CBass, 0, colour * (strip ? 0.82f : reply ? 1.75f : 1.24f), 1.6f);
-            // Chopped seventh chords leave holes for a lower organ
-            // response. Keep it short enough to hear the swung hats.
+            const float arc = (float)(variation ? 4 - bar % 4 : bar % 4 + 1) / 4.f;
+            bool reese = slots[CBass].patch == patchIndex("bass_reese");
+            float edge = colour * (reese ? 2.36f : 1.31f);
+            filter(CBass, 0, edge * (strip ? 0.76f : 0.75f + 0.91f * arc), 1.2f);
+            if (!stop && !strip) filter(CBass, 1.75f, edge * (reply ? 1.69f : 0.69f), 1.72f);
+            // Chopped seventh chords leave holes for a short vocal or
+            // organ response and keep the swung hats audible.
             for (int t : {shape < 2 ? 3 : 1, odd ? 9 : 13}) {
-                if ((strip || stop || fill) && t > 8) continue;
+                if ((strip || stop || fill || variation) && t > 8) continue;
+                if (fill && variation) continue;
                 auto keys = voiceChord(chord(t), Voicing::Rootless, 4, 51, 74, lastVoicing[CComp]);
                 lastVoicing[CComp] = keys;
                 for (int k : keys) put(CComp, t * 0.25f, t < 4 ? 0.17f : 0.30f, k, t < 4 ? 0.70f : 0.61f);
             }
-            if (odd || peak || (strip && !turn)) {
+            if (!fill && (odd || peak || (strip && !turn))) {
                 int t = flip != variation ? 5 : 6;
                 auto c = chord(t);
-                int k = registerAt(c.root + (reply ? c.third : c.fifth), 53);
-                put(CLead, t * 0.25f, 0.14f, k, 0.65f);
-                put(CLead, 1.75f, strip ? 0.31f : 0.20f, k, 0.76f);
-                if (!stop && (fill || strip || peak))
-                    put(CLead, 3.25f, 0.26f, registerAt(chord(13).root, 53), 0.71f);
-                out.mix.echoSend[CLead] = fill ? 0.22f : 0.08f;
+                bool vocal = slots[CLead].patch == patchIndex("voice_ooh");
+                int base = vocal ? 60 : 53;
+                int k = registerAt(c.root + (reply ? third(c) : c.fifth), base);
+                put(CLead, t * 0.25f, vocal ? 0.24f : 0.14f, k, vocal ? 0.68f : 0.62f);
+                put(CLead, 1.75f, variation ? 0.58f : vocal ? 0.4f : 0.21f,
+                    variation ? registerAt(c.root, base) : k, vocal ? 0.70f : 0.69f);
+                if (!stop && (strip || peak))
+                    put(CLead, 3.25f, vocal ? 0.35f : 0.26f, registerAt(chord(13).root, base), vocal ? 0.63f : 0.61f);
+                out.mix.echoSend[CLead] = reply ? 0.22f : 0.08f;
             }
         } else {
             // Straight, gated machine rhythm. A metallic answer between
             // the kick and snare replaces the sustained chord bed.
             for (int t = 0; t < (stop ? 12 : 16); ++t) {
                 if (t % 2 && (strip || (!peak && t / 4 == lift))) continue;
-                drum(CHats, t, t == 14 && turn ? 46 : 42, t % 4 == 0 ? 0.84f : t % 2 ? 0.54f : 0.70f, 0.16f);
+                bool open = t == (turn ? 14 : odd ? 10 : 2);
+                drum(CHats, t, open ? 46 : 42, open ? 0.93f : t % 4 == 0 ? 0.84f : t % 2 ? 0.61f : 0.74f,
+                     open ? 0.34f : 0.16f);
             }
-            for (int t : {3,9,14}) if (t != 9 || reply)
+            for (int t : {3,9,14}) if (t == 3 || (t == 9 && reply) || (t == 14 && variation))
                 drum(CPerc, t, 56, t == 3 ? 0.62f : 0.53f, 0.20f);
             if (fill && !air) for (int t : {13,14,15})
                 drum(CCym, t, t == 13 ? 50 : t == 14 ? 45 : 41, 0.71f, 0.23f);
             if (!stop) {
-                for (int t : {0,2,3,6,7,8,variation ? 10 : 11,13,14}) {
-                    if ((strip && (t == 2 || t == 7 || t == 13)) || (t == 7 && !odd) || (turn && t == 8)) continue;
-                    if (variation && (t == 2 || (fill && t == 13))) continue;
-                    int step = t == 3 || t == 13 ? 12 : t == 7 || t == 14 ? chord(t).fifth : 0;
-                    low(t, t == 0 || t == 8 ? 0.39f : 0.16f, step, t % 2 ? 0.81f : 0.96f);
+                low(0, odd ? 0.34f : 0.57f, 0, 0.97f);
+                if (odd && !strip) low(2, 0.13f, 0, 0.69f);
+                low(3, variation ? 0.29f : 0.16f, 12, 0.89f);
+                low(6, odd ? 0.17f : 0.39f, 0, 0.95f);
+                if (odd && !strip) low(7, 0.14f, chord(7).fifth, 0.77f);
+                if (variation) {
+                    low(9, 0.19f, third(chord(9)), 0.81f);
+                    low(10, turn ? 0.21f : 0.59f, 0, 0.97f);
+                    if (!strip) low(14, 0.39f, fill ? 0 : 12, 0.91f);
+                } else {
+                    if (!turn) low(8, 0.36f, 0, 0.96f);
+                    low(11, 0.26f, chord(11).fifth, 0.89f);
+                    if (!strip && !fill) low(13, 0.18f, 12, 0.78f);
+                    low(14, 0.31f, 0, 0.9f);
                 }
             }
-            filter(CBass, 0, colour * (turn ? 1.58f : strip ? 0.55f : 0.94f), 1.7f);
+            filter(CBass, 0, colour * (strip ? 0.64f : 0.85f), 1.7f);
             // Short repeated syllables. Opening the formant on the
             // response changes the vowel without changing the pitch.
             Rng syllables(combine(pieceSeed, 0x564f58));
@@ -344,23 +392,26 @@ void Composer::electronic(BarOut& out, int owner) {
             int t = (odd != flip) ? 5 : 1;
             if (variation && !turn) t += 2;
             const auto c0 = chord(t);
-            int tone = vowel == 1 ? c0.fifth : vowel == 2 ? c0.third : 0;
-            int end = inflection == 0 ? 0 : inflection == 1 ? c0.third : inflection == 2 ? c0.fifth : tone;
+            int tone = vowel == 1 ? c0.fifth : vowel == 2 ? third(c0) : 0;
+            int end = inflection == 0 ? 0 : inflection == 1 ? third(c0) : inflection == 2 ? c0.fifth : tone;
             if (reply && turn) end = tone ? 0 : c0.fifth;
-            int k = registerAt(c0.root, 50 + shape);
-            filter(CLead, 0, 0.24f, 0.12f);
-            put(CLead, t * 0.25f, 0.15f, k + tone, 0.78f);
-            put(CLead, (t + 1) * 0.25f, 0.16f, k + tone, 0.67f);
-            filter(CLead, (t + 2) * 0.25f, 1.f, 0.23f);
-            put(CLead, (t + 2) * 0.25f, turn ? 0.66f : 0.31f, k + end, 0.88f);
+            int syllable = registerAt(c0.root + tone, 57);
+            filter(CLead, 0, variation ? 0.52f : 0.83f, 0.12f);
+            if (!variation && !fill) put(CLead, t * 0.25f, 0.13f, syllable, 0.61f);
+            put(CLead, (t + 1) * 0.25f, fill ? 0.43f : 0.18f, syllable, 0.74f);
+            if (!fill && (reply || turn)) put(CLead, (t + 2) * 0.25f, 0.12f, syllable, 0.58f);
+            if (!fill)
+                put(CLead, (t + 3) * 0.25f, turn ? 0.51f : 0.28f, registerAt(c0.root + end, 57), 0.74f);
             if (!stop && bar % 4 == echoBar)
                 put(CComp, (6 + echoStep) * 0.25f, 0.18f, registerAt(chord(6+echoStep).bass, 46), 0.72f);
-            if (!stop && !turn) {
+            if (!stop && !turn && !fill) {
                 int answer = odd || t == 7 ? 13 : 9 + offset;
                 auto c = chord(answer);
                 int root = registerAt(c.root, 52);
-                for (int interval : {0, c.fifth}) put(CComp, answer * 0.25f, 0.17f, root + interval, 0.69f);
-                if (peak || strip) put(CLead, (answer + 2) * 0.25f, 0.21f, root + c.third, 0.79f);
+                for (int interval : {0, c.fifth}) put(CComp, answer * 0.25f, variation ? 0.37f : 0.17f,
+                    root + interval, 0.74f);
+                if ((peak || strip) && variation)
+                    put(CLead, (answer + 2) * 0.25f, 0.21f, registerAt(c.root + third(c), 50), 0.71f);
             }
         }
         return;
@@ -451,24 +502,28 @@ void Composer::electronic(BarOut& out, int owner) {
             // answer after four bars, then leave a gap before the fill.
             if (fill && j >= 2 && !peak) continue;
             int t = rhythm[shape][j];
-            if (bar % 8 >= 4 && j == 2) t += flip ? -1 : 1;
+            if (variation && j == 2) t += flip ? -1 : 1;
             auto c = chord(t);
             auto pitches = voiceChord(c, deep ? Voicing::Rootless : Voicing::Triad, deep ? 4 : 3,
                 std::max(p.lo, 50), std::min(p.hi, 75), lastVoicing[CComp]);
             lastVoicing[CComp] = pitches;
-            float length = deep ? (j == 0 ? 1.1f : 0.6f) : 0.28f;
+            float length = deep ? (j == 0 ? 1.1f : 0.6f) : variation && j == 2 ? 0.41f : 0.28f;
+            if (j == 2 && fill && peak) {
+                length = deep ? 1.91f : 0.81f;
+                out.mix.echoSend[CComp] = 0.21f;
+            }
             for (int k : pitches) put(CComp, t * 0.25f, length, k, j == 0 ? 0.78f : 0.65f);
         }
         if (!thin && bar % 4 == pickup) {
             // The answer belongs in the holes between the chord hits.
             int t = 4 + displacement;
-            int k = registerAt(chord(t).root + (liftBass ? chord(t).third : 0), deep ? 52 : 58);
+            int k = registerAt(chord(t).root + (liftBass ? third(chord(t)) : 0), deep ? 52 : 58);
             put(CLead, t * 0.25f, deep ? 0.69f : 0.17f, k, 0.66f);
             put(CLead, (t + echo + 3) * 0.25f, 0.21f, k + (reply ? 0 : 7), 0.57f);
         } else if ((reply || peak) && !thin) {
             int t = flip ? 1 : 4;
             auto c = chord(t);
-            int k = registerAt(c.root + (lift % 2 ? c.fifth : c.third), 58);
+            int k = registerAt(c.root + (lift % 2 ? c.fifth : third(c)), 58);
             put(CLead, t * 0.25f, deep ? 0.86f : 0.25f, k, 0.64f);
             if (peak || fill) put(CLead, (t + 3) * 0.25f, deep ? 0.71f : 0.22f, registerAt(c.root, 57), 0.61f);
             if (peak && pickup == 0 && !fill)
@@ -479,9 +534,9 @@ void Composer::electronic(BarOut& out, int owner) {
             filter(CComp, 0, colour * (reply ? 1.08f : 0.51f), 2.8f);
             if (bar % 8 == 6) out.mix.echoSend[CComp] = deep ? 0.22f : 0.14f;
         } else filter(CComp, 0, 1.f, 0.45f);
-        if (deep && (peak || bar % 4 == 0)) {
+        if (deep && (peak || bar % 4 == 0 || fill)) {
             auto c = chord(0);
-            for (int k : {0, c.fifth}) put(CPad, 0, 3.5f, registerAt(c.root, 47) + k, 0.56f);
+            for (int k : {0, c.fifth}) put(CPad, 0, fill ? 4.33f : 3.5f, registerAt(c.root, 47) + k, 0.56f);
         }
         layer[RKick] = layer[RSnare] = layer[RHats] = layer[RComp] = 1;
         layer[RBass] = layer[RLead] = !thin;
@@ -490,7 +545,8 @@ void Composer::electronic(BarOut& out, int owner) {
     if (id == "chiptune") {
         // Share one pulse channel between the harmony and the arpeggio.
         // Changes of register are encoded as short notes on a single line.
-        remove([](int ch, const NoteOut&) {
+        remove([&](int ch, const NoteOut& n) {
+            if (ch == CLead && fill && n.beat >= 2.5f) return true;
             return ch == CComp || ch == CArp || ch == CStab || ch == CCounter || ch == CCym || ch == CPad;
         });
         filter(CLead, 0, 0.28f, 0.07f);
@@ -500,8 +556,8 @@ void Composer::electronic(BarOut& out, int owner) {
             if (thin && t >= speed * 2) break;
             if (t / speed == lift && (fill || !peak)) continue;
             const auto c = chordAt(chords, (float)t / speed);
-            int k[] = {0, c.third, c.fifth, flip ? 12 : c.third};
-            put(CComp, (float)t / speed, 0.79f / speed, registerAt(c.root, 55) + k[(t + shape) % 4], 0.51f);
+            int k[] = {0, third(c), c.fifth, flip ? 12 : third(c)};
+            put(CComp, (float)t / speed, 0.79f / speed, registerAt(c.root, fill ? 48 : 55) + k[(t + shape) % 4], 0.51f);
         }
         for (auto& n : out.notes) {
             if (n.ch / 2 == CLead) { n.dur *= 0.85f; n.vel *= 0.91f; }
@@ -523,11 +579,13 @@ void Composer::electronic(BarOut& out, int owner) {
                 low(t + 2, 0.22f, flip && (peak || reply) ? 12 : 0, 0.94f);
                 if (!thin) low(t + 3, 0.18f, 0, 0.77f);
             }
-            filter(CLead, 0, (peak ? 0.85f : 0.38f) * colour, 2.8f);
+            filter(CLead, 0, (peak ? 0.64f : 0.29f) * colour * (1.f + 0.085f * (bar % 8)), 3.7f);
+            if (bar % 8 == 7) remove([](int ch, const NoteOut& n) { return ch <= CPerc && n.beat >= 3; });
         } else {
             for (int t = 0; t < 16; t += 2) {
                 int degree = t % 8 == 6 ? 12 : t == 10 && reply ? 7 : 0;
-                low(t, 0.39f, degree, t % 4 ? 0.72f : 0.85f);
+                if (variation && t >= 10) degree = t == 10 ? 12 : t == 12 ? chord(t).fifth : 0;
+                low(t, variation && t == 14 ? 0.24f : 0.39f, degree, t % 4 ? 0.72f : 0.85f);
             }
             filter(CLead, 0, 0.45f + 0.3f * energy, 2.4f);
             for (auto& n : out.notes) if (n.ch / 2 == CSnare) n.vel *= 0.91f;
@@ -541,8 +599,9 @@ void Composer::electronic(BarOut& out, int owner) {
                 if (trance && (t % 4 == 0 || (thin && t % 2))) continue;
                 if (fill && t >= 13) continue;
                 auto c = chord(t);
-                int up[] = {0, c.third, c.fifth, 12};
-                int k = sequence[shape][(t / inc + (reply ? offset : 0)) % 8];
+                int up[] = {0, third(c), c.fifth, 12};
+                int j = (t / inc + (reply ? offset : 0)) % 8;
+                int k = sequence[shape][variation && t >= 8 ? 7 - j : j];
                 put(CArp, t * 0.25f, trance ? 0.16f : 0.28f, registerAt(c.root, 53) + up[k], t % 4 == 2 ? 0.75f : 0.58f);
             }
         }
@@ -560,13 +619,15 @@ void Composer::electronic(BarOut& out, int owner) {
         for (auto& n : out.notes) if (n.ch / 2 == CLead) n.vel *= 0.82f;
         if (!thin && std::none_of(out.notes.begin(), out.notes.end(), [](auto& n) { return n.ch / 2 == CSnare; }))
             put(CSnare, 2, 0.65f, 38, 0.93f);
-        const int back = 9 + offset;
+        const int back = 9 + (variation ? (offset + 1) % 3 : offset);
         low(0, 1.73f, 0, 0.9f);
         low(back, (16 - back) * 0.21f, reply ? chord(back).fifth : 0, 0.89f);
         int start = reply && !thin ? 1 : 0;
         for (int t : {start, back}) {
             float duration = (t < 8 ? 8 - t : 16 - t) * 0.23f;
-            auto voicing = voiceChord(chord(t), Voicing::Open, 4, 52, 80, lastVoicing[CComp]);
+            auto c = chord(t);
+            if (peak && (t == back || variation)) enrich(c, 1.f, seq, scaleMask(tonic, material(l).mode));
+            auto voicing = voiceChord(c, Voicing::Open, peak ? 5 : 4, 52, 80, lastVoicing[CComp]);
             lastVoicing[CComp] = voicing;
             for (int pitch : voicing) put(CComp, t * 0.25f, duration, pitch, peak ? 0.77f : 0.64f);
         }

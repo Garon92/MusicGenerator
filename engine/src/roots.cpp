@@ -21,7 +21,10 @@ Groove groove(int level, std::initializer_list<std::pair<int, const char*>> part
 }
 
 void salsa(Style& s) {
+    palette(s, RBass, {{"bass_upright", 5}, {"bass_flat", 2}});
+    s.mix[MBass] = 0.94f;
     palette(s, RLead, {{"trumpet", 6}, {"sax_alto", 2}, {"trumpet_mute", 1}, {"sax_tenor", 1}});
+    palette(s, RStab, {{"brass", 5}, {"brass_stab", 1}});
     palette(s, RComp, {{"piano", 4}, {"piano_bright", 3}});
     palette(s, RComp2, {{"gtr_nylon", 1}});
     // Consistent 2-3 son clave across the verse and the louder bell section.
@@ -94,7 +97,7 @@ void brazil(Style& s, bool samba) {
         palette(s, RComp2, {{"piano", 2}, {"rhodes", 1}});
         s.kits = {{"kit_brush", 4}, {"kit_jazz", 1}};
         s.grooves = {
-            groove(0, {{42, "3.2.4.2.3.2.4.2."}, {36, "o.......o......."}}),
+            groove(0, {{42, "3.2.4.2.3.2.4.2."}, {36, "o.....2.o.....2."}, {37, "4.....3.....4...|....3.....4....."}}),
             groove(1, {{42, "4.3.5.3.4.3.5.3."}, {36, "5.....3.5.....3."}, {37, "5.....4.....5...|....4.....5....."}}),
             groove(2, {{42, "5.3.6.3.5.3.6.4."}, {36, "6.....4.6.....4."}, {37, "6.....5.....6...|....4.....6...3."}})
         };
@@ -192,20 +195,25 @@ void rootsBook(std::vector<Style>& book) {
             palette(s, RLead, {{"violin", 5}, {"accordion", 4}, {"cello", 2}, {"clarinet", 1}});
             palette(s, RComp, {{"accordion", 1}});
             palette(s, RComp2, {{"piano", 5}, {"gtr_nylon", 2}});
-            phrases(s, RBass, {"R---5---R---5---|R---5---3---a---", "R---5---R---5---|R-----5-----R---"});
-            phrases(s, RComp, {"X-..x...X-..x...|X---..x-X-----..", "X-..x...X-..x...|..x-X---x...X...",
-                               "X---..x-----X-..|X-..x...X-..x..."});
-            phrases(s, RComp2, {"X...x...X...x...|..x-X-....x-X-..", "X-....x-....X-..|X...x...X...x..."});
+            // A pair of tresillo bars answered in four. Both hands
+            // share the accents even when they choose different lines.
+            phrases(s, RBass, {"R-----5-----R---|R-----5-----3---|R---5---R---5---|R---5---3---a---",
+                               "R-----3-----5---|R-----5-----R---|R---3---5---3---|R---5---R---a---"});
+            phrases(s, RComp, {"X---..X-....X-..|X-----X---..X...|X-..x...X-..x...|X---..x-X-----..",
+                               "X-....X---..X...|X-----X-....X-..|X-..x...X-..x...|..x-X---x...X..."});
+            phrases(s, RComp2, {"X-....X.....x...|X.....X.....x...|X...x...X...x...|..x-X-....x-X-..",
+                                "X.....X.....X...|X-....X.....X...|X...x...X...x...|X...x...X...x..."});
             phrases(s, RLead, {"X-----x-X---x-x-|..x-X-----x-x-..", "X--xX---x-X-----", "..x-X-----x-X---",
                                "X---..x-X---x--x|X-----..x-x-X---", "....x-X-----x-x-", "X-..x-X-x-X-----"});
             s.rubato = 0.32f;
+            s.orn = 0.29f;
             s.mix[MRev] = 0.32f;
             progression(s, HarmonicMinor, {"i", "V7", "V7", "i", "iv", "i/5", "V7", "i"});
         }
         if (s.id == "cumbia") {
             palette(s, RBass, {{"bass_flat", 4}, {"bass_upright", 1}});
-            palette(s, RLead, {{"accordion", 7}, {"clarinet", 3}});
-            palette(s, RComp, {{"gtr_clean", 4}, {"piano", 3}, {"gtr_nylon", 2}});
+            palette(s, RLead, {{"accordion", 5}, {"clarinet", 1}});
+            palette(s, RComp, {{"gtr_clean", 4}, {"piano", 3}});
             palette(s, RComp2, {{"accordion", 1}});
             s.kickPhrases.clear();
             s.grooves = {groove(1, {{36, "x.......x......."}}),
@@ -225,12 +233,14 @@ void rootsBook(std::vector<Style>& book) {
             };
             phrases(s, RBass, {"R---..5-R---..5-|R---..5-R---5-a-", "R---..5-R---..3-|R---..5-R---..5-",
                                "R--...5-R---..5-|R---..3-5---..a-"});
-            phrases(s, RComp, {"....X.T.....X.x.|..T.x.T.....X.T.", "..T.X.x.....X.T.|....X.T...x.X.T.",
-                               "....T.x.....X.T.|....X.T.....X.x."});
+            phrases(s, RComp, {"..T...X...T...X.|..T...X...T.x.T.", "..x...X...x...X.|..T.x.T...x...X.",
+                               "..T...X...T...X.|..x...X...T...x."});
             phrases(s, RComp2, {"....1.2.3---....|..2.1---....T...", "..T...x.....T...|..T.......x...T."});
             phrases(s, RLead, {"..x-X-x-X---..x-|..X-x---X---....", "X---..x-X-x-..x-", "..X--xx-X---x-x-",
                                "....x-X--x..x-X-|X---..x-X--.x-..", "X-x-x-X-..x-X---", "..X-x---..X-x-x-"});
             s.leap = 0.24f;
+            s.orn = 0.26f;
+            s.s16 = 0;
             s.fill = Fill::None;
             s.crash = 0.04f;
             s.mix[MKick] = 0.75f;
@@ -261,9 +271,9 @@ void rootsBook(std::vector<Style>& book) {
             s.fill = Fill::None;
         }
         if (s.id == "afrobeat") {
-            palette(s, RLead, {{"sax_tenor", 4}, {"trumpet", 4}, {"sax_alto", 2}, {"trumpet_mute", 1}});
+            palette(s, RLead, {{"sax_tenor", 6}, {"sax_alto", 3}, {"trumpet", 1}});
             palette(s, RBass, {{"bass_flat", 1}});
-            palette(s, RComp, {{"gtr_clean", 6}, {"gtr_funk", 1}, {"gtr_jazz", 2}});
+            palette(s, RComp, {{"gtr_clean", 4}, {"gtr_funk", 5}, {"gtr_jazz", 1}});
             palette(s, RComp2, {{"gtr_clean", 5}, {"gtr_funk", 2}, {"organ", 1}});
             palette(s, RStab, {{"brass", 6}, {"brass_stab", 1}});
             // The bass holds across the drummer's accents. Let the moving
@@ -290,8 +300,8 @@ void rootsBook(std::vector<Style>& book) {
             // A two-pitch bell crosses the pulse in groups of three.
             // Keep it audible under the lighter kit. The low hand drum
             // answers its higher neighbour over a longer four-bar cycle.
-            constexpr auto low = "5........4......";
-            constexpr auto high = "...4..4.....4.3.";
+            constexpr auto low = "6........4......|4........6......|5........4......|4........5......";
+            constexpr auto high = "...4..5.....4.3.|...3..4.....5...|...5..3.....4.3.|...4..5......4..";
             constexpr auto open = "...6...5.....5..|...6...5...4..6.|...6...5.....5..|.4.6.....5...6..";
             constexpr auto deep = "7.....5...6.....|7.....5.....6...|7.....5...6.....|7......6...5..6.";
             s.percs = {
@@ -366,21 +376,42 @@ void Composer::roots(BarOut& o, int owner) {
             note(o, channel, beat, dur * (i == 1 ? 0.9f : 1.f), (float)keys[i], vel, i == 1 ? 3 : -1);
         layer[role] = 1;
     };
+    // Let the lower brass prepare a held chord just before the upper
+    // voice. The top part releases first to make space for the next call.
+    auto horns = [&] {
+        part(CStab, [&](auto& n) {
+            const float top = clamp01((n.key - 54) / 15);
+            n.ms += 13 * top - 7;
+            n.vel *= (n.dur > 0.4f ? 0.95f : 0.87f) * (1 - 0.12f * top);
+            n.dur *= 1 - 0.22f * top;
+            if (n.dur > 0.38f) n.swell = -0.29f;
+        });
+    };
     if (id == "salsa") {
         // The last bass attack anticipates the new harmony and is tied
         // across the barline. A pickup in the next bar ends that tie.
         part(CBass, [&](auto& n) {
+            n.vel = std::min(n.vel, 0.62f + 0.32f * (n.vel - 0.62f));
+            n.legato = n.beat >= 2.99f ? 0.26f : 0.42f;
             if (n.beat >= 2.99f && full && bar + 1 < section.bars) {
                 n.dur = 1.43f;
-                n.vel *= 1.055f;
             }
         });
-        part(CPerc, [](auto& n) {
-            if (n.key == 56) n.vel *= 1.07f;
-            if (n.key == 75) n.vel *= 0.96f;
-            if (n.key == 60 || n.key == 61 || n.key == 63) n.vel *= 1.13f;
-            if (n.key == 62) n.ms -= 5;
-            if (n.key == 64) { n.ms += 6; n.dur = n.beat == 3 ? 0.38f : 0.56f; }
+        // A heel-tip motion behind the slap. Leave the bongo out under
+        // the first call and alternate the two open conga strokes.
+        if (full && !answer && active(CLead))
+            std::erase_if(o.notes, [](const auto& n) { return n.ch / 2 == CPerc && n.key == 60; });
+        part(CPerc, [&](auto& n) {
+            if (n.key == 56) n.vel *= n.beat == 0 || n.beat == 2 ? 1.12f : 0.82f;
+            if (n.key == 75) n.vel *= 1.13f;
+            if (n.key == 63) n.vel *= n.beat == std::floor(n.beat) ? 1.05f : 0.82f;
+            if (n.key == 62) { n.ms -= 5; n.vel *= bar % 2 ? 0.82f : 0.97f; }
+            if (n.key == 64) {
+                const bool open = (n.beat == 3) != answer;
+                n.vel *= open ? 0.96f : 0.69f;
+                n.ms += open ? 6 : -2;
+                n.dur = open ? 0.46f : 0.23f;
+            }
         });
         if (full && !active(CPerc) && active(CComp)) {
             if (bar % 2) { hand(75, 0, 0.41f); hand(75, 1.5f, 0.37f); hand(75, 3, 0.44f); }
@@ -390,7 +421,7 @@ void Composer::roots(BarOut& o, int owner) {
             hand(61, 2.75f, 0.63f);
             hand(60, 3.25f, 0.44f);
         }
-        thin(CHats, 0.76f);
+        thin(CHats, 0.93f);
         part(CComp, [&](auto& n) {
             const bool push = n.beat == warp(3.5f);
             const bool accent = bar % 2 ? n.beat == warp(1.5f) || n.beat == 3 : n.beat == 1 || n.beat == 2;
@@ -398,12 +429,16 @@ void Composer::roots(BarOut& o, int owner) {
             n.vel *= push || accent ? 1.14f : 0.94f;
             n.dur = std::min(n.dur, push ? 0.47f : accent ? 0.38f : 0.26f);
         });
-        line(0.90f, -4, 74);
-        thin(CStab, 0.83f);
+        line(0.79f, -4, 70);
+        part(CLead, [&](auto& n) {
+            if (n.beat != std::floor(n.beat)) n.legato = answer ? 0.53f : 0.28f;
+            if (n.dur > 0.75f) n.swell = answer ? -0.33f : 0.22f;
+        });
         if (full && answer && !active(CStab) && bar % 4 == 3) {
             reply(CStab, RStab, 1.5f, 0.38f, 0.59f);
             reply(CStab, RStab, 3, 0.55f, peak ? 0.76f : 0.66f);
         }
+        horns();
     } else if (id == "samba") {
         part(CBass, [](auto& n) {
             if (n.beat == 0 || n.beat == 2) { n.dur = std::min(n.dur, 0.38f); n.vel *= 0.91f; }
@@ -420,9 +455,10 @@ void Composer::roots(BarOut& o, int owner) {
         const bool soloist = active(CLead);
         part(CPerc, [&](auto& n) {
             lift(n);
-            if (n.key == 67 || n.key == 68) n.vel *= soloist ? 0.59f : 0.73f;
-            if (n.key == 54) n.vel *= 0.70f;
-            if (n.key == 71) n.vel *= 0.82f;
+            if (n.key == 67 || n.key == 68) n.vel *= soloist ? 0.79f : 0.89f;
+            if (n.key == 54) n.vel *= 0.90f;
+            if (n.key == 71) n.vel *= std::fmod(n.beat, 1.f) > 0.66f ? 1.31f : 0.88f;
+            if (n.key == 70) n.vel *= n.beat == 1 || n.beat == 3 ? 1.17f : 1.f;
         });
         part(CComp, [&](auto& n) {
             lift(n);
@@ -432,10 +468,15 @@ void Composer::roots(BarOut& o, int owner) {
             n.dur = std::min(n.dur, up ? 0.13f : 0.24f);
         });
         part(CSnare, lift);
-        thin(CSnare, 0.68f);
+        thin(CSnare, 0.75f);
+        // Tamborim picks up the offbeats left by the nylon guitar.
+        if (full && active(CPerc) && !at(CPerc, 0, 54) && !peak) {
+            for (float beat : {0.75f, 1.5f, 2.75f, answer ? 3.75f : 3.25f})
+                if (!at(CComp, beat)) hand(54, beat, beat == 1.5f ? 0.39f : 0.48f, -9);
+        }
         thin(CComp2, 0.78f);
         thin(CStab, 0.78f);
-        line(0.88f, 9, 73);
+        line(0.86f, 9, 72);
         if (full && bar % 4 == 3 && active(CPerc)) {
             hand(61, 2.5f, 0.46f, -6);
             hand(60, 2.75f, 0.53f, -10);
@@ -444,11 +485,21 @@ void Composer::roots(BarOut& o, int owner) {
     } else if (id == "bossa") {
         thin(CPad, 0.50f);
         thin(CComp2, 0.74f);
-        thin(CPerc, 0.84f);
-        thin(CKick, 0.85f);
-        thin(CSnare, 0.86f);
+        // The shaker returns between the guitar attacks. In a quieter
+        // passage it can keep the pulse with the thumb alone.
+        if (active(CComp) && (full || bar > 0) && !spec.blend) {
+            for (float beat : {0.f, 1.f, 2.f, 3.f}) {
+                hand(70, beat, 0.35f);
+                hand(71, beat + 0.5f, 0.43f, -4);
+                if (full && (beat == 1 || beat == 3)) hand(70, beat + 0.75f, 0.27f, 3);
+            }
+        }
+        thin(CPerc, 0.96f);
+        thin(CBass, 0.86f);
+        thin(CKick, 0.64f);
+        thin(CSnare, 0.77f);
         thin(CHats, 0.74f);
-        line(slots[CLead].bank == "trumpet_mute" ? 0.76f : 0.86f, 14, 72);
+        line(slots[CLead].bank == "trumpet_mute" ? 0.76f : 0.86f, 14, 69);
         // Keep the attacks of the arranged guitar. Give the thumb its
         // own bass string and pluck the guide tones with three fingers.
         // A regular strum on four strings would double the thumb.
@@ -475,14 +526,14 @@ void Composer::roots(BarOut& o, int owner) {
                 float gate = std::min(stop - beat, warp(raw + (shortBeat ? 0.41f : 0.92f)) - beat);
                 // Durations have already crossed the swing grid.
                 const auto start = o.notes.size();
-                for (int k : grip) note(o, CComp, raw, gate, k, vel * (shortBeat ? 0.85f : 0.99f), 5);
+                for (int k : grip) note(o, CComp, raw, gate, k, vel * (shortBeat ? 0.66f : 0.78f), 5);
                 for (size_t j = start; j < o.notes.size(); ++j) o.notes[j].dur = gate * 0.93f;
             }
             for (float beat : {0.f, 2.f}) {
                 auto c = chordAt(changes, beat);
                 bool newBass = beat == 0 || c.bass != changes.front().second.bass;
                 int key = production::registerAt(newBass ? c.bass : c.root + c.fifth, 40);
-                note(o, CComp, beat, newBass ? 1.63f : 1.37f, (float)key, layer[RBass] ? 0.49f : 0.63f, -3);
+                note(o, CComp, beat, newBass ? 1.63f : 1.37f, (float)key, layer[RBass] ? 0.39f : 0.57f, -3);
             }
         }
     } else if (id == "reggaeton") {
@@ -490,7 +541,27 @@ void Composer::roots(BarOut& o, int owner) {
         // conga instead of doubling the snare with a clap on every bar.
         thin(CPad, 0.73f);
         thin(CArp, 0.68f);
-        if (section.letter == 'p' && bar % 2 && !active(CLead) && !active(CArp) && owns(CArp, RArp)) {
+        const bool variation = full && bar % 8 == 4 && active(CBass) && active(CKick);
+        if (variation && owns(CArp, RArp) && owns(CLead, RLead) && !spec.blend) {
+            // Hand the back half of the hook to the plucked instrument.
+            std::erase_if(o.notes, [](const auto& n) {
+                int ch = n.ch / 2;
+                return (ch == CLead || ch == CCounter || ch == CArp) && n.beat >= 2;
+            });
+            for (int ch : {CLead, CCounter, CArp})
+                part(ch, [](auto& n) { n.dur = std::min(n.dur, 2 - n.beat); });
+            const auto c = chordAt(chordsAt(bar), 2);
+            int pitch = nearestInMask(peak ? 73 : 66, c.mask());
+            const auto& p = patches()[slots[CArp].patch];
+            for (float beat : {2.f, 2.75f, 3.5f}) {
+                if (beat != 2) pitch = stepInMask(pitch, c.mask(), -1);
+                if (pitch >= p.lo && pitch <= p.hi) {
+                    note(o, CArp, beat, beat == 2 ? 0.62f : 0.34f, pitch, beat == 2 ? 0.77f : 0.68f);
+                    layer[RArp] = 1;
+                }
+            }
+            if (!active(CLead)) layer[RLead] = 0;
+        } else if (section.letter == 'p' && bar % 2 && !active(CLead) && !active(CArp) && owns(CArp, RArp)) {
             // Reflect the second half of the dembow as a pitched pickup.
             for (float beat : {0.75f, 1.5f, 2.75f}) {
                 auto chord = chordAt(chordsAt(bar), beat);
@@ -504,7 +575,7 @@ void Composer::roots(BarOut& o, int owner) {
         part(CSnare, [&](auto& n) {
             bool first = n.beat == warp(0.75f) || n.beat == warp(2.75f);
             n.dur = std::min(n.dur, first ? 0.21f : 0.15f);
-            n.vel *= first ? 0.83f : 0.72f;
+            n.vel *= first ? (answer ? 0.78f : 0.74f) : (n.beat > 3 && !answer ? 0.54f : 0.65f);
             if (!first) n.ms += 6;
         });
         if (peak && active(CSnare) && bar % 4 == 0) hand(39, 0.75f, 0.42f, 9);
@@ -513,14 +584,17 @@ void Composer::roots(BarOut& o, int owner) {
             hand(60, 3.75f, 0.46f, -4);
         }
     } else if (id == "tango") {
-        // Marcato: lean into one and three. The bass drags up to the
-        // return of the phrase. Keep the answering violin free to sing.
+        // The middle attack of the tresillo bites into the long first
+        // chord. Return to marcato in four, with an arrastre into one.
         for (int ch : {CBass, CComp, CComp2}) part(ch, [&](auto& n) {
-            bool heavy = n.beat == 0 || n.beat == 2;
-            bool drag = ch == CComp && n.dur > 0.68f && bar % 2;
-            n.vel *= ch == CBass ? (heavy ? 1.08f : 0.91f) : (heavy ? 0.96f : 0.80f);
-            n.dur = std::min(n.dur, drag ? 1.15f : ch == CBass ? (heavy ? 0.65f : 0.38f)
-                                                      : ch == CComp2 ? 0.24f : heavy ? 0.43f : 0.22f);
+            bool push = !answer && n.beat == warp(1.5f);
+            bool heavy = n.beat == 0 || (answer && n.beat == 2);
+            bool drag = ch == CComp && n.dur > 0.68f && (bar % 2 || !answer) && !push;
+            n.vel *= ch == CBass ? (push ? 1.14f : heavy ? 1.05f : 0.89f) :
+                     ch == CComp2 ? (heavy || push ? 1.05f : 0.87f) : (push ? 0.92f : heavy ? 0.85f : 0.72f);
+            n.dur = std::min(n.dur, drag ? 1.15f : ch == CBass ? (heavy ? (answer ? 0.60f : 1.04f) : 0.41f)
+                                                      : ch == CComp2 ? 0.24f : heavy ? 0.43f : 0.29f);
+            if (push) n.ms -= 13;
             if (ch == CComp) { n.ms += drag ? 17 : 7; if (drag) n.swell = -0.32f; }
             if (ch == CComp2) n.ms -= 7;
             if (ch == CBass && n.beat == 0 && bar % 4 == 0 && pieceBar > 0) {
@@ -529,10 +603,23 @@ void Composer::roots(BarOut& o, int owner) {
                 n.ms -= 16;
             }
         });
+        if (full && !spec.blend && bar % 4 == 3 && bar + 1 < section.bars &&
+            active(CBass) && !at(CBass, 3.75f)) {
+            const auto& patch = patches()[slots[CBass].patch];
+            int below = production::registerAt(chordsAt(bar+1).front().second.bass - 1, std::max(patch.lo, 31));
+            if (below <= patch.hi) {
+                note(o, CBass, 3.75f, 0.21f, below, 0.59f, -21);
+                o.notes.back().slide = -0.75f;
+            }
+        }
         thin(CPad, answer ? 0.85f : 0.64f);
         thin(CArp, 0.64f);
         thin(CStab, 0.73f);
-        line(0.96f, 11, 76);
+        line(0.91f, 11, 72);
+        if (slots[CLead].bank == "violin") part(CLead, [](auto& n) {
+            if (n.beat != std::floor(n.beat) && n.dur > 0.24f) n.legato = 0.42f;
+            if (n.dur > 0.9f) n.swell = -0.23f;
+        });
         if (full && bar % 4 == 3 && !active(CComp2)) {
             reply(CComp2, RComp2, 1.5f, 0.32f, 0.66f);
             reply(CComp2, RComp2, 3, 0.24f, 0.69f);
@@ -553,29 +640,72 @@ void Composer::roots(BarOut& o, int owner) {
             hand(73, beat + 1.5f, 0.44f);
         }
         part(CPerc, [&](auto& n) {
-            if (n.key == 74) { n.dur = bar % 2 ? 0.54f : 0.74f; n.vel *= 0.65f; n.ms -= 18; }
+            if (n.key == 74) { n.dur = bar % 2 ? 0.53f : 0.68f; n.vel = std::min(0.32f, n.vel * 0.72f); n.ms -= 18; }
             if (n.key == 73) {
                 bool back = n.beat == warp(1.5f) || n.beat == warp(3.5f);
                 n.dur = back ? 0.14f : 0.23f;
                 n.vel = std::min(0.44f, n.vel * 0.54f + (back ? 0.16f : 0.21f));
                 n.ms += back ? 4 : -8;
             }
-            if (n.key == 70 || n.key == 71) n.vel *= 1.32f;
-            if (n.key == 62) { n.ms += 10; n.vel *= n.beat < 1 ? 1.08f : 1.14f; }
+            if (n.key == 70 || n.key == 71) n.vel *= 1.54f;
+            if (n.key == 62) { n.ms += 13; n.vel *= n.beat < 1 ? 1.18f : 1.26f; }
             if (n.key == 64) { n.ms -= 2; n.dur = 0.62f; }
         });
+        // The alegre improvises across the steady offbeat llamador.
+        if (full && active(CPerc) && bar % 2) {
+            hand(63, answer ? 2.75f : 1.25f, 0.57f, -8);
+            hand(63, answer ? 3.75f : 2.25f, 0.44f, 3);
+        }
         part(CComp, [&](auto& n) {
-            bool accent = n.beat == 1 || n.beat == 3;
+            bool accent = n.beat == warp(1.5f) || n.beat == warp(3.5f);
             n.dur = std::min(n.dur, accent ? 0.31f : 0.16f);
-            n.vel *= accent ? 1.01f : 0.84f;
-            n.ms += 7;
+            n.vel *= accent ? 1.06f : 0.91f;
+            n.ms += accent ? 13 : 4;
         });
-        thin(CComp2, 0.77f);
+        // Avoid two keyboards pumping the same reeds during the call.
+        const bool doubled = slots[CLead].bank == "accordion" && active(CLead);
+        thin(CComp2, doubled ? 0.58f : 0.94f);
         thin(CStab, 0.76f);
-        line(0.86f, 8, 74);
-        part(CLead, [](auto& n) {
-            if (n.dur > 0.78f) { n.dur *= 0.82f; n.swell = -0.31f; }
+        line(0.80f, 8, 72);
+        // Let the clarinet release the last beat for the bellows.
+        const bool trade = full && bar % 2 && slots[CLead].bank == "clarinet" &&
+                           active(CLead) && owns(CComp2, RComp2) && !spec.blend;
+        if (trade) {
+            std::erase_if(o.notes, [](const auto& n) { return n.ch / 2 == CLead && n.beat >= 3; });
+            if (!active(CComp2)) {
+                reply(CComp2, RComp2, 3, 0.31f, 0.66f);
+                reply(CComp2, RComp2, 3.5f, 0.41f, 0.74f);
+            }
+        }
+        part(CLead, [&](auto& n) {
+            if (trade) n.dur = std::min(n.dur, std::max(0.08f, 2.90f - n.beat));
+            if (n.dur > 0.78f) n.swell = answer ? -0.36f : 0.24f;
+            if (n.beat != std::floor(n.beat)) n.legato = 0.42f;
         });
+        // Close the bellows on pairs of thirds or sixths at the end of
+        // the tune. Leave short passing notes to the upper finger.
+        if (answer && doubled && !spec.blend) {
+            const size_t count = o.notes.size();
+            for (size_t i = 0; i < count; ++i) {
+                auto n = o.notes[i];
+                if (n.ch / 2 != CLead || n.dur < 0.41f || n.beat > 3.45f) continue;
+                auto c = chordAt(chordsAt(bar), n.beat);
+                int k = nearestInMask((int)n.key - 4, c.mask());
+                if (n.key - k < 3 || n.key - k > 4) {
+                    k = nearestInMask((int)n.key - 9, c.mask());
+                    if (n.key - k < 8 || n.key - k > 9) continue;
+                }
+                if (k < patches()[slots[CLead].patch].lo ||
+                    std::any_of(o.notes.begin(), o.notes.end(), [&](const auto& m) {
+                        return m.ch / 2 == CComp2 && m.beat == n.beat && m.key == k;
+                    })) continue;
+                n.key = k;
+                n.vel *= 0.73f;
+                n.dur *= 0.84f;
+                n.ms += 7;
+                o.notes.push_back(n);
+            }
+        }
         // A two-bar accordion pickup when the singer rests. Single
         // notes approach the short chord from below on the return.
         if (full && owns(CComp2, RComp2) && !active(CLead) && !active(CComp2) && bar % 2) {
@@ -598,9 +728,9 @@ void Composer::roots(BarOut& o, int owner) {
     } else if (id == "polka") {
         // First beat of each short measure stands on the bass, the
         // second is lighter. The answering chord lifts before the turn.
-        part(CBass, [](auto& n) {
+        part(CBass, [&](auto& n) {
             bool down = n.beat == 0 || n.beat == 2;
-            n.dur = std::min(n.dur, down ? 0.49f : 0.33f);
+            n.dur = std::min(n.dur, down ? (answer ? 0.37f : 0.49f) : (bar % 2 ? 0.26f : 0.33f));
             n.vel *= down ? 1.01f : 0.86f;
             if (!down) n.ms -= 6;
         });
@@ -628,10 +758,13 @@ void Composer::roots(BarOut& o, int owner) {
         bool dub = id == "dub";
         part(CComp, [&](auto& n) {
             bool strong = n.beat == warp(1.5f) || n.beat == warp(3.5f);
-            n.dur = std::min(n.dur, dub ? 0.17f : strong ? 0.15f : 0.11f);
+            bool ring = (dub || answer) && n.beat >= warp(2.5f) && bar % 2 == 0;
+            n.dur = ring ? (dub ? 0.39f : 0.29f) : std::min(n.dur, dub ? 0.21f : strong ? 0.19f : 0.14f);
+            if (ring) n.legato = 0.28f;
             n.vel *= dub ? 0.98f : strong ? 1.18f : 1.03f;
             n.ms += strong ? 11 : 6;
         });
+        if (!dub && full && bar % 8 == 6) o.mix.echoSend[CComp] = 0.38f;
         part(CComp2, [](auto& n) {
             bool left = std::fmod(n.beat, 1.f) < 0.5f;
             n.dur = std::min(n.dur, left ? 0.095f : 0.135f);
@@ -704,8 +837,8 @@ void Composer::roots(BarOut& o, int owner) {
             n.vel *= solo ? 0.85f : 0.94f;
             n.ms += 6;
         });
-        thin(CSnare, 0.70f);
-        thin(CKick, 0.89f);
+        thin(CSnare, 0.88f);
+        thin(CKick, 0.99f);
         if (full && active(CComp) && !active(CPerc)) {
             for (float beat : {0.f, 2.25f}) hand(68, beat, 0.46f);
             for (float beat : {0.75f, 1.5f, 3.f, 3.5f}) hand(67, beat, 0.39f);
@@ -724,8 +857,16 @@ void Composer::roots(BarOut& o, int owner) {
                 n.ms += n.key == 64 ? 8 : -3;
             }
         });
-        line(0.87f, 4, 75);
-        thin(CStab, 0.81f);
+        line(0.82f, 4, 71);
+        // Short sax pickups lean into the riff, leaving the drum and
+        // second guitar exposed at the end of the four-bar phrase.
+        if (turn && full && !spec.blend)
+            std::erase_if(o.notes, [](const auto& n){ return n.ch / 2 == CLead && n.beat >= 3; });
+        part(CLead, [&](auto& n) {
+            if (turn && full && !spec.blend) n.dur = std::min(n.dur, 3.f - n.beat);
+            if (n.dur > 0.66f) n.swell = answer ? -0.38f : 0.28f;
+            if (n.beat != std::floor(n.beat)) n.legato = answer ? 0.56f : 0.33f;
+        });
         if (full && owns(CStab, RStab) && !active(CStab) && bar % 2) {
             // The low brass ask a short question. Leave the start of
             // the next answer to the soloist, then open into two voices.
@@ -744,6 +885,7 @@ void Composer::roots(BarOut& o, int owner) {
                 reply(CStab, RStab, bar % 8 == 7 ? 3.f : 2.75f, 0.78f, 0.69f);
             }
         }
+        horns();
     }
 }
 } // namespace mg

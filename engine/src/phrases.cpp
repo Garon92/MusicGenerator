@@ -62,6 +62,7 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
                     best.cost += (head ? 6 : 4) * jump * jump;
                     if (k == previous && !head) best.cost += 10;
                     if (idiomatic) best.cost += 6 * std::max(0, std::abs(k - previous) - 5);
+                    if (spec.pianoPop) best.cost += 8 * std::max(0, std::abs(k - previous) - 4);
                 }
             } else {
                 best.cost = 1000000000;
@@ -81,6 +82,16 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
                     }
                     if (ensemble && !c.has(k) && std::abs(interval) > 2) cost += 9;
                     if (ensemble && !c.has(from.pitch) && std::abs(interval) > 2) cost += 9;
+                    if (spec.pianoPop && (int)i >= head) {
+                        // Keep the hook's leaps. In the answer let the
+                        // right hand sing across the moving left hand,
+                        // especially over the join between two phrases.
+                        int before = i > 1 ? path[i - 2].choices[(size_t)from.parent].pitch : previous;
+                        if (before >= 0 && std::abs(from.pitch - before) >= 4) {
+                            cost += 10 * std::max(0, std::abs(interval) - 2);
+                            if ((from.pitch - before) * interval > 0) cost += 7;
+                        }
+                    }
                     if (idiomatic && (int)i >= head) {
                         // Passing tones belong to the chord at their own
                         // attack. Lead them by step into a stable note.

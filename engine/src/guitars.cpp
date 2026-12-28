@@ -150,6 +150,7 @@ void dance(const std::vector<NoteOut>& tune, ChordAt chord, Play play, uint16_t 
         int dir = (shape + j + bar%2) % 2 ? -1 : 1;
         if (anchor < 70 || anchor > 80) dir = anchor < 70 ? 1 : -1;
         bool cadence = j == groups-1 && bar%4 == 3;
+        bool breath = j == groups-1 && bar%4 == 1;
         bool cut = !cadence && (anchor == last || (bar + 2*j + shape) % 5 == 0);
         float start = at;
         if (cut) {
@@ -164,9 +165,10 @@ void dance(const std::vector<NoteOut>& tune, ChordAt chord, Play play, uint16_t 
         }
         // Sometimes leave a long first note in the group. In the answer,
         // either turn back to the anchor or step on through the scale.
-        bool longFirst = jig && (bar + shape + j) % 4 == 1;
+        bool longFirst = jig && ((bar + shape + j) % 4 == 1 || breath);
         play(start, at + (longFirst ? 0.96f : 0.48f) - start, anchor, weight);
         last = stepInMask(anchor, local, dir);
+        if (breath) break;
         if (!longFirst) play(at+0.5f, 0.45f, last, strength*(jig ? 0.8f : 0.87f));
         if (jig) {
             if (!longFirst) last = (shape+j+bar/2)%3 ? stepInMask(last, local, dir) : anchor;
@@ -180,7 +182,7 @@ void dance(const std::vector<NoteOut>& tune, ChordAt chord, Play play, uint16_t 
 std::string_view riff(bool metal, bool punk, bool peak, int shape, int bar) {
     if (punk) {
         if (bar % 4 == 3) return peak ? "D-D-D-D-D---D-D-" : "D-p-p-p-D---..D-";
-        if (peak) return bar % 2 ? "D-D-D-D-D-D-D-D-" : "D-D-D-D-D-D-p-D-";
+        if (peak) return bar % 2 ? "D-D-p-D-D-p-D-D-" : "D-p-D-D-D-D-p-D-";
         if (bar % 4 == 2) return shape ? "D-p-D-p-D-D-D-p-" : "D-D-p-p-D-p-D-D-";
         return shape ? "D-D-p-D-D-p-D-D-" : "D-D-p-p-D-D-D-p-";
     }
@@ -198,6 +200,15 @@ std::string_view riff(bool metal, bool punk, bool peak, int shape, int bar) {
     constexpr std::string_view roots[] = {"D---m.m.D--.f-m-", "D--.D-f-m.m.D---", "D-m-m.f-D---..D-"};
     constexpr std::string_view answers[] = {"D---..f-D--.m.D-", "D--.D-f-m.D-..f-", "D-m-m.f-D--.D-f-"};
     return bar % 2 ? answers[shape] : roots[shape];
+}
+
+// Keep the opening of a riff intact. On its return the player can
+// stretch across the snare, leave a hole or anticipate the next chord.
+std::string_view response(bool metal, bool punk, int variant) {
+    constexpr std::string_view gallop[] = {"D--.m.mm", "mmD-f-D-", "D-mm....", "D---..mm"};
+    constexpr std::string_view eighths[] = {"D-p-p-D-", "D---p-D-", "D-p-D-..", "p-p-D-D-"};
+    constexpr std::string_view backbeat[] = {"D----.f-", "D-m.f-D-", "D---..m.", "f-D---.."};
+    return (metal ? gallop : punk ? eighths : backbeat)[variant];
 }
 } // namespace
 
@@ -221,29 +232,35 @@ void Composer::guitars(BarOut& o, int owner) {
     const bool ending = letter == 'e' && bar >= section.bars - 2;
     const bool solo = letter == 's';
     const int shape = int(combine(pieceSeed, 4971) % (metal ? 36 : 3));
+    // Keep the response recognisable across sections. Advance the turn
+    // every four bars, including the first time a section comes back.
+    const int turn = bar/4 + section.turn + (peak ? 1 : 0);
+    const int variant = (int(combine(pieceSeed, 0x7461696c) % 4) + turn) % 4;
     const float growth = (bar + 1.f) / section.bars;
 
     // Balance the amp against the kit. Gain automation is absolute dB
     // and must receive the same adjustment as initial channel setup.
     auto level = [&](int part) {
-        if (metal && part == CComp) return 8.2f;
-        if (metal && part == CComp2) return 6.3f;
-        if (metal && part == CBass) return -0.8f;
-        if (metal && part == CKick) return -0.8f;
-        if (punk && part == CComp) return 6.7f;
+        if (metal && part == CComp) return 6.8f;
+        if (metal && part == CComp2) return 3.8f;
+        if (metal && part == CBass) return -3.2f;
+        if ((metal || punk) && part == CKick) return -1.7f;
+        if ((metal || punk) && part == CSnare) return punk ? 2.8f : 1.9f;
+        if (punk && part == CComp) return slots[CComp].patch == patchIndex("gtr_crunch") ? 3.6f : 5.4f;
+        if (punk && part == CComp2) return -3.4f;
         if (punk && part == CBass) return -2.7f;
         if (punk && part == CLead) return -3.4f;
         if (post && part == CSnare) return -3.4f;
-        if (part == CComp) return loud ? 4.1f : celtic ? -0.5f : post ? 3.6f : blues ? 4.f : 3.1f;
+        if (part == CComp) return loud ? 4.1f : celtic ? -0.5f : post ? 3.6f : blues ? 2.f : country ? 0.6f : 3.1f;
         if (part == CLead) return celtic ? 0.f : country ? -2.5f : blues || rock || punk ? -2.2f : -3.2f;
         if (part == CComp2 && post) return 6.f;
         if (part == CComp2 && indie) return 2.5f;
         if (part == CComp2 || part == CArp) return celtic || folk || post ? -4.f : country ? -0.5f : -2.f;
         if (part == CCounter || part == CPad) return post || folk ? -5.7f : -3.5f;
-        if (part == CBass) return celtic ? -4.5f : folk || country || post ? -2.f : -1.3f;
+        if (part == CBass) return celtic ? -4.5f : folk ? -3.8f : country || post ? -2.f : -1.3f;
         if (part == CSnare) return folk ? -7.f : country ? -4.5f : blues ? -2.f : 0.f;
         if (part == CKick) return folk ? -6.f : country ? -3.f : post ? -1.6f : 0.f;
-        if (part == CHats || part == CCym) return metal || country ? -2.6f : -1.f;
+        if (part == CHats || part == CCym) return metal || country || punk || indie ? -2.6f : -1.f;
         if (part == CPerc) return country || folk || celtic ? -4.f : -1.5f;
         return 0.f;
     };
@@ -365,7 +382,7 @@ void Composer::guitars(BarOut& o, int owner) {
     if (!tune.empty()) {
         dance(tune, harmony, [&](float at, float dur, int pitch, float vel) {
             play(CLead, at, dur, pitch, vel);
-        }, scale, bar, metre, shape, peak, force);
+        }, scale, bar, metre, shape + (bar%4 >= 2 ? variant : 0), peak, force);
     }
     if (train) {
         // A light return of the stick between accents. The foot marks
@@ -398,9 +415,11 @@ void Composer::guitars(BarOut& o, int owner) {
         int direction = (shape + bar/2 + section.turn)%2 ? 1 : -1;
         if (target > 68 || target < 64) direction = target > 68 ? -1 : 1;
         const int steps = (int)((beats-replyAt)*2);
+        const bool hold = (bar/2 + variant)%3 == 1;
         for (int j = 0; j < steps; ++j) {
             float at = replyAt + j*0.5f;
             int distance = steps-1-j;
+            if (hold && distance == 1) continue;
             if (blues && !solo && !distance && bar%4 == 1) continue;
             int move = distance;
             if (distance == 3 && (shape+bar/4)%2) move = 1;
@@ -408,8 +427,9 @@ void Composer::guitars(BarOut& o, int owner) {
             int pitch = stepInMask(target, tones, move*direction);
             if (country && distance == 1 && shape != 1) pitch = target + direction;
             if (pitch < p.lo || pitch > p.hi) pitch += pitch < p.lo ? 12 : -12;
-            float gate = distance == 1 && blues && !solo && bar%4 == 1 ? 0.82f : distance ? 0.46f : 0.34f;
-            float vel = force*(distance%2 ? 0.94f : 1.03f);
+            float gate = hold && distance == 2 ? 0.95f :
+                         distance == 1 && blues && !solo && bar%4 == 1 ? 0.82f : distance ? 0.48f : 0.41f;
+            float vel = force*(distance%2 ? 0.85f : distance == 2 ? 1.04f : 0.95f);
             if (auto* n = play(CLead, at, gate, pitch, !strings && blues ? vel*0.86f : vel)) {
                 if (distance == 2 && (blues || strings)) {
                     n->slide = blues ? -1.25f : -0.85f;
@@ -422,9 +442,12 @@ void Composer::guitars(BarOut& o, int owner) {
     }
     if (loud) {
         auto phrase = riff(metal, punk, peak, shape, bar);
+        auto tail = response(metal, punk, variant);
+        const bool vary = bar%4 == 2 || (bar%4 == 1 && turn%2) || (bar%8 == 7 && variant == 2);
         // A second player answers the low riff in the open space on a
         // turnaround. Some bands leave it to the drums and solo guitar.
-        bool second = metal && !opening && slots[CComp2].on && patches()[slots[CComp2].patch].amp > 0;
+        bool second = metal && !opening && slots[CComp2].on && spec.src[RComp2] == owner &&
+                      patches()[slots[CComp2].patch].amp > 0;
         bool harmony = second && !solo && bar % 2 &&
                        (shape % 3 == 0 || (bar % 4 == 3 && shape % 3 == 1));
         if (harmony) {
@@ -433,14 +456,18 @@ void Composer::guitars(BarOut& o, int owner) {
                 auto chord = chordAt(changes, at);
                 int high = registerAt(chord.root, 50);
                 int pitch = (j == (shape%2 ? 0 : 1)) ? high + chord.fifth - 12 : high;
-                play(CComp2, at, j == 2 ? 0.38f : 0.27f, pitch, force + 0.05f);
+                play(CComp2, at, j == 2 ? 0.46f : 0.31f, pitch, force * (j == 1 ? 0.81f : 0.96f));
             }
         }
+        // The four-string bass bottoms out at E. Its D and Eb are
+        // in the dropped guitar's register, so take the next octave.
+        int floor = bass ? std::max(guitar.lo, patches()[slots[CBass].patch].lo + 12) : guitar.lo;
         int steps = (int)std::lround(4 * stop);
         for (int i = 0; i < steps; ++i) {
             float at = i * 0.25f;
             auto hit = [&](int tick) {
                 if (metre == 6 && tick == 6) return 'D';
+                if (tick >= 8 && tick < 16 && vary) return tail[tick-8];
                 return phrase[tick % 16];
             };
             char stroke = hit(i);
@@ -450,22 +477,30 @@ void Composer::guitars(BarOut& o, int owner) {
             int width = 1;
             while (i+width < steps && hit(i+width) == '-') ++width;
             const bool lift = i+width < steps && hit(i+width) == '.';
-            const float gate = mute ? (metal ? (i%2 ? 0.73f : 0.91f) : punk ? 0.87f : 0.69f)
-                                    : lift ? 0.82f : 0.98f;
+            const bool pickup = (metal && i%2) || (!metal && i%4 == 2);
+            const float gate = mute ? (metal ? (pickup ? 0.69f : 0.84f) : punk ? 0.51f : 0.66f)
+                                    : lift ? (accent ? 0.92f : 0.76f) : 0.99f;
             float length = width * 0.25f * gate;
             Chord c = chordAt(changes, at);
-            int k = registerAt(c.root, guitar.lo);
-            float strength = force + (accent ? 0.13f : mute ? -0.035f : 0.035f) - (i%2 ? 0.055f : 0);
-            if (metal) strength += mute ? 0.13f : 0.07f;
-            float damping = !mute ? 0.f : metal ? (i%2 ? 0.77f : 0.62f) : punk ? 0.23f : 0.56f;
+            int k = registerAt(c.root, floor);
+            const bool push = i && hit(i-1) == '.';
+            float strength = force + (accent ? 0.12f : push ? 0.08f : mute ? -0.035f : 0.025f);
+            if (pickup && !push) strength -= metal ? 0.13f : 0.085f;
+            if (metal) strength += mute ? 0.10f : 0.035f;
+            float damping = !mute ? 0.f : metal ? (pickup ? 0.73f : accent ? 0.46f : 0.62f) :
+                            punk ? (pickup ? 0.82f : 0.66f) : 0.56f;
             // Return to the low pedal between the moving power chords.
             // Keep the open chords on the actual root on accented beats.
-            if (metal && stroke == 'm' && !accent && i%4 && !spec.blend && c.fifth == 7)
-                k = registerAt(tonic, guitar.lo);
+            // The bassist holds one note under two sixteenths. On a
+            // downbeat both strokes must stay on the new chord root.
+            const bool underOneBass = metal && mute && i%2 && hit(i-1) == 'm';
+            const int groupStart = underOneBass ? i-1 : i;
+            if (metal && stroke == 'm' && !accent && groupStart%4 && !spec.blend && c.fifth == 7)
+                k = registerAt(tonic, floor);
             // Put the fifth below a high root on the dropped string.
             // The upper two strings stay free for fast chord changes.
-            bool inverted = metal && c.fifth == 7 && k-5 >= guitar.lo && stroke != 'f';
-            if (inverted) play(CComp, at, length, k-5, strength, damping);
+            bool inverted = metal && c.fifth == 7 && k-5 >= floor && !mute && stroke != 'f';
+            if (inverted) play(CComp, at, length, k-5, strength*0.88f, damping);
             if (stroke == 'f') {
                 // A short descending answer instead of another chord.
                 int upper = k+c.fifth;
@@ -481,23 +516,35 @@ void Composer::guitars(BarOut& o, int owner) {
                     attack->slide = -0.86f;
                     attack->slideTime = 0.072f;
                 }
-                if (stroke != 'm' || (!inverted && metal && (i%4 == 0 || (i%4 == 3 && answer))))
+                // When the pick comes back across a ringing rock chord,
+                // brush only the octave and fifth. The low string can
+                // decay while the bass maintains the root.
+                if (rock && !mute && width >= 4 && !lift && (bar+variant)%2 && !solo &&
+                    chordAt(changes, at+0.5f) == c) {
+                    play(CComp, at, length, k+c.fifth, strength*0.91f);
+                    play(CComp, at+0.5f, length-0.5f, k+c.fifth, force*0.68f);
+                    play(CComp, at+0.5f, length-0.5f, k+12, force*0.82f);
+                } else if (stroke != 'm' && (!mute || !pickup || accent)) {
                     play(CComp, at, length, k+c.fifth, strength*0.94f, damping);
-                if (!inverted && !mute && (peak || accent)) play(CComp, at, length, k+12, strength*0.81f);
+                    if (!inverted && !mute && (peak || accent)) play(CComp, at, length, k+12, strength*0.81f);
+                }
             }
             int pc = stroke == 'f' ? c.root+c.fifth : metal && mute ? k : c.bass;
             if (punk && i == steps-2 && bar%2) pc = c.root+c.fifth;
             // The bassist sustains through a pair of sixteenths. The
             // short attacks come from the right palm and the two pedals.
             bool pair = metal && mute && i+1 < steps && hit(i+1) == 'm' && i%2 == 0;
-            if (!metal || !mute || i%2 == 0 || hit(i-1) != 'm')
-                low(at, pair ? 0.46f : length, pc, force * (accent ? 1.10f : 0.92f));
-            // Hold the lower string through a pair of short downstrokes
-            // on the other amp. Keep the written holes in the riff.
-            if (second && (!harmony || at < beats - 1.5f) && stroke != 'f' && (i%2 == 0 || !mute)) {
-                int lo = patches()[slots[CComp2].patch].lo;
-                play(CComp2, at, pair ? 0.46f : length, registerAt(inverted ? k-5 : k, lo),
-                     strength * 0.97f, mute ? 0.25f : 0);
+            bool carry = punk && !peak && i%4 == 0 && i+2 < steps && hit(i+2) == 'p';
+            bool held = punk && !peak && pickup && stroke == 'p' && (hit(i-2) == 'D' || hit(i-2) == 'p');
+            if (!held && !underOneBass)
+                low(at, carry ? 0.88f : pair ? 0.43f : length, pc, force * (accent ? 1.05f : pickup ? 0.79f : 0.92f));
+            // Both players stop together. Keep the low-string gallop
+            // clear of the second player's ringing fifth.
+            if (second && (!harmony || at < beats - 1.5f) && stroke == 'D') {
+                int lo = std::max(floor, patches()[slots[CComp2].patch].lo);
+                int pitch = registerAt(!accent ? k+c.fifth : k, lo);
+                if (auto* n = play(CComp2, at, length, pitch, strength * 0.88f))
+                    n->ms += 8.f;
             }
             if (pedal && (stroke != 'f' || answer))
                 play(CKick, at, 0.18f, 36, accent ? 0.98f : mute ? (i%2 ? 0.79f : 0.89f) : 0.88f);
@@ -518,7 +565,7 @@ void Composer::guitars(BarOut& o, int owner) {
         // the clean guitar returns above the distorted second player.
         Rng phrase(combine(pieceSeed, 0x524f4c4c));
         const int pause = phrase.i(4), length = phrase.i(3), contour = phrase.i(4);
-        const int pickup = phrase.i(3);
+        const int pickup = (phrase.i(3) + turn)%3;
         const int strokes = std::min(steps, 3 + int(rise*steps) + (bar+shape)%3 +
                                      (bar%4 == pause ? -1 : length));
         const int gap = steps - strokes;
@@ -574,18 +621,22 @@ void Composer::guitars(BarOut& o, int owner) {
             float at = i*0.25f;
             auto chord = harmony(at);
             int k = nearestInMask(centre, chord.mask());
-            int turn = start + (end-start)*(shape+2)/6;
+            int changeFret = start + (end-start)*((shape+turn)%3+2)/6;
             // Turn down before running into the held upper voice.
-            if (i >= turn && end-start >= 6) {
+            if (i >= changeFret && end-start >= 6) {
                 int next = stepInMask(k, chord.mask(), 1);
                 k = bar%4 == 3 || next >= upper(chord)-1 ? stepInMask(k, chord.mask(), -1) : next;
             }
             float arc = float(i-start)/std::max(1, end-start-1);
-            float touch = (i-start)%3 ? 0.92f : 1.03f;
-            float weight = force*(0.70f + rise*0.17f + arc*0.21f)*touch;
             bool ring = i+1 == end;
-            if (auto* n = play(CComp, at, ring ? beats-at : 0.24f, k, weight))
-                n->legato = ring ? 0.72f : 0.51f-rise*0.24f;
+            bool up = (i-start)%2;
+            // Fade the last few strokes into the return of the echo.
+            float envelope = 0.73f + 0.22f*std::min(1.f, 1.6f*arc) - (release ? 0.32f : 0.17f)*arc*arc;
+            float weight = force*(envelope + rise*0.14f)*(up ? 0.87f : 1.f);
+            if (auto* n = play(CComp, at, ring ? beats-at : up ? 0.21f : 0.249f, k, weight)) {
+                n->legato = ring ? 0.79f : up ? 0.72f : 0.63f-rise*0.27f;
+                n->ms += up ? 3.f : 0;
+            }
         }
         return;
     }
@@ -595,6 +646,7 @@ void Composer::guitars(BarOut& o, int owner) {
     Chord grip;
     std::array<int, 3> top{};
     const int nextBass = country || blues ? chordsAfter().front().second.bass : 0;
+    int ringingPedal = -1;
     for (int i = 0; i * 0.5f < beats; ++i) {
         float at = 0.5f * i;
         Chord c = harmony(at);
@@ -619,16 +671,27 @@ void Composer::guitars(BarOut& o, int owner) {
                     pc = nextBass + ((shape+bar/2)%2 ? -1 : 1);
                 low(at, unit*(step%2 ? 0.77f : 0.91f), pc, force*(step ? 0.89f : 1.f));
             }
-            if (!down && ((solo && i%4 == 1) || (bar%4 == 3 && at >= beats-1.f))) continue;
+            bool leave = (solo && step%2 == 0) || (bar%4 == 3 && step >= 2) ||
+                         (bar + step + variant)%4 == 1;
+            if (!down && leave) continue;
             int reach = step%2 ? sixth : step == 2 && c.dominant() && (bar+shape)%3 ? 10 : c.fifth;
-            float gate = down ? 0.47f : 0.36f;
-            float accent = force * (down ? (step%2 ? 1.01f : 0.93f) : 0.74f);
+            float gate = down ? (leave ? 0.90f : 0.48f) : 0.39f;
+            float accent = force * (down ? (step%2 ? 1.01f : 0.93f) : 0.76f);
             int pedalKey = registerAt(c.root, guitar.lo);
-            play(CComp, at, gate, pedalKey, accent, down ? 0.f : 0.23f);
-            if (down || (bar+i+shape)%3) play(CComp, at, gate, pedalKey+reach, accent*0.95f);
+            play(CComp, at, leave ? 0.54f : gate, pedalKey, accent, down ? 0.f : 0.28f);
+            if (down || (bar+i+shape)%3) {
+                if (auto* n = play(CComp, at, gate, pedalKey+reach, accent*0.95f)) {
+                    if (leave && reach != c.fifth) {
+                        n->slide = -0.65f;
+                        n->slideTime = 0.13f;
+                    }
+                }
+            }
         } else if (country) {
             bool boom = metre == 6 ? down : down && (at == 0 || (metre != 3 && at == 2) || at == 4);
             bool run = at >= beats-1.f && nextBass != c.bass && (bar%2 || peak) && !fill;
+            bool light = fill && at >= replyAt;
+            bool returnPick = !light && (peak || (bar+variant+int(at/2))%3 == 0);
             if (run) {
                 // Pick a short run into the next chord in place of the
                 // final brush, giving the upright player space to follow.
@@ -640,15 +703,20 @@ void Composer::guitars(BarOut& o, int owner) {
                 if (at == beats-0.5f) low(at, 0.39f, pitch, force*0.75f);
             } else if (boom) {
                 int k = alternate ? fifth : root;
-                play(CComp, at, 0.91f, k, force);
+                play(CComp, at, alternate ? 0.68f : 0.88f, k, force*(alternate ? 0.84f : 0.94f),
+                     alternate ? 0.24f : 0.f);
                 low(at, metre == 6 ? 1.05f : 1.29f, k, force*0.91f);
             } else if (down || (metre == 6 && i%3 == 2)) {
                 // Brush across the singing strings, letting them ring
                 // through a lighter upstroke instead of a clipped chop.
-                for (int k : top) play(CComp, at, 0.76f, k, force*0.76f);
-            } else if (i%4 == 3 && (peak || (bar+shape)%2 == 0)) {
-                play(CComp, at, 0.37f, top[2], force*0.79f);
-                if (peak) play(CComp, at, 0.33f, top[1], force*0.67f);
+                float strength = force*(light ? 0.56f : alternate ? 0.71f : 0.81f);
+                play(CComp, at, 0.59f, top[0], strength*0.93f);
+                play(CComp, at, 0.77f, top[1], strength);
+                if (!light && (peak || (bar+variant)%3 || !alternate))
+                    play(CComp, at, returnPick ? 0.48f : 0.99f, top[2], strength*1.07f);
+            } else if (i%4 == 3 && returnPick) {
+                play(CComp, at, 0.45f, top[2], force*0.69f);
+                if (peak && !roll) play(CComp, at, 0.31f, top[1], force*0.63f);
             }
             if (roll && !fill && (peak || !present[CLead] || at < 3)) {
                 constexpr int fingers[][8] = {{0,1,2,0,1,2,0,2}, {0,2,1,0,2,0,1,2}, {0,1,2,1,0,2,1,2}};
@@ -661,13 +729,16 @@ void Composer::guitars(BarOut& o, int owner) {
             // Alternating thumb. On top, pinch, anticipate or miss a
             // stroke altogether so the melody can continue over the bass.
             constexpr int pattern[][8] = {{2,0,-1,1,-1,2,0,1}, {-1,1,2,0,-1,1,2,-1}, {1,-1,-1,2,1,0,-1,2}};
-            int index = pattern[(shape + (answer ? 1 : 0))%3][i%8];
+            int patternIndex = (shape + (answer ? 1 : 0) + (alternate && bar%2 ? variant+1 : 0))%3;
+            int index = pattern[patternIndex][i%8];
+            int thumb = metre == 6 ? (alternate ? fifth : root) : (i%4 == 0 ? root : fifth);
             if (down) {
-                int k = metre == 6 ? (alternate ? fifth : root) : (i%4 == 0 ? root : fifth);
-                play(CComp, at, unit*0.86f, k, force*0.89f);
+                play(CComp, at, unit*(i ? 0.67f : 0.84f), thumb, force*(i ? 0.74f : 0.84f));
             }
+            if (index >= 0 && down && top[index] <= thumb) index = 2;
             if (index >= 0 && !(bar%4 == 3 && at >= beats-0.5f)) {
-                play(CComp, at, index == 2 ? 1.65f : 1.13f, top[index], force*(index == 2 ? 0.92f : 0.76f));
+                play(CComp, at, index == 2 ? 1.65f : 1.13f, top[index],
+                     force*(index == 2 ? (present[CLead] ? 0.82f : 0.96f) : 0.76f));
             }
             if (peak && i%4 == 3 && index != 2 && !present[CLead])
                 play(CComp, at+0.25f, 0.43f, top[2], force*0.72f);
@@ -682,7 +753,12 @@ void Composer::guitars(BarOut& o, int owner) {
                 play(CComp, at, 1.15f, registerAt(c.root+c.fifth, drone+3), force*0.77f);
                 if (!i || peak) low(at, jig ? 1.13f : 1.52f, i ? fifth : root, force*0.8f);
             } else if ((jig && i%3 == 2) || (!jig && i%4 == 3)) {
-                play(CComp, at, 0.37f, top[(bar+i)%2], force*0.69f);
+                bool reply = bar%2 && at >= beats-0.5f && present[CLead];
+                int voice = (bar+i+variant)%2;
+                if (reply) {
+                    play(CComp, at, 0.23f, top[voice+1], force*0.82f);
+                    play(CComp, at+0.25f, 0.21f, top[voice], force*0.71f);
+                } else play(CComp, at, 0.37f, top[voice], force*0.69f);
             } else if (!present[CLead] || (peak && down)) {
                 play(CComp, at, 0.53f, top[1], force*0.68f);
             }
@@ -690,13 +766,20 @@ void Composer::guitars(BarOut& o, int owner) {
             // Leave a common high string ringing while the inner voices
             // move. The second guitar opens out on the chorus downbeats.
             constexpr int motif[][8] = {{0,2,1,-1,2,0,1,2}, {1,0,2,0,-1,2,1,-1}, {0,1,-1,2,0,2,1,-1}};
-            int index = motif[shape][i%8];
+            int pattern = alternate && bar%4 >= 1 ? (shape+variant+bar%2)%3 : shape;
+            int index = motif[pattern][i%8];
             if (bar%4 == 3 && i >= 5) index = i == 6 ? 1 : -1;
             int pedalKey = nearestInMask(registerAt(tonic+7, 64), c.mask());
             if (index >= 0) {
                 int k = index == 2 ? pedalKey : top[index];
-                play(CComp, at, index == 2 ? 1.7f : 0.94f, k, force*(index == 1 ? 0.84f : 0.97f));
-                if (!i && k != pedalKey) play(CComp, at, 1.41f, pedalKey, force*0.79f);
+                // Tie the pedal under the inner voices. A single high
+                // string struck twice in quick succession masks the tune.
+                bool tied = index == 2 && i <= 2 && ringingPedal == k;
+                if (!tied) play(CComp, at, index == 2 ? 1.76f : 0.94f, k,
+                                force*(index == 2 ? 0.78f : index == 1 ? 0.84f : 0.96f));
+                if (!i && k != pedalKey && bar%4 != 3 &&
+                    play(CComp, at, 1.59f, pedalKey, force*(present[CLead] ? 0.68f : 0.80f)))
+                    ringingPedal = pedalKey;
             }
             if (i == 0 || i == 4 || i == 3 || (i == 7 && bar%2)) {
                 int pc = i == 3 ? c.root+c.fifth : i == 7 && c.third > 0 ? c.root+c.third : c.bass;

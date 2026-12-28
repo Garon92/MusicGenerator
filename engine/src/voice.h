@@ -34,6 +34,7 @@ public:
 
     void start(const Note& n, const Patch& p, std::shared_ptr<Bank> bank, uint32_t turn, int delay, float sr, uint64_t seed);
     void release(float seconds = -1);
+    void handoff(float seconds, float overlap);
     void retire();
     void render(float* L, float* R, int n, float cutMacro);   // adds to the buffers
 
@@ -61,6 +62,7 @@ private:
     void startSample(uint32_t turn);
     Take main, colour, resonance, tail;   // attack, neighbouring layer or mute, strings, release
     float vibrato = 0, legato = 0, arc = 0;
+    float pressure = 0, colourHz = 0, settle = 0;
     bool damping = false;
     Rng rng;
     float sr = 48000, vel = 0.7f, amp = 1, base = 60, slide = 0, slideTime = 0.05f, swell = 0, mute = 0, panL = 0.7f, panR = 0.7f;

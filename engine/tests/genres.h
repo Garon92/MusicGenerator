@@ -15,6 +15,7 @@ static void testGenres() {
         for (int seed : {3, 7, 28, 87}) {
             Composer player(seed);
             player.set(mixOf({{id, 1}}));
+            std::set<std::vector<int>> bassEndings;
             for (auto b = player.next(); b.info.piece == 0; b = player.next()) {
                 const auto& info = b.info;
                 auto hit = [&](int part, float at) {
@@ -46,6 +47,12 @@ static void testGenres() {
                               "garage ztrácí druhý kopák mimo dobu");
                         CHECK(hit(CHats, 0.83f) && hit(CHats, 1.83f) && hit(CPerc, 1.83f),
                               "garage ztrácí šestnáctinový swing");
+                        bool rim = false, ghost = false;
+                        for (const auto& n : b.notes) if (n.ch / 2 == CSnare) {
+                            rim |= n.key == 37 && n.beat > 1.3f && n.beat < 1.9f && n.vel > 0.45f;
+                            ghost |= n.key == 38 && (n.beat > 3.8f || (n.beat > 2.8f && n.beat < 2.9f));
+                        }
+                        CHECK(rim && ghost, "garage bez odpovědi ráfku a virblu přes druhý kopák");
                         if (info.section == 'a' || info.bar % 2)
                             CHECK(hit(CBass, 1.33f) && hit(CBass, 1.83f), "garage bez synkopované basy");
                     } else if (style.id == "electro") {
@@ -53,6 +60,12 @@ static void testGenres() {
                               "electro bez lomeného rytmu a oktávového přírazu");
                         CHECK(hit(CLead, 0.5f) || hit(CLead, 1.f) || hit(CLead, 1.5f) || hit(CLead, 2.f),
                               "electro bez strojové odpovědi");
+                        int claps = 0, open = 0;
+                        for (const auto& n : b.notes) {
+                            claps += n.ch / 2 == CCym && n.key == 39 && (n.beat == 1 || n.beat == 3);
+                            open += n.ch / 2 == CHats && n.key == 46;
+                        }
+                        CHECK(claps == 2 && open == 1, "electro bez vrstev tlesknutí a otevřené hi-hat");
                     }
                 }
                 if (style.id == "pop" && info.section == 'b' && info.bar % 4 < 3) {
@@ -78,7 +91,19 @@ static void testGenres() {
                 } else if (style.id == "futurebass") {
                     for (auto& a : b.autos) if (a.chan == CComp && a.kind == AutoKind::Wobble && a.beats > 0) ++rolls;
                 }
+                if (style.id == "garage" || style.id == "electro") {
+                    std::vector<int> ending;
+                    for (const auto& n : b.notes) {
+                        if (n.ch / 2 == CBass && n.beat >= 2.f) ending.push_back((int)std::lround(100 * n.beat));
+                    }
+                    bassEndings.insert(ending);
+                    if (style.id == "electro")
+                        CHECK(info.patch[CBass] != patchIndex("bass_squelch") && info.patch[CLead] != patchIndex("lead_square"),
+                            "electro s acid basou nebo pískavým sólem");
+                }
             }
+            if (style.id == "garage" || style.id == "electro")
+                CHECK(bassEndings.size() >= 3, "%s neobměňuje rytmus závěru basové fráze", id);
         }
         if (style.id == "trap" || style.id == "futurebass")
             CHECK(bars > 0 && rolls >= bars / 2, "%s: chybí pohyb uvnitř taktu", id);

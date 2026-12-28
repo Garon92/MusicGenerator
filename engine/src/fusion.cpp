@@ -25,6 +25,7 @@ void Composer::productionFor(BarOut& o, int owner) {
     // Drive the sidechain and source indicators from the performed bar.
     // combineParts already does this after assembling all the guests.
     if (!spec.blend && (owner == styleIndex("pop") || owner == styleIndex("synthpop") ||
+                        owner == styleIndex("trap") || owner == styleIndex("hiphop") ||
                         book()[owner].family == "electronic")) {
         std::fill_n(layer, RStab + 1, 0.f);
         for (const auto& n : o.notes) {
@@ -76,6 +77,32 @@ void Composer::combineParts(BarOut& o) {
         if (spec.src[RForm] == who) o.mix.expressionDb = part.mix.expressionDb;
     }
     const auto& section = form[sec];
+    // Alternate the orchestra's pulse with the rhythm section. In a
+    // breakbeat or fast guitar passage, timpani and spiccato in every
+    // subdivision mask both the kit and the initial pick of the riff.
+    const int rhythm = owners[CKick];
+    if (rhythm >= 0 && (st[rhythm].family == "electronic" || st[rhythm].id == "metal" ||
+                        st[rhythm].id == "punk")) {
+        bool busy = std::count_if(o.notes.begin(), o.notes.end(), [](const auto& n) {
+            return n.ch / 2 <= CHats;
+        }) >= 9;
+        if (busy) std::erase_if(o.notes, [&](const NoteOut& n) {
+            int ch = n.ch / 2;
+            if (owners[ch] < 0 || st[owners[ch]].id != "film") return false;
+            if (ch == CPerc) return bar%4 != 3 && (n.beat >= 0.25f || bar%4 != 0);
+            if (ch == CArp && bar%4 != 3)
+                return static_cast<int>(std::lround(4*n.beat)) % (bar%2 ? 2 : 4) != 0;
+            return false;
+        });
+    }
+    // Long guest leads leave the fourth bar to the rhythm player.
+    // Preserve the attack of the line and answer with the bass at its end.
+    if (owners[CLead] >= 0 && rhythm >= 0 && owners[CLead] != rhythm &&
+        st[owners[CLead]].id == "trance" && bar%4 == 3 && slots[CBass].on) {
+        std::erase_if(o.notes, [&](const auto& n) {
+            return n.ch/2 == CLead && n.beat >= beats*0.52f;
+        });
+    }
     if (spec.src[RComp] >= 0 && spec.src[RComp] != spec.src[RKick] &&
         st[spec.src[RComp]].id == "metal" && spec.share[RComp] < 0.32f) {
         // At low proportions let the riff answer once per phrase; the
@@ -151,7 +178,7 @@ void Composer::combineParts(BarOut& o) {
     std::fill_n(layer, RStab + 1, 0.f);
     for (auto& n : o.notes) if (played(n)) {
         int channel = n.ch / 2;
-        layer[roleOf(channel)] = 1;
+        if (channel != CCym) layer[roleOf(channel)] = 1;
         if (channel < CBass) continue;
         // A borrowed chord inversion can extend below the guest's lowest
         // key. Transpose that voice by octaves, preserving its harmony.

@@ -31,6 +31,25 @@ static void testClub() {
                     if (ch == CSnare && breaks && n.vel < 0.55f) ++ghosts;
                 }
                 if (info.section == 'k' && !hit(CKick,0)) ++pauses;
+                if (breaks && info.section == 'k') {
+                    int hats = 0;
+                    for (auto& n : b.notes) hats += n.ch / 2 == CHats;
+                    CHECK(hats >= 8 && hit(CSnare, 1) && hit(CSnare, 3) && hit(CKick, 2.5f),
+                          "DnB v mezihře zpomalil do half-time");
+                }
+                if (floor && (info.section == 'k' || info.section == 'u')) {
+                    bool tom = false;
+                    for (auto& n : b.notes) if (n.ch / 2 == CCym && (n.key == 41 || n.key == 45)) tom = true;
+                    CHECK(tom, "techno ztrácí perkusní motiv v přechodu %c", info.section);
+                    CHECK(hit(CPad, 0) && b.mix.echoSend[CLead] >= 0.30f,
+                          "techno, suchý přechod bez plochy a dozvuku v %c", info.section);
+                    if (info.section == 'u' && info.bar + 1 == info.bars) {
+                        bool opened = false;
+                        for (const auto& a : b.autos)
+                            opened |= a.chan == CLead && a.kind == AutoKind::Cut && a.value > 1.3f;
+                        CHECK(opened, "techno, filtr sóla se před návratem kopáku neotevřel");
+                    }
+                }
                 if (info.section != 'a' && info.section != 'd') continue;
                 if (info.section == 'd') ++drops;
                 ++main;
@@ -42,6 +61,10 @@ static void testClub() {
                 } else if (breaks) {
                     CHECK(hit(CKick, 2.5f) && hit(CSnare, 1) && hit(CSnare, 3),
                         "DnB %d takt %d postrádá základní break", seed, info.bar);
+                    CHECK(info.patch[CBass] != patchIndex("bass_neuro") && info.patch[CBass] != patchIndex("bass_wobble"),
+                          "DnB přebírá basový zvuk dubstepu");
+                    for (const auto& a : b.autos) if (a.chan == CBass && a.kind == AutoKind::Wobble)
+                        CHECK(a.beats == 0, "DnB přebírá modulaci basy dubstepu");
                 } else if (plant) {
                     CHECK(hit(CCym, 0.75f) && hit(CSnare, 1) && hit(CSnare, 3), "industrial bez kovového akcentu");
                     for (int t = 0; t < 4; ++t) CHECK(hit(CKick, t), "industrial bez pulzu na %d", t);
@@ -50,6 +73,7 @@ static void testClub() {
                           "industrial vyžaduje kytarový dvojhmat");
                     CHECK(hit(CComp, 0) && (hit(CComp, 1.25f) || hit(CComp, 1.5f) || hit(CComp, 1.75f)),
                           "industrial bez kytarové odpovědi");
+                    CHECK(hit(CComp, 0, 0.53f), "industrial příliš rychle tlumí první dvojhmat");
                     CHECK(hit(CCym, 1) && hit(CCym, 3), "industrial bez ocelového dozvuku na druhé a čtvrté době");
                     int attacks = 0;
                     for (auto& n : b.notes) if (n.ch / 2 == CBass) ++attacks;

@@ -66,12 +66,37 @@ static void testKeys() {
 // Listen to a real decoded sample. A change to the event data alone
 // cannot make the measured attack softer or taper the end of the tone.
 static void testExpression() {
+    Info info;
+    Spec spec;
+    spec.produced = true;
+    Performance m{{}, info, 4, 500, false, false, spec};
+    auto& accordion = m.part[CComp];
+    accordion.patch = &patches()[patchIndex("accordion")];
+    NoteOut strong{0, 0.4f, CComp * 2, 60, 0.75f}, third{0, 0.4f, CComp * 2, 64, 0.75f};
+    NoteOut light{1, 0.4f, CComp * 2, 60, 0.75f};
+    accordion.notes = {&strong, &third, &light};
+    playBows(m);
+    CHECK(strong.swell == third.swell && strong.dur == third.dur && strong.vel > light.vel &&
+          strong.dur > light.dur && strong.legato < light.legato && light.swell < 0,
+          "akordeon nemá společný měch a lehčí protidobu");
     auto bank = decodeBank("clarinet", reader()("clarinet.mgi"));
     CHECK(bank, "chybí klarinet");
     if (!bank) return;
     const auto& patch = patches()[patchIndex("clarinet")];
     for (int sr : {44100, 48000}) {
         sampleTests::Player player{bank, patch, sr};
+        auto linked = player.note(65, 87);
+        player.render(linked, 310);
+        linked.handoff(0.10f, 0.055f);
+        player.render(linked, 40);
+        CHECK(!linked.released(), "klarinet %d Hz, mezera před druhým tónem", sr);
+        player.render(linked, 20);
+        CHECK(linked.released(), "klarinet %d Hz, prodloužení přes druhý tón", sr);
+        auto separated = player.note(65, 87, 0, 0, 328);
+        player.render(separated, 310);
+        separated.handoff(0.10f, 0.055f);
+        player.render(separated, 25);
+        CHECK(separated.released(), "klarinet %d Hz, přechod prodloužil předepsaný tón", sr);
         auto level = [&](float slur, float arc) {
             Note n;
             n.key = 65; n.gate = sr; n.legato = slur; n.arc = arc;

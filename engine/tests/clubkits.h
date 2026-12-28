@@ -1,6 +1,20 @@
 // Check the recorded PCM of a single generated hit, before the master
 // limiter can conceal an overload or a missing decay.
 static void testClubKits() {
+    for (const char* name : {"syn:909:52", "syn:trap:353"}) {
+        auto b = renderKit(name);
+        CHECK(b, "chybí sada %s", name);
+        if (!b) continue;
+        for (int key : {38, 39}) {
+            std::set<std::vector<int16_t>> starts;
+            for (int i = 0; i < 4; ++i) {
+                auto z = b->find(key, 90, i);
+                CHECK(z && z->len > 1024 && z == b->find(key, 90, i+4), "%s úhoz %d, cyklus", name, key);
+                if (z && z->len > 1024) starts.emplace(b->pcm.begin()+z->start, b->pcm.begin()+z->start+1024);
+            }
+            CHECK(starts.size() == 4, "%s úhoz %d zní stereotypně", name, key);
+        }
+    }
     for (const char* id : {"warehouse", "breaks"}) {
         std::string prefix = std::string("syn:") + id + ":";
         auto b = renderKit(prefix + "52");

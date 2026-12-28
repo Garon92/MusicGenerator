@@ -80,8 +80,56 @@ void cymbals(Performance& m) {
             bool fast = n.beat - prev->beat < 0.36f;
             stroke(n, fast ? 0.85f : 0.93f, fast ? 2.5f : 1.5f);
         }
+        if (m.spec.produced && (n.key == 42 || ride)) {
+            // Let the foot and stick speak on two and four. The tip
+            // skims back across the cymbal between the accents.
+            float speed = clamp01((500.f - m.beatMs) / 180.f);
+            if (n.key == 42) {
+                n.dur = std::min(n.dur, (on ? 145.f : 90.f) / m.beatMs);
+                n.swell = on ? -0.29f : -0.55f;
+            } else n.swell = -0.18f - speed * 0.26f;
+            if (skip && !on && n.vel < 0.78f) stroke(n, 1.f - speed * 0.11f, speed);
+            if (ride && hats.style == "swing" && on && m.info.metre == 4) {
+                bool lift = (m.info.bar % 2 ? 3 : 1) == (int)n.beat;
+                if (!lift) stroke(n, 0.92f, 0.8f);
+            }
+        }
         prev = &n;
     }
+}
+
+// Choose the heavier backbeat once per bar. Leave a little more room for
+// the lead's entrance and answer with the stick at the end of the line.
+void snareTouch(const Performance& m, NoteOut& n, bool left, bool fill, float after) {
+    const auto& snare = m.part[CSnare];
+    // In double-time punk the snare falls between every pair of kicks.
+    bool fast = snare.style == "punk" && std::fabs(n.beat - std::floor(n.beat) - 0.5f) < 0.08f;
+    bool pair = m.info.metre == 4 && (fast || n.beat == 1 || n.beat == 3);
+    bool answer = m.ending || m.info.bar % 4 == 3;
+    Rng bar(combine(m.info.seed, 0x736e00 + m.info.pieceBar));
+    bool late = answer || bar.chance(m.info.bar % 2 ? 0.75f : 0.38f);
+    bool accent = fast ? ((int)n.beat % 2 == late) : (n.beat == 3) == late;
+    Rng hand(combine(bar.s, (int)std::lround(96 * n.beat)));
+    if (pair && n.vel > 0.53f && !fill) {
+        float weight = fast ? (accent ? 0.96f : 0.83f) : (accent ? 1.f : 0.88f);
+        if (!accent && alongside(m.part[CLead].notes, n.beat)) weight *= 0.96f;
+        stroke(n, weight, accent ? -1.4f : 1.1f);
+        // A rimshot catches both head and hoop. A brush dig is a
+        // different gesture, so leave that kit's written strokes alone.
+        if (accent && (!fast || n.beat > 2) && n.key == 38 && snare.bank != "kit_brush" &&
+            n.vel > 0.71f && (answer || (m.peak && hand.chance(0.35f)))) n.key = 40;
+    }
+    float touch = hand.range(-0.04f, 0.04f);
+    stroke(n, 1.f + touch, (left ? 0.55f : -0.55f) - touch * 28.f);
+
+    // The rebound damps the wires before another stroke. A quiet tap
+    // has little sustain, while an isolated accent can ring out.
+    float force = clamp01((n.vel - 0.28f) / 0.65f);
+    float ring = lerp(105.f, 365.f, force);
+    float space = std::min(after * 0.86f, fast ? 0.52f : 0.68f) * m.beatMs;
+    float length = clampf(space, 90.f, ring);
+    n.dur = length / m.beatMs;
+    n.swell = lerp(-0.68f, -0.24f, force * length / ring);
 }
 
 // Snare and toms share a pair of sticks. Keep the left hand available
@@ -110,6 +158,10 @@ void sticking(Performance& m) {
         bool close = before < 0.39f && before * m.beatMs < 240;
         bool run = close || (after < 0.39f && after * m.beatMs < 240);
         bool fill = (m.ending || m.info.bar % 8 == 7) && n.beat >= m.beats - 2 && run;
+        // A single grace note into the last backbeat still resolves on
+        // the accent. Only a continuing run takes the sticks into a fill.
+        if (m.spec.produced && close && prev->vel < 0.49f && after > 0.55f && n.key == 38)
+            fill = false;
         auto& hats = m.part[CHats];
         auto* hat = live(hats) ? alongside(hats.notes, n.beat) : nullptr;
         bool occupied = hat && hat->key != 44;
@@ -132,6 +184,8 @@ void sticking(Performance& m) {
             if (fill) amount *= lerp(0.94f, 1.10f, (n.beat + 2 - m.beats) * 0.5f);
             stroke(n, amount, (left ? 1.5f : -1.f) + (move ? 2.f : 0.f));
         }
+        if (m.spec.produced && n.ch / 2 == CSnare && (n.key == 38 || n.key == 40))
+            snareTouch(m, n, left, fill, after);
         prev = &n;
     }
 }

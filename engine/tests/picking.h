@@ -4,12 +4,12 @@
 // positioned the first attack and written the rests.
 static void testPicking() {
     auto play = [](const char* id, std::vector<NoteOut> notes, int metre = 4, float swing = 0.f,
-                   std::string_view style = "") {
+                   std::string_view style = "", float beatMs = 500.f) {
         Info info;
         info.metre = metre;
         Spec spec;
         spec.s8 = swing;
-        Performance music{{}, info, metre == 6 ? 3.f : 4.f, 500, false, false, spec};
+        Performance music{{}, info, metre == 6 ? 3.f : 4.f, beatMs, false, false, spec};
         const auto& patch = patches()[patchIndex(id)];
         Player& line = music.part[CComp];
         line.patch = &patch;
@@ -66,6 +66,29 @@ static void testPicking() {
     auto rock = play("gtr_crunch", chord(0.5f, 0.8f, 0.44f), 4, 0, "rock");
     CHECK(punk[0].ms < punk[2].ms && rock[0].ms > rock[2].ms,
           "punk: schází úhoz dolů na lehkou osminu");
+    // At 190 BPM the second attack skips both upper strings. They must
+    // still release before the low sixteenth repeats the root.
+    constexpr float fastBeat = 60000.f / 190;
+    auto score = chord(0, 0.9f, 0.49f);
+    score.push_back({0.25f, 0.18f, 0, 48, 0.8f});
+    score.back().mute = 0.8f;
+    auto riff = play("gtr_dist", score, 4, 0, "metal", fastBeat);
+    for (int j = 0; j < 3; ++j) {
+        float gap = (riff[3].beat - riff[j].dur) * fastBeat + riff[3].ms - riff[j].ms;
+        CHECK(gap > 26.f, "metal: struna %d zní do další šestnáctiny (mezera %.1f ms)", j, gap);
+    }
+    // Measure release in wall time. Simply delaying the start and
+    // subtracting the delay from the written gate would still chop
+    // all three strings at the same instant.
+    auto release = [](const NoteOut& n) { return n.ms + n.dur * 500; };
+    for (const auto* stroke : {&brush, &rock, &punk}) {
+        const auto& notes = *stroke;
+        CHECK(release(notes[0]) + 9 < release(notes[1]) &&
+              release(notes[1]) + 9 < release(notes[2]) &&
+              release(notes[2]) <= (stroke == &brush ? 425.1f : 220.1f),
+              "kytara: struny nezhasínají postupně nebo přesahují pauzu");
+    }
+    CHECK(brush[0].mute > 0 && brush[2].mute == 0, "country: dlaň zastavila i vrchní strunu");
     auto swells = play("gtr_echo", {{0, 1.6f, 2*CComp, 64, 0.75f}, {2, 0.22f, 2*CComp, 64, 0.75f}},
                        4, 0, "postrock");
     CHECK(swells[0].legato > swells[1].legato && swells[0].legato > 0.5f,

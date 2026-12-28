@@ -128,7 +128,7 @@ int main(int argc, char** argv) {
             if (p.lowDb != 0) ls.shelf(f, 110, p.lowDb, false);
             if (p.midDb != 0) mp.peak(f, p.midHz, p.midDb, 0.8f);
             if (p.highDb != 0) hs.shelf(f, 5000, p.highDb, true);
-            if (p.amp > 0) amp.init(f, p.amp);
+            if (p.amp > 0) amp.init(f, p.amp, !p.mono);
             co.set(f, -20, 1.f + 3.f * p.comp, 8, 120, 2.5f * p.comp);
             kl.highpass(f, 60, 0.6f); kh.shelf(f, 1500, 4, true);
             double e = 0; float pk = 0; int cnt = 0;

@@ -28,6 +28,8 @@ void phrase(Performance& music, Player& player) {
     const bool clipped = spiccato || pizzicato || id == "brass_stab";
     const bool cadence = music.ending || music.info.bar % 4 == 3;
     const bool solo = patch.mono && !clipped;
+    const bool cantabile = music.spec.produced && solo && !harp && !bellows &&
+                           (bowed || sax || family == "wind" || brass);
     // Cross harp for blues, relative major for natural minor.
     const int harpKey = music.info.key + (player.style == "blues" || music.info.mode == Blues ? 5 :
                                         music.info.mode == Aeolian || music.info.mode == MinorPenta ? 3 : 0);
@@ -58,8 +60,9 @@ void phrase(Performance& music, Player& player) {
 
         // A loud stroke spends more of the bow. At a strong beat, or
         // after a leap or repeated pitch, start a new stroke / tongue.
+        const bool phrase = cantabile && top.ch / 2 == CLead && !strong && duration > 110;
         bool join = solo && single && previous && leap >= 1 && leap <= (brass ? 3 : 5) && !reverse &&
-                    rest <= std::min(85.f, previous->dur * beatMs * 0.42f) &&
+                    rest <= std::min(phrase ? 123.f : 85.f, previous->dur * beatMs * (phrase ? 0.57f : 0.42f)) &&
                     !(accent && previous->dur > 0.32f) && top.vel <= previous->vel + 0.19f;
         if (bowed && strokeMs + duration > lerp(2400.f, 1250.f, top.vel)) join = false;
         if (!join) {
@@ -89,9 +92,11 @@ void phrase(Performance& music, Player& player) {
         // Breathe at a phrase break, or after a long uninterrupted line
         // at the two-bar turn. Keep written ties across the bar intact.
         const bool atTurn = !next && music.info.bar % 2 == 1;
+        const bool inhale = cantabile && atTurn && top.ch / 2 == CLead &&
+                            (airMs > (id == "flute" ? 850.f : 1200.f) || duration > 420.f);
         const bool breathe = !bowed && !bellows && !clipped && !next && music.info.section != 'e' &&
                              top.dur <= space + 0.01f &&
-                             (cadence || (atTurn && airMs > (id == "flute" ? 1700 : 2400)));
+                             (cadence || inhale || (atTurn && airMs > (id == "flute" ? 1700 : 2400)));
         const bool relax = breathe || (!next && cadence) || (space - top.dur) * beatMs > 160;
         const bool summit = single && previous && next && delta > 0 && top.key > next->key && !fresh;
         float attack = 1.f;
@@ -102,6 +107,15 @@ void phrase(Performance& music, Player& player) {
         else if (fresh || reverse) attack = 1.04f;
         if (summit) attack *= 1.07f;
         else if (join && delta < 0) attack *= 0.96f;
+        if (cantabile && single) {
+            if (relax) attack *= breathe ? 0.88f : 0.94f;
+            else if (!strong && !summit && !fresh) attack *= join ? 0.93f : 0.96f;
+            if (previous && leap < 1.f && !accent && !fresh) {
+                attack *= 0.93f;
+                top.dur = std::min(top.dur, space * 0.82f);
+            }
+            if (top.key > 72) attack *= 1.f - 0.09f * clamp01((top.key - 72.f) / 10.f);
+        }
 
         // The chord has a single bellows or section cue. Retain the
         // relative balance of the voices and the player's shared timing.
@@ -125,6 +139,23 @@ void phrase(Performance& music, Player& player) {
             }
             n.vel = clamp01(n.vel * attack);
             n.slide = 0;
+            if (bellows && music.spec.produced) {
+                // One change of bellows direction per group, shared by
+                // the reeds. Push into a long chord, ease the short
+                // offbeats and release the fingers before reversing.
+                bool backing = n.ch/2 != CLead;
+                bool push = (music.info.bar + int(n.beat/2)) % 2 == 0;
+                float pressure = strong ? (push ? 0.96f : 0.91f) : (push ? 0.86f : 0.79f);
+                n.vel *= backing ? pressure : 0.95f + 0.04f*(push ? 1.f : -1.f);
+                if (backing && n.dur <= space+0.01f) {
+                    float reach = strong ? (push ? 1.15f : 0.93f) : (push ? 0.94f : 0.78f);
+                    n.dur = std::min(n.dur*reach, space * 0.93f);
+                }
+                n.legato = backing ? (strong && push ? 0.17f : 0.44f) : fresh ? 0.12f : 0.51f;
+                n.swell = (push && strong && !relax) ? 0.35f : (relax ? -0.48f : -0.25f);
+                n.arc = clamp01(n.dur*beatMs/420.f) * (strong ? 0.76f : 0.56f);
+                continue;
+            }
             if (clipped) {
                 n.swell = 0;
                 if (!pizzicato) {
@@ -146,12 +177,22 @@ void phrase(Performance& music, Player& player) {
             }
 
             if (breathe && n.dur <= space + 0.01f) {
-                float pause = brass ? 155.f : harp ? 95.f : 175.f;
+                float pause = inhale ? (brass ? 202.f : 245.f) : brass ? 155.f : harp ? 95.f : 175.f;
                 n.dur = std::min(n.dur, std::max(n.dur * 0.48f, space - pause / beatMs));
             }
             const float held = clamp01((n.dur * beatMs - 165.f) / 590.f);
             n.arc = held * (bowed ? 0.68f : bellows ? 0.75f : brass ? 0.37f : 0.54f);
+            if (cantabile && single && (relax || duration > 310.f))
+                n.arc = std::max(n.arc, clamp01((duration - 110.f)/410.f) * (relax ? 0.88f : 0.62f));
             if (relax) n.swell = std::min(n.swell, -(breathe ? 0.32f : 0.19f) * held);
+            else if (music.spec.produced && single && harp && duration > 260.f) {
+                if (!fresh && !reverse) n.legato = std::max(n.legato, 0.47f);
+                n.swell = (reverse || strong) ? 0.24f : -0.29f;
+                if (player.style == "blues" && duration > 380 && !n.slide && !strong) {
+                    n.slide = -0.48f;
+                    n.slideTime = 0.16f;
+                }
+            }
             else if (bellows) n.swell = held * (music.info.bar % 2 ? -0.16f : 0.22f);
             else if (join) n.swell = held * (delta > 0 ? 0.14f : -0.11f);
             else if (n.swell == 0 && bowed) n.swell = held * (down ? 0.15f : -0.10f);

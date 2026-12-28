@@ -57,6 +57,7 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
     bank = std::move(b);
     main = colour = resonance = tail = {};
     vibrato = p->vib;
+    pressure = colourHz = settle = 0;
     legato = n.legato;
     arc = n.arc;
     damping = false;
@@ -116,6 +117,18 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
         }
     }
     active = true;
+}
+
+// The start of a recorded attack can be well ahead of its audible
+// pitch. Let a tied note run up to that pitch change, but never extend
+// the gate through a written rest or restart a released voice.
+void Voice::handoff(float seconds, float overlap) {
+    if (overlap <= 0 || released()) {
+        release(seconds);
+        return;
+    }
+    gate = std::min(gate, std::max<int64_t>(1, (int64_t)(overlap * sr)));
+    relK = std::exp(-(float)kStep / (std::max(0.004f, seconds) * 0.32f * sr));
 }
 
 void Voice::release(float seconds) {
@@ -178,6 +191,12 @@ void Voice::render(float* L, float* R, int n, float cutMacro) {
         float s = slide != 0 ? slide * std::exp(-t / (slideTime * 0.4f)) : 0.f;
         float v = 0;
         if (vibrato > 0 && t > p->vibDelay) v = vibrato * std::min(1.f, (t - p->vibDelay) * 2.5f) * std::sin(2 * kPi * (vph + t * p->vibHz));
+        if (pressure > 0) {
+            // The player finds the centre of a note, then holds it with
+            // the same slow movement that shapes the upper partials.
+            float start = std::max(0.f, 1.f - t * 9.f);
+            v += settle * start * start + 0.036f * pressure * kSin(vph + 1.71f * t);
+        }
         hz = midiToHz(base + s + v);
         float* l = L + at;
         float* r = R + at;
@@ -212,8 +231,27 @@ void Voice::startSample(uint32_t turn) {
     auto z = bank->find(key, velocity, turn);
     if (!z) return;
     const float scale = (float)bank->sr / sr;
-    main.open(*z, scale, 1);
     const std::string_view family = p->fam;
+    const bool wind = family == "sax" || family == "wind" || family == "brass";
+    const bool sustained = wind || family == "strings";
+    // A single recording per key on a wind or a solo string can repeat
+    // the same tongue/bow noise verbatim. Borrow the neighbouring take
+    // at its original dynamic, transposing back by at most two semitones.
+    // No stretching across a register gap or between articulations.
+    int takeKey = key;
+    if (sustained && z->loopLen && z->rrN == 1 && (turn % 3 != 0)) {
+        int direction = turn % 3 == 1 ? 1 : -1;
+        int other = direction > 0 ? z->keyHi + 1 : z->keyLo - 1;
+        auto alt = bank->find(other, velocity, turn);
+        if (alt && alt->loopLen && alt->start != z->start &&
+            velocity >= alt->velLo && velocity <= alt->velHi &&
+            std::fabs(alt->root - key) <= 2.1f &&
+            alt->gain >= 0.5f * z->gain && alt->gain <= 2.f * z->gain) {
+            z = alt;
+            takeKey = other;
+        }
+    }
+    main.open(*z, scale, 1);
     if (family == "drums" || family == "perc") {
         // Stick contact is short even when a cymbal rings out for seconds.
         // Closing the hi-hat can still choke it early (Engine::start).
@@ -230,7 +268,7 @@ void Voice::startSample(uint32_t turn) {
                 // point of contact across successive strokes in each layer.
                 constexpr float cents[] = {-4, 6, 1, -7, 3};
                 main.rate *= std::exp2((cents[z->rr % 5] + 15.f * (vel - 0.78f)) / 1200.f);
-                ring = 0.43f;
+                ring = swell < 0.f ? 0.09f : 0.43f;
                 break;
             }
             }
@@ -251,12 +289,17 @@ void Voice::startSample(uint32_t turn) {
         return;
     }
     const bool piano = family == "piano";
-    const bool sustained = family == "sax" || family == "wind" || family == "strings" || family == "brass";
     if (sustained) {
         // The player is already on the recording. Keep extra vibrato out
         // of short articulations and vary the pressure over longer ones.
         vibrato *= 0.28f * clamp01(((float)gate / sr - 0.24f) / 0.43f);
         if (arc > 0) arc *= 0.94f + 0.24f * vph;
+        if (z->loopLen) {
+            pressure = (p->mono ? 0.94f : 0.61f) * rng.range(0.78f, 1.05f);
+            settle = (wind ? -0.068f : -0.052f) * pressure * rng.range(-0.45f, 1.22f);
+            colourHz = (family == "sax" ? 6400.f : wind ? 8300.f : 10200.f) *
+                       (0.32f + vel * vel) * rng.range(0.9f, 1.1f);
+        }
     }
     if (piano) {
         // A held chord leaves the strings free to resonate. Give short
@@ -281,7 +324,7 @@ void Voice::startSample(uint32_t turn) {
     const float edge = next + (up ? -0.5f : 0.5f);
     const float width = 6.f;
     if (next < 0 || next > 127 || std::fabs(v - edge) >= width) return;
-    const auto adj = bank->find(key, next, turn);
+    const auto adj = bank->find(takeKey, next, turn);
     if (!adj || adj->start == z->start || std::fabs(adj->root - z->root) > 2.2f) return;
     float x = 0.5f * (1 - std::fabs(v - edge) / width);
     float a = std::cos(x * kPi * 0.5f), b = std::sin(x * kPi * 0.5f);
@@ -343,13 +386,13 @@ void Voice::sample(float* L, float* R, int n) {
         // Fade out the tongue/bow noise on slurred notes while the
         // preceding pitch is still ringing. Keep the sustain intact.
         auto connected = [&](float time) {
-            float x = clamp01(time / 0.070f);
+            float x = clamp01(time / (0.070f + std::min(0.10f, bank->lead)));
             return 1.f - legato * 0.78f * (1.f - x) * (1.f - x);
         };
         from *= connected(t);
         to *= connected(t + n / sr);
     }
-    bool filter = p->cut > 0 || mute > 0 || macro < 0.98f || arc > 0;
+    bool filter = p->cut > 0 || mute > 0 || macro < 0.98f || arc > 0 || colourHz > 0;
     if (filter) {
         float c = 16000.f * macro;
         if (mute > 0) {
@@ -358,6 +401,15 @@ void Voice::sample(float* L, float* R, int n) {
             to *= std::exp(-mute * 9.f * (t + (float)n / sr));
         } else if (p->cut > 0) {
             c = p->cut * std::exp2(p->cutVel * (vel - 0.6f) * 2.f + p->track * (base - 60) / 12.f) * macro;
+        }
+        if (colourHz > 0) {
+            float x = clamp01(1.f - (float)gate / (float)gate0);
+            float air = kSin(vph + 1.71f * t) + 0.42f * kSin(3.2f * vph + 4.31f * t);
+            float shape = 1.f + pressure * (0.09f * air + 0.34f * swell * (2.f*x-1.f));
+            c = std::min(c, std::max(1700.f, colourHz * shape));
+            float motion = 1.f + pressure * 0.039f * air;
+            from *= motion;
+            to *= motion;
         }
         // Wind and string overtones recede before the fundamental at
         // the end of a breath or stroke. A slur also softens the transient.

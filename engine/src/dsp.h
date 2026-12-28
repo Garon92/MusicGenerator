@@ -105,44 +105,72 @@ struct Chorus {
 // Guitar amplifier: the whole chord runs through one valve stage, as it does in a real amp.
 struct Amp {
     // Guitar amplifier: tight low end, two valve stages at four times the rate, tone stack and a closed cabinet.
-    float sr = 48000, drive = 0, last[2]{}, z1[2]{}, z2[2]{}, dc[2]{}, dcx[2]{}, env[2]{};
-    Biquad tight, mid, down1, down2, scoop, bite, cab1, cab2, thump, low;
-    void init(float s, float d) {
+    float sr = 48000, drive = 0, last[2]{}, z1[2]{}, z2[2]{}, env[2]{};
+    float attack = 0, release = 0;
+    bool rhythm = false;
+    Biquad tight, mid, down1, down2, scoop, bite, cab1, cab2, thump, low, cone, notch;
+    void init(float s, float d, bool rhythmGuitar) {
         sr = s; drive = d;
-        tight.highpass(sr, 95 + 60 * d, 0.7f);
-        mid.peak(sr, 820, 2 + 3 * d, 0.6f);
+        rhythm = rhythmGuitar;
+        tight.highpass(sr, rhythm ? 85.f : 95 + 60 * d, 0.7f);
+        mid.peak(sr, rhythm ? 1400 : 820, rhythm ? 2.f : 2 + 3 * d, 0.6f);
         down1.lowpass(sr * 4, 9500, 0.54f);
         down2.lowpass(sr * 4, 9500, 1.31f);
         low.highpass(sr, 72, 0.8f);
         thump.peak(sr, 118, 2.5f + 1.5f * d, 1.0f);
         scoop.peak(sr, 430, -2.5f - 2.f * d, 0.7f);
-        bite.peak(sr, 2700, 4.5f, 0.9f);
-        cab1.lowpass(sr, 4700, 0.9f);
+        bite.peak(sr, 2700, rhythm ? 1.8f : 4.5f, 0.9f);
+        cab1.lowpass(sr, rhythm ? 4050 : 4700, 0.9f);
         cab2.lowpass(sr, 6200, 0.7f);
+        if (rhythm) {
+            // The cone has a presence peak and a narrow cancellation
+            // above it. Keep the pick audible without lifting all the fizz.
+            cone.peak(sr, 1760, 2.8f, 2.1f);
+            notch.peak(sr, 3390, -5.2f, 3.2f);
+            attack = 1.f - std::exp(-1.f / (0.0015f * sr));
+            release = 1.f - std::exp(-1.f / (0.021f * sr));
+        }
     }
     void run(float* L, float* R, int n) {
         tight.run(L, R, n); mid.run(L, R, n);
         float g1 = 1.6f + drive * drive * 52.f, g2 = 1.1f + drive * 3.0f, out = lerp(0.8f, 0.42f, std::sqrt(drive));
+        if (rhythm) {
+            // A high-gain setting needs enough input to keep the chord
+            // saturated after the initial pick transient.
+            g1 = 1.6f + drive * drive * 46.f;
+            out *= 0.96f;
+        }
         float u[2][kBlock * 4];
         for (int ch = 0; ch < 2; ch++) {
             float* x = ch ? R : L;
-            float p = last[ch], a = z1[ch], b = z2[ch];
+            float p = last[ch], a = z1[ch], b = z2[ch], level = env[ch];
             for (int i = 0; i < n; i++) {
+                // Follow the pickup before distortion. Otherwise the two
+                // saturating stages turn the hand lifting off the string
+                // into a second sustained note between fast strokes.
+                float gain = 1.f;
+                if (rhythm) {
+                    float input = std::fabs(x[i]);
+                    level += (input > level ? attack : release) * (input - level);
+                    gain = 0.40f + 0.73f * level / (level + 0.009f);
+                }
                 float in = x[i] * g1;
                 for (int k = 1; k <= 4; k++) {
                     float s = p + (in - p) * 0.25f * (float)k, bias = 0.16f;
                     float t = fastTanh(s + bias) - 0.1586f;          // the first valve bends one side more
                     a += 0.42f * (t - a);
                     b += 0.0016f * (a - b);                           // coupling capacitor
-                    u[ch][i * 4 + k - 1] = fastTanh((a - b) * g2);
+                    u[ch][i * 4 + k - 1] = gain * fastTanh((a - b) * g2);
                 }
                 p = in;
             }
             last[ch] = p; z1[ch] = a; z2[ch] = std::fabs(b) < 1e-15f ? 0 : b;
+            env[ch] = level < 1e-15f ? 0 : level;
         }
         for (int i = 0; i < n * 4; i += kBlock) { int m = std::min(kBlock, n * 4 - i); down1.run(u[0] + i, u[1] + i, m); down2.run(u[0] + i, u[1] + i, m); }
         for (int i = 0; i < n; i++) { L[i] = u[0][i * 4 + 3] * out; R[i] = u[1][i * 4 + 3] * out; }
         low.run(L, R, n); thump.run(L, R, n); scoop.run(L, R, n); bite.run(L, R, n); cab1.run(L, R, n); cab2.run(L, R, n);
+        if (rhythm) { cone.run(L, R, n); notch.run(L, R, n); }
     }
 };
 

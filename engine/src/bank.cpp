@@ -121,29 +121,36 @@ std::vector<float> kick(const KitSpec& k, Rng& r) {
     return d.x;
 }
 std::vector<float> snare(const KitSpec& k, Rng& r, uint64_t take) {
-    float len = k.sLen * r.range(0.9f, 1.15f), hz = k.sHz * r.range(0.93f, 1.08f);
+    // Keep the head tuning fixed. Where the stick lands changes the
+    // transient, wire decay and the amount of the higher mode.
+    Rng contact(take);
+    float len = k.sLen * r.range(0.9f, 1.15f) * contact.range(0.68f, 1.01f);
+    float hz = k.sHz * r.range(0.93f, 1.08f);
+    float ring = contact.range(0.26f, 0.62f);
     Drum d(len * 3.2f, take);
     Svf bp, hp; bp.set(SR, 2300 * r.range(0.8f, 1.3f), 0.25f); hp.set(SR, 900, 0.2f);
     float p1 = 0, p2 = 0;
     for (int i = 0; i < d.n(); i++) {
         float t = (float)i / SR, drop = 1 + 0.6f * std::exp(-t / 0.012f);
         p1 += hz * drop / SR; p2 += hz * 1.73f * drop / SR;
-        float tone = (std::sin(2 * kPi * p1) + 0.55f * std::sin(2 * kPi * p2)) * std::exp(-t / (len * 0.42f));
+        float tone = (std::sin(2 * kPi * p1) + ring * std::sin(2 * kPi * p2)) * std::exp(-t / (len * 0.42f));
         float w = d.r.range(-1, 1), noise = (0.7f * hp.high(w) + 0.9f * bp.band(w)) * (0.65f * std::exp(-t / (len * 0.55f)) + 0.6f * std::exp(-t / 0.012f));
         d.x[(size_t)i] = fastTanh((tone * k.sTone + noise * k.sNoise) * k.sDrive);
     }
     return d.x;
 }
 std::vector<float> clap(const KitSpec& k, Rng& r, uint64_t take) {
-    float len = k.clapLen * r.range(0.9f, 1.2f), gap = r.range(0.0085f, 0.012f);
+    Rng hands(take);
+    float len = k.clapLen * r.range(0.79f, 1.03f) * hands.range(0.76f, 1.04f);
+    float gap = r.range(0.0085f, 0.012f) * hands.range(0.85f, 1.1f);
     Drum d(len * 3.2f, take);
-    Svf bp, hp; bp.set(SR, r.range(1000, 1500), 0.35f); hp.set(SR, 650, 0.1f);
+    Svf bp, hp; bp.set(SR, r.range(1000, 1500) * hands.range(0.89f, 1.08f), 0.35f); hp.set(SR, 650, 0.1f);
     for (int i = 0; i < d.n(); i++) {
         float t = (float)i / SR, e = 0;
         for (int b = 0; b < 3; b++) { float u = t - (float)b * gap; if (u >= 0) e = std::max(e, std::exp(-u / 0.0042f) * (0.75f + 0.1f * (float)b)); }
         float u = t - 3 * gap; if (u >= 0) e = std::max(e, std::exp(-u / (len * 0.6f)));
         float w = d.r.range(-1, 1);
-        d.x[(size_t)i] = fastTanh((bp.band(w) * 1.7f + 0.35f * hp.high(w)) * e * 1.6f);
+        d.x[(size_t)i] = fastTanh((bp.band(w) * 1.42f + 0.23f * hp.high(w)) * e * 1.48f);
     }
     return d.x;
 }
@@ -249,7 +256,8 @@ std::vector<float> clubSnare(bool breaks, bool ghost, uint64_t seed, uint64_t ta
     Drum d(breaks ? 0.32f : 0.28f, take);
     Rng tune(seed);
     float hz = tune.range(184, 203) * (breaks ? 1.f : 1.15f);
-    float decay = tune.range(0.052f, 0.065f) * (ghost ? 0.6f : 1);
+    float decay = tune.range(0.052f, 0.065f) * (ghost ? 0.6f : 1) * d.r.range(0.7f, 1.f);
+    const float snap = d.r.range(0.78f, 1.08f);
     Svf wire, stick, mid;
     wire.set(SR, 1700, 0.23f);
     stick.set(SR, tune.range(3100, 3950), 0.68f);
@@ -265,7 +273,7 @@ std::vector<float> clubSnare(bool breaks, bool ghost, uint64_t seed, uint64_t ta
         float buzz = 0.85f * tail + 0.63f * std::exp(-std::fabs(t - 0.008f) / 0.003f)
                                  + 0.38f * std::exp(-std::fabs(t - 0.023f) / 0.007f);
         float body = shell * std::exp(-t / (breaks ? 0.047f : 0.032f));
-        float dry = body + wire.high(w) * buzz + crack * (ghost ? 0.2f : 1);
+        float dry = body + wire.high(w) * buzz * 0.86f + crack * (ghost ? 0.2f : snap);
         d.x[i] = std::min(t * 5000, 1.f) * fastTanh(dry * (ghost ? 1.f : breaks ? 2.7f : 1.9f));
     }
     return d.x;
@@ -504,9 +512,14 @@ std::shared_ptr<Bank> renderKit(const std::string& name) {
         add(36, {kick(k, q)}, 1);
         add(38, {dembow(k, t + 1, t + 10), dembow(k, t + 1, t + 12)}, 1);
     } else {
-        Rng q(t), a(t + 1), a2(t + 1);
+        Rng q(t);
         add(36, {kick(k, q)}, 1);
-        add(38, {snare(k, a, t + 10), snare(k, a2, t + 11)}, 1);
+        std::vector<std::vector<float>> strokes;
+        for (int i : {10,11,45,46}) {
+            Rng head(t + 1);
+            strokes.push_back(snare(k, head, t + i));
+        }
+        add(38, std::move(strokes), 1);
     }
     auto hands = [&](uint64_t take) {
         Rng q(t + 2);
@@ -520,7 +533,7 @@ std::shared_ptr<Bank> renderKit(const std::string& name) {
         }
         return x;
     };
-    if (!factory) add(39, {hands(t + 12), hands(t + 13)}, 1);
+    if (!factory) add(39, {hands(t + 12), hands(t + 13), hands(t + 47), hands(t + 48)}, 0.91f);
     float hz = k.hatHz * r.range(0.9f, 1.1f), noise = 1.f - 0.6f * k.hatMetal;
     if (factory) {
         add(42, {factoryHat(k, 0.032f, t, t + 14), factoryHat(k, 0.024f, t, t + 15),

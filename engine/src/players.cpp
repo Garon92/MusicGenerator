@@ -78,6 +78,7 @@ void Composer::interpret(BarOut& o) {
             if (family == "piano" || family == "mallet") {
                 for (auto* n : part.notes) {
                     if (n->vel > 0.83f) n->vel = 0.83f + (n->vel - 0.83f) * 0.64f;
+                    n->vel *= 1.f - 0.079f * clamp01((n->key - 73.f) / 12.f);
                     if (family == "mallet" && part.style == "minimal")
                         n->vel *= 0.92f + 0.06f * std::sin((bar * beats + n->beat) * 1.17f);
                 }

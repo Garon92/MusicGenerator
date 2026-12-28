@@ -220,7 +220,7 @@ void Engine::configure(Channel& c, const ChannelSet& s) {
     if (p.lowDb != 0) c.lowS.shelf(f, 110, p.lowDb, false);
     if (p.midDb != 0) c.midP.peak(f, p.midHz, p.midDb, 0.8f);
     if (p.highDb != 0) c.highS.shelf(f, 5000, p.highDb, true);
-    if (p.amp > 0) { c.amp = Amp(); c.amp.init(f, p.amp); }
+    if (p.amp > 0) { c.amp = Amp(); c.amp.init(f, p.amp, !p.mono); }
     c.chorus.mix = p.chorus;
     c.chorus.depth = 0.6f + 0.5f * p.chorus;
     c.chorus.rate = 0.45f + 0.3f * p.chorus;
@@ -343,12 +343,19 @@ void Engine::compose() {
         Channel& c = ch[n.ch];
         if (!c.p) continue;
         double ms = n.ms;
-        if (c.data && c.data->lead > 0.012f) ms -= c.data->lead * 1000.0 * 0.85;
-        if (c.p->kind != Kind::Sample && c.p->a > 0.05f && n.ch / 2 != CTex) ms -= std::min(0.12f, c.p->a * 0.3f) * 1000.0;
+        // Move the beginning of a slow attack, keeping the written end
+        // in place. Otherwise a 90 ms clarinet pickup can be released
+        // before the reed has even started to speak.
+        double advance = 0;
+        if (c.data && c.data->lead > 0.012f) advance = c.data->lead * 0.85;
+        if (c.p->kind != Kind::Sample && c.p->a > 0.05f && n.ch / 2 != CTex)
+            advance = std::min(0.12f, c.p->a * 0.3f);
+        ms -= advance * 1000;
         int64_t f = at + (int64_t)std::llround(n.beat * bf + ms * 0.001 * sr);
         Note v;
         v.start = std::max(pos.load(), f);
-        v.gate = std::max<int64_t>((int64_t)(n.dur * bf), 200);
+        const auto end = f + static_cast<int64_t>(n.dur * bf + advance * sr);
+        v.gate = std::max<int64_t>(end - v.start, 200);
         v.channel = n.ch; v.key = n.key; v.vel = n.vel; v.slide = n.slide; v.slideTime = n.slideTime; v.swell = n.swell; v.pan = n.pan; v.mute = n.mute;
         v.legato = n.legato; v.arc = n.arc;
         // Alternate the takes of each string, key or drum independently.
@@ -389,7 +396,8 @@ void Engine::start(const Note& n, int delay, uint32_t take) {
             // A slow bow or breath starts ahead of the beat. Carry the
             // preceding note through its attack on connected phrases.
             float overlap = c.data && c.data->lead > 0.012f ? c.data->lead * 0.85f : 0;
-            x.release(std::min(0.05f + overlap + 0.075f * n.legato, p.r + 0.045f * n.legato));
+            x.handoff(std::min(0.05f + overlap + 0.075f * n.legato, p.r + 0.045f * n.legato),
+                      overlap * n.legato);
             continue;
         }
         if (x.key == (int)std::lround(n.key) && part > CPerc) x.release(0.08f);

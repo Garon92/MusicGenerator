@@ -1,8 +1,16 @@
 "use strict";
 
-const slozka = "ukazky/117/";
-const verze = ["1.16", "1.17.1"];
+const archiv = new URLSearchParams(location.search).get("archiv") === "117";
+const slozka = archiv ? "ukazky/117/" : "ukazky/118/";
+const verze = archiv ? ["1.16", "1.17.1"] : ["1.17.1", "1.18.0"];
+const revize = archiv ? "?v=171" : "?v=180";
 const $ = id => document.getElementById(id);
+if (archiv) {
+  $("srovnani").textContent = verze.join(" a ");
+  $("archiv").textContent = "Přejít na nové ukázky z verzí 1.17.1 a 1.18.0";
+  $("archiv").href = "naslepo.html";
+  document.querySelector("h1").textContent = "Archiv poslechu";
+}
 const strany = [...document.querySelectorAll(".strana")];
 const vyber = $("vyber").querySelector("select");
 const vysledek = $("vysledek");
@@ -97,7 +105,7 @@ function zastav() {
 }
 
 async function nacti(d) {
-  const odpoved = await fetch(slozka + d.file + "?v=171");
+  const odpoved = await fetch(slozka + d.file + revize);
   if (!odpoved.ok) throw Error();
   const buffer = await zvuk.decodeAudioData(await odpoved.arrayBuffer());
   if (buffer.duration < 2 * d.seconds - 0.1) throw Error();
@@ -215,7 +223,7 @@ window.addEventListener("pagehide", zastav);
 async function priprav() {
   $("stav").textContent = "Načítám dvojice…";
   try {
-    const odpoved = await fetch(slozka + "index.json?v=171");
+    const odpoved = await fetch(slozka + "index.json" + revize);
     if (!odpoved.ok) throw Error();
     dvojice = await odpoved.json();
     if (!dvojice.length || dvojice.some(d => !d.file || !d.label || !(d.seconds > 0) ||

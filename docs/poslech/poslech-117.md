@@ -1,6 +1,6 @@
 # Co se dá poznat po šestnácti sekundách
 
-[Zkusit poslech naslepo](https://garon.cz/musicgenerator/naslepo.html) · [První tipy u všech 50 stylů](tipy-117.md) · [Úplný záznam v TSV](odhady-117.tsv)
+[Zkusit poslech naslepo](https://garon.cz/musicgenerator/naslepo.html?archiv=117) · [První tipy u všech 50 stylů](tipy-117.md) · [Úplný záznam v TSV](odhady-117.tsv)
 
 ## Co bylo slyšet
 
@@ -52,7 +52,7 @@ V dodatečné technické kontrole 5 700 mixů měl každý zvolený žánr v pr�
 
 ## Veřejné dvojice
 
-[Webový přehrávač](https://garon.cz/musicgenerator/naslepo.html) porovnává verze 1.16.0 a 1.17.1 na další sadě původních nahrávek. Při opravách po 1.17.0 zůstaly losy i takty stejné. Znovu vzniklo osm dotčených nahrávek včetně tří mixů. Padesát zadání pokrývá celý katalog a dalších deset jsou směsi. Přesná zadání, počáteční čísla, takt, skutečná tempa a pozice střihů jsou v [seznamu pro přehrávač](../ukazky/117/index.json). Stažení nebo otevření seznamu předem prozradí řešení.
+[Webový přehrávač](https://garon.cz/musicgenerator/naslepo.html?archiv=117) porovnává verze 1.16.0 a 1.17.1 na další sadě původních nahrávek. Při opravách po 1.17.0 zůstaly losy i takty stejné. Znovu vzniklo osm dotčených nahrávek včetně tří mixů. Padesát zadání pokrývá celý katalog a dalších deset jsou směsi. Přesná zadání, počáteční čísla, takt, skutečná tempa a pozice střihů jsou v [seznamu pro přehrávač](../ukazky/117/index.json). Stažení nebo otevření seznamu předem prozradí řešení.
 
 [Program pro tvorbu dvojic](../../tools/listen/blind.py) losuje místo střihu od devátého do třiatřicátého taktu. U každé dvojice dá oběma verzím stejné počáteční číslo i takt. Stejná čísla mají i různé poměry v rámci jedné kombinace. Podle verze a poměru se může změnit tempo, délka úvodu i forma. Porovnává se výstup obou generátorů pro stejné zadání. Přepnutí podrží čas v úryvku, při rozdílném tempu se tedy doby mohou rozcházet.
 

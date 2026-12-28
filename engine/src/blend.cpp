@@ -369,9 +369,31 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
         if (chan == CSnare && spec.src[RSnare] == styleIndex("pop")) gainDb -= 2.f;
     }
     if (spec.produced && chan == CSnare) {
-        if (bank.starts_with("syn:")) gainDb -= bank.starts_with("syn:warehouse:") ? 4.7f : 3.f;
-        if (bank == "kit_rock") gainDb -= 1.6f;
-        if (bank == "kit_jazz") gainDb -= 1.2f;
+        if (bank.starts_with("syn:")) gainDb -= bank.starts_with("syn:warehouse:") ? 5.3f :
+            bank.starts_with("syn:breaks:") ? 5.6f : bank.starts_with("syn:factory:") ? 4.5f : 4.7f;
+        if (bank == "kit_rock") gainDb -= 4.3f;
+        if (bank == "kit_jazz") gainDb -= 2.7f;
+        if (spec.src[RSnare] == styleIndex("hiphop")) gainDb -= 2.1f;
+        if (spec.src[RSnare] == styleIndex("dnb")) gainDb += spec.blend ? 1.65f : 0.8f;
+        if (spec.src[RSnare] == styleIndex("country")) gainDb -= 1.2f;
+        if (spec.src[RSnare] == styleIndex("synthpop") || spec.src[RSnare] == styleIndex("synthwave"))
+            gainDb -= 1.4f;
+    }
+    if (spec.produced && (chan == CCym || chan == CHats) && bank == "kit_rock") {
+        gainDb -= chan == CCym ? 1.8f : 1.2f;
+        if (spec.src[RHats] == styleIndex("punk")) gainDb -= 1.5f;
+    }
+    if (spec.produced && chan == CBass && patch == patchIndex("bass_pick")) gainDb -= 2.4f;
+    if (spec.produced && spec.src[RComp] == styleIndex("tango")) {
+        if (chan == CComp && bank == "accordion") gainDb -= 2.7f;
+        if (chan == CBass && spec.src[RBass] == styleIndex("tango")) gainDb -= 2.8f;
+    }
+    if (spec.produced && chan == CLead) {
+        if (bank == "violin") gainDb -= 2.3f;
+        if (bank == "trumpet" || bank == "trumpet_mute") gainDb -= 2.8f;
+        if (bank == "oboe" || bank == "clarinet") gainDb -= 1.6f;
+        if (patch == patchIndex("gtr_twang")) gainDb -= 2.1f;
+        if (bank == "sax_alto" || bank == "sax_tenor") gainDb -= 0.9f;
     }
     if (spec.produced && bank.starts_with("syn:chip:"))
         gainDb -= chan == CKick ? 6.f : chan == CSnare ? 3.f : 2.f;
@@ -382,7 +404,7 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     if (spec.produced && chan == CSnare && (bank.starts_with("syn:garage:") || bank.starts_with("syn:trap:")))
         gainDb -= 2.f;
     if (spec.produced && bank.starts_with("syn:factory:"))
-        gainDb += chan == CCym ? 4.1f : chan == CSnare ? -0.5f : 0.f;
+        gainDb += chan == CCym ? 1.8f : chan == CSnare ? -0.5f : 0.f;
     if (spec.produced && chan == CComp && spec.src[RComp] == styleIndex("industrial") && bank == "gtr_di")
         gainDb += 9.f;
     // Give exposed piano the level formerly supplied by the string bed.
@@ -401,6 +423,10 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
             gainDb -= piano ? 5.f : 1.5f;
         if (piano && chan == CArp) gainDb -= 3.f;
         if (chan == CLead) gainDb += piano && !spec.pianoPop ? 5.f : 1.5f;
+        if (spec.produced && chan == CLead && !piano) {
+            if (patch == patchIndex("lead_super") || patch == patchIndex("lead_saw")) gainDb -= 4.5f;
+            if (bank == "gtr_steel" || bank == "gtr_di" || bank == "accordion") gainDb -= 1.8f;
+        }
     }
     if (spec.currentBook && spec.blend) {
         // Keep weak contributors behind the principal players. Smooth
@@ -417,8 +443,11 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
                 const auto& drums = book()[spec.src[RKick]];
                 // A quiet real orchestra needs presence above a compressed
                 // kit. Small guitar parts enter less often, at playing level.
-                if (guest.family == "orchestral" && (drums.family == "electronic" || drums.id == "metal"))
-                    gainDb += role == RLead ? 3.2f : role == RPad ? 5.2f : 4.3f;
+                if (guest.family == "orchestral" && (drums.family == "electronic" || drums.id == "metal")) {
+                    if (role == RLead) gainDb += 1.8f;
+                    else if (role == RPerc) gainDb -= 2.4f;
+                    else gainDb += role == RPad ? 2.2f : role == RArp ? 0.7f : 1.5f;
+                }
                 if (guest.id == "metal" && drums.id != "metal" && role == RComp)
                     gainDb += 1.5f + 7.f * accent;
                 if (guest.id == "folk" && drums.family == "electronic" && role == RComp)
