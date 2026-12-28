@@ -1,7 +1,7 @@
 "use strict";
 
 const slozka = "ukazky/117/";
-const verze = ["1.16", "1.17"];
+const verze = ["1.16", "1.17.1"];
 const $ = id => document.getElementById(id);
 const strany = [...document.querySelectorAll(".strana")];
 const vyber = $("vyber").querySelector("select");
@@ -97,7 +97,7 @@ function zastav() {
 }
 
 async function nacti(d) {
-  const odpoved = await fetch(slozka + d.file);
+  const odpoved = await fetch(slozka + d.file + "?v=171");
   if (!odpoved.ok) throw Error();
   const buffer = await zvuk.decodeAudioData(await odpoved.arrayBuffer());
   if (buffer.duration < 2 * d.seconds - 0.1) throw Error();
@@ -215,7 +215,7 @@ window.addEventListener("pagehide", zastav);
 async function priprav() {
   $("stav").textContent = "Načítám dvojice…";
   try {
-    const odpoved = await fetch(slozka + "index.json");
+    const odpoved = await fetch(slozka + "index.json?v=171");
     if (!odpoved.ok) throw Error();
     dvojice = await odpoved.json();
     if (!dvojice.length || dvojice.some(d => !d.file || !d.label || !(d.seconds > 0) ||

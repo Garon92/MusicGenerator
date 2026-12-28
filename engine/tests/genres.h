@@ -40,6 +40,21 @@ static void testGenres() {
                     if (info.bar + 1 != info.bars && (style.id == "electro" || style.id == "garage"))
                         CHECK(hit(CKick, 2.5f) && !hit(CKick, 2), "%s ztrácí lomený rytmus při gradaci", id);
                 }
+                if (info.metre == 4 && (info.section == 'k' || info.section == 'a')) {
+                    if (style.id == "garage") {
+                        CHECK(!hit(CKick, 2) && (hit(CKick, 2.5f) || hit(CKick, 2.33f)),
+                              "garage ztrácí druhý kopák mimo dobu");
+                        CHECK(hit(CHats, 0.83f) && hit(CHats, 1.83f) && hit(CPerc, 1.83f),
+                              "garage ztrácí šestnáctinový swing");
+                        if (info.section == 'a' || info.bar % 2)
+                            CHECK(hit(CBass, 1.33f) && hit(CBass, 1.83f), "garage bez synkopované basy");
+                    } else if (style.id == "electro") {
+                        CHECK(hit(CKick, 1.5f) && !hit(CKick, 2) && hit(CBass, 0.75f),
+                              "electro bez lomeného rytmu a oktávového přírazu");
+                        CHECK(hit(CLead, 0.5f) || hit(CLead, 1.f) || hit(CLead, 1.5f) || hit(CLead, 2.f),
+                              "electro bez strojové odpovědi");
+                    }
+                }
                 if (style.id == "pop" && info.section == 'b' && info.bar % 4 < 3) {
                     std::set<int> pitches;
                     for (auto& n : b.notes) if (n.ch / 2 == CLead) pitches.insert((int)n.key);

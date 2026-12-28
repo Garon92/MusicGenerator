@@ -263,32 +263,46 @@ void rootsBook(std::vector<Style>& book) {
         if (s.id == "afrobeat") {
             palette(s, RLead, {{"sax_tenor", 4}, {"trumpet", 4}, {"sax_alto", 2}, {"trumpet_mute", 1}});
             palette(s, RBass, {{"bass_flat", 1}});
-            palette(s, RComp, {{"gtr_clean", 4}, {"gtr_funk", 2}, {"gtr_jazz", 2}});
-            palette(s, RComp2, {{"gtr_funk", 4}, {"gtr_clean", 3}, {"organ", 2}});
-            palette(s, RStab, {{"brass", 5}, {"brass_stab", 1}});
-            phrases(s, RBass, {"R--...5-..7-..R-|R--...5-..7-.35.", "R--5..R-..7--5..|R--5..R-..7-..5-",
-                               "R-.R..5-..7-5-..|R-.R..5-....5-7-"});
-            // The one-note guitar owns steps 2, 5, 8, 10 and 13.
-            // The other guitar replies across the bar with short dyads.
-            phrases(s, RComp, {"..1..3..2.3..2..|..1..3..2.3..1..", "..2..1..3.2..1..|..2..1..3.1..2..",
-                               "..3..2..1.2..3..|..3..2..1.2..1.."});
-            phrases(s, RComp2, {".T..x..T...x..T.|.T..x..T....T..x", "...T..x..T..x..T|...T..x..T..T.x."});
-            phrases(s, RLead, {"...X--x---X-..x-|...X--x-X---....", "X--X..x--.X---..|..x-X--x-X--....",
-                               "..X-..X--x..X-..", "X--x..X---..x--.", ".x.X--x--.X-X---"});
-            phrases(s, RStab, {"...X--x...X---..", "..x---X--...x...", "......X---x--X-."});
+            palette(s, RComp, {{"gtr_clean", 6}, {"gtr_funk", 1}, {"gtr_jazz", 2}});
+            palette(s, RComp2, {{"gtr_clean", 5}, {"gtr_funk", 2}, {"organ", 1}});
+            palette(s, RStab, {{"brass", 6}, {"brass_stab", 1}});
+            // The bass holds across the drummer's accents. Let the moving
+            // inner voice come from the single-note guitar.
+            phrases(s, RBass, {"R----.5--..R----|R----.5--..3-5--", "R-----..5--.3---|R----.5----..5--",
+                               "R----..5--.3----|R----..5--..R---"});
+            // The second guitar threads pairs of upper strings and single
+            // notes through the gaps. A pickup changes the fourth ending.
+            phrases(s, RComp, {"..1..3..2.3..2..|..1..3..2.3..1..|..1..3..2.3..2..|..1..3..2.1....2",
+                               "..2..1..3.2..1..|..2..1..3.1..2..|..2..1..3.2..1..|..2..1....3..2.1",
+                               "..3..2..1.2..3..|..3..2..1.2..1..|..3..2..1.2..3..|..3..2..1....2.3"});
+            phrases(s, RComp2, {".2..T..3...T..2.|.2..T..3....T.3.", "...T..2..3..T.2.|...T..2..T.3..T."});
+            phrases(s, RLead, {"...X--x---X-..x-|...X--x-X-......", "X--X..x--.X---..|..x-X--x-X-.....",
+                               "..X-..X--x..X-..", "X--x..X---......", ".x.X--x--.X-X---"});
+            phrases(s, RStab, {"......x--..X--..", "..x---X--.....x-", ".........X--.x-."});
             s.kickPhrases.clear();
             s.hatPhrases.clear();
-            s.grooves = {groove(0, {{36, "X.....x........."}, {42, "5.365..45.364.35"}}),
-                         groove(1, {{36, "X.....x..x......|X..x..x...x...x."}, {37, "....6..3...6..3.|..3..5..3...6..3"},
-                                   {42, "5.365.345.364.35|5..63.545.364.35"}}),
-                         groove(2, {{36, "X..x..x..x...5..|X.....x..x....x."}, {38, "..3.7..3...6..3.|..3..6..3..37..3"},
-                                   {42, "5.365.345.364.35|5..63.545.364.35"}, {46, "......5.........|..............5."}})};
-            s.percs = {groove(1, {{70, "6..56.456..56.45"}, {63, "...4...5.4...5.."}, {64, "6.....5...6...5."}}, true),
-                       groove(2, {{70, "6..56.456..56.45"}, {62, "...5..4...5..4..|...4..5..5....4."},
-                                  {64, "5......6.4.....5|5......6..4..5.."}, {56, "4..3..4...3.4...|4..3..4..3...4.."}}, true)};
+            s.rimPhrases.clear();
+            s.grooves = {groove(0, {{36, "7.....5........."}, {42, "4..53..44..53..4"}}),
+                         groove(1, {{36, "7.....6..5......|7..4..6.......5."}, {37, "....6..3...6..3.|..3..5..3...6..3"},
+                                   {42, "4.353..54.353..4|4..53.434.353..5"}}),
+                         groove(2, {{36, "8.....6..5...5..|7..5..6...5...5."}, {38, "..3.7..3...6..3.|..3..6..3..37..3"},
+                                   {42, "4.353..54.353..4|4..53.434.353..5"}, {46, "......5.........|..............5."}})};
+            // A two-pitch bell crosses the pulse in groups of three.
+            // Keep it audible under the lighter kit. The low hand drum
+            // answers its higher neighbour over a longer four-bar cycle.
+            constexpr auto low = "5........4......";
+            constexpr auto high = "...4..4.....4.3.";
+            constexpr auto open = "...6...5.....5..|...6...5...4..6.|...6...5.....5..|.4.6.....5...6..";
+            constexpr auto deep = "7.....5...6.....|7.....5.....6...|7.....5...6.....|7......6...5..6.";
+            s.percs = {
+                groove(0, {{68, low}, {67, high}, {70, "..5...4...5...4."}}, true),
+                groove(1, {{68, low}, {67, high}, {70, "4.6.4.5.4.6.4.5."}, {63, open}, {64, deep}}, true),
+                groove(2, {{68, low}, {67, high}, {70, "4.6.4.5.4.6.4.5."}, {71, ".3...4.3.3...4.3"},
+                           {63, open}, {64, deep}, {62, ".4...5.....4...5|..4..4.........4"}}, true)
+            };
             s.fill = Fill::None;
             s.crash = 0.08f;
-            s.mix[MBass] = 1.07f;
+            s.mix[MBass] = 0.94f;
             s.leap = 0.22f;
             progression(s, Dorian, {"i7", "i7", "i7", "i7", "i7", "i7", "IV7", "i7"});
         }
@@ -662,39 +676,73 @@ void Composer::roots(BarOut& o, int owner) {
             }
         }
     } else if (id == "afrobeat") {
-        // The single-note guitar and the higher chord stabs interlock.
-        // Brass answers in the hole left at the end of the repeated riff.
+        const bool solo = active(CLead);
+        const bool turn = bar % 4 == 3;
+        part(CBass, [](auto& n) {
+            // Round off the pluck, especially where the kick strikes too.
+            n.vel = std::min(n.vel, 0.58f + 0.31f * (n.vel - 0.58f));
+            n.legato = n.beat == 0 ? 0.38f : 0.54f;
+            n.ms += 6;
+        });
         part(CComp, [&](auto& n) {
-            bool high = n.beat == warp(1.25f) || n.beat == warp(3.25f);
-            n.vel *= high ? 0.93f : 0.84f;
-            n.dur = std::min(n.dur, high ? 0.18f : 0.32f);
-            n.mute = high ? 0.34f : 0.14f;
-            n.ms -= 6;
+            bool up = n.beat == warp(1.25f) || n.beat == warp(3.25f);
+            n.vel *= up ? 0.99f : 1.08f;
+            n.dur = std::min(n.dur, up ? 0.29f : 0.45f);
+            n.mute = up ? 0.17f : 0.f;
+            n.ms -= 5;
         });
-        chop(CComp2, 0.15f);
-        thin(CComp2, 0.81f);
-        thin(CSnare, 0.77f);
-        thin(CKick, 0.96f);
-        thin(CStab, 0.81f);
+        if (full && !active(CComp2) && active(CComp) && (peak || !answer || !solo || bar % 2)) {
+            // Leave room for the first guitar's pickup on the fourth bar.
+            if (!turn) reply(CComp2, RComp2, 0.25f, 0.20f, 0.54f);
+            reply(CComp2, RComp2, bar % 2 ? 0.75f : 1.f, 0.31f, 0.63f);
+            reply(CComp2, RComp2, 1.75f, 0.19f, 0.55f);
+            reply(CComp2, RComp2, answer ? 2.25f : 2.75f, 0.22f, 0.56f);
+            if (!turn) reply(CComp2, RComp2, 3.5f, 0.32f, 0.61f);
+        }
+        part(CComp2, [&](auto& n) {
+            n.dur = std::min(n.dur, n.beat == warp(1.75f) ? 0.17f : 0.34f);
+            n.vel *= solo ? 0.85f : 0.94f;
+            n.ms += 6;
+        });
+        thin(CSnare, 0.70f);
+        thin(CKick, 0.89f);
         if (full && active(CComp) && !active(CPerc)) {
-            for (float beat : {0.f, 1.75f, 3.f}) hand(64, beat, 0.60f);
-            for (float beat : {0.75f, 1.5f, 2.5f, 3.25f}) hand(62, beat, 0.52f);
+            for (float beat : {0.f, 2.25f}) hand(68, beat, 0.46f);
+            for (float beat : {0.75f, 1.5f, 3.f, 3.5f}) hand(67, beat, 0.39f);
+            for (float beat : {0.f, 1.5f, turn ? 2.75f : 2.5f}) hand(64, beat, 0.61f);
+            for (float beat : {0.75f, 1.75f, turn ? 3.5f : 3.25f}) hand(63, beat, 0.55f);
         }
-        part(CPerc, [](auto& n) {
-            if (n.key == 70) n.vel *= 1.27f;
-            if (n.key == 62 || n.key == 64) { n.vel *= 1.23f; n.ms += 7; }
+        part(CPerc, [&](auto& n) {
+            if (n.key == 70 || n.key == 71) { n.vel *= 1.23f; n.ms -= 7; }
+            if (n.key == 67 || n.key == 68) {
+                n.dur = n.key == 68 ? 0.34f : 0.19f;
+                n.vel *= solo ? 0.82f : 0.95f;
+            }
+            if (n.key >= 62 && n.key <= 64) {
+                n.vel = std::min(0.90f, n.vel * 1.21f);
+                n.dur = n.key == 64 ? 0.59f : n.key == 63 ? 0.34f : 0.15f;
+                n.ms += n.key == 64 ? 8 : -3;
+            }
         });
-        line(0.88f, 4, 75);
-        if (full && !active(CComp2) && active(CComp) && (peak || !answer || !active(CLead) || bar % 2)) {
-            for (float beat : {0.25f, 1.f, 1.75f, 2.75f, 3.5f})
-                reply(CComp2, RComp2, beat, 0.16f, beat == 1 ? 0.57f : 0.47f);
-        }
+        line(0.87f, 4, 75);
+        thin(CStab, 0.81f);
         if (full && owns(CStab, RStab) && !active(CStab) && bar % 2) {
-            // Low unison call, then two voices open out at the top.
-            int low = nearestInMask(55, chordAt(chordsAt(bar), 0.75f).mask());
-            note(o, CStab, 0.75f, 0.48f, low, 0.71f, -5);
-            reply(CStab, RStab, 1.5f, 0.28f, 0.67f);
-            if (answer || !active(CLead)) reply(CStab, RStab, 2.5f, bar % 8 == 7 ? 0.82f : 0.53f, 0.68f);
+            // The low brass ask a short question. Leave the start of
+            // the next answer to the soloist, then open into two voices.
+            if (!turn) {
+                for (float beat : {0.75f, 1.5f, 2.25f}) {
+                    if (solo && at(CLead, beat)) continue;
+                    bool rise = bar % 8 < 4 ? beat == 1.5f : beat == 2.25f;
+                    int key = nearestInMask(rise ? 61 : 55, chordAt(chordsAt(bar), beat).mask());
+                    note(o, CStab, beat, beat == 2.25f ? 0.63f : 0.32f, key, solo ? 0.60f : 0.71f, -5);
+                    layer[RStab] = 1;
+                }
+            } else {
+                if (!solo) reply(CStab, RStab, 0.5f, 0.48f, 0.62f);
+                reply(CStab, RStab, 1.5f, 0.32f, 0.66f);
+                reply(CStab, RStab, 2.25f, 0.32f, 0.62f);
+                reply(CStab, RStab, bar % 8 == 7 ? 3.f : 2.75f, 0.78f, 0.69f);
+            }
         }
     }
 }

@@ -11,9 +11,9 @@
 nebo smíchej až pět. Po dohrání jedné skladby následuje další. Hudba funguje i bez internetu.
 Aplikace je zdarma, bez účtu a reklam.
 
-Ve verzi **1.17.0** dostaly nové party třeba country, blues, industrial, soul a pop.
+Verze **1.17.1** upravuje industrial, UK garage, electro, afrobeat a post-rock. Navazuje na změny ve verzi 1.17.0, kdy dostaly nové party třeba country, blues, soul a pop.
 Změny uslyšíš i v přechodech mezi částmi skladeb a v souhře nástrojů v mixu.
-[Porovnej obě verze naslepo](https://garon.cz/musicgenerator/naslepo.html) nebo se podívej
+[Porovnej obě verze naslepo](https://garon.cz/musicgenerator/naslepo.html) nebo si přečti,
 [co jsme slyšeli před úpravami a po nich](docs/poslech/poslech-117.md).
 
 <p>
@@ -27,7 +27,7 @@ Změny uslyšíš i v přechodech mezi částmi skladeb a v souhře nástrojů v
 
 ## Ukázky
 
-[**Poslech naslepo pro 1.16 a 1.17**](https://garon.cz/musicgenerator/naslepo.html)
+[**Poslech naslepo pro 1.16 a 1.17.1**](https://garon.cz/musicgenerator/naslepo.html)
 obsahuje všech 50 stylů a 10 mixů. Přepínej A a B během přehrávání nebo si oba úryvky pusť od začátku.
 Každý trvá 16 sekund. U každé dvojice jsou shodná počáteční čísla, čísla taktů a hlasitost po vyrovnání.
 Automatické tempo, výběr nástrojů a průběh skladby se mohou lišit. Žánr a verzi zjistíš až po odhalení.
@@ -188,7 +188,7 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.17.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
+**Verze 1.17.1** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
 Pravidla vycházejí z [popisu stylů](engine/data/styles.inc), [frází a akordických postupů](engine/data/idioms.inc)
 a [úprav pro jednotlivé žánry](engine/src/idiom.cpp). Při [rozdělení rolí](engine/src/arrangement.cpp)
 se vybírá také stavba skladby a způsob frázování. Při [skládání partů](engine/src/fusion.cpp)
@@ -247,11 +247,11 @@ jednotlivé žánry a jejich kombinace znějí, rozhoduje poslech.
 aplikace nebo enginu ve větvi `main`. Interní `versionCode` odpovídá počtu commitů.
 Číslo vydání `versionName` je v [nastavení aplikace](app/build.gradle.kts).
 
-### Jak zopakovat porovnání 1.16 a 1.17
+### Jak zopakovat porovnání 1.16 a 1.17.1
 
 V kořeni projektu spusť na macOS s příkazem `afconvert` a balíčky Pythonu
 `numpy`, `soundfile` a `pyloudnorm` následující příkazy. První spustitelný soubor
-`mgen` zkompiluj z revize `d79a204`, druhý z verze 1.17.0. Zkopírováním seznamu
+`mgen` zkompiluj z revize `d79a204`, druhý z verze 1.17.1. Zkopírováním seznamu
 zopakuješ zveřejněný los. Bez něj se v novém adresáři vylosují nové skladby i takty.
 
 ```sh
@@ -359,7 +359,7 @@ your phone’s language and supports Czech and English.
 
 ### Listen without labels
 
-[Compare 1.16 and 1.17](https://garon.cz/musicgenerator/naslepo.html) across all 50 genres
+[Compare 1.16 and 1.17.1](https://garon.cz/musicgenerator/naslepo.html) across all 50 genres
 and ten blends. Switch between level-matched takes from the same seed and bar.
 Reveal the genre and versions after listening.
 
@@ -446,7 +446,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 
 ### Implementation and listening notes
 
-Version **1.17.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
+Version **1.17.1** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

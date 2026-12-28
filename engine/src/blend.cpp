@@ -382,9 +382,9 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     if (spec.produced && chan == CSnare && (bank.starts_with("syn:garage:") || bank.starts_with("syn:trap:")))
         gainDb -= 2.f;
     if (spec.produced && bank.starts_with("syn:factory:"))
-        gainDb += chan == CCym ? 1.8f : chan == CSnare ? -3.f : 0.f;
+        gainDb += chan == CCym ? 4.1f : chan == CSnare ? -0.5f : 0.f;
     if (spec.produced && chan == CComp && spec.src[RComp] == styleIndex("industrial") && bank == "gtr_di")
-        gainDb += 6.f;
+        gainDb += 9.f;
     // Give exposed piano the level formerly supplied by the string bed.
     if (spec.pianoShare && bank == "piano" && spec.src[RBass] < 0 && spec.src[RKick] < 0)
         gainDb += 3.f;

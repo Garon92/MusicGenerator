@@ -45,8 +45,12 @@ static void testClub() {
                 } else if (plant) {
                     CHECK(hit(CCym, 0.75f) && hit(CSnare, 1) && hit(CSnare, 3), "industrial bez kovového akcentu");
                     for (int t = 0; t < 4; ++t) CHECK(hit(CKick, t), "industrial bez pulzu na %d", t);
-                    if (info.patch[CComp] >= 0)
-                        CHECK(!patches()[info.patch[CComp]].mono, "industrial vyžaduje kytarový dvojhmat");
+                    CHECK(info.patch[CComp] >= 0 && !patches()[info.patch[CComp]].mono &&
+                          std::string_view(patches()[info.patch[CComp]].fam) == "guitar",
+                          "industrial vyžaduje kytarový dvojhmat");
+                    CHECK(hit(CComp, 0) && (hit(CComp, 1.25f) || hit(CComp, 1.5f) || hit(CComp, 1.75f)),
+                          "industrial bez kytarové odpovědi");
+                    CHECK(hit(CCym, 1) && hit(CCym, 3), "industrial bez ocelového dozvuku na druhé a čtvrté době");
                     int attacks = 0;
                     for (auto& n : b.notes) if (n.ch / 2 == CBass) ++attacks;
                     CHECK(attacks >= 8, "industrial ztratil sekvenci v basu, %d úhozů", attacks);

@@ -1,7 +1,7 @@
 static void testGuitars() {
     int lock = 0, chugs = 0, lower = 0, pick = 0, tremolo = 0, shuffle = 0, jig = 0, brushes = 0;
     int train = 0, walk = 0, cuts = 0, ring = 0, returnStroke = 0, pedal = 0, slides = 0;
-    int builds = 0, moving = 0;
+    int builds = 0, moving = 0, rolls = 0, walls = 0, swells = 0;
     for (auto style : {"rock", "indie", "metal", "punk", "postrock", "blues", "country", "folk", "celtic"}) {
         std::string_view id(style);
         int rhythm = 0;
@@ -60,6 +60,19 @@ static void testGuitars() {
                     walk += walking.size() >= 3;
                     slides += bent > 0;
                     if (id == "postrock" && metre == 4 && o.info.section == 'a' && frets.size() >= 3) {
+                        // A roll is a repeated fret, not a flurry of arpeggio notes.
+                        std::map<int,int> strokes;
+                        bool amp = false, swell = false;
+                        for (const auto& n : o.notes) {
+                            if (n.ch/2 == CComp && n.dur < 0.28f) ++strokes[(int)n.key];
+                            if (n.ch/2 == CComp2 && patches()[o.info.patch[CComp2]].amp > 0) {
+                                amp = true;
+                                swell |= n.swell > 0.5f;
+                            }
+                        }
+                        rolls += std::any_of(strokes.begin(), strokes.end(), [](auto pair){ return pair.second >= 3; });
+                        walls += amp;
+                        swells += swell;
                         ++builds;
                         moving += strings.size() >= 2;
                     }
@@ -79,7 +92,10 @@ static void testGuitars() {
     CHECK(walk > 30 && slides > 10, "blues: chybí kráčející basa nebo vytahování tónů");
     CHECK(cuts > 12 && ring > 300, "keltská taneční ozdoba nebo měkký úhoz prstem se ztratily");
     CHECK(builds > 10 && moving > builds*0.8 && pedal > 40,
-          "post-rock: rozklad se zasekl na jednom tónu (%d/%d), indie: držená struna %d", moving, builds, pedal);
+          "post-rock: chybí pohyb mezi strunami (%d/%d), indie: držená struna %d", moving, builds, pedal);
+    CHECK(rolls > builds/2 && walls > builds/3 && walls < builds && swells > 0,
+          "post-rock: v klidné části schází tremolo (%d), proměny zkreslené kytary (%d/%d) nebo náběhy (%d)",
+          rolls, walls, builds, swells);
     CHECK(lock > 30 && chugs > 60 && pick > 100 && tremolo > 24 && shuffle > 30 && jig > 15 && brushes > 30,
           "kytary: schází charakteristická figura");
 }

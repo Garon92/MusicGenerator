@@ -5,11 +5,17 @@ using namespace production;
 
 void clubBook(std::vector<Style>& book) {
     auto& plant = book[styleIndex("industrial")];
-    palette(plant, RBass, {{"bass_ebm",5},{"bass_roll",1}});
-    palette(plant, RComp, {{"gtr_heavy",5},{"gtr_crunch",2},{"synth_stab",1}});
-    plant.mix[MBass] = 1.41f;
+    palette(plant, RBass, {{"bass_ebm",1}});
+    palette(plant, RComp, {{"gtr_heavy",5},{"gtr_crunch",2},{"gtr_dist",3}});
+    palette(plant, RLead, {{"synth_stab",4},{"brass_synth",2},{"arp_saw",2}});
+    // Leave room between the strokes of the press. At techno tempos
+    // the tail of the steel disappears into the next bass attack.
+    plant.bpmLo = 99;
+    plant.bpm = 112;
+    plant.bpmHi = 123;
+    plant.mix[MBass] = 1.18f;
     plant.mix[MSide] = 0.16f;
-    plant.mix[MKick] = 1.03f;
+    plant.mix[MKick] = 0.9f;
     // Let the bass provide the hook. Do not select a second, singing
     // soloist, even in the middle eight or while preloading the next song.
     for (const char* id : {"techno", "dnb", "dubstep"}) {
@@ -81,7 +87,7 @@ bool Composer::club(BarOut& out, int owner) {
     // attacks, including the deliberate hole before the drop.
     if (!spec.blend) effects(out);
     else out.notes.clear();
-    if (breaks && build) {
+    if ((breaks && build) || plant) {
         // Reveal the break by opening its hats and bass, rather than a
         // full-band noise riser over a snare roll.
         std::erase_if(out.notes, [](const auto& n){ return n.ch / 2 == CRiser; });
@@ -104,14 +110,16 @@ bool Composer::club(BarOut& out, int owner) {
     };
     auto kick = [&](int tick, float v) { put(CKick, tick, floor ? 0.97f : 0.61f, 36, v); };
     auto snare = [&](int tick, float v) { put(CSnare, tick, 0.53f, floor ? 39 : 38, v, v < 0.6f ? 3.f : 0.f); };
-    // EBM: the machine pulse belongs to the feet and the bass. The
-    // steel is a pickup to the backbeat, with a much sparser reply.
+    // The press returns on the backbeat, just behind the snare. Its
+    // short anvil pickup and the displaced guitar share a two-bar rhythm.
+    const int stroke = 5 + (movement % 3);
     if (plant && !final) {
         if (!space || bar % 4 == 0)
             put(CCym, 3, 0.36f, 37, space ? 0.56f : thin ? 0.69f : 0.82f);
-        if (!thin && !space && (answer || peak)) {
-            int reply = pickup ? 12 : 8 + accents;
-            put(CCym, reply, 0.53f, answer ? 41 : 45, 0.79f);
+        if (!thin && !space) {
+            put(CCym, 4, 0.79f, 39, answer ? 0.8f : 0.94f, 17.f);
+            put(CCym, 12, 0.84f, pickup ? 50 : 45, 0.93f, 13.f);
+            if (answer || peak) put(CCym, stroke, 0.48f, 41, 0.81f);
             if (peak && pickup) put(CCym, 14, 0.47f, 39, 0.84f);
         }
         if ((space && answer) || build || (!thin && bar % 4 == skip))
@@ -124,9 +132,10 @@ bool Composer::club(BarOut& out, int owner) {
     }
     if (drive) {
         if (plant) {
-            for (int t = 0; t < 16; t += 4) kick(t, t == 0 ? 1.f : 0.96f);
-            snare(4, thin ? 0.76f : 0.91f);
-            snare(12, 0.97f);
+            for (int t = 0; t < 16; t += 4) kick(t, t % 8 ? 0.72f : t ? 0.91f : 0.99f);
+            if (!thin && !pickup) kick(answer ? 10 : stroke, 0.86f);
+            snare(4, thin ? 0.76f : 0.99f);
+            snare(12, pickup ? 1.f : 0.94f);
             if (pickup && !stop) kick(15, 0.76f);
         } else if (floor) {
             for (int i = 0; i < 16; i += 4) kick(i, i ? 0.94f : 0.98f);
@@ -154,6 +163,7 @@ bool Composer::club(BarOut& out, int owner) {
             if (peak && pickup && !turnaround) snare(15, 0.54f);
         }
         for (int i = 0; i < 16; ++i) {
+            if (plant && (i % 2 || (i % 4 == 2 && !peak && !answer))) continue;
             bool open = (floor && i % 4 == 2 && !thin) || (!floor && i == (answer ? 6 : 14) && !thin);
             if (i % 2 && ((!peak && !breaks) || thin || (i / 4 == skip && i % 4 == 1))) continue;
             if (floor && i % 4 == 0 && !peak) continue;
@@ -341,17 +351,22 @@ bool Composer::club(BarOut& out, int owner) {
     cut(CLead, 0, build ? 0.23f + progress * 1.32f : 0.22f + 0.56f * push, 1.25f);
     cut(CComp, 0, 0.17f + 0.32f * push, 0.5f);
     if (plant && !final && !thin) {
-        cut(CComp, 0, space ? 0.23f : 0.41f + push * 0.62f, 0.4f);
-        // Keep the bottom clear for the sequencer. Let the fifth ring
-        // through a break, then damp it against the kick in the drop.
+        cut(CComp, 0, space ? 0.52f : 0.91f + push * 0.48f, 0.4f);
+        // The clipped DI/guitar figure answers the bass. The first
+        // downstroke rings into the break, the others are choked short.
         if (peak || build || space || answer || !intro) {
-            for (int t : {0, 8, 12}) {
-                if ((space || !peak) && t != 0) continue;
-                if (t == 12 && !pickup) continue;
-                int root = registerAt(chord(t).root, 43);
-                float gate = space ? 3.7f : t ? 0.33f : answer ? 1.42f : 0.46f;
-                put(CComp, t, gate, root, space ? 0.69f : 0.87f);
-                put(CComp, t, gate, root + chord(t).fifth, space ? 0.64f : 0.78f);
+            auto grind = [&](int t, float gate, float v, bool lift = false) {
+                const auto c = chord(t);
+                int root = registerAt(c.root, 44) + (lift ? c.fifth : 0);
+                put(CComp, t, gate, root, v);
+                put(CComp, t, gate, root + (lift ? 5 : c.fifth), v * 0.89f, 5.f);
+            };
+            grind(0, space ? 3.56f : answer && !peak ? 1.12f : 0.36f, space ? 0.75f : 0.98f);
+            if (!space) {
+                if (!answer || peak) grind(3, 0.17f, 0.9f);
+                grind(stroke, 0.18f, 0.91f);
+                if (answer || peak) grind(8, answer && !pickup ? 1.73f : 0.32f, 0.96f);
+                if (!stop && pickup) grind(11, 0.86f, 0.92f, true);
             }
         }
         if ((peak || build) && answer) {

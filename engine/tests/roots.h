@@ -9,6 +9,8 @@ static void testRoots() {
         const auto id = std::string_view(genre);
         int rhythm = 0, colour = 0;
         std::set<int> replies;
+        std::set<int> congaRhythms;
+        int bellWithBass = 0, guitarPickups = 0;
         int detail = 0;
         auto settings = mixOf({{genre, 1}});
         for (int seed : {13, 87}) {
@@ -108,6 +110,17 @@ static void testRoots() {
                     colour += info.patch[CComp] >= 0 && info.patch[CComp2] >= 0 && info.patch[CStab] >= 0;
                     detail += at(CComp, 0.5f) && at(CComp, 1.25f) && at(CComp, 2) && at(CComp, 2.5f)
                               && at(CComp, 3.25f) && at(CComp2, 1.75f) && !at(CComp2, 2);
+                    int conga = 0;
+                    bool held = false;
+                    for (const auto& n : b.notes) {
+                        if (n.ch / 2 == CPerc && n.key == 63)
+                            conga |= 1 << (int)std::lround(n.beat * 4);
+                        if (n.ch / 2 == CBass && n.dur > 0.85f && n.legato > 0.3f) held = true;
+                    }
+                    if (conga) congaRhythms.insert(conga);
+                    bellWithBass += held && at(CPerc, 0, 68) && at(CPerc, 0.75f, 67)
+                                    && at(CPerc, 1.5f, 67) && at(CPerc, 2.25f, 68);
+                    guitarPickups += info.bar % 4 == 3 && at(CComp, 3.75f) && !at(CComp2, 3.75f);
                 }
                 // Distinct written attacks, independent of sample choice,
                 // velocity, and the player's offset in milliseconds.
@@ -120,6 +133,11 @@ static void testRoots() {
         CHECK(rhythm >= 12 && colour >= 4, "%s, chybí základ (%d) nebo odpověď (%d)", genre, rhythm, colour);
         CHECK(detail >= 3, "%s postrádá typickou artikulaci nebo souhru (%d)", genre, detail);
         CHECK(replies.size() >= 4, "%s má jen %zu rytmů melodie", genre, replies.size());
+        if (id == "afrobeat") {
+            CHECK(congaRhythms.size() >= 3, "v afrobeatu se nemění odpovědi vyššího bubnu");
+            CHECK(bellWithBass >= 12, "v afrobeatu chybí dvouzvuký zvonec nad drženou basou");
+            CHECK(guitarPickups >= 4, "v afrobeatu se ztrácí předtaktí první kytary");
+        }
         for (int metre : {3, 6, 7}) {
             Composer custom(303);
             settings.metre = metre;
