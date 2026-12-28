@@ -1,6 +1,6 @@
 # Licence zvuků, písem a knihoven
 
-Zdrojový kód aplikace je pod licencí [MIT](../LICENSE). Všechno ostatní, co je uvnitř APK, smí být v aplikaci šířeno:
+Zdrojový kód aplikace je pod licencí [MIT](../LICENSE). Webový přehrávač používá stejné nahrávky a písma jako aplikace pro Android. Soubory v `docs/player/bank/` jsou kopií odpovídajících nástrojů v APK.
 
 ## Nahrané nástroje
 

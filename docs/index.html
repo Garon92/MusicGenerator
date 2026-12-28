@@ -1,935 +1,103 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="cs">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Music Generator – nekonečná hudba, kterou skládá tvůj telefon</title>
-<meta name="description" content="Aplikace pro Android, která sama skládá a hraje hudbu podle žánrů, které si namícháš. Bez internetu, zdarma, bez účtu a reklam.">
-<meta name="theme-color" content="#0B0C12">
-<link rel="icon" href="ikona.svg" type="image/svg+xml">
-<link rel="canonical" href="https://garon.cz/musicgenerator/">
-<meta property="og:title" content="Music Generator">
-<meta property="og:description" content="Namícháš žánry a telefon začne skládat a hrát hudbu, která ještě neexistuje.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://garon.cz/musicgenerator/">
-<meta property="og:image" content="https://garon92.github.io/MusicGenerator/obrazky/nahled.png">
-<style>
-@font-face { font-family: Unbounded; src: url(pismo/unbounded.woff2) format("woff2"); font-weight: 200 900; font-display: swap }
-@font-face { font-family: Manrope; src: url(pismo/manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap }
-:root { --noc: #0B0C12; --plocha: #14161F; --zved: #1F222E; --cara: #ffffff24; --papir: #F5F2EB; --tise: #B4B4C2; color-scheme: dark }
-* { box-sizing: border-box }
-html { scroll-behavior: smooth }
-body { margin: 0; background: var(--noc); color: var(--papir); font: 17px/1.55 Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased }
-main, footer { width: min(1080px, 100% - 40px); margin-inline: auto }
-h1, h2 { font-family: Unbounded, sans-serif; line-height: 1.12; margin: 0; text-wrap: balance }
-h1 { font-size: clamp(34px, 6.4vw, 66px); font-weight: 600; letter-spacing: -.02em }
-h2 { font-size: clamp(22px, 3vw, 30px); font-weight: 500 }
-p { margin: 0; text-wrap: pretty }
-a { color: inherit; text-underline-offset: .2em; text-decoration-color: #ffffff66 }
-a:hover { text-decoration-color: currentColor }
-:focus-visible { outline: 3px solid #35E0FF; outline-offset: 3px }
-section { padding-block: clamp(44px, 7vw, 84px) }
-
-.uvod { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: clamp(28px, 6vw, 80px); align-items: center; padding-block: clamp(28px, 5vw, 64px); border-bottom: 1px solid var(--cara) }
-.znacka { display: flex; align-items: center; gap: 14px; margin-bottom: clamp(24px, 3vw, 40px); font: 550 clamp(17px, 1.8vw, 21px)/1.2 Unbounded, sans-serif }
-.znacka img { width: clamp(44px, 5vw, 58px); height: auto }
-.uvod h1 span { color: #ff73bb }
-@supports (background-clip: text) {
-  .uvod h1 span { background: linear-gradient(105deg, #ff74b9 6%, #c887ff 64%, #92abff); background-clip: text; color: transparent }
-}
-@media (forced-colors: active) { .uvod h1 span { color: CanvasText } }
-.uvod p { color: var(--tise); font-size: clamp(17px, 2vw, 20px); margin-top: 22px; max-width: 29em }
-.akce { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; margin-top: 30px }
-.stahni, .poslech { display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; font-weight: 750 }
-.stahni { min-height: 58px; padding: 10px 26px; border-radius: 29px; background: var(--papir); color: var(--noc); font-size: 18px }
-.stahni:hover { background: #fff }
-.akce .stahni:hover { background: #ffd1e9 }
-.poslech { min-height: 44px; font-size: 16px }
-.poslech:hover { color: #ff94cd }
-.uvod p.pozn { font-size: 15px; margin-top: 16px }
-.pozn a { white-space: nowrap }
-.nahled { position: relative; isolation: isolate; display: grid; justify-items: center }
-.nahled::before { content: ""; position: absolute; z-index: -1; inset: -5% -5%; background: radial-gradient(ellipse at 30% 48%, #ff339f40, transparent 62%), radial-gradient(ellipse at 74% 58%, #765bff52, transparent 65%); filter: blur(35px) }
-.telefon { width: min(280px, 100%); height: auto; border-radius: 34px; border: 6px solid #2b2d3b; box-shadow: 0 0 0 1px #555361, 0 18px 50px #0008; display: block }
-
-.hlava { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: baseline; justify-content: space-between; margin-bottom: 22px }
-.hlava.dalsi { margin-top: clamp(36px, 5vw, 56px) }
-#poslech, #skladby, #cele li { scroll-margin-block: 36px }
-.hlava p { color: var(--tise) }
-.ukazky { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--cara) }
-.ukazky li { border-bottom: 1px solid var(--cara) }
-.ukazky li > button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: 48px minmax(0, 1fr) minmax(90px, 260px) 48px; gap: 18px; align-items: center; padding: 13px 4px; position: relative }
-.ukazky li > button:focus-visible { outline: 3px solid #35E0FF; outline-offset: -2px }
-.ukazky li > button:hover .hraj { background: var(--papir); color: var(--noc) }
-.hraj { width: 48px; height: 48px; border-radius: 50%; background: var(--zved); display: grid; place-items: center; transition: background .15s, color .15s }
-.hraj svg { width: 22px; height: 22px; fill: currentColor }
-.hraj .stop, [aria-pressed=true] .hraj .jdi { display: none }
-[aria-pressed=true] .hraj .stop { display: block }
-[aria-pressed=true] .hraj { background: var(--papir); color: var(--noc) }
-.jmeno { font-weight: 650 }
-.jmeno small { display: block; color: var(--tise); font-weight: 450; font-size: 15px }
-.pomer { display: flex; gap: 3px; height: 12px }
-.pomer i { border-radius: 4px; background: var(--b); flex: var(--d) }
-.pomer.takt { height: 54px; align-items: center; gap: 10px }
-.takt span { font-size: 12px; color: var(--tise); text-align: right; line-height: 18px; white-space: nowrap }
-.takt svg { flex: 1; min-width: 0; height: 100% }
-.cas { color: var(--tise); font-size: 15px; font-variant-numeric: tabular-nums; text-align: right }
-.kde { position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; background: var(--papir); transform: scaleX(0); transform-origin: left }
-
-.useky { position: relative; display: grid; align-items: center; grid-template-columns: minmax(270px, 1fr) minmax(320px, 1.65fr) 66px }
-.ukazky .useky > button { position: static; grid-template-columns: 48px minmax(0, 1fr) }
-.useky .cas { position: absolute; right: 4px }
-.useky .pomer { display: none }
-.mapa { display: flex; align-items: center }
-.mapa button { all: unset; min-width: 24px; cursor: pointer; display: flex; flex: var(--taktu); align-items: center; height: 54px; color: var(--barva) }
-.mapa button:focus-visible { outline: 2px solid #35E0FF; outline-offset: -2px; border-radius: 5px }
-.mapa svg { min-width: 0; width: 100%; padding-inline: 1.5px; height: 46px; fill: currentColor }
-.mapa button:hover, .mapa button:focus-visible { background: var(--zved); border-radius: 5px }
-.mapa [aria-current] { background: var(--zved); border-radius: 5px }
-.mapa .ted { fill: white }
-#klub, #zanry, #mixy, #nastroje, #styly, #klavir, #gradace, #mixer, #souhra, #motiv { scroll-margin-block: 20vh; padding-block: 6px }
-.vyber-ukazky { display: flex; align-items: center; gap: 8px; padding-block: 12px }
-.vyber-ukazky select { min-width: 0; text-overflow: ellipsis; flex: 1; background: var(--plocha); border: 1px solid var(--cara); border-radius: 8px; color: var(--papir); padding: 11px; font: inherit; font-size: 15px; cursor: pointer }
-.vyber-ukazky button { all: unset; background: var(--plocha); color: var(--tise); cursor: pointer; border-radius: 8px; text-align: center; width: 44px; height: 44px; font-size: 20px }
-.vyber-ukazky :is(select,button):focus-visible { outline: 2px solid #35E0FF }
-.vyber-ukazky button:hover { background: var(--zved); color: var(--papir) }
-#klavir .mapa { gap: 8px; margin-block: 8px }
-#klavir .mapa button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; border-radius: 7px; background: var(--plocha); font-size: 14px; font-weight: 650 }
-#klavir .mapa small { font-size: 12px; font-weight: 450; color: var(--tise) }
-#klavir .mapa button:hover, #klavir .mapa [aria-current] { background: var(--zved); box-shadow: inset 0 -2px var(--barva) }
-#motiv .mapa { gap: 5px }
-#motiv .mapa button { height: 72px; flex: 1; padding: 4px; flex-direction: column; font-size: 13px; color: var(--tise) }
-#motiv .mapa [aria-current] { color: var(--papir); box-shadow: inset 0 -2px #72d8df }
-#motiv .mapa svg { height: 48px; fill: #abb0c2 }
-#motiv .mapa .motiv { fill: #72d8df }
-#motiv .mapa .ted { fill: #fff }
-#motiv .mapa line { stroke: #ffffff60; vector-effect: non-scaling-stroke }
-@media (max-width: 470px) {
-  #motiv .mapa { display: grid; grid-template-columns: repeat(2, 1fr); margin-top: 6px }
-}
-@media (max-width: 370px) { #motiv small { min-height: 3.1em } }
-#mixer .mapa button { height: 66px; padding: 4px; flex: 1; flex-direction: column; justify-content: center; gap: 4px; font-size: 12px; color: var(--tise); font-variant-numeric: tabular-nums }
-#mixer .mapa [aria-current] { color: var(--papir); box-shadow: inset 0 -2px var(--papir) }
-#mixer .mapa i { width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--b) var(--d), #343542 var(--d)) }
-:is(#souhra, #styly, #klub, #nastroje) .mapa { gap: clamp(4px, 1vw, 14px); margin-block: 8px; text-align: center; font-size: 13px }
-:is(#souhra, #styly, #klub, #nastroje) .mapa div { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; color: var(--barva) }
-:is(#souhra, #styly, #klub, #nastroje) .mapa span { grid-column: 1 / -1; white-space: nowrap }
-:is(#souhra, #styly, #klub, #nastroje) .mapa button { height: 44px; justify-content: center; border-radius: 7px; color: var(--tise); background: var(--plocha); font-weight: 650 }
-:is(#souhra, #styly, #klub, #nastroje) .mapa button:hover, :is(#souhra, #styly, #klub, #nastroje) .mapa button:focus-visible { box-shadow: inset 0 0 0 1px var(--barva) }
-:is(#souhra, #styly, #klub, #nastroje) .mapa [aria-current] { background: var(--barva); color: var(--noc) }
-:is(#styly, #klub, #nastroje) .mapa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px }
-:is(#styly, #klub, #nastroje) .mapa small { grid-column: 1 / -1; color: var(--tise); font-size: 12px; margin: -4px 0 3px }
-#nastroje .mapa { grid-template-columns: repeat(3, 1fr) }
-@media (max-width: 1030px) { :is(#styly, #klub, #nastroje) .mapa { grid-template-columns: repeat(2, 1fr) } }
-.refren { color: #ff83c2 }
-.akordy { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; margin: 4px 4px 14px; padding: 14px 20px; background: var(--zved); border-radius: 18px; pointer-events: none }
-.akordy[hidden] { display: none }
-.akordy svg { width: min(230px, 42%); margin-left: auto }
-.akordy small { color: var(--tise); font-size: 13px; display: block }
-.akordy strong { display: block; font-size: clamp(17px, 3vw, 26px); line-height: 1.4 }
-.akordy .dalsi { color: #72d8df }
-@media (max-width: 470px) {
-  .akordy { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 14px }
-  .akordy svg { grid-column: 1 / -1; width: min(230px, 100%); margin: auto }
-}
-.umi { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 30px 44px; margin: 28px 0 0 }
-.umi dt { font-weight: 700; font-size: 18px }
-.umi dd { margin: 6px 0 0; color: var(--tise) }
-.obrazky { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(10px, 2vw, 24px); margin-top: 44px }
-.obrazky img { width: 100%; height: auto; border-radius: clamp(12px, 2.4vw, 26px); display: block; border: 1px solid var(--cara) }
-
-.instalace { display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(28px, 6vw, 80px) }
-.instalace ol { margin: 18px 0 0; padding-left: 1.3em }
-.instalace li { margin-bottom: 10px; padding-left: 6px }
-.instalace p { color: var(--tise); margin-top: 18px }
-footer { border-top: 1px solid var(--cara); padding: 26px 0 46px; display: flex; flex-wrap: wrap; gap: 10px 28px; color: var(--tise); font-size: 16px }
-footer a { padding-block: 6px }
-
-@media (max-width: 760px) {
-  .uvod, .instalace { grid-template-columns: 1fr }
-  .uvod { gap: 38px }
-  .nahled::before { inset-inline: 0 }
-  .akce { margin-top: 24px }
-  .uvod p.pozn { margin-top: 10px }
-  .obrazky { grid-template-columns: repeat(2, 1fr) }
-  .useky { display: block; padding-bottom: 10px }
-  .ukazky .useky > button { padding: 14px 58px 2px 4px }
-  .useky .hraj { grid-row: 1 }
-  .ukazky li > button { grid-template-columns: 48px minmax(0, 1fr) 44px; gap: 4px 14px }
-  .hraj { grid-row: span 2 }
-  .pomer { grid-column: 2; grid-row: 2; height: 8px }
-  .cas { grid-column: 3; grid-row: 1 / span 2 }
-}
-@media (max-width: 520px) {
-  .uvod h1 { font-size: clamp(29px, 9.5vw, 45px) }
-  .akce { display: grid; gap: 4px }
-  .akce .stahni { padding-inline: 12px }
-  .uvod p.pozn { text-align: center; font-size: 14px }
-}
-@media (max-width: 440px) {
-  .vyber-ukazky { gap: 5px }
-  .vyber-ukazky select { font-size: 14px; padding-inline: 5px }
-}
-@media (max-width: 580px) {
-  .ukazky [data-radio] small, .ukazky [data-bici] small { min-height: 3.1em }
-  [data-bici] .takt { grid-column: 1 / -1; margin-top: 6px }
-  [data-bici] .hraj, [data-bici] .cas { grid-row: 1 }
-}
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .hraj { transition: none } .doba { display: none } }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Music Generator – namíchej si hudbu</title>
+  <meta name="description" content="Vyber si ze 150 žánrů nebo namíchej až pět. Music Generator bude skládat a hrát nové skladby přímo v prohlížeči. K dispozici i pro Android.">
+  <meta name="theme-color" content="#0c0d15">
+  <meta property="og:title" content="Music Generator">
+  <meta property="og:description" content="Namíchej si vlastní hudbu ze 150 žánrů v prohlížeči i na Androidu.">
+  <meta property="og:image" content="https://garon92.github.io/MusicGenerator/obrazky/nahled.png">
+  <meta property="og:url" content="https://garon.cz/musicgenerator/">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://garon.cz/musicgenerator/">
+  <link rel="icon" type="image/svg+xml" href="ikona.svg">
+  <link rel="preload" href="pismo/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="player/ui.css?v=123a">
+  <script type="module" src="player/app.js?v=123a"></script>
 </head>
 <body>
-<main>
-  <section class="uvod">
-    <div>
-      <div class="znacka"><img src="ikona.svg" alt="" width="58" height="58">Music Generator</div>
-      <h1>Hudba, která ještě <span>neexistuje</span></h1>
-      <p>Vyber si ze 150 žánrů nebo jich smíchej až pět. Telefon ti bude skládat a hrát jednu skladbu za druhou. I bez internetu.</p>
-      <div class="akce">
-        <a class="stahni" href="https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk" download>
-          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-          Stáhnout pro Android
-        </a>
-        <a class="poslech" href="#poslech">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1.5-.86l13 8a1 1 0 0 1 0 1.72l-13 8A1 1 0 0 1 6 20z"/></svg>
-          Poslechnout ukázky
-        </a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4 4v16M9 4v16M14 4l6 16"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6.5 4.8Q6.5 3 8 3.9L20 11q1.6 1 0 2L8 20.1q-1.5.9-1.5-.9Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5.2q0-1.4 1.2-.6l9.8 6.6q1.2.8 0 1.6l-9.8 6.6Q5 20.2 5 18.8Z"/><path stroke-width="3" d="M19 5v14"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="2.8" d="M8 8h0m4 4h0m4 4h0M8 16h0m8-8h0"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5 4.1 13A5.6 5.6 0 0 1 12 5a5.6 5.6 0 0 1 7.9 8Z"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M3 10V9q0-4 4-4h13l-3-3m0 6 3-3M21 14v1q0 4-4 4H4l3 3m0-6-3 3"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 9q2.5 3 0 6m3-9q5 6 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM17 10l5 5m0-5-5 5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  </svg>
+  <header>
+    <h1><img src="ikona.svg" width="42" height="42" alt="">Music Generator</h1>
+    <nav>
+      <button id="library" aria-label="Knihovna" aria-haspopup="dialog"><svg><use href="#i-library"/></svg><span>Knihovna</span></button>
+      <a class="download" href="https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk" aria-label="Stáhnout pro Android" download>
+        <svg><use href="#i-download"/></svg><span>Stáhnout pro </span>Android
+      </a>
+    </nav>
+  </header>
+  <noscript>Přehrávač potřebuje zapnutý JavaScript.</noscript>
+  <main>
+    <section class="deck" aria-label="Přehrávač">
+      <button id="cover" title="Vybrat žánry" aria-label="Vybrat žánry" aria-haspopup="dialog">
+        <canvas aria-hidden="true"></canvas>
+        <span id="names"></span>
+      </button>
+      <h2 id="title" aria-live="polite">Nová skladba</h2>
+      <div id="status" role="status">Připravuji skladbu…</div>
+      <div class="timeline">
+        <input id="seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Pozice ve skladbě" disabled>
+        <div class="times"><span id="elapsed">0:00</span><span id="duration">–:––</span></div>
       </div>
-      <p class="pozn">APK · přibližně 70 MB · Android 8 a novější<br>Zdarma, bez účtu a reklam. <a href="#instalace">Jak nainstalovat</a></p>
-    </div>
-    <div class="nahled">
-      <img class="telefon" src="obrazky/prehravac.png" width="540" height="1200" alt="Přehrávač s barevnými podíly žánrů a posuvníkem pod názvem skladby">
-    </div>
-  </section>
-
-  <section aria-labelledby="poslech">
-    <div class="hlava">
-      <h2 id="poslech">Poznáš žánr podle sluchu?</h2>
-      <p>Nejdřív si pusť A a B. Tipni si žánr a vyber, co ti zní líp. Teprve pak odkryj, co hrálo a která verze to byla. Ve dvojici začínají obě nahrávky stejným taktem a mají vyrovnanou hlasitost.</p>
-      <a class="stahni" href="poslech/121/">Poslech naslepo · 1.20.0 a 1.21.0</a>
-      <p class="pozn"><a href="fidelity/">Měření všech 150 stylů</a> · <a href="naslepo.html">Starší srovnání včetně 10 mixů</a></p>
-    </div>
-    <div class="hlava dalsi">
-      <h2>Archiv verze 1.16</h2>
-      <p>Porovnej <b>Před</b> a <b>Po</b> při vyrovnané hlasitosti. V každé dvojici mají obě verze stejné výchozí číslo skladby a začínají stejným taktem. Tempo i nástroje volí generátor. Pak si vyber jeden z 50 žánrů nebo zkus mix.</p>
-    </div>
-    <ul class="ukazky" id="ukazky"></ul>
-    <div class="hlava dalsi" id="skladby">
-      <h2>Celé skladby z verze 1.16</h2>
-      <p>Klepni na část grafu a poslechni si ji. Každá čárka je jeden takt. Zkus porovnat první a poslední skladbu. V obou se vrací stejná basová figura techna. V poslední se přidá orchestr a metalová kytara.</p>
-    </div>
-    <ul class="ukazky" id="cele"></ul>
-    <div class="hlava dalsi">
-      <h2>Ze starších verzí</h2>
-      <p>Takhle zněl generátor do verze 1.15. Některé z tehdejších ovládacích prvků už v aplikaci nenajdeš.</p>
-    </div>
-    <ul class="ukazky" id="archiv"></ul>
-    <noscript><p>Přehrávání potřebuje JavaScript. Ukázky jsou i <a href="https://github.com/Garon92/MusicGenerator/tree/main/docs/ukazky">na GitHubu</a>.</p></noscript>
-  </section>
-
-  <section aria-labelledby="umi">
-    <h2 id="umi">Co umí</h2>
-    <dl class="umi">
-      <div><dt>Vyber si ze 150 žánrů</dt><dd>Klepni na názvy uvnitř kruhu. Hned uvidíš 13 žánrů. Tlačítkem Zobrazit všech 150 žánrů rozbalíš celou nabídku s vyhledáváním. Na kartě Jeden žánr vyber třeba techno a stiskni Hrát.</dd></div>
-      <div><dt>Namíchej si vlastní poměr</dt><dd>Na kartě Mix žánrů spoj až pět žánrů. Během hraní táhni za hranici mezi dvěma barvami v pruhu s procenty.</dd></div>
-      <div><dt>Další skladba, stejný mix</dt><dd>Klepni vpravo od tlačítka Hrát a uslyšíš další skladbu. Vlevo se vrátíš k předchozí. Kostka vybere jiný mix a přepne na něj, jakmile jsou připravené nástroje prvního taktu.</dd></div>
-      <div><dt>Rovnou na refrén</dt><dd>Posuň prstem jezdec pod názvem skladby. Pro přesný skok klepni na název a v mapě vyber část nebo konkrétní takt.</dd></div>
-      <div><dt>Oblíbené a export</dt><dd>Klepnutím na srdce uložíš skladbu i se změnami poměrů. V knihovně ji přehraješ znovu nebo šipkou dolů uložíš do souboru M4A.</dd></div>
-      <div><dt>Co hrálo včera večer?</dt><dd>V knihovně otevři Naposledy a hledej podle názvu nebo žánru. Na kartě Mixy najdeš svoje uložené poměry i hotové kombinace.</dd></div>
-      <div><dt>Hraj podle akordů</dt><dd>V mapě otevři Akordy. Klaviatura ukáže tóny právě hraného akordu. Klepnutím si prohlédneš i další takty.</dd></div>
-      <div><dt>Hraje i v kapse</dt><dd>Hudbu ovládáš i na zamykací obrazovce nebo ze sluchátek. Klepnutím na měsíček nastavíš časovač spánku.</dd></div>
-    </dl>
-    <div class="obrazky">
-      <img loading="lazy" src="obrazky/styly.png" width="540" height="1200" alt="Výběr žánrů a posuvníky jejich podílů">
-      <img loading="lazy" src="obrazky/jeden.png" width="540" height="1200" alt="Přehrávač s jedním žánrem a tlačítkem Přidat žánr">
-      <img loading="lazy" src="obrazky/mapa.png" width="540" height="1200" alt="Mapa skladby s výběrem taktu a přehledem částí">
-      <img loading="lazy" src="obrazky/knihovna.png" width="540" height="1200" alt="Oblíbené skladby v knihovně s možností exportu">
-    </div>
-  </section>
-
-  <section class="instalace" id="instalace">
-    <div>
-      <h2>Jak nainstalovat</h2>
-      <ol>
-        <li>V telefonu klepni na <a href="https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk" download>Stáhnout pro Android</a>.</li>
-        <li>Otevři soubor <b>MusicGenerator.apk</b>. Pokud tě o to Android požádá, povol prohlížeči instalaci aplikací z tohoto zdroje.</li>
-        <li>Dokonči instalaci a klepni na „Otevřít“.</li>
-      </ol>
-    </div>
-    <div>
-      <h2>Nové verze</h2>
-      <p>Tlačítko ke stažení vždy nabízí <a href="https://github.com/Garon92/MusicGenerator/releases/latest">nejnovější vydání</a>. V aplikaci najdeš aktualizace v nabídce „O aplikaci“ pod volbou „Zkontrolovat novou verzi“.</p>
-      <p>Při aktualizaci ti zůstanou uložené mixy i oblíbené skladby.</p>
-    </div>
-  </section>
-</main>
-<footer>
-  <a href="https://garon.cz/">Další věci od Garona</a>
-  <a href="https://github.com/Garon92/MusicGenerator">Zdrojový kód</a>
-  <a href="https://github.com/Garon92/MusicGenerator/blob/main/licences/README.md">Zvuky a licence</a>
-</footer>
-<audio id="zvuk" preload="none"></audio>
-<script>
-const barvy = { trance: "#35D4FF", dnb: "#FF4770", pop: "#FF79BB", synthwave: "#FF3FA8", techno: "#8B6CFF", ambient: "#72E0D0", bossa: "#66D19E", jazzballad: "#7F9BE0", lofi: "#DDAE80", swing: "#EBC06B", house: "#FF9F45", film: "#7590F0", postrock: "#98A4F2", baroque: "#DDB84A", funk: "#FF7A3D", soul: "#F0646C", disco: "#FFC93C", piano: "#E9E7F2", rock: "#FF5A4D", indie: "#93D1DA" };
-// Cílové poměry z historie přehrávání. Osm taktů ve 4/4 při 180 BPM.
-const radio = [
-  { trance: 65, techno: 35 },
-  { trance: 44, techno: 24, dnb: 32 },
-  { dnb: 65, trance: 35 },
-  { dnb: 44, trance: 24, film: 32 },
-  { film: 65, dnb: 35 }
-];
-const nazvy = { dnb: "drum & bass", film: "filmová hudba" };
-const pruh = pomer => Object.entries(pomer).map(([k, v]) => `<i style="--b:${barvy[k]};--d:${v}"></i>`).join("");
-// Údery ze záznamu mgen --events. Takt trvá 2 sekundy, nejnižší bit je první šestnáctina.
-// Každý řádek obsahuje kopák, virbl a hi-hat v jednom taktu.
-const takty = [
-  [257,4112,20817], [1281,4120,21841], [257,4112,20817], [257,6160,53585],
-  [257,4112,20817], [1281,4120,21841], [257,4112,20817], [1281,6160,53585],
-  [16649,4112,21845], [1089,4112,21845], [16649,4112,21845], [1089,4112,21845],
-  [16649,4112,21845], [1089,4112,21845], [16649,4112,21845], [1345,57360,1365]
-];
-function rytmus(b, styly) {
-  const pole = b.querySelector(".pomer"), popis = b.querySelector(".jmeno small");
-  b.dataset.bici = "";
-  pole.classList.add("takt");
-  pole.innerHTML = '<span>hi-hat<br>virbl<br>kopák</span><svg viewBox="0 0 160 45" preserveAspectRatio="none"></svg>';
-  const graf = pole.querySelector("svg");
-  let takt = -1, pozice;
-  b.prubeh = t => {
-    const krok = t == null ? -1 : Math.min(takty.length * 16 - 1, Math.floor(t * 8));
-    if (krok === pozice) return;
-    pozice = krok;
-    const n = Math.max(0, Math.floor(krok / 16));
-    if (takt !== n) {
-      takt = n;
-      graf.innerHTML = takty[n].map((maska, i) => Array.from({length: 16}, (_, k) => {
-        const barva = maska & (1 << k) ? ["#FF695C", "#FFCA61", "#70DCD5"][i] : "#343542";
-        return `<rect x="${k*10+1}" y="${33-i*15}" width="${k%4 === 3 ? 6 : 8}" height="9" rx="2" fill="${barva}"/>`;
-      }).join("")).join("") + '<rect class="doba" width="10" height="45" rx="3" fill="white" opacity=".32"/>';
-    }
-    const kurzor = graf.querySelector(".doba");
-    kurzor.setAttribute("x", krok < 0 ? -12 : (krok % 16) * 10);
-    const stav = t == null ? styly : (n < 8 ? "Žhavá tramvaj" : "Neonové léto") + (n % 8 < 4 ? " · bicí" : " · celá kapela");
-    if (popis.textContent !== stav) popis.textContent = stav;
-  };
-  b.prubeh(null);
-}
-// Z mgen --events a zvuku ukázek. Typ části, začátek v sekundách a výška
-// jednotlivých taktů podle energie a hlasitosti. Dva sousední refrény
-// jsou samostatné cíle stejně jako v mapě v aplikaci.
-const mapy = {
-  "25-techno": [
-    ["i",0.0,[24,26,28,30]],
-    ["a",6.888,[29,29,29,29,33,33,33,33]],
-    ["u",20.663,[29,31,32,34,35,36,37,36]],
-    ["d",34.439,[40,40,40,40,40,40,40,40,41,41,41,41,41,41,41,41]],
-    ["a",61.99,[32,32,32,32,33,33,33,33,34,34,34,34,35,35,35,35]],
-    ["b",89.542,[42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42]],
-    ["k",117.093,[23,18,18,18,19,19,19,19,21,22,21,21,23,23,23,23]],
-    ["u",144.644,[29,30,32,33,34,36,36,35]],
-    ["d",158.42,[43,43,43,43,43,43,43,43,43,43,43,43,44,44,44,44]],
-    ["d",185.971,[44,44,44,44,45,45,45,45]],
-    ["o",199.747,[34,33,33,32,32,31,31,30,29,29,28,28,27,27,23,17]]
-  ],
-  "26-dnb": [
-    ["i",0.0,[24,26,28,30]],
-    ["a",5.508,[29,29,29,29,30,30,30,30,31,31,31,31,32,32,32,32]],
-    ["k",27.539,[23,17,17,18,18,18,19,20,21,22,22,22,24,24,24,24]],
-    ["u",49.57,[27,29,31,33,34,36,38,39]],
-    ["d",60.586,[39,39,39,39,39,39,39,40,40,40,40,40,40,40,40,40]],
-    ["d",82.617,[41,41,40,41,41,41,41,41,41,41,41,41,42,42,42,42]],
-    ["a",104.648,[31,31,31,31,33,33,33,33]],
-    ["k",115.664,[22,16,17,17,18,19,19,20,21,21,22,22,23,23,23,24]],
-    ["u",137.695,[27,29,31,33,34,37,38,40]],
-    ["d",148.71,[42,42,42,42,42,42,42,43,43,43,42,43,43,43,43,43]],
-    ["d",170.741,[44,43,43,44,44,44,44,44,44,44,44,44,45,44,44,45]],
-    ["o",192.773,[34,32,31,30,29,27,22,18]]
-  ],
-  "27-klavir": [
-    ["i",0.0,[20,24]],
-    ["b",4.897,[25,26,27,26,30,30,31,29]],
-    ["a",24.487,[27,27,28,28,29,29,30,28,29,30,30,30,29,30,31,29]],
-    ["p",63.665,[30,31,32,32,33,33,34,33]],
-    ["b",83.255,[36,36,37,35,37,37,37,36]],
-    ["a",102.844,[30,30,30,30,32,32,32,31]],
-    ["c",122.433,[27,28,28,28,32,32,33,32]],
-    ["p",142.023,[30,31,32,32,33,33,34,33]],
-    ["b",161.612,[38,38,38,37,38,38,38,37,38,38,38,37,38,38,38,38]],
-    ["b",200.791,[39,39,40,39,40,40,40,39]],
-    ["o",220.38,[29,27,26,23]]
-  ],
-  "28-trojice": [
-    ["i",0.0,[24,26,28,30]],
-    ["a",6.895,[28,29,29,29,32,32,32,32]],
-    ["u",20.684,[28,30,31,34,34,35,36,40]],
-    ["d",34.473,[39,39,39,39,39,39,39,39,39,39,40,40,40,40,40,40]],
-    ["a",62.052,[30,31,31,31,32,32,32,33,33,33,33,33,34,34,34,35]],
-    ["b",89.631,[41,41,41,41,41,41,41,41,41,41,41,41,41,41,42,42]],
-    ["k",117.21,[22,17,18,20,20,20,21,22,21,22,22,23,23,24,24,25]],
-    ["u",144.788,[27,29,30,33,33,34,35,39]],
-    ["d",158.578,[42,42,42,42,42,42,43,42,42,43,43,43,43,43,43,43]],
-    ["d",186.157,[44,44,44,44,44,44,45,45]],
-    ["o",199.946,[32,32,31,31,30,30,30,29,28,28,28,27,26,26,22,23]]
-  ],
-  "18-vzdaleny-dopis": [
-    ["i",0,[14,16,21,22]],
-    ["a",8,[22,22,23,24,25,26,27,26,28,28,27,28,29,28,29,28]],
-    ["p",40,[27,28,29,30,31,32,33,33]],
-    ["b",56,[36,34,35,34,35,36,36,34,36,36,36,35,37,36,36,36]],
-    ["a",88,[26,25,26,26,27,28,28,28,29,29,29,30,31,30,30,29]],
-    ["b",120,[39,38,38,38,38,38,38,37,39,39,37,38,39,39,38,38]],
-    ["c",152,[23,23,23,24,26,26,26,27,28,29,28,29,31,31,31,31]],
-    ["b",184,[41,41,40,39,40,40,40,39,41,40,40,40,41,42,41,41]],
-    ["o",216,[29,26,26,25,23,21,18,15]]
-  ],
-  "13-hrave-ticho": [
-    ["i",0,[18,19,22,24]],
-    ["b",8,[27,26,26,27,31,31,31,31]],
-    ["a",24,[30,30,30,29,29,30,29,29,31,32,31,31,31,32,32,31]],
-    ["p",56,[33,34,34,34,35,35,36,36]],
-    ["b",72,[39,39,39,39,39,39,39,39,39,39,39,39,39,39,39,39]],
-    ["a",104,[32,32,32,32,34,34,34,34]],
-    ["c",120,[27,27,27,27,27,27,27,27]],
-    ["p",136,[34,34,34,35,36,36,36,37]],
-    ["b",152,[39,39,39,39,39,39,39,39,39,39,39,39,39,39,39,39]],
-    ["b",184,[43,42,42,42,42,42,42,42]],
-    ["o",200,[22,22,20,17]]
-  ],
-  "14-modra-stanice": [
-    ["i",0,[20,22,24,26]],
-    ["a",8,[28,29,29,30,30,30,30,29,32,32,31,31,31,31,31,31]],
-    ["p",40,[34,34,35,35,35,36,36,36]],
-    ["b",56,[37,37,37,37,37,37,37,37]],
-    ["a",72,[31,32,31,32,32,32,32,32,34,34,34,34,34,34,34,34]],
-    ["p",104,[34,35,35,36,36,37,37,38]],
-    ["b",120,[39,39,39,38,39,39,39,38,39,39,39,38,39,39,39,39]],
-    ["c",152,[25,25,26,26,26,26,27,27]],
-    ["b",168,[43,42,42,41,41,41,41,41,41,41,41,41,41,41,41,41]],
-    ["b",200,[42,42,42,42,42,42,42,42]],
-    ["o",216,[21,20,19,17]]
-  ]
-};
-const casti = {
-  i: ["Úvod", "#92A0BD"], a: ["Sloka", "#70AEFF"], b: ["Refrén", "#FF5FAF"],
-  k: ["Zklidnění", "#72E0D0"], u: ["Stupňování", "#AE91FF"], d: ["Drop", "#FF5FAF"],
-  p: ["Stupňování", "#AE91FF"], c: ["Mezihra", "#FFBB69"], o: ["Závěr", "#92A0BD"]
-};
-function mapa(li, b, soubor, nazev, styly) {
-  const udaje = mapy[soubor], popis = b.querySelector("small");
-  li.classList.add("useky", "skladba");
-  const radek = document.createElement("div");
-  radek.className = "mapa";
-  radek.setAttribute("role", "group");
-  radek.setAttribute("aria-label", "Přehrát od vybrané části · " + nazev);
-  let prave = -1, ukazka = -1, takt;
-  function nazevCasti(i) {
-    const [typ, od] = udaje[i];
-    const klub = soubor === "25-techno" || soubor === "26-dnb" || soubor === "28-trojice";
-    const jmeno = klub && typ === "a" ? "Rytmus" : klub && typ === "b" ? "Vrchol" : casti[typ][0];
-    return jmeno + " · " + cas(od);
-  }
-  function titulek() {
-    const i = ukazka < 0 ? prave : ukazka;
-    const co = i < 0 ? styly : nazevCasti(i);
-    if (popis.textContent !== co) popis.textContent = co;
-  }
-  udaje.forEach(([typ, od, vysky], i) => {
-    const cast = document.createElement("button");
-    cast.type = "button";
-    cast.setAttribute("aria-label", nazevCasti(i));
-    cast.style.setProperty("--barva", casti[typ][1]);
-    cast.style.setProperty("--taktu", vysky.length);
-    cast.innerHTML = `<svg aria-hidden="true" viewBox="0 0 ${vysky.length*6} 46" preserveAspectRatio="none">` +
-      vysky.map((v, j) => `<rect x="${j*6}" y="${23-v/2}" width="4.6" height="${v}" rx="2"/>`).join("") + "</svg>";
-    cast.onfocus = () => { ukazka = i; titulek(); };
-    cast.onblur = cast.onmouseleave = () => { ukazka = -1; titulek(); };
-    cast.onmouseenter = () => { if (matchMedia("(hover: hover)").matches) cast.onfocus(); };
-    cast.onclick = () => { ukazka = -1; spust(b, soubor, od); };
-    radek.append(cast);
-  });
-  li.append(radek);
-  b.prubeh = t => {
-    let i = -1;
-    while (t != null && i+1 < udaje.length && udaje[i+1][1] <= t) ++i;
-    if (prave !== i) {
-      if (prave >= 0) radek.children[prave].removeAttribute("aria-current");
-      prave = i;
-      if (i >= 0) radek.children[i].setAttribute("aria-current", "time");
-    }
-    // Takt v každé mapě může trvat jinak. Poslední část končí se zvukem.
-    let dalsi = null;
-    if (i >= 0) {
-      const konec = udaje[i + 1]?.[1] ?? b.dataset.delka;
-      const dil = (t - udaje[i][1]) / (konec - udaje[i][1]);
-      const sloupce = radek.children[i].querySelector("svg").children;
-      dalsi = sloupce[Math.min(sloupce.length - 1, Math.floor(dil * sloupce.length))];
-    }
-    if (takt !== dalsi) {
-      takt?.classList.remove("ted");
-      takt = dalsi;
-      takt?.classList.add("ted");
-    }
-    titulek();
-  };
-}
-// Stejné pořadí a procenta jako v mgen --levels po odstřižení úvodu.
-function mixer(li, b, soubor, styly) {
-  const barvyPartu = ["#ffa269", "#c9a3ff", "#72d8df", "#ff93bd"];
-  const party = ["bicí", "basa", "doprovod", "melodie"];
-  const useky = [
-    ["Samotné bicí", 95, 0, 0, 0],
-    ["Přidává se basa", 95, 120, 0, 0],
-    ["Přidává se doprovod", 95, 120, 100, 0],
-    ["Přidává se melodie", 95, 120, 100, 125],
-    ["Sólo melodie", 0, 0, 0, 145],
-    ["Celá kapela", 95, 120, 100, 125],
-  ];
-  li.classList.add("useky");
-  li.id = "mixer";
-  const radek = document.createElement("div"), popis = b.querySelector("small");
-  radek.className = "mapa";
-  radek.setAttribute("role", "group");
-  radek.setAttribute("aria-label", "Přehrát od vybrané změny mixéru");
-  let ted = -1, nahled = -1;
-  function titulek() {
-    const i = nahled < 0 ? ted : nahled;
-    popis.textContent = i < 0 ? styly : useky[i][0] + " · " + cas(i * 8);
-  }
-  useky.forEach(([nazev, ...hlasitosti], i) => {
-    const tl = document.createElement("button");
-    const hodnoty = hlasitosti.map((h, j) => party[j] + " " + h + " %").join(", ");
-    tl.type = "button";
-    tl.title = hodnoty;
-    tl.setAttribute("aria-label", nazev + " · " + cas(i * 8) + " · " + hodnoty);
-    tl.innerHTML = hlasitosti.map((h, j) => `<i style="--b:${barvyPartu[j]};--d:${h / 1.5}%"></i>`).join("") + cas(i * 8);
-    tl.onfocus = () => { nahled = i; titulek(); };
-    tl.onblur = tl.onmouseleave = () => { nahled = -1; titulek(); };
-    tl.onmouseenter = () => { if (matchMedia("(hover: hover)").matches) tl.onfocus(); };
-    tl.onclick = () => { nahled = -1; spust(b, soubor, i * 8); titulek(); };
-    radek.append(tl);
-  });
-  li.append(radek);
-  b.prubeh = t => {
-    const i = t == null ? -1 : Math.min(Math.floor(t / 8), useky.length - 1);
-    if (i === ted) return;
-    radek.children[ted]?.removeAttribute("aria-current");
-    ted = i;
-    radek.children[i]?.setAttribute("aria-current", "time");
-    titulek();
-  };
-}
-// Čtyři výřezy z jedné skladby. Nástup v dobách, výška a délka podle mgen --events.
-function motiv(li, b, soubor, styly) {
-  const useky = [
-    ["Motiv", "Pět tónů bez doprovodu", [[0,72,.914],[1,76,.457],[1.5,74,.457],[2,72,.69],[2.76,71,1.132],[4.5,71,.914],[5.5,74,.457],[6.5,70,1.125],[8,71,.737],[9,74,.737],[10,71,.486],[10.5,69,.486],[11,71,.971],[12,67,1.457],[13.5,66,.486],[14,67,.486],[14.5,66,.486],[15,67,.5]]],
-    ["Sloka", "O tón níž", [[0,70,.914],[1,74,.457],[1.5,72,.457],[2,70,.69],[2.76,69,1.132],[4,70,.914],[5,74,.457],[6,70,1.625],[9,69,2.914],[12,64,1.942],[14,62,1.5]]],
-    ["Refrén", "Stejný začátek, jiná odpověď", [[0,72,.914],[1,76,.457],[1.5,74,.457],[2,72,.69],[2.76,71,1.132],[4,74,.914],[5,78,.457],[5.5,76,.457],[6,77,1.625],[8,69,.737],[9,71,.737],[10,67,.486],[10.5,66,.486],[11,67,.971],[12,64,.737],[12.737,62,.343],[13.095,64,.348],[13.5,62,.486],[14,64,.952],[15,64,.5]]],
-    ["Návrat", "Poslední refrén začíná výš", [[0,76,.914],[1,79,.457],[1.5,77,.457],[2,76,.69],[2.76,72,1.132],[4,76,.914],[5,72,.457],[5.5,76,.486],[8,69,.737],[9,71,.737],[10,69,.486],[10.5,67,.486],[11,69,.971],[12,67,.737],[12.737,66,.343],[13.095,67,.348],[13.5,64,.486],[14,66,.486],[14.5,64,.486],[15,66,.5]]],
-  ];
-  li.classList.add("useky");
-  li.id = "motiv";
-  const radek = document.createElement("div"), popis = b.querySelector("small");
-  radek.className = "mapa";
-  radek.setAttribute("role", "group");
-  radek.setAttribute("aria-label", "Porovnej návraty pěti zvýrazněných tónů");
-  useky.forEach(([nazev, text, noty], i) => {
-    const tl = document.createElement("button");
-    tl.type = "button";
-    tl.setAttribute("aria-label", nazev + " · " + text + " · " + cas(i * 8));
-    tl.innerHTML = '<svg aria-hidden="true" viewBox="0 0 160 48" preserveAspectRatio="none">' +
-      noty.map(([od, k, delka], j) => `<rect class="${j < 5 ? "motiv" : ""}" x="${od * 10}" y="${(81 - k) * 2.2}" width="${delka * 10 - .6}" height="3.6" rx="1.5"/>`).join("") +
-      '<line class="doba" x1="0" x2="0" y1="0" y2="48" visibility="hidden"/></svg>' + nazev;
-    tl.onclick = () => spust(b, soubor, i * 8);
-    radek.append(tl);
-  });
-  li.append(radek);
-  let ted = -1, nota;
-  b.prubeh = t => {
-    const i = t == null ? -1 : Math.min(Math.floor(t / 8), useky.length - 1);
-    if (i !== ted) {
-      radek.children[ted]?.removeAttribute("aria-current");
-      radek.children[ted]?.querySelector("line").setAttribute("visibility", "hidden");
-      ted = i;
-      radek.children[i]?.setAttribute("aria-current", "time");
-      popis.textContent = i < 0 ? styly : useky[i][1];
-    }
-    const doba = (t - i * 8) * 2;
-    const graf = radek.children[i]?.querySelector("svg");
-    const dalsi = graf?.children[useky[i][2].findIndex(([od, , d]) => od <= doba && doba < od + d)];
-    if (nota !== dalsi) {
-      nota?.classList.remove("ted");
-      nota = dalsi;
-      nota?.classList.add("ted");
-    }
-    if (graf) {
-      graf.lastElementChild.setAttribute("visibility", "visible");
-      graf.lastElementChild.setAttribute("transform", `translate(${doba * 10} 0)`);
-    }
-  };
-}
-function klavir(li, b, soubor) {
-  li.classList.add("useky");
-  li.id = "klavir";
-  const radek = document.createElement("div");
-  radek.className = "mapa";
-  radek.setAttribute("role", "group");
-  radek.setAttribute("aria-label", "Porovnej dvě verze skladby Klavír a pop");
-  const pulka = b.dataset.delka / 2;
-  for (const [od, nazev, podil, barva] of [[0, "Sólový klavír", 50, barvy.piano], [pulka, "S basou a bicími", 35, barvy.pop]]) {
-    const tl = document.createElement("button");
-    const pomer = `Klavír ${podil} % · Pop ${100 - podil} %`;
-    tl.type = "button";
-    tl.style.setProperty("--barva", barva);
-    tl.innerHTML = `${nazev}<small>${pomer}</small>`;
-    tl.setAttribute("aria-label", nazev + " · " + pomer + " · " + cas(od));
-    tl.onclick = () => spust(b, soubor, od);
-    radek.append(tl);
-  }
-  li.append(radek);
-  let ted;
-  b.prubeh = t => {
-    const dalsi = t == null ? null : radek.children[t < pulka ? 0 : 1];
-    if (ted === dalsi) return;
-    ted?.removeAttribute("aria-current");
-    ted = dalsi;
-    ted?.setAttribute("aria-current", "time");
-  };
-}
-// Délku každé dvojice určuje délka jednoho úseku ve vteřinách.
-function porovnej(li, b, soubor, styly, id, verze, ukazky) {
-  li.classList.add("useky");
-  li.id = id;
-  const radek = document.createElement("div"), popis = b.querySelector("small");
-  radek.className = "mapa";
-  const tlacitka = [];
-  let zacatek = 0;
-  for (const [styl, barva, delka, podil] of ukazky) {
-    const dvojice = document.createElement("div");
-    dvojice.style.setProperty("--barva", barva);
-    dvojice.innerHTML = `<span>${styl}</span>`;
-    if (podil) {
-      const pomer = document.createElement("small");
-      pomer.textContent = podil;
-      dvojice.append(pomer);
-    }
-    for (const [i, cislo] of verze.entries()) {
-      const text = i === 0 ? "Před" : "Po";
-      const tl = document.createElement("button"), od = zacatek;
-      zacatek += delka;
-      tl.type = "button";
-      tl.textContent = text;
-      tl.title = styl + " · " + cislo;
-      tl.setAttribute("aria-label", text + " · " + styl + (podil ? " " + podil : "") + " · verze " + cislo + " · " + cas(od));
-      tl.onclick = () => spust(b, soubor, od);
-      tlacitka.push({ od, tl });
-      dvojice.append(tl);
-    }
-    radek.append(dvojice);
-  }
-  li.append(radek);
-  let ted;
-  b.prubeh = t => {
-    let dalsi = null;
-    if (t != null) for (const { od, tl } of tlacitka) if (od <= t) dalsi = tl;
-    if (ted === dalsi) return;
-    ted?.removeAttribute("aria-current");
-    ted = dalsi;
-    ted?.setAttribute("aria-current", "time");
-    popis.textContent = ted?.title ?? styly;
-  };
-}
-// Sekundy, značka a tóny z mgen --chords pro pět nahrávek. U mixéru začíná výřez v 8. sekundě.
-const harmonie = {
-  "19-klavir-pop": [
-    [0,"E",2320],[2.5,"F♯7",1106],[5,"G♯m",2312],[7.5,"Hmaj7",3144],
-    [10,"E",2320],[12.5,"F♯7",1106],[15,"G♯m",2312],[17.5,"Hmaj7",3144],
-    [20,"E",2320],[22.5,"F♯7",1106],[25,"G♯m",2312],[27.5,"Hmaj7",3144],
-    [30,"E",2320],[32.5,"F♯7",1106],[35,"G♯m",2312],[37.5,"Hmaj7",3144]
-  ],
-  "18-vzdaleny-dopis": [
-    [0,"Gm7",1188],[2,"E♭",1160],[4,"Bmaj7",1572],[6,"F",545],[8,"Gm7",1188],[10,"E♭",1160],
-    [12,"Bmaj7",1572],[14,"F",545],[16,"Gm7",1188],[18,"E♭",1160],[20,"Bmaj7",1572],[22,"F",545],
-    [23,"D7",581],[24,"Gm7",1188],[26,"E♭",1160],[28,"Bmaj7",1572],[30,"F",545],[32,"Gm7",1188],
-    [34,"E♭",1160],[36,"Bmaj7",1572],[38,"F",545],[39,"D7",581],[40,"Badd9",1061],[42,"Dm",548],
-    [44,"Gm7",1188],[46,"E♭maj7",1164],[48,"Badd9",1061],[50,"Dm",548],[52,"Gm7",1188],[54,"F",545],
-    [56,"Gm7",1188],[58,"E♭add9",1192],[60,"B",1060],[62,"F",545],[64,"Gm7",1188],[66,"E♭add9",1192],
-    [68,"B",1060],[70,"F",545],[71,"D7",581],[72,"Gm7",1188],[74,"E♭add9",1192],[76,"B",1060],
-    [78,"F",545],[80,"Gm7",1188],[82,"E♭add9",1192],[84,"B",1060],[86,"F",545],[87,"D7",581],
-    [88,"Gm7",1188],[90,"E♭",1160],[92,"Bmaj7",1572],[94,"F",545],[96,"Gm7",1188],[98,"E♭",1160],
-    [100,"Bmaj7",1572],[102,"F",545],[103,"D7",581],[104,"Gm7",1188],[106,"E♭",1160],[108,"Bmaj7",1572],
-    [110,"F",545],[112,"Gm7",1188],[114,"E♭",1160],[116,"Bmaj7",1572],[118,"F",545],[119,"D7",581],
-    [120,"Gm7",1188],[122,"E♭add9",1192],[124,"B",1060],[126,"F",545],[128,"Gm7",1188],[130,"E♭add9",1192],
-    [132,"B",1060],[134,"F",545],[135,"D7",581],[136,"Gm7",1188],[138,"E♭add9",1192],[140,"B",1060],
-    [142,"F",545],[144,"Gm7",1188],[146,"E♭add9",1192],[148,"B",1060],[150,"F",545],[151,"D7",581],
-    [152,"E♭maj7",1164],[154,"F7",553],[156,"Gm7",1188],[158,"Dm7",549],[160,"E♭maj7",1164],[162,"F7",553],
-    [164,"Gm7",1188],[166,"Dm7",549],[167,"B7",1316],[168,"E♭maj7",1164],[170,"F7",553],[172,"Gm7",1188],
-    [174,"Dm7",549],[176,"E♭maj7",1164],[178,"F7",553],[180,"Gm7",1188],[182,"Dm7",549],[183,"B7",1316],
-    [184,"Gm7",1188],[186,"E♭add9",1192],[188,"B",1060],[190,"F",545],[192,"Gm7",1188],[194,"E♭add9",1192],
-    [196,"B",1060],[198,"F",545],[199,"D7",581],[200,"Gm7",1188],[202,"E♭add9",1192],[204,"B",1060],
-    [206,"F",545],[208,"Gm7",1188],[210,"E♭add9",1192],[212,"B",1060],[214,"F",545],[215,"D7",581],
-    [216,"Gm7",1188],[218,"E♭",1160],[220,"Bmaj7",1572],[222,"F",545],[224,"Gm7",1188],[226,"E♭",1160],
-    [228,"Bmaj7",1572],[230,"F",545],[231,"D7",581],
-  ],
-  "13-hrave-ticho": [
-    [0,"E",2320],[2,"F♯",1090],[4,"H",2120],[6,"G♯m",2312],[10,"F♯",1090],[12,"E",2320],
-    [14,"F♯",1090],[16,"G♯m",2312],[18,"F♯",1090],[20,"E",2320],[22,"F♯",1090],[23,"D♯7",1162],
-    [24,"E",2320],[26,"F♯",1090],[28,"H",2120],[30,"G♯m",2312],[32,"E",2320],[34,"F♯",1090],
-    [36,"H",2120],[38,"G♯m",2312],[40,"E",2320],[42,"F♯",1090],[44,"H",2120],[46,"G♯m",2312],
-    [48,"E",2320],[50,"F♯",1090],[52,"H",2120],[54,"G♯m",2312],[56,"H",2120],[58,"F♯",1090],
-    [60,"G♯m",2312],[62,"E",2320],[64,"H",2120],[66,"F♯",1090],[68,"G♯m",2312],[70,"F♯",1090],
-    [72,"G♯m",2312],[74,"F♯",1090],[76,"E",2320],[78,"F♯",1090],[80,"G♯m",2312],[82,"F♯",1090],
-    [84,"E",2320],[86,"F♯",1090],[87,"D♯7",1162],[88,"G♯m",2312],[90,"F♯",1090],[92,"E",2320],
-    [94,"F♯",1090],[96,"G♯m",2312],[98,"F♯",1090],[100,"E",2320],[102,"F♯",1090],[103,"D♯7",1162],
-    [104,"E",2320],[106,"F♯",1090],[108,"H",2120],[110,"G♯m",2312],[112,"E",2320],[114,"F♯",1090],
-    [116,"H",2120],[118,"G♯m",2312],[120,"Hmaj7",3144],[122,"F♯7",1106],[124,"G♯m7",2376],[126,"E",2320],
-    [128,"Hmaj7",3144],[130,"F♯7",1106],[132,"G♯m7",2376],[134,"E",2320],[136,"H",2120],[138,"F♯",1090],
-    [140,"G♯m",2312],[142,"E",2320],[144,"H",2120],[146,"F♯",1090],[148,"G♯m",2312],[150,"F♯",1090],
-    [152,"G♯m",2312],[154,"F♯",1090],[156,"E",2320],[158,"F♯",1090],[160,"G♯m",2312],[162,"F♯",1090],
-    [164,"E",2320],[166,"F♯",1090],[167,"D♯7",1162],[168,"G♯m",2312],[170,"F♯",1090],[172,"E",2320],
-    [174,"F♯",1090],[176,"G♯m",2312],[178,"F♯",1090],[180,"E",2320],[182,"F♯",1090],[183,"D♯7",1162],
-    [184,"G♯m",2312],[186,"F♯",1090],[188,"E",2320],[190,"F♯",1090],[192,"G♯m",2312],[194,"F♯",1090],
-    [196,"E",2320],[198,"F♯",1090],[199,"D♯7",1162],[200,"E",2320],[202,"F♯",1090],[204,"H",2120],
-    [206,"G♯m",2312],
-  ],
-  "14-modra-stanice": [
-    [0,"D♯m",1096],[2,"H",2120],[4,"F♯maj7",1122],[6,"C♯7",2338],[8,"D♯m",1096],[10,"H",2120],
-    [12,"F♯maj7",1122],[14,"C♯7",2338],[16,"D♯m",1096],[18,"H",2120],[20,"F♯maj7",1122],[22,"C♯7",2338],
-    [23,"A♯7",1316],[24,"D♯m",1096],[26,"H",2120],[28,"F♯maj7",1122],[30,"C♯7",2338],[32,"D♯m",1096],
-    [34,"H",2120],[36,"F♯maj7",1122],[38,"C♯7",2338],[39,"A♯7",1316],[40,"D♯m7",1098],[42,"H6",2376],
-    [44,"F♯",1090],[46,"C♯",290],[48,"D♯m7",1098],[50,"H6",2376],[52,"F♯",1090],[54,"C♯",290],
-    [56,"A♭",265],[58,"B7",1316],[60,"E♭",1160],[62,"Cm",137],[64,"A♭",265],[66,"B7",1316],
-    [68,"E♭",1160],[70,"Cm",137],[71,"E♭7sus4",1290],[72,"D♯m",1096],[74,"H",2120],[76,"F♯maj7",1122],
-    [78,"C♯7",2338],[80,"D♯m",1096],[82,"H",2120],[84,"F♯maj7",1122],[86,"C♯7",2338],[87,"A♯7",1316],
-    [88,"D♯m",1096],[90,"H",2120],[92,"F♯maj7",1122],[94,"C♯7",2338],[96,"D♯m",1096],[98,"H",2120],
-    [100,"F♯maj7",1122],[102,"C♯7",2338],[103,"A♯7",1316],[104,"D♯m7",1098],[106,"H6",2376],[108,"F♯",1090],
-    [110,"C♯",290],[112,"D♯m7",1098],[114,"H6",2376],[116,"F♯",1090],[118,"C♯",290],[120,"A♭",265],
-    [122,"B7",1316],[124,"E♭",1160],[126,"Cm",137],[128,"A♭",265],[130,"B7",1316],[132,"E♭",1160],
-    [134,"Cm",137],[135,"E♭7sus4",1290],[136,"A♭",265],[138,"B7",1316],[140,"E♭",1160],[142,"Cm",137],
-    [144,"A♭",265],[146,"B7",1316],[148,"E♭",1160],[150,"Cm",137],[151,"E♭7sus4",1290],[152,"E♭m7",1098],
-    [154,"D♭",290],[156,"A♭",265],[158,"E♭m7",1098],[162,"D♭",290],[164,"A♭",265],[166,"E♭m7",1098],
-    [167,"B7",1316],[168,"A♭",265],[170,"B7",1316],[172,"E♭",1160],[174,"Cm",137],[176,"A♭",265],
-    [178,"B7",1316],[180,"E♭",1160],[182,"Cm",137],[183,"E♭7sus4",1290],[184,"A♭",265],[186,"B7",1316],
-    [188,"E♭",1160],[190,"Cm",137],[192,"A♭",265],[194,"B7",1316],[196,"E♭",1160],[198,"Cm",137],
-    [199,"E♭7sus4",1290],[200,"A♭",265],[202,"B7",1316],[204,"E♭",1160],[206,"Cm",137],[208,"A♭",265],
-    [210,"B7",1316],[212,"E♭",1160],[214,"Cm",137],[215,"E♭7sus4",1290],[216,"D♯m",1096],[218,"H",2120],
-    [220,"F♯maj7",1122],[222,"C♯7",2338],
-  ],
-  "15-mixer": [
-    [0,"F♯m",578],[2,"E",2320],[4,"Dmaj7",582],[6,"E",2320],[8,"F♯m",578],[10,"E",2320],
-    [12,"Dmaj7",582],[14,"E",2320],[15,"C♯7",2338],[16,"F♯m",578],[18,"Dmaj7",582],[20,"A",530],
-    [22,"E",2320],[24,"F♯m",578],[26,"Dmaj7",582],[28,"A",530],[30,"E",2320],[32,"F♯m7",594],
-    [34,"Hm7",2628],[36,"D",580],[38,"C♯m",274],[40,"F♯m7",594],[42,"Hm7",2628],[44,"D",580],
-    [46,"C♯m",274],
-  ],
-};
-function akordy(li, b, zmeny) {
-  const pole = document.createElement("div");
-  pole.className = "akordy";
-  pole.hidden = true;
-  pole.innerHTML = '<div><small>Teď</small><strong></strong></div><div class="dalsi"><small>Potom</small><strong></strong></div><svg viewBox="0 0 210 60" aria-hidden="true"></svg>';
-  const [ted, dalsi] = pole.querySelectorAll("strong"), klavir = pole.querySelector("svg");
-  const puvodni = b.prubeh;
-  let minule = -1;
-  b.prubeh = t => {
-    puvodni(t);
-    let i = -1;
-    while (t != null && i + 1 < zmeny.length && zmeny[i + 1][0] <= t) ++i;
-    if (i === minule) return;
-    minule = i;
-    pole.hidden = i < 0;
-    if (pole.hidden) return;
-    const [, znacka, maska] = zmeny[i];
-    ted.textContent = znacka;
-    dalsi.textContent = zmeny[i + 1]?.[1] ?? "—";
-    const bile = [0,2,4,5,7,9,11];
-    function klavesa(n, x, cerna) {
-      const h = cerna ? 36 : 60, vybrana = maska & (1 << n);
-      const barva = vybrana ? "#72d8df" : cerna ? "#0b0c12" : "#f5f2eb";
-      return `<rect x="${x - (cerna ? 9 : 15)}" y="0" width="${cerna ? 18 : 30}" height="${h}" rx="3" fill="${barva}" stroke="#1f222e" stroke-width="2"/>` +
-        (vybrana ? `<circle cx="${x}" cy="${h - 8}" r="2.8" fill="#0b0c12"/>` : "");
-    }
-    klavir.innerHTML = bile.map((n, k) => klavesa(n, 30*k+15, false)).join("") +
-      bile.map((n, k) => n === 4 || n === 11 ? "" : klavesa(n+1, 30*k+30, true)).join("");
-  };
-  li.append(pole);
-}
-// Stejné pořadí a délky úryvků jako v tools/listen/genres.py.
-const zanry = [
-  "House", "Deep house", "Techno", "Trance", "Drum & bass",
-  "Dubstep", "Future bass", "Synthwave", "Ambient", "Trip hop / downtempo",
-  "Lo-fi beaty", "Electro", "UK garage", "Chiptune (8bit)", "Disco",
-  "Funk", "Soul / Motown", "Neo-soul / R&B", "Hip-hop (boom bap)", "Trap",
-  "Reggae", "Dub", "Afrobeat", "Swing / jazz", "Jazzová balada",
-  "Bossa nova", "Blues", "Fusion / acid jazz", "Rock", "Indie / alternativa",
-  "Metal", "Punk rock", "Post-rock", "Country", "Folk / akustika",
-  "Salsa", "Samba", "Reggaeton", "Tango", "Cumbia",
-  "Keltská hudba", "Dechovka / polka", "Filmová / epická", "Klasická hudba", "Baroko",
-  "Minimalismus", "Sólový klavír", "Pop", "Synth-pop (80s)", "Industrial",
-];
-const mixy = [
-  "Klavír + pop · 50 / 50", "Klavír + swing · 50 / 50", "DnB + film · 60 / 40",
-  "Metal + klasika · 60 / 40", "Swing + hip-hop · 45 / 55", "Folk + house · 55 / 45",
-  "Techno + film + metal · 60 / 25 / 15", "Techno + DnB · 20 / 80", "Techno + DnB · 80 / 20",
-  "Techno + industrial · 55 / 45"
-];
-function vyberUkazky(li, b, soubor, id, delka, jmena) {
-  li.id = id;
-  li.classList.add("useky");
-  const radek = document.createElement("div"), vyber = document.createElement("select");
-  radek.className = "vyber-ukazky";
-  vyber.setAttribute("aria-label", id === "zanry" ? "Přehrát žánr" : "Přehrát mix žánrů");
-  jmena.forEach((jmeno, i) => vyber.add(new Option(jmeno, i)));
-  const popis = b.querySelector("small"), uvod = popis.textContent;
-  function hrat(i) { spust(b, soubor, (i + jmena.length) % jmena.length * delka); }
-  vyber.onchange = () => hrat(vyber.selectedIndex);
-  function krok(smer) {
-    const tl = document.createElement("button");
-    tl.type = "button";
-    tl.textContent = smer > 0 ? "→" : "←";
-    tl.setAttribute("aria-label", smer > 0 ? "Další ukázka" : "Předchozí ukázka");
-    tl.onclick = () => hrat(vyber.selectedIndex + smer);
-    return tl;
-  }
-  radek.append(krok(-1), vyber, krok(1));
-  li.append(radek);
-  let minule = -1;
-  b.prubeh = t => {
-    const i = t == null ? -1 : Math.min(jmena.length - 1, Math.floor(t / delka));
-    if (i === minule) return;
-    minule = i;
-    vyber.selectedIndex = Math.max(0, i);
-    popis.textContent = i < 0 ? uvod : (i + 1) + " / " + jmena.length + " · " + jmena[i];
-  };
-}
-const ukazky = [
-  ["22-klub", "Jak se změnil zvuk", "Porovnej verze 1.15 a 1.16", {}, 128],
-  ["23-zanry", "50 původních žánrů", "Každý hraje 12 sekund", {}, 600],
-  ["24-mix", "Jak znějí kombinace", "10 mixů po 16 sekundách", {}, 160],
-  ["25-techno", "Techno · Zimní ticho", "139 BPM · první drop v 0:34", {}, 227.298],
-  ["26-dnb", "Drum & bass · Mlžné ráno", "174 BPM · návrat po pauze ve 2:28", {}, 203.788],
-  ["27-klavir", "Pop na klavír · Večerní pouto", "50 / 50 · návrat refrénu v 1:23", {}, 230.175],
-  ["28-trojice", "Techno, film a metal", "60 / 25 / 15 · Zimní ticho ve třech stylech", {}, 227.525],
-  ["21-nastroje", "Jak znějí nástroje", "Porovnej verze 1.14 a 1.15", {}, 112],
-  ["20-styly", "Jak se mísí styly", "Porovnej verze 1.13 a 1.14", {}, 72],
-  ["19-klavir-pop", "Klavír a pop", "Stejná melodie, jiný doprovod", {}, 40],
-  ["18-vzdaleny-dopis", "Vzdálený dopis", "Indie · Porovnej tři refrény", { indie: 100 }, 232],
-  ["13-hrave-ticho", "Hravé ticho", "První refrén v 0:08", { pop: 100 }, 208],
-  ["14-modra-stanice", "Modrá stanice", "První refrén v 0:56", { pop: 100 }, 224],
-  ["15-mixer", "Kosmické léto · Mixér", "Synthwave od bicích po sólo", { synthwave: 100 }, 48],
-  ["17-vecerni-pouto", "Večerní pouto", "Sleduj pět tyrkysových tónů", { synthwave: 60, house: 40 }, 32],
-  ["16-souhra", "Souhra · Před a po", "Verze 1.9 a 1.10", {}, 48],
-  ["12-bici", "Dva rytmy · Rock", "bicí a celá kapela při 120 BPM", { rock: 100 }, 32],
-  ["11-radio", "Mlžná noc · Rádio", "trance, techno, drum &amp; bass a filmová hudba", radio[0], 80, radio],
-  ["10-navrat-motivu", "Návrat motivu", "pop a funk, motiv od 0:08 a návrat od 0:24", { pop: 55, funk: 45 }, 40],
-  ["01-noc-synthwave-techno-ambient", "Noční jízda", "synthwave, techno a ambient", { synthwave: 65, techno: 20, ambient: 15 }, 90],
-  ["02-kavarna-bossa-jazz-lofi", "Kavárna", "bossa nova, jazzová balada a lo-fi", { bossa: 50, jazzballad: 30, lofi: 20 }, 90],
-  ["03-elektroswing", "Elektroswing", "jazz a house", { swing: 55, house: 45 }, 90],
-  ["09-promena-technoambient-jazzfunk", "Proměna za jízdy", "z techna a ambientu do jazzu a funku, změna začíná ve 35. sekundě", { techno: 30, ambient: 20, swing: 30, funk: 20 }, 110],
-  ["04-filmova-s-kytarami", "Film s kytarami", "filmová hudba a post-rock", { film: 70, postrock: 30 }, 90],
-  ["05-barokni-techno", "Barokní techno", "techno a baroko", { techno: 60, baroque: 40 }, 90],
-  ["06-funk-soul-disco", "Taneční parket", "funk, soul a disco", { funk: 40, soul: 35, disco: 25 }, 90],
-  ["08-indie-rock", "Garáž", "rock a indie rock", { rock: 60, indie: 40 }, 90],
-  ["07-klavir", "Sám u klavíru", "sólový klavír", { piano: 100 }, 90],
-];
-const zvuk = document.getElementById("zvuk");
-const cas = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
-let hraje = null;
-for (const [soubor, nazev, styly, pomer, delka, zmeny] of ukazky) {
-  const li = document.createElement("li"), b = document.createElement("button");
-  b.type = "button"; b.setAttribute("aria-pressed", "false"); b.dataset.delka = delka;
-  b.innerHTML = `<span class="hraj" aria-hidden="true"><svg class="jdi" viewBox="0 0 24 24"><path d="M8 5.1v13.8a1 1 0 0 0 1.5.8l10.9-6.9a1 1 0 0 0 0-1.6L9.5 4.3A1 1 0 0 0 8 5.1z"/></svg><svg class="stop" viewBox="0 0 24 24"><path d="M6.5 5h3.6v14H6.5zM13.9 5h3.6v14h-3.6z"/></svg></span>
-<span class="jmeno">${nazev}<small>${styly}</small></span><span class="pomer" aria-hidden="true">${pruh(pomer)}</span><span class="cas">${cas(delka)}</span><span class="kde" aria-hidden="true"></span>`;
-  if (soubor === "12-bici") rytmus(b, styly);
-  if (zmeny) {
-    b.dataset.radio = "";
-    const interval = 8 * 4 * 60 / 180;
-    let krok = -1;
-    b.prubeh = sekundy => {
-      const i = sekundy == null ? -1 : Math.min(zmeny.length - 1, Math.floor(sekundy / interval));
-      if (i === krok) return;
-      krok = i;
-      b.querySelector(".pomer").innerHTML = pruh(zmeny[i] || pomer);
-      const popis = b.querySelector(".jmeno small");
-      if (i < 0) popis.innerHTML = styly;
-      else popis.textContent = Object.entries(zmeny[i]).map(([k,v]) => `${nazvy[k] || k} ${v} %`).join(" · ");
-    };
-  }
-  b.onclick = () => {
-    if (hraje === b && !zvuk.paused) zvuk.pause();
-    else spust(b, soubor);
-  };
-  li.append(b);
-  if (soubor === "19-klavir-pop") klavir(li, b, soubor);
-  if (soubor === "18-vzdaleny-dopis") li.id = "gradace";
-  if (soubor === "15-mixer") mixer(li, b, soubor, styly);
-  if (soubor === "17-vecerni-pouto") motiv(li, b, soubor, styly);
-  if (soubor === "22-klub") porovnej(li, b, soubor, styly, "klub", ["1.15", "1.16"], [
-    ["Techno", "#a58bff", 16, "Kopák a basa"],
-    ["Drum & bass", "#ff6787", 16, "Break a drop"],
-    ["Metal", "#ffa974", 16, "Kytarový riff"],
-    ["Pop", barvy.pop, 16, "Hlavní motiv"]
-  ]);
-  if (soubor === "23-zanry") vyberUkazky(li, b, soubor, "zanry", 12, zanry);
-  if (soubor === "24-mix") vyberUkazky(li, b, soubor, "mixy", 16, mixy);
-  if (soubor === "21-nastroje") porovnej(li, b, soubor, styly, "nastroje", ["1.14", "1.15"], [
-    ["Klavír", barvy.piano, 10, "Dozvuk strun"],
-    ["Kytara", barvy.swing, 10, "Úhozy do strun"],
-    ["Akordeon", barvy.pop, 8, "Krátké akordy"],
-    ["Klarinet", barvy.ambient, 8, "Vázané tóny"],
-    ["Bicí", barvy.rock, 8, "Rockový rytmus"],
-    ["Štětky a basa", barvy.postrock, 12, "Tah po bláně"]
-  ]);
-  if (soubor === "20-styly") porovnej(li, b, soubor, styly, "styly", ["1.13", "1.14"], [
-    ["Klavír + pop", barvy.piano, 10, "50 / 50 %"],
-    ["Klavír, pop, funk", barvy.funk, 10, "45 / 45 / 10 %"],
-    ["Klavír + swing", barvy.swing, 8, "50 / 50 %"],
-    ["Pop + funk", barvy.pop, 8, "55 / 45 %"]
-  ]);
-  if (soubor === "16-souhra") porovnej(li, b, soubor, styly, "souhra", ["1.9", "1.10"], [
-    ["Pop + funk", barvy.pop, 8], ["Indie", barvy.indie, 8], ["Synth + house", "#c9a3ff", 8]
-  ]);
-  if (mapy[soubor]) mapa(li, b, soubor, nazev, styly);
-  if (soubor.startsWith("2") && mapy[soubor]) li.id = soubor === "27-klavir" ? "klavir-pop" : soubor.substring(3);
-  if (harmonie[soubor]) akordy(li, b, harmonie[soubor]);
-  const cislo = Number(soubor.split("-")[0]);
-  const cil = cislo < 22 ? "archiv" : cislo > 24 ? "cele" : "ukazky";
-  document.getElementById(cil).append(li);
-}
-let pokus = 0;
-function spust(b, soubor, od) {
-  const n = ++pokus;
-  if (hraje !== b) {
-    if (hraje) uklid(hraje);
-    hraje = b;
-    zvuk.src = "ukazky/" + soubor + ".m4a";
-  }
-  if (od != null) zvuk.currentTime = od;
-  b.prubeh?.(od ?? zvuk.currentTime);
-  zvuk.play().catch(() => {
-    if (hraje === b && pokus === n && zvuk.paused) { uklid(b); hraje = null; }
-  });
-}
-function uklid(b) {
-  b.prubeh?.(null);
-  b.setAttribute("aria-pressed", "false"); b.querySelector(".kde").style.transform = ""; b.querySelector(".cas").textContent = cas(b.dataset.delka);
-}
-zvuk.onplay = () => hraje?.setAttribute("aria-pressed", "true");
-let snimek;
-function krokHudby() {
-  if (!hraje || !hraje.prubeh || zvuk.paused) return;
-  hraje.prubeh(zvuk.currentTime);
-  snimek = requestAnimationFrame(krokHudby);
-}
-zvuk.onplaying = () => { cancelAnimationFrame(snimek); krokHudby(); };
-zvuk.onpause = () => { cancelAnimationFrame(snimek); hraje?.setAttribute("aria-pressed", "false"); };
-zvuk.onended = () => { if (hraje) uklid(hraje); hraje = null; };
-zvuk.ontimeupdate = () => {
-  if (!hraje || !zvuk.duration) return;
-  hraje.prubeh?.(zvuk.currentTime);
-  hraje.querySelector(".kde").style.transform = `scaleX(${zvuk.currentTime / zvuk.duration})`;
-  hraje.querySelector(".cas").textContent = cas(zvuk.duration - zvuk.currentTime);
-};
-</script>
+      <div class="transport">
+        <button id="repeat" aria-label="Opakovat skladbu" title="Opakovat skladbu" aria-pressed="false"><svg><use href="#i-repeat"/></svg></button>
+        <button id="previous" aria-label="Předchozí skladba" title="Předchozí skladba"><svg><use href="#i-next"/></svg></button>
+        <button id="play" aria-label="Přehrát" title="Přehrát"><svg><use href="#i-play"/></svg></button>
+        <button id="next" aria-label="Další skladba" title="Další skladba"><svg><use href="#i-next"/></svg></button>
+        <button id="save" aria-label="Uložit do oblíbených" title="Uložit do oblíbených" aria-pressed="false"><svg><use href="#i-heart"/></svg></button>
+      </div>
+      <div class="volume">
+        <button id="mute" aria-label="Ztlumit" title="Ztlumit"><svg><use href="#i-speaker"/></svg></button>
+        <input type="range" id="volume" min="0" max="100" value="80" aria-label="Hlasitost">
+      </div>
+    </section>
+    <section class="mixer" aria-label="Výběr a míchání žánrů">
+      <div class="mode">
+        <button id="blend" aria-pressed="true">Mix žánrů</button>
+        <button id="solo" aria-pressed="false">Jeden žánr</button>
+        <button id="random" title="Náhodný mix" aria-label="Náhodný mix"><svg><use href="#i-dice"/></svg><span>Zamíchat</span></button>
+      </div>
+      <div id="sliders"></div>
+      <div class="choose">
+        <div class="heading"><h2>Vyber žánry</h2><span id="count"></span></div>
+        <div id="quick"></div>
+        <button id="all" aria-haspopup="dialog"><svg><use href="#i-search"/></svg>Procházet všech 150 žánrů<svg><use href="#i-right"/></svg></button>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a href="https://garon.cz/">garon.cz</a>
+    <a href="android.html#instalace">Instalace na Android</a>
+    <a href="https://github.com/Garon92/MusicGenerator/blob/main/licences/README.md">Zvuky a licence</a>
+  </footer>
+  <dialog id="catalog" aria-labelledby="genresHeading">
+    <div class="heading"><h2 id="genresHeading">Všechny žánry</h2><button class="close" aria-label="Zavřít"><svg><use href="#i-close"/></svg></button></div>
+    <label class="search"><svg><use href="#i-search"/></svg><input id="query" type="search" aria-label="Hledat žánr" placeholder="Hledat žánr nebo skupinu" autocomplete="off" autofocus></label>
+    <div id="results" class="scroll"></div>
+    <div class="done"><span id="limit"></span><button class="close">Hotovo</button></div>
+  </dialog>
+  <dialog id="collection" aria-labelledby="libraryHeading">
+    <div class="heading"><h2 id="libraryHeading">Knihovna</h2><button class="close" aria-label="Zavřít"><svg><use href="#i-close"/></svg></button></div>
+    <div class="mode"><button id="likes" aria-pressed="true">Oblíbené</button><button id="recent" aria-pressed="false">Historie</button></div>
+    <div class="scroll" id="tracks"></div>
+    <p id="storage">Skladby zůstávají v tomto prohlížeči.</p>
+  </dialog>
 </body>
 </html>

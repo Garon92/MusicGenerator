@@ -1,15 +1,20 @@
 # Music Generator
 
-### [⬇️ Stáhnout APK (Android 8 a novější)](https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk)
+### [Přehrát v prohlížeči](https://garon.cz/musicgenerator/) · [⬇️ Stáhnout APK (Android 8 a novější)](https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk)
 
 [Jak nainstalovat](#instalace) · [poslechnout ukázky](#ukázky) · [všechny verze](https://github.com/Garon92/MusicGenerator/releases) · [Download for Android (English)](#english)
 
 [![Testy](https://github.com/Garon92/MusicGenerator/actions/workflows/android.yml/badge.svg)](https://github.com/Garon92/MusicGenerator/actions/workflows/android.yml)
 [![Vydání](https://github.com/Garon92/MusicGenerator/actions/workflows/release.yml/badge.svg)](https://github.com/Garon92/MusicGenerator/actions/workflows/release.yml)
 
-**Telefon skládá a hraje instrumentální hudbu přímo při poslechu.** Vyber si jeden ze **150 žánrů**
-nebo smíchej až pět. Po dohrání jedné skladby následuje další. Hudba funguje i bez internetu.
-Aplikace je zdarma, bez účtu a reklam.
+**Music Generator skládá a hraje instrumentální hudbu přímo v prohlížeči nebo na Androidu.**
+Vyber si jeden ze **150 žánrů** nebo smíchej až pět. Po dohrání jedné skladby následuje další.
+Obě verze jsou zdarma, bez účtu a reklam.
+
+Na počítači otevři [webový přehrávač](https://garon.cz/musicgenerator/) a stiskni **Přehrát**.
+Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hraje přímo na počítači.
+Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
+nástroje zabalené v APK a hraje i bez internetu.
 
 Ve verzi **1.23.0** máš po ruce 13 žánrů. Klepni na **Zobrazit všech 150 žánrů**
 a přibude dalších 137 v jedenácti skupinách. Hledat můžeš i bez diakritiky.
@@ -59,11 +64,11 @@ a [tehdejší poznámky z poslechu](docs/poslech/poslech-117.md) jsou v archivu.
 
 | Co si pustit | Na co se zaměřit |
 | --- | --- |
-| [Porovnání verzí 1.15 a 1.16](https://garon.cz/musicgenerator/#klub) | U techna, drum & bass, metalu a popu přepínej mezi **Před** a **Po**. Každá verze hraje 16 sekund. |
-| [Všech 50 žánrů](https://garon.cz/musicgenerator/#zanry) | Vyber si žánr nebo nech hrát celý desetiminutový přehled. Každý styl má 12 sekund, Industrial začíná v **9:48**. |
-| [Deset mixů](https://garon.cz/musicgenerator/#mixy) | Každá kombinace hraje 16 sekund. Porovnej techno s drum & bass v poměru 20/80 (**1:52**) a 80/20 (**2:08**). V **2:24** hraje techno s industriálem. |
+| [Porovnání verzí 1.15 a 1.16](https://garon.cz/musicgenerator/android.html#klub) | U techna, drum & bass, metalu a popu přepínej mezi **Před** a **Po**. Každá verze hraje 16 sekund. |
+| [Všech 50 žánrů](https://garon.cz/musicgenerator/android.html#zanry) | Vyber si žánr nebo nech hrát celý desetiminutový přehled. Každý styl má 12 sekund, Industrial začíná v **9:48**. |
+| [Deset mixů](https://garon.cz/musicgenerator/android.html#mixy) | Každá kombinace hraje 16 sekund. Porovnej techno s drum & bass v poměru 20/80 (**1:52**) a 80/20 (**2:08**). V **2:24** hraje techno s industriálem. |
 
-[Čtyři celé skladby s mapou](https://garon.cz/musicgenerator/#skladby) ukazují, jak se vyvíjí motiv.
+[Čtyři celé skladby s mapou](https://garon.cz/musicgenerator/android.html#skladby) ukazují, jak se vyvíjí motiv.
 Klepnutím na barevný úsek přejdeš rovnou k té části. První a čtvrtá nahrávka mají stejné výchozí číslo.
 V první hraje čisté techno, ve čtvrté se přidá filmový orchestr a metalová kytara.
 
@@ -95,7 +100,7 @@ mezi nástroje melodii, doprovod, basu a rytmus. Hráči se řídí stejnými zm
 společné tempo. Malá příměs může změnit jen frázování nebo přízvuky. Ani při poměru půl na půl
 nemusí oba styly znít stejně hlasitě.
 
-Zkus v **Mixu žánrů** vybrat **Sólový klavír** a **Pop**. Na začátku [ukázky mixů](https://garon.cz/musicgenerator/#mixy)
+Zkus v **Mixu žánrů** vybrat **Sólový klavír** a **Pop**. Na začátku [ukázky mixů](https://garon.cz/musicgenerator/android.html#mixy)
 hraje samotný klavír popovou skladbu. Pravá ruka vede melodii, levá drží basu a rozkládá akordy.
 Když v aplikaci zvýšíš podíl popu, postupně dostanou místo i baskytara a bicí.
 Od **0:16** v ukázce hraje klavír se swingem. Všimni si, kolik místa v hlubokých tónech
@@ -246,6 +251,24 @@ znovu i bez ukládání zvukové nahrávky. Při exportu začínají dozvuk a ko
 
 ### Sestavení a testy
 
+Webový přehrávač v `docs/` používá stejného skladatele a zvukovou banku jako Android.
+WebAssembly běží ve webovém workeru. Ten posílá krátké bloky sterea do AudioWorkletu.
+Pro místní poslech stačí spustit `python3 -m http.server 8080 --directory docs` a otevřít
+[localhost](http://localhost:8080/). Mimo localhost potřebuje Web Audio zabezpečené připojení HTTPS.
+
+Pro nové sestavení aktivuj Emscripten 7.0.5 a použij CMake, Python 3 a Node.js 24.
+Skript aktualizuje modul, zvukové banky a český katalog. Při změně publikovaných souborů
+změň i verzi `?v=` u odpovídajících odkazů v přehrávači.
+
+```bash
+tools/web/build.sh
+python3 tools/web/catalog.py --check
+node tools/web/smoke.mjs
+```
+
+Test projde všech 150 žánrů a sedm kombinací, přehraje začátek i část uprostřed
+a ověří přesnou shodu zvuku při návratu na začátek.
+
 Pro Android potřebuješ JDK 21 a Android SDK s NDK 29.0.14206865 a CMake 4.1.2.
 Z kořene projektu spusť první příkaz pro testy a sestavení. Druhý spustí testy na připojeném
 telefonu nebo emulátoru.
@@ -318,11 +341,11 @@ V tehdejším katalogu bylo 49 žánrů. Výsledky pro verzi 1.16.0 se z těchto
 
 | Datum | Verze | Co se měřilo |
 | --- | --- | --- |
-| 28. 12. 2026 | 1.15 | V [bance nástrojů](https://garon.cz/musicgenerator/#nastroje) bylo 2 698 vzorků včetně 186 zvuků uvolnění tónu, 36 tlumených úhozů a 17 nahrávek rezonance klavírních strun. |
-| 28. 12. 2026 | 1.13 → 1.14 | U [1 176 dvojic žánrů](engine/tests/arrangement.h) se měnil poměr 49/51 na 51/49. Ve verzi 1.13 se u 122 dvojic lišila tempa víc než 1,5krát. Ve verzi 1.14 byl největší rozdíl 2,13 %. [Ukázka kombinací](https://garon.cz/musicgenerator/#styly) |
-| 27. 12. 2026 | 1.12 | [Test gradace](engine/tests/dynamics.h) porovnal energii a sílu úhozů v 588 skladbách. [Tři návraty refrénu](https://garon.cz/musicgenerator/#gradace) |
-| 27. 12. 2026 | 1.11 | [Test motivu](engine/tests/motif.h) sledoval rytmus a směr prvních tří až pěti tónů. Začátek sloky a refrénu nebo dropu se shodoval u 1 022 z 1 056 skladeb s těmito částmi. Při 3 802 z 3 912 návratů se zachoval začátek a změnila odpověď. [Ukázka melodie](https://garon.cz/musicgenerator/#motiv) |
-| 27. 12. 2026 | 1.9 → 1.10 | [Test souhry](engine/tests/ensemble.h) porovnal 30 326 taktů s melodií ve 392 skladbách. Počet taktů s půltónovým střetem melodie a dalšího hlasu po dobu nejméně 0,18 doby klesl z 10 938 na 1 130. Půltón může být záměrný. [Ukázka souhry](https://garon.cz/musicgenerator/#souhra) |
+| 28. 12. 2026 | 1.15 | V [bance nástrojů](https://garon.cz/musicgenerator/android.html#nastroje) bylo 2 698 vzorků včetně 186 zvuků uvolnění tónu, 36 tlumených úhozů a 17 nahrávek rezonance klavírních strun. |
+| 28. 12. 2026 | 1.13 → 1.14 | U [1 176 dvojic žánrů](engine/tests/arrangement.h) se měnil poměr 49/51 na 51/49. Ve verzi 1.13 se u 122 dvojic lišila tempa víc než 1,5krát. Ve verzi 1.14 byl největší rozdíl 2,13 %. [Ukázka kombinací](https://garon.cz/musicgenerator/android.html#styly) |
+| 27. 12. 2026 | 1.12 | [Test gradace](engine/tests/dynamics.h) porovnal energii a sílu úhozů v 588 skladbách. [Tři návraty refrénu](https://garon.cz/musicgenerator/android.html#gradace) |
+| 27. 12. 2026 | 1.11 | [Test motivu](engine/tests/motif.h) sledoval rytmus a směr prvních tří až pěti tónů. Začátek sloky a refrénu nebo dropu se shodoval u 1 022 z 1 056 skladeb s těmito částmi. Při 3 802 z 3 912 návratů se zachoval začátek a změnila odpověď. [Ukázka melodie](https://garon.cz/musicgenerator/android.html#motiv) |
+| 27. 12. 2026 | 1.9 → 1.10 | [Test souhry](engine/tests/ensemble.h) porovnal 30 326 taktů s melodií ve 392 skladbách. Počet taktů s půltónovým střetem melodie a dalšího hlasu po dobu nejméně 0,18 doby klesl z 10 938 na 1 130. Půltón může být záměrný. [Ukázka souhry](https://garon.cz/musicgenerator/android.html#souhra) |
 
 <details>
 <summary>Starší výsledky opakování melodie, rytmu a stavby skladeb z 27. 12. 2026</summary>
@@ -379,11 +402,11 @@ Hudbu, kterou si uložíš, můžeš používat podle svého.
 
 ## English
 
-**[Download the APK for Android 8 or later](https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk)**
+**[Play in your browser](https://garon.cz/musicgenerator/)** · **[Download the APK for Android 8 or later](https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk)**
 
-**Music Generator** composes and plays instrumental music on your phone. Choose one of **150 genres**
-or combine up to five. A new piece starts when the last one ends. The app works offline, with no ads
-or account. It only goes online when you check for or download an update.
+**Music Generator** composes and plays instrumental music in your browser or on Android. Choose one of **150 genres**
+or combine up to five. A new piece starts when the last one ends. The web player loads instrument samples on demand
+and stores favorites locally in your browser. The Android app also works offline. Both are free of ads and require no account.
 
 Open the downloaded APK and allow installation from that source if Android asks. The app follows
 your phone’s language and supports Czech and English.
@@ -414,14 +437,14 @@ Reveal the genre and versions after listening.
 percussion. Listen for the low rumble following each techno kick and the bass taking the lead
 in drum & bass.
 
-- [Compare 1.15 and 1.16](https://garon.cz/musicgenerator/#klub) in techno, drum & bass, metal and pop.
+- [Compare 1.15 and 1.16](https://garon.cz/musicgenerator/android.html#klub) in techno, drum & bass, metal and pop.
   Switch between **Před** (before) and **Po** (after). Each 16-second excerpt starts at the same bar
   as its counterpart, with the same seed and instrument bank. Each version sets its own tempo.
-- [Hear all 50 genres](https://garon.cz/musicgenerator/#zanry) in ten minutes, 12 seconds per genre.
+- [Hear all 50 genres](https://garon.cz/musicgenerator/android.html#zanry) in ten minutes, 12 seconds per genre.
   Industrial starts at **9:48**.
-- [Try ten blends](https://garon.cz/musicgenerator/#mixy), 16 seconds each. Compare techno and
+- [Try ten blends](https://garon.cz/musicgenerator/android.html#mixy), 16 seconds each. Compare techno and
   drum & bass at 20/80 (**1:52**) and 80/20 (**2:08**), then techno and industrial at **2:24**.
-- [Listen to four complete tracks](https://garon.cz/musicgenerator/#skladby). Choose any section of
+- [Listen to four complete tracks](https://garon.cz/musicgenerator/android.html#skladby). Choose any section of
   the coloured timeline to hear a build, a drop or a returning chorus. Compare the first and fourth
   tracks to hear one techno idea with and without orchestra and metal guitar.
 
@@ -451,7 +474,7 @@ The percentages influence the tempo, phrasing and choice of musical roles. The p
 and follow the same chord changes. A small share may only affect accents. Equal shares can still
 produce a solo performance.
 
-At the start of the [blends reel](https://garon.cz/musicgenerator/#mixy), **Solo Piano** and **Pop**
+At the start of the [blends reel](https://garon.cz/musicgenerator/android.html#mixy), **Solo Piano** and **Pop**
 at 50/50 give you a pop song played with two hands on one piano. Increase the pop share in the app
 to bring in bass and drums. At **0:16**, listen to how the pianist leaves room for a walking bass
 in the swing example.

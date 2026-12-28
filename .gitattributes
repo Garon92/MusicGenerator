@@ -7,3 +7,6 @@ gradlew text eol=lf
 *.m4a binary
 *.ttf binary
 *.jar binary
+*.wasm binary
+docs/player/generator.js linguist-generated=true
+docs/player/catalog.js linguist-generated=true
