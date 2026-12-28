@@ -199,6 +199,10 @@ private:
     void perform(BarOut& o);
     int producerOf(int channel) const;
     void productionFor(BarOut& o, int owner);
+    void islands123(BarOut& out, int owner);
+    void rap123(BarOut& out, int owner);
+    void guitar123(BarOut& out, int owner);
+    void exchanges(BarOut& out, int owner);
     void foreground(BarOut& out, int owner);
     void direct(BarOut& o, int owner);
     void balance(MixState& mix) const;

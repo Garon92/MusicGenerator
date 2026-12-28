@@ -304,6 +304,34 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
     return o;
 }
 
+#include "islandpalette123.inc"
+#include "rap_palette123.inc"
+
+// A guest keeps the palette of the common book. A standalone band may
+// choose a different player. Use the same choices for lookahead and play.
+const std::vector<PatchWeight>& soloPatches(int genre, Role part) {
+    static const auto choices=[] {
+        std::map<std::pair<int,int>,std::vector<PatchWeight>> overrides;
+        for (int i=0; i<(int)genres().size(); ++i) {
+            const auto& source=genres()[i];
+            for (int j=0; j<RoleCount; ++j) {
+                const auto role=static_cast<Role>(j);
+                if (!source.has(role)) continue;
+                auto add=[&](const char* id,float weight) {
+                    overrides[{i,j}].push_back({patchIndex(id),weight});
+                };
+                if (islandPalette(source,role,add) || rapPalette(source,role,add)) continue;
+                if (role==RLead && source.id=="gospel") {
+                    add("organ",6); add("piano_bright",3);
+                }
+            }
+        }
+        return overrides;
+    }();
+    const auto it=choices.find({genre,part});
+    return it==choices.end() ? genres()[genre].part[part].patches : it->second;
+}
+
 int Composer::choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t seed, int avoid, std::string* bank) {
     auto& P = patches();
     if (sp.pianoShare > 0 && sp.src[r] == styleIndex("piano") && (!s.families || (s.families & 1))) {
@@ -329,7 +357,11 @@ int Composer::choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t se
     };
     if (sp.src[r] >= 0) {
         const auto& source = (sp.produced ? genres() : sp.currentBook ? idioms() : styles())[sp.src[r]];
-        for (auto& x : ensemblePart(source, sp.produced && sp.blend).part[r].patches)
+        const bool solo = sp.produced && !sp.blend && !s.families && s.rhythm==RhythmAuto &&
+            std::none_of(std::begin(sp.locked), std::end(sp.locked), [](bool x){return x;});
+        const auto& options = solo ? soloPatches(sp.src[r],r)
+                                   : ensemblePart(source,sp.produced && sp.blend).part[r].patches;
+        for (const auto& x : options)
             add(x.patch, x.w, (uint64_t)sp.src[r]);
     }
     // When the user asks for other instruments than the style knows, these stand in.

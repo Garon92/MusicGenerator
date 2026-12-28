@@ -1,4 +1,4 @@
-#include "compose.h"
+#include "production.h"
 
 namespace mg {
 
@@ -178,6 +178,11 @@ void Composer::foreground(BarOut& out, int owner) {
     }
 }
 
+#include "islands123.inc"
+#include "rap123.inc"
+#include "guitar123.inc"
+#include "exchanges.inc"
+
 void Composer::productionFor(BarOut& o, int owner) {
     electronic(o, owner);
     song(o, owner);
@@ -186,6 +191,21 @@ void Composer::productionFor(BarOut& o, int owner) {
     roots(o, owner);
     guitars(o, owner);
     direct(o, owner);
+    // The full solo ensemble can trade phrases and leave entire
+    // instruments out. Never silence an assigned guest in a blend.
+    if (!spec.blend && !have.families && have.rhythm==RhythmAuto &&
+        std::none_of(std::begin(spec.locked), std::end(spec.locked), [](bool x){return x;})) {
+        const auto& id=book()[owner].id;
+        if (id=="dancehall" || id=="reggaeton" || id=="reggae" || id=="dub")
+            islands123(o,owner);
+        else if (id=="poprap" || id=="modernhiphop" || id=="gangsterrap" || id=="rap")
+            rap123(o,owner);
+        else if (id=="numetal" || id=="alternativerock" || id=="metalcore" || id=="rock")
+            guitar123(o,owner);
+        else if (id=="salsa" || id=="cumbia" || id=="soul" || id=="gospel" ||
+                 id=="swing" || id=="chiptune")
+            exchanges(o,owner);
+    }
     foreground(o, owner);
     // Rewritten breaks can add or silence the kick after stageLayers.
     // Drive the sidechain and source indicators from the performed bar.

@@ -71,6 +71,10 @@ static Settings randomSettings(Rng& r) {
 #include "band.h"
 #include "direction.h"
 #include "phrasing122.h"
+#include "islands123.h"
+#include "guitar123.h"
+#include "rap123.h"
+#include "exchanges.h"
 #include "answers122.h"
 #include "guestcalls122.h"
 
@@ -116,6 +120,10 @@ static void data() {
     testBand();
     testDirection();
     testPhrasing122();
+    testIslands123();
+    testGuitar123();
+    testRap123();
+    testExchanges();
     testAnswers122();
     testGuestCalls122();
     testRegister122();

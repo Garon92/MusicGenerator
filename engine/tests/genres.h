@@ -7,7 +7,9 @@ static void testGenres() {
         const auto& style = genres()[i];
         const char* id = style.id.c_str();
         std::set<int> palette;
-        for (auto& part : style.part) for (auto& choice : part.patches) {
+        for (const auto& part : style.part) for (const auto& choice : part.patches)
+            CHECK(choice.patch >= 0 && choice.patch < (int)patches().size(), "%s: neznámý nástroj", id);
+        for (int role=0;role<RoleCount;++role) for (const auto& choice : soloPatches((int)i,(Role)role)) {
             CHECK(choice.patch >= 0 && choice.patch < (int)patches().size(), "%s: neznámý nástroj", id);
             palette.insert(choice.patch);
         }
