@@ -1,7 +1,7 @@
-import {player} from './audio.js?v=124d';
-import {chance, dice} from './dice.js?v=124d';
-import {byId, mixer, sign} from './mixer.js?v=124d';
-import {orbit} from './orbit.js?v=124d';
+import {player} from './audio.js?v=124e';
+import {chance, dice} from './dice.js?v=124e';
+import {byId, mixer, sign} from './mixer.js?v=124e';
+import {orbit} from './orbit.js?v=124e';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
@@ -121,6 +121,10 @@ function barAt(time) {
   while (index + 1 < score.bars.length && score.bars[index+1].start <= time) index++;
   return index;
 }
+// The engine writes B and B♭, Czech musicians read H and B.
+function czechChord(name) {
+  return name?.replace(/(^|\/)B(♭?)/g, (_, before, flat) => before + (flat ? 'B' : 'H'));
+}
 function position(value) {
   elapsed = value;
   currentBar = barAt(value);
@@ -131,7 +135,7 @@ function position(value) {
     $('seek').setAttribute('aria-valuetext', clock(value) + ' z ' + clock(score.duration));
   }
   if (!playing || started) {
-    setStatus([sections[bar.section], bar.bpm + ' BPM', bar.chord].filter(Boolean).join('  ·  '));
+    setStatus([sections[bar.section], bar.bpm + ' BPM', czechChord(bar.chord)].filter(Boolean).join('  ·  '));
   }
 }
 function receive(data, analyser) {

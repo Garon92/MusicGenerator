@@ -108,6 +108,7 @@ import cz.garon.musicgenerator.R
 import cz.garon.musicgenerator.engine.Phase
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.engine.Style
+import cz.garon.musicgenerator.model.ChordCue
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.SongMap
 import cz.garon.musicgenerator.model.Tuning
@@ -447,7 +448,10 @@ private fun Song(playback: Playback, piece: Piece?, phase: Phase, empty: Boolean
             phase.wanted && pulse.waiting -> stringResource(R.string.now_loading)
             piece == null -> if (phase.wanted) "" else stringResource(R.string.tap_play)
             facts == null -> ""
-            else -> listOfNotNull(stringResource(Words.section(facts.section)), "${facts.bpm} BPM", facts.chord.ifEmpty { null }).joinToString(" · ")
+            else -> {
+                val chord = ChordCue.label(facts.chord, res.getBoolean(R.bool.english_titles))
+                listOf(stringResource(Words.section(facts.section)), "${facts.bpm} BPM", chord).filter { it.isNotEmpty() }.joinToString(" · ")
+            }
         }
         Text(line, Modifier.padding(top = 3.dp), color = Ink.quiet, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Timeline(playback, piece, pulse, color, openMap)
