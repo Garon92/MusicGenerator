@@ -344,6 +344,7 @@ private:
     void pack(BarOut& o);                                      // everything the guest may need during the piece
     void planVisit();
     void join(BarOut& o);
+    bool joinEarly(BarOut& o);                                 // while the guest's instruments are still loading
     Page pageFor(char letter, int from, int at, int total, unsigned needs);
     BarOut recite(const Page& page, int from);
     BarOut visitBar(std::vector<Composer>& who, const Page& page, int from);

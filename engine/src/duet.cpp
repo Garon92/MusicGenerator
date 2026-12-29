@@ -233,7 +233,7 @@ void Composer::welcome(const Settings& s, std::vector<float>& w) {
     if (c.guest >= 0) c.share = shareIn(list, c.guest) / (shareIn(list, c.guest) + shareIn(list, c.leader));
     Settings before = want, after = s;
     before.styles.clear(), after.styles.clear();
-    if (c.guest != cast.guest) visit = {}, plan = {};
+    if (c.guest != cast.guest) visit = Visit{}, plan = Plan{};
     else if (!(before == after)) visit.ready = false;          // another key or metre, the same visitor
     cast = c;
     w = only(cast.leader);
@@ -241,7 +241,7 @@ void Composer::welcome(const Settings& s, std::vector<float>& w) {
 void Composer::castPiece() {
     for (int ch = 0; ch < ChanCount; ++ch) if (seats[ch].taken) slots[ch].side = seats[ch].side, seats[ch].taken = false;
     plan = {};
-    visit = {};
+    visit = Visit{};
     cast = {};
     if (generation < GuestGeneration || byHand(have)) return;
     const Shares w = sharesOf(have.styles);
@@ -721,8 +721,31 @@ template<class Tones> Tones shadow(const Tones& tune, const std::vector<NoteOut>
 }
 }  // namespace
 
+// An instrument that is not here yet keeps its player waiting, not the band. A player who rests in this bar is not missed, though:
+// then the bar has to be the same as with everybody here, because its instruments were chosen that way (openingBanks).
+bool Composer::joinEarly(BarOut& o) {
+    const Manner& m = mannerOf(cast.guest);
+    auto away = [&](int from) { const ChannelSet& d = visit.desk[from]; return d.patch >= 0 && !d.bank.empty() && !ready(d.bank); };
+    bool late = away(CLead) || (plan.habit >= 0 && away(m.habit[plan.habit].chan));
+    if (plan.beat) for (int ch : {CKick, CSnare, CHats, CCym, CPerc, CBass}) late |= away(ch);
+    if (!late) return false;
+    Composer before(*this);
+    BarOut all = o;
+    ready = {};
+    join(all);
+    const bool missed = std::any_of(all.notes.begin(), all.notes.end(), [&](const NoteOut& n) {
+        const Seat& seat = seats[n.ch / 2];
+        return n.guest && seat.taken && !seat.bank.empty() && !before.ready(seat.bank);
+    });
+    if (missed) { *this = std::move(before); return false; }
+    ready = std::move(before.ready);
+    o = std::move(all);
+    return true;
+}
+
 void Composer::join(BarOut& o) {
     if (generation < GuestGeneration) return;
+    if (cast.guest >= 0 && ready && joinEarly(o)) return;
     // Remember how the band's own players are set up, somebody may borrow their chair.
     for (auto& s : o.sets) seats[s.ch / 2].own = s;
     for (auto& a : o.autos) if (a.kind == AutoKind::Gain) seats[a.chan].own.gain = a.value;
@@ -780,7 +803,6 @@ void Composer::join(BarOut& o) {
             say(x, .9f);
         }
     };
-    // An instrument that is not here yet keeps its player waiting, not the band.
     auto here = [&](int from) { const ChannelSet& d = visit.desk[from]; return d.patch >= 0 && (!ready || d.bank.empty() || ready(d.bank)); };
     const bool voiced = here(CLead), handy = plan.habit < 0 || here(m.habit[plan.habit].chan);
     const Way way = voiced ? plan.way : plan.habit >= 0 ? Way::Colour : Way::Rest;

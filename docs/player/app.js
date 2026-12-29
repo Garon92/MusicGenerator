@@ -1,12 +1,12 @@
-import {player} from './audio.js?v=126a';
-import {chance, dice} from './dice.js?v=126a';
-import {castOf, claimed, rotation} from './cast.js?v=126a';
-import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=126a';
-import {orbit, strokes, apart} from './orbit.js?v=126a';
-import {picker} from './picker.js?v=126a';
-import {read, write} from './store.js?v=126a';
-import {tube} from './tube.js?v=126a';
-import {wave} from './wave.js?v=126a';
+import {player} from './audio.js?v=126b';
+import {chance, dice} from './dice.js?v=126b';
+import {castOf, claimed, rotation} from './cast.js?v=126b';
+import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=126b';
+import {orbit, strokes, apart} from './orbit.js?v=126b';
+import {picker} from './picker.js?v=126b';
+import {read, write} from './store.js?v=126b';
+import {tube} from './tube.js?v=126b';
+import {wave} from './wave.js?v=126b';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
