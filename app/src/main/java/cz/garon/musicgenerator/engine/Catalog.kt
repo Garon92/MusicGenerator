@@ -23,6 +23,9 @@ enum class Family(@param:StringRes val title: Int, @param:StringRes val short: I
 
 class Style(val id: String, val index: Int, val family: Family, @param:StringRes val title: Int, val color: Color)
 
+/** Who leads a piece and who visits it. */
+data class Cast(val leader: Style, val guest: Style)
+
 /** The styles of the engine with names and colours for people. */
 class Catalog(val styles: List<Style>) {
     private val byId = styles.associateBy { it.id }

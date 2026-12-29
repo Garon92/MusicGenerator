@@ -18,6 +18,7 @@ struct Performance {
     float beats, beatMs;
     bool peak, ending; // chorus/drop, last bar of section
     const Spec& spec;
+    int pulse = -1;    // set by the band somebody visits: 0 a drummer, 1 a machine, 2 nobody keeps the time
 };
 
 // Keep drum machines, sequenced basses, arps and effects on their

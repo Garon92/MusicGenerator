@@ -945,7 +945,7 @@ void Composer::lead(BarOut& o) {
     bool pianist = generation >= MixGeneration && spec.src[RLead] == styleIndex("piano");
 
     // Solos and middle parts may go to another instrument.
-    if (!pianist && (L == 's' || L == 'c')) {
+    if (!pianist && !clock.on && (L == 's' || L == 'c')) {
         uint64_t who = combine(pieceSeed, L == 's' ? 300 + (uint64_t)sec * 2 + (uint64_t)(S.bars >= 24 && bar >= S.bars / 2) : 299);
         std::string b;
         int p = choosePatch(have, spec, RLead, who, develop ? slots[CComp].planned : slots[CComp].patch, &b);

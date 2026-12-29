@@ -77,6 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -113,10 +114,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.garon.musicgenerator.R
+import cz.garon.musicgenerator.engine.Cast
 import cz.garon.musicgenerator.engine.Catalog
 import cz.garon.musicgenerator.engine.Phase
 import cz.garon.musicgenerator.engine.Playback
@@ -147,9 +150,10 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
     val skilled by library.skilled.collectAsStateWithLifecycle()
     val phase by playback.phase.collectAsStateWithLifecycle()
     val piece by playback.piece.collectAsStateWithLifecycle()
-    // The ribbon, the time line and the tube go through the genres in the same order.
+    val cast by playback.cast.collectAsStateWithLifecycle()
+    // The time line and the tube go through the genres in the same order.
     val colors = remember(tuning) { tuning.mix.map { catalog.color(it.style) to it.weight } }
-    val lead by animateColorAsState(colors.maxByOrNull { it.second }?.first ?: Ink.unlit, label = "lead")
+    val lead by animateColorAsState(cast?.leader?.color ?: colors.maxByOrNull { it.second }?.first ?: Ink.unlit, label = "lead")
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     var open by rememberSaveable { mutableIntStateOf(0) }
     val query = rememberTextFieldState()
@@ -184,9 +188,22 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
             before.mix.size == Tuning.MAX_STYLES -> notes.say(res.getString(R.string.styles_full), res.getString(R.string.only, name), alone)
             else -> {
                 playback.toggleGenre(style.id)
-                if (!before.empty) notes.say(res.getString(R.string.added, name), res.getString(R.string.only, name), alone)
+                if (!before.empty) notes.say(res.getString(R.string.leads, name), res.getString(R.string.only, name), alone)
             }
         }
+    }
+
+    // The way back to the shares from before a finger took them.
+    var shares by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun shift(t: Tuning) {
+        if (shares == null) shares = playback.returning()
+        playback.drag(t)
+    }
+    fun settled() {
+        val back = shares ?: return
+        shares = null
+        library.learned()
+        playback.settle { leader -> notes.say(res.getString(R.string.leads, res.getString(leader.title)), res.getString(R.string.undo), back) }
     }
 
     fun start(mood: Mood) {
@@ -211,7 +228,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
             library.delete(preset)
             notes.say(res.getString(R.string.deleted, preset.name), res.getString(R.string.undo)) { library.restore(preset) }
         },
-        shift = playback::tune, settled = library::learned,
+        shift = ::shift, settled = ::settled,
         keep = { sheet = Sheet.Name }.takeIf { tuning.mix.size > 1 && !known(tuning) },
         clear = {
             val back = playback.returning()
@@ -225,8 +242,8 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
             val wide = maxWidth > 860.dp || maxWidth > 560.dp && maxWidth > maxHeight * 1.15f
             val low = maxHeight < 480.dp
             val rainbow = remember(shelves) { shelves.drop(1).map { it.color to 1f / (shelves.size - 1) } }
-            val lit = tuning.mix.sortedByDescending { it.weight }.mapNotNull { catalog.style(it.style) }
-            val ring: @Composable (Dp, (() -> Unit)?) -> Unit = { size, onClick -> Ring(lit, colors.ifEmpty { rainbow }, pulse, size, still || sheet != null, onClick) }
+            val lit = remember(tuning) { tuning.mix.sortedByDescending { it.weight }.mapNotNull { share -> catalog.style(share.style)?.let { it to share.weight } } }
+            val ring: @Composable (Dp, (() -> Unit)?) -> Unit = { size, onClick -> Ring(lit, cast, rainbow, pulse, size, still || sheet != null, onClick) }
             val top: @Composable () -> Unit = { TopBar(playback) { sheet = it } }
             val headline: @Composable (Boolean) -> Unit = { centered -> Headline(piece, phase, tuning.empty, pulse, centered) }
             val timeline: @Composable (Dp) -> Unit = { Timeline(playback, piece, place, colors, it) { sheet = Sheet.Map } }
@@ -508,10 +525,15 @@ private fun Caption(text: String, color: Color, modifier: Modifier = Modifier) =
     autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 11.5.sp, stepSize = 0.5.sp), maxLines = 1,
 )
 
-/** The ribbon with the chosen genres inside. Without any it goes through the colours of all the groups and slowly turns. */
+/** The ring with the chosen genres inside. Without any it goes through the colours of all the groups and slowly turns. */
 @Composable
-private fun Ring(lit: List<Style>, colors: List<Pair<Color, Float>>, pulse: Pulse, size: Dp, still: Boolean, onClick: (() -> Unit)?) {
+private fun Ring(lit: List<Pair<Style, Float>>, cast: Cast?, rainbow: List<Pair<Color, Float>>, pulse: Pulse, size: Dp, still: Boolean, onClick: (() -> Unit)?) {
     val ribbon = remember { Ribbon() }
+    // The leader's arc is on the left and the guest's on the right, like their signs.
+    val arcs = if (cast == null) lit else lit.sortedBy { (style) -> if (style == cast.guest) 0 else if (style == cast.leader) 2 else 1 }
+    val colors = if (arcs.isEmpty()) rainbow else arcs.map { (style, share) -> style.color to share }
+    val styles = lit.map { it.first }
+    val two = cast?.takeIf { it.leader in styles && it.guest in styles }
     val label = stringResource(R.string.pick)
     var angle by remember { mutableFloatStateOf(0f) }
     if (lit.isEmpty() && !still) WhileResumedEffect {
@@ -529,23 +551,64 @@ private fun Ring(lit: List<Style>, colors: List<Pair<Color, Float>>, pulse: Puls
         ) {
             Canvas(Modifier.matchParentSize().graphicsLayer { rotationZ = if (lit.isEmpty()) angle else 0f }.clearAndSetSemantics { }) {
                 pulse.frame
-                ribbon.colors(colors)
-                ribbon.shape(pulse.phase, pulse.bass, pulse.mid, pulse.high, this.size.width)
-                drawIntoCanvas { ribbon.draw(it.nativeCanvas, center.x, center.y, this.size.width) }
+                ribbon.mix(colors, if (two == null) -1 else colors.lastIndex, if (two == null) -1 else 0)
+                drawIntoCanvas { ribbon.draw(it.nativeCanvas, center.x, center.y, this.size.width, pulse.dance) }
             }
-            Names(lit, size)
+            if (two == null) Names(styles, size) else Duo(two, styles - listOf(two.leader, two.guest), pulse, size)
         }
     }
 }
 
+/** A name in the ring. Sizes follow the ring, not the system font size. Otherwise the names would run into the ribbon. */
+@Composable
+private fun Label(text: String, color: Color, high: Dp, lines: Int, least: Float = 0.62f) {
+    val letters = with(LocalDensity.current) { high.toSp() }
+    BasicText(
+        text,
+        style = TextStyle(color = color, fontFamily = Loud, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading, letterSpacing = letters * -0.03f),
+        autoSize = TextAutoSize.StepBased(minFontSize = letters * least, maxFontSize = letters, stepSize = letters * 0.04f), maxLines = lines,
+    )
+}
+
+private fun bright(color: Color) = lerp(color, Color.White, 0.38f)
+
+/** Who leads and who visits. Their signs move with their own notes. Those who wait for their piece are below. */
+@Composable
+private fun Duo(cast: Cast, later: List<Style>, pulse: Pulse, ring: Dp) {
+    val both = listOf(cast.leader to cast.leader.color, cast.guest to apart(cast.leader.color, cast.guest.color))
+    // In a small ring nobody could read them. The signs are enough there.
+    val small = ring < 157.dp
+    val said = TextStyle(color = Ink.quiet, fontFamily = Plain, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { max(10.5.dp, ring * 0.036f).toSp() })
+    Column(Modifier.width(ring * 0.62f), Arrangement.spacedBy(ring * 0.012f), Alignment.CenterHorizontally) {
+        Row(horizontalArrangement = Arrangement.spacedBy(ring * 0.06f), verticalAlignment = Alignment.Bottom) {
+            both.forEachIndexed { i, (style, color) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val part = if (i == 0) 0.23f else 0.18f
+                    Sign(style.id, color, Modifier.size(ring * if (small) part * 1.2f else part).graphicsLayer {
+                        pulse.frame
+                        scaleX = 1 + 0.16f * pulse.dance.flash[i]
+                        scaleY = scaleX
+                    }, lit = true)
+                    if (!small) BasicText(stringResource(if (i == 0) R.string.leader else R.string.guest), style = said, maxLines = 1)
+                }
+            }
+        }
+        if (!small) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            both.forEachIndexed { i, (style, color) -> Label(stringResource(style.title), bright(color), ring * if (i == 0) 0.06f else 0.054f, 1) }
+        }
+        if (!small && later.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(ring * 0.016f), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(stringResource(R.string.later), style = said, maxLines = 1)
+            for (style in later) Sign(style.id, style.color, Modifier.size(ring * 0.08f).alpha(0.62f), lit = true)
+        }
+    }
+}
+
+/** The chosen genres where nobody leads: a single one, or a piece from before there were guests. */
 @Composable
 private fun Names(styles: List<Style>, ring: Dp) {
     val count = styles.size
-    // Sizes follow the ring, not the system font size. Otherwise the names would run into the ribbon.
     fun share(of: Float) = ring * of
     val high = share(when (count) { 0 -> 0.082f; 1 -> 0.07f; 2, 3 -> 0.054f; 4 -> 0.049f; else -> 0.046f })
-    val letters = with(LocalDensity.current) { high.toSp() }
-    // In a small ring nobody could read them. The signs are enough there.
     val small = high < 8.5.dp
     Column(Modifier.width(share(if (count == 0) 0.54f else 0.6f)), Arrangement.spacedBy(share(0.026f)), Alignment.CenterHorizontally) {
         for (row in if (small && count > 3) styles.chunked(3) else listOf(styles)) Row(horizontalArrangement = Arrangement.spacedBy(share(if (small || count < 4) 0.03f else 0.02f))) {
@@ -554,14 +617,8 @@ private fun Names(styles: List<Style>, ring: Dp) {
         }
         if (small && count == 0) Sign("", Ink.paper, Modifier.size(share(0.36f)))
         if (!small) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            @Composable
-            fun label(text: String, color: Color, lines: Int) = BasicText(
-                text,
-                style = TextStyle(color = color, fontFamily = Loud, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading, letterSpacing = letters * -0.03f),
-                autoSize = TextAutoSize.StepBased(minFontSize = letters * 0.62f, maxFontSize = letters, stepSize = letters * 0.04f), maxLines = lines,
-            )
-            if (count == 0) label(stringResource(R.string.ask), Ink.paper, 3)
-            for (style in styles) label(stringResource(style.title), lerp(style.color, Color.White, 0.38f), if (count == 1) 2 else 1)
+            if (count == 0) Label(stringResource(R.string.ask), Ink.paper, high, 3)
+            for (style in styles) Label(stringResource(style.title), bright(style.color), high, if (count == 1) 2 else 1)
         }
     }
 }

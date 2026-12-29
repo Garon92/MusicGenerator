@@ -13,9 +13,10 @@
   --love: #ff51ab;
   --lead: #8a8ca3;
   --display: Unbounded, system-ui, sans-serif;
+  --text: Manrope, system-ui, sans-serif;
   background: var(--night);
   color: var(--ink);
-  font: 600 15px/1.45 Manrope, system-ui, sans-serif;
+  font: 600 15px/1.45 var(--text);
   -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box }
@@ -81,6 +82,17 @@ main { display: grid; grid-template-columns: minmax(330px,5fr) minmax(430px,6fr)
 #names .sign { width: 13cqw; height: 13cqw }
 #names .labels { display: grid; gap: .5cqw; text-wrap: balance }
 #names .labels span { overflow-wrap: anywhere; text-wrap: balance; color: color-mix(in srgb,var(--color),white 38%) }
+/* Who leads and who visits. Their signs move with their own notes, see orbit.js. */
+#names .pair { display: flex; justify-content: center; align-items: end; gap: 6cqw }
+#names .pair > span { display: grid; justify-items: center }
+#names .pair .sign { width: 23cqw; height: 23cqw }
+#names .pair > span + span .sign { width: 18cqw; height: 18cqw }
+#names small,#names .later { color: var(--muted); font: 700 max(10.5px,3.6cqw)/1.35 var(--text); letter-spacing: .01em }
+#names .pair + .labels { width: 62cqw; margin-top: -1.4cqw }
+#names .pair + .labels span { white-space: nowrap; line-height: 1.22 }
+#names .pair + .labels span:first-child { font-size: 1.12em }
+#names .later { align-items: center; gap: 1.6cqw; margin-top: -1.6cqw }
+#names .later .sign { width: 8cqw; height: 8cqw; opacity: .62 }
 #names[data-count="0"] { font-size: max(14px,8cqw); max-width: 65cqw }
 #names[data-count="1"] .sign { width: 28cqw; height: 28cqw }
 #names[data-count="1"] .labels { font-size: 1.2em }

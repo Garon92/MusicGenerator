@@ -8,6 +8,8 @@ Verze **1.24.1** upravila dalších devatenáct žánrů: pop punk, black metal,
 
 Verze **1.25.1** přepracovala čtyři žánry, které pořád zůstávaly nejdál: phonk, big beat, folk rock a folk. Tabulka i čísla ve srovnání s nahrávkami patří k ní.
 
+Verze **1.26** změnila [míchání žánrů](../../poslech/mixy.md). Samotné žánry hrají dál stejně. Na 600 skladbách, čtyřech od každého žánru, jsme ověřili, že se zvuk proti verzi 1.25.2 neliší ani o jediný vzorek. Tabulka proto platí i pro ni.
+
 ## Co se změnilo
 
 | Oblast | Co je nové |

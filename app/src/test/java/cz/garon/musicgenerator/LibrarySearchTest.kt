@@ -47,6 +47,17 @@ class LibrarySearchTest {
         assertTrue(search.find(listOf(piece), "jizda rock").isEmpty())
     }
 
+    /** Only two genres of a larger mix play in one piece. Whoever looks for another one does not want this piece. */
+    @Test
+    fun findsOnlyTheGenresThatPlay() {
+        val mix = Tuning.of("dnb" to 50, "techno" to 30, "piano" to 20)
+        val duo = piece.copy(tuning = mix, changes = listOf(TuningChange(8, Tuning.of("dnb" to 30, "techno" to 30, "piano" to 40))))
+        val old = duo.copy(seed = 9, generation = 12)
+        val search = LibrarySearch(title = { "Jaro" }, style = { it }, cast = { if (it.generation == 12) null else listOf("techno", "dnb") })
+        assertEquals(listOf(LibraryHit(duo), LibraryHit(old)), search.find(listOf(duo, old), "dnb techno"))
+        assertEquals(listOf(LibraryHit(old)), search.find(listOf(duo, old), "piano"))
+    }
+
     @Test
     fun variantsOfOneSeedStaySeparateAndKeepTheirOrder() {
         val plain = piece.copy(changes = emptyList())

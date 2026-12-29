@@ -40,10 +40,10 @@ Settings settingsOf(JNIEnv* env, jintArray styles_, jfloatArray weights_, jfloat
     Settings s;
     jsize n = env->GetArrayLength(styles_);
     std::vector<jint> id((size_t)n);
-    std::vector<jfloat> w((size_t)n), p((size_t)env->GetArrayLength(params_));
+    std::vector<jfloat> w((size_t)n), p(params_ ? (size_t)env->GetArrayLength(params_) : 0);
     env->GetIntArrayRegion(styles_, 0, n, id.data());
     env->GetFloatArrayRegion(weights_, 0, n, w.data());
-    env->GetFloatArrayRegion(params_, 0, (jsize)p.size(), p.data());
+    if (params_) env->GetFloatArrayRegion(params_, 0, (jsize)p.size(), p.data());
     for (jsize i = 0; i < n; i++) s.styles.push_back({id[(size_t)i], w[(size_t)i]});
     readParams(s, p.data(), p.size());
     return s;
@@ -72,7 +72,16 @@ NATIVE(jlong, create)(JNIEnv* env, jobject, jobject assets, jint sampleRate, jlo
     return reinterpret_cast<jlong>(h);
 }
 NATIVE(void, destroy)(JNIEnv* env, jobject, jlong h) { jobject k = of(h)->keep; delete of(h); env->DeleteGlobalRef(k); }
-NATIVE(void, set)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision) { of(h)->engine->set(settingsOf(env, s, w, p), revision); }
+NATIVE(jboolean, set)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision) { return of(h)->engine->set(settingsOf(env, s, w, p), revision); }
+// Leader and guest, -1 = nobody.
+static jintArray pairOf(JNIEnv* env, const Cast& cast) {
+    const jint two[] = {cast.leader, cast.guest};
+    jintArray out = env->NewIntArray(2);
+    env->SetIntArrayRegion(out, 0, 2, two);
+    return out;
+}
+NATIVE(jintArray, coming)(JNIEnv* env, jobject, jlong h) { return pairOf(env, of(h)->engine->coming()); }
+NATIVE(jintArray, cast)(JNIEnv* env, jobject, jintArray s, jfloatArray w, jlong seed) { return pairOf(env, castOf(settingsOf(env, s, w, nullptr).styles, (uint64_t)seed)); }
 NATIVE(void, planRadio)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision, jint bars) {
     of(h)->engine->planRadio(settingsOf(env, s, w, p), revision, bars);
 }
@@ -168,7 +177,7 @@ NATIVE(void, render)(JNIEnv* env, jobject, jlong h, jobject buffer, jint frames,
 NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray out) {
     Mark m; Meter q;
     if (!of(h)->engine->at(frame, &m, &q)) return false;
-    float v[73 + RoleCount]; int n = 0;
+    float v[75 + RoleCount]; int n = 0;
     for (float x : q.chan) v[n++] = x;
     v[n++] = q.low; v[n++] = q.mid;
     v[n++] = barPhase(m, frame, of(h)->engine->rate());
@@ -181,8 +190,23 @@ NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray ou
     v[n++] = (float)m.info.startMode; v[n++] = (float)m.startKey; v[n++] = (float)m.cue; v[n++] = (float)m.revision;
     for (int x : m.info.assigned) v[n++] = (float)x;
     v[n++] = (float)m.info.generation;
+    v[n++] = (float)m.info.leader; v[n++] = (float)m.info.guest;
     env->SetFloatArrayRegion(out, 0, std::min(n, (int)env->GetArrayLength(out)), v);
     return true;
+}
+// Notes that began between two frames, five numbers each: seconds since then, what it was, key, strength and whether the guest played it.
+NATIVE(jint, struck)(JNIEnv* env, jobject, jlong h, jlong after, jlong until, jfloatArray out) {
+    Struck seen[64];
+    float v[320];
+    const int count = of(h)->engine->struck(after, until, seen, std::min(64, (int)env->GetArrayLength(out) / 5));
+    const float rate = (float)of(h)->engine->rate();
+    for (int i = 0; i < count; ++i) {
+        const Strike& s = seen[i].strike;
+        const float row[] = {(float)(until - seen[i].frame) / rate, (float)s.kind, (float)s.key, s.strength, s.guest ? 1.f : 0.f};
+        std::copy(std::begin(row), std::end(row), v + 5 * i);
+    }
+    env->SetFloatArrayRegion(out, 0, 5 * count, v);
+    return count;
 }
 NATIVE(jlong, seedAt)(JNIEnv*, jobject, jlong h, jlong frame) { Mark m; return of(h)->engine->at(frame, &m, nullptr) ? (jlong)m.info.seed : 0; }
 NATIVE(jdouble, startBpmAt)(JNIEnv*, jobject, jlong h, jlong frame) { Mark m; return of(h)->engine->at(frame, &m, nullptr) ? m.info.startBpm : 0; }

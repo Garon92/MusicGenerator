@@ -1,7 +1,7 @@
 // The first Play click unlocks Web Audio. Score previews need only the Wasm
 // module. No sample downloads or live audio context before that click.
 export function player(receive) {
-  let worker, context, output, analyser, gain, ready;
+  let worker, context, output, gain, ready, mark;
   let scoreReady = false, early = [];
   let revision = 0, running = false, volume = .8;
 
@@ -11,7 +11,7 @@ export function player(receive) {
     running = false;
     worker?.terminate();
     context?.close();
-    worker = context = ready = output = analyser = gain = null;
+    worker = context = ready = output = gain = mark = null;
     receive({type: 'error'});
   }
 
@@ -23,7 +23,8 @@ export function player(receive) {
       early.push(data);
       return;
     }
-    receive(data, analyser);
+    if (data.clock !== undefined) mark = data;
+    receive(data);
     if (data.type === 'score') {
       scoreReady = true;
       for (const event of early) message({data: event});
@@ -31,11 +32,20 @@ export function player(receive) {
     }
   }
 
+  /** Which second of the song is leaving the speaker right now, for eyes that follow the ears. */
+  function heard() {
+    if (!mark || !running || context?.state !== 'running') return null;
+    const {contextTime, performanceTime} = context.getOutputTimestamp?.() ?? {};
+    const now = contextTime > 0 ? contextTime + (performance.now() - performanceTime) / 1000
+      : context.currentTime - (context.outputLatency || context.baseLatency || 0);
+    return mark.time + now - mark.clock;
+  }
+
   // cue: when the running music gives way. 'now', at its next 'beat' or at its next 'bar'.
   function prepare(track, bar = 0, cue = 'beat') {
     try {
       if (!worker) {
-        worker = new Worker(new URL('./worker.js?v=125c', import.meta.url), {type: 'module'});
+        worker = new Worker(new URL('./worker.js?v=126a', import.meta.url), {type: 'module'});
         worker.onmessage = message;
         worker.onerror = reset;
       }
@@ -44,21 +54,19 @@ export function player(receive) {
       scoreReady = false;
       early = [];
       if (!run) output?.port.postMessage({clear: id - .5});
-      worker.postMessage({type: 'plan', id, seed: track.seed, mix: track.mix, bar, cue, run});
+      worker.postMessage({type: 'plan', id, seed: track.seed, gen: track.gen, mixes: track.changes ?? [[0, track.mix]], bar, cue, run});
     } catch (error) { reset(error); }
   }
 
   async function connect(ctx, target) {
-    await ctx.audioWorklet.addModule(new URL('./output.js?v=125c', import.meta.url));
+    await ctx.audioWorklet.addModule(new URL('./output.js?v=126a', import.meta.url));
     if (ctx !== context) return;
     output = new AudioWorkletNode(ctx, 'music-output', {numberOfInputs: 0, outputChannelCount: [2]});
     output.onprocessorerror = reset;
     output.port.onmessage = message;
-    analyser = ctx.createAnalyser();
-    analyser.fftSize = 512;
     gain = ctx.createGain();
     gain.gain.value = volume;
-    output.connect(analyser).connect(gain).connect(ctx.destination);
+    output.connect(gain).connect(ctx.destination);
     const {port1, port2} = new MessageChannel();
     output.port.postMessage({pipe: port1}, [port1]);
     target.postMessage({type: 'connect', rate: ctx.sampleRate, port: port2}, [port2]);
@@ -85,8 +93,9 @@ export function player(receive) {
     scoreReady = false;
     early = [];
     output?.port.postMessage({clear: id - .5, soft: running});
-    worker?.postMessage({type: 'plan', id, mix: []});
+    worker?.postMessage({type: 'plan', id, mixes: []});
     running = false;
+    mark = null;
     setTimeout(() => { if (!running) context?.suspend(); }, 300);
   }
 
@@ -98,5 +107,5 @@ export function player(receive) {
     volume = value;
     if (gain) gain.gain.setTargetAtTime(volume, context.currentTime, .015);
   }
-  return {prepare, play, pause, silence, level};
+  return {prepare, play, pause, silence, level, heard};
 }

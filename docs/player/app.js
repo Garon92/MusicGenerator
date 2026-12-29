@@ -1,21 +1,29 @@
-import {player} from './audio.js?v=125c';
-import {chance, dice} from './dice.js?v=125c';
-import {byId, families, lights, moods, most, sameMix, spread, validMix} from './genres.js?v=125c';
-import {orbit} from './orbit.js?v=125c';
-import {picker} from './picker.js?v=125c';
-import {read, write} from './store.js?v=125c';
-import {tube} from './tube.js?v=125c';
-import {wave} from './wave.js?v=125c';
+import {player} from './audio.js?v=126a';
+import {chance, dice} from './dice.js?v=126a';
+import {castOf, claimed, rotation} from './cast.js?v=126a';
+import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=126a';
+import {orbit, strokes, apart} from './orbit.js?v=126a';
+import {picker} from './picker.js?v=126a';
+import {read, write} from './store.js?v=126a';
+import {tube} from './tube.js?v=126a';
+import {wave} from './wave.js?v=126a';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
                   k:'Zklidnění', u:'Gradace', d:'Vrchol', o:'Závěr', e:'Konec'};
-const newTrack = mix => ({seed: Math.floor(Math.random() * 2147483647) + 1, mix});
-const same = (a,b) => a.seed === b.seed && JSON.stringify(a.mix) === JSON.stringify(b.mix);
+const generation = 13;     // of the composer in the engine
+const turns = rotation();
+/** One genre leads a song and another one comes as its guest. `asked` leads now, otherwise they take turns by their shares. */
+const newTrack = (mix, asked) => ({seed: turns.seed(mix, asked), mix, gen: generation});
+/** [leader, guest]. In songs from before version 1.26 all the genres played at once. */
+const cast = song => song.gen >= generation && song.mix.length > 1 ? castOf(song.changes?.[0][1] ?? song.mix, song.seed) : [];
+const same = (a,b) => a.seed === b.seed && JSON.stringify(a.changes ?? a.mix) === JSON.stringify(b.changes ?? b.mix);
 const rainbow = families.map(family => ({color: byId.get(family.sign).color, share: 1 / families.length}));
 function loadTracks(key) {
   const songs = read(key, []);
-  return Array.isArray(songs) ? songs.filter(t => t?.title && validMix(t.mix) && Number.isInteger(t.seed)) : [];
+  return Array.isArray(songs) ? songs.filter(t => t?.title && validMix(t.mix) && t.mix.length && Number.isInteger(t.seed) &&
+    (t.gen === undefined || Number.isInteger(t.gen) && t.gen > 0 && t.gen <= generation) &&
+    (t.changes === undefined || Array.isArray(t.changes) && t.changes[0]?.[0] === 0 && t.changes.every(c => Number.isInteger(c?.[0]) && validMix(c[1])))) : [];
 }
 function button(id, name, icon) {
   const el = $(id);
@@ -40,7 +48,7 @@ let past = loadTracks('recent'), likes = loadTracks('likes');
 let own = read('mixes', []);
 own = Array.isArray(own) ? own.filter(m => typeof m?.name === 'string' && validMix(m.mix)) : [];
 let playing = false, started = false, repeat = false, dragging = false;
-let currentBar = 0, score, elapsed = 0, status = '', slow, noted;
+let currentBar = 0, score, elapsed = 0, status = '', slow, noted, dealt;
 let skilled = read('skilled', false);   // has already moved a divide in the mix
 // The library is ordered by recency. Going back must not put a just-replayed
 // song ahead of its own predecessor in the transport history.
@@ -52,8 +60,16 @@ const parts = tube($('tube'), {
   moving: paint,
   balance(mix) {
     if (!skilled) write('skilled', skilled = true);
-    show(mix);
-    select({...track, mix}, {bar: currentBar, cue: 'bar'});
+    const [leader] = cast(track), asked = claimed(track.mix, mix, leader);
+    if (asked && asked !== leader || !started) {
+      // The largest share takes the lead at once, with a band of its own.
+      const undo = returning();
+      change(mix, playing);
+      if (asked) note('Teď vede ' + byId.get(asked).name, 'Vrátit', undo);
+      return;
+    }
+    const before = (track.changes ?? [[0, track.mix]]).filter(([bar]) => !bar || bar <= currentBar);
+    select({...track, mix, changes: [...before, [currentBar + 1, mix]]}, {bar: currentBar, cue: 'bar'});
   },
   add: () => genres.focus(),
 });
@@ -83,68 +99,104 @@ function toggle(id) {
   } else {
     const share = Math.round(100 / (mix.length + 1));
     change([...(mix.length ? spread(mix, 100 - share) : []), [id, share]]);
-    if (mix.length) note('Přidáno: ' + name, 'Hrát jen ' + name, alone);
+    if (mix.length) note('Teď vede ' + name, 'Hrát jen ' + name, alone);
   }
 }
 /** A new choice brings a new song, and a choice is meant to be heard. */
 function change(mix, sound = true) {
-  show(mix);
   if (!mix.length) return hush();
-  select(newTrack(mix));
+  select(newTrack(mix, claimed(track.mix, mix, cast(track)[0])));
   if (sound && !playing) setPlaying(true);
 }
 /** The way back to exactly what is playing now. */
 function returning() {
   const song = track, bar = currentBar, sound = playing;
   return () => {
-    show(song.mix);
     if (!song.mix.length) return hush();
     select(song, {bar});
     if (sound && !playing) setPlaying(true);
   };
 }
 
-/** Colours of the mix. The ring, the time line and the tube go through the genres in the same order. */
+/** Colours of the mix. The time line and the tube go through the genres in the same order. */
 function paint(mix) {
-  const lead = mix.reduce((a, b) => b[1] > a[1] ? b : a, [null, 0])[0];
+  const [leader, guest] = cast(track);
+  const lead = leader ?? mix.reduce((a, b) => b[1] > a[1] ? b : a, [null, 0])[0];
   document.documentElement.style.setProperty('--lead', lead ? byId.get(lead).color : '#8a8ca3');
-  const colors = mix.map(([id, n]) => ({color: byId.get(id).color, share: n / 100}));
-  ring.colors(mix.length ? colors : rainbow);
-  line.colors(colors.map(({color, share}) => [color, share]));
+  // The leader's arc is on the left and the guest's on the right, like their signs.
+  const side = ([id]) => id === guest ? 0 : id === leader ? 2 : 1;
+  const arcs = (guest ? [...mix].sort((a, b) => side(a) - side(b)) : mix).map(([id, n]) => ({color: byId.get(id).color, share: n / 100}));
+  if (guest) ring.mix(arcs, arcs.length - 1, 0); else ring.mix(mix.length ? arcs : rainbow);
+  line.colors(mix.map(([id, n]) => [byId.get(id).color, n / 100]));
+}
+/** A name that never breaks between two lines. */
+const whole = id => byId.get(id).name.replaceAll(' ', '\u00a0');
+/** Names of genres, each in its colour. */
+function labels(ids, color = id => byId.get(id).color) {
+  const box = document.createElement('span');
+  box.className = 'labels';
+  for (const id of ids) {
+    const label = document.createElement('span');
+    label.style.setProperty('--color', color(id));
+    label.textContent = byId.get(id).name;
+    box.append(label);
+  }
+  return box;
+}
+/** In the ring: the leading genre and its guest, those who wait for their song below. */
+function pair([leader, guest], mix) {
+  const own = id => byId.get(id).color, color = id => id === guest ? apart(own(leader), own(guest)) : own(id);
+  const box = document.createElement('span');
+  box.className = 'pair';
+  for (const [id, role] of [[leader, 'vede'], [guest, 'host']]) {
+    box.insertAdjacentHTML('beforeend', '<span>' + sign(id) + '<small></small></span>');
+    box.lastChild.style.setProperty('--color', color(id));
+    box.lastChild.lastChild.textContent = role;
+  }
+  const rest = mix.map(([id]) => id).filter(id => id !== leader && id !== guest), later = lights(rest);
+  later.classList.add('later');
+  later.prepend('potom');
+  return [box, labels([leader, guest], color), ...(rest.length ? [later] : [])];
 }
 function show(mix) {
   paint(mix);
   parts.show(mix);
   genres.show(mix);
-  const names = document.createElement('span');
-  names.className = 'labels';
-  for (const [id] of [...mix].sort((a, b) => b[1] - a[1])) {
-    const label = document.createElement('span');
-    label.style.setProperty('--color', byId.get(id).color);
-    label.textContent = byId.get(id).name;
-    names.append(label);
-  }
-  if (!mix.length) names.textContent = 'Co chceš slyšet?';
-  $('names').replaceChildren(...(mix.length ? [lights(mix.map(([id]) => id))] : []), names);
-  $('names').dataset.count = mix.length;
+  const two = cast(track), ids = [...mix].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  $('names').replaceChildren(...(two.length ? pair(two, mix) : mix.length ? [lights(mix.map(([id]) => id)), labels(ids)] : ['Co chceš slyšet?']));
+  $('names').dataset.count = two.length ? 'two' : mix.length;
+  ring.dancers([...$('names').querySelectorAll('.pair .sign')]);
   $('clear').hidden = !mix.length;
   $('keep').hidden = mix.length < 2 || known(mix);
   $('coach').textContent = !mix.length ? 'Klepni na náladu, nebo si rozsviť vlastní žánry.'
-    : mix.length === 1 ? 'Přidej další žánr a smíchají se do jedné hudby.'
-    : !skilled ? 'Táhni za předěl a určíš, čeho bude víc.'
-    : [...mix].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${byId.get(id).name}\u00a0${n}\u00a0%`).join('\u00a0· ');
+    : mix.length === 1 ? 'Přidej další žánr. V každé skladbě jeden vede a druhý hostuje.'
+    : !skilled ? 'Táhni za předěl a určíš, kdo povede častěji.'
+    : 'Jak často vede: ' + [...mix].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${whole(id)}\u00a0${n}\u00a0%`).join('\u00a0· ');
   fit();
 }
 /** One line if it can be read, with smaller letters for several shares. Only long names get a second line. */
 function fit() {
+  for (const name of $('names').querySelectorAll('.pair + .labels span')) {
+    name.style.fontSize = '';
+    const text = document.createRange();
+    text.selectNodeContents(name);
+    const part = name.parentElement.clientWidth / text.getBoundingClientRect().width;
+    if (part < 1) name.style.fontSize = Math.max(9, parseFloat(getComputedStyle(name).fontSize) * part - .1) + 'px';
+  }
   const line = $('coach');
   line.style.fontSize = '';
   line.classList.remove('long');
   const room = line.clientWidth / line.scrollWidth, size = parseFloat(getComputedStyle(line).fontSize) * room - .1;
   if (room >= 1) return;
-  if (size >= 11) line.style.fontSize = size + 'px'; else line.classList.add('long');
+  if (size < 11) return void line.classList.add('long');
+  // Where letters stand on whole pixels, the width does not follow their size exactly.
+  for (let px = size; ; px -= .2) {
+    line.style.fontSize = px + 'px';
+    if (px < 10 || line.scrollWidth <= line.clientWidth) return;
+  }
 }
 addEventListener('resize', fit);
+document.fonts?.ready.then(fit);
 /** Saved mixes stay in this browser. */
 function keep(next) {
   own = next;
@@ -159,6 +211,7 @@ function select(next, {bar = 0, cue = 'beat', back: backStep = false} = {}) {
   navigatingBack = backStep;
   started = false;
   track = next;
+  show(track.mix);
   score = null;
   currentBar = bar;
   document.body.classList.remove('waiting');
@@ -175,6 +228,7 @@ function select(next, {bar = 0, cue = 'beat', back: backStep = false} = {}) {
 function hush() {
   clearTimeout(slow);
   track = {mix: []};
+  show([]);
   score = null;
   started = playing = false;
   currentBar = elapsed = 0;
@@ -237,7 +291,7 @@ function position(value) {
     setStatus([sections[bar.section], bar.bpm + ' BPM', bar.chord && 'akord ' + czechChord(bar.chord)].filter(Boolean).join('  ·  '));
   }
 }
-function receive(data, analyser) {
+function receive(data) {
   switch (data.type) {
     case 'score':
       score = data;
@@ -255,6 +309,12 @@ function receive(data, analyser) {
       break;
     case 'started':
       started = true;
+      if (track.seed !== dealt && !navigatingBack && track.gen >= generation) turns.heard(track.mix, track.seed);
+      dealt = track.seed;
+      ring.score(score.bars.map(({start, notes}) => {
+        let list;
+        return {start, notes: () => list ??= strokes(notes)};
+      }));
       clearTimeout(slow);
       document.body.classList.remove('turning');
       if (!navigatingBack && (!back.length || !same(back.at(-1), track))) {
@@ -268,10 +328,10 @@ function receive(data, analyser) {
         navigator.mediaSession.metadata = new MediaMetadata({title:track.title, artist:'Music Generator'});
       }
       position(elapsed);
-      if (playing) ring.play(analyser);
+      if (playing) ring.play(audio.heard);
       break;
     case 'time':
-      if (playing) ring.play(analyser);
+      if (playing) ring.play(audio.heard);
       position(data.time);
       break;
     case 'ended':
@@ -308,7 +368,6 @@ function setPlaying(value) {
   }
 }
 function openTrack(song, backStep = false) {
-  show(song.mix);
   select(song, {back: backStep});
 }
 function next() { if (!empty()) select(newTrack(track.mix)); }
@@ -399,9 +458,11 @@ function library(favorites) {
     row.innerHTML = '<button class="open"><span class="song-name"></span></button>' +
       '<button class="heart"><svg><use href="#i-heart"/></svg></button>';
     const description = document.createElement('small');
-    description.textContent = song.mix.map(([id,n]) => byId.get(id).name + '\u00a0' + n + '\u00a0%').join('\u00a0· ');
+    const two = cast(song);
+    description.textContent = two.length ? two.map(whole).join('\u00a0· host\u00a0')
+      : song.mix.map(([id,n]) => whole(id) + '\u00a0' + n + '\u00a0%').join('\u00a0· ');
     row.querySelector('.song-name').append(song.title, description);
-    row.firstChild.prepend(lights([...song.mix].sort((a,b) => b[1] - a[1]).slice(0, 3).map(([id]) => id)));
+    row.firstChild.prepend(lights(two.length ? two : [...song.mix].sort((a,b) => b[1] - a[1]).slice(0, 3).map(([id]) => id)));
     row.querySelector('.open').onclick = () => {
       $('collection').close();
       openTrack(song);
@@ -414,7 +475,7 @@ function library(favorites) {
     list.append(row);
   }
   if (!list.childElementCount) list.textContent = favorites ?
-    'Klepnutím na srdíčko u přehrávače si sem uložíš skladbu.' : 'Tady najdeš poslední přehrané skladby.';
+    'Když se ti skladba líbí, klepni na srdce vedle ovládání. Najdeš ji tady a kdykoli si ji pustíš znovu.' : 'Tady bude všechno, co ti zahrálo.';
 }
 $('likes').onclick = () => library(true);
 $('recent').onclick = () => library(false);
@@ -453,6 +514,5 @@ $('naming').onclose = () => {
 new IntersectionObserver(([entry]) => document.body.classList.toggle('away', !entry.isIntersecting)).observe($('title'));
 
 genres.saved(own);
-show(track.mix);
 if (empty()) hush();
 else select(track);

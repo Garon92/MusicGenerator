@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { circles, families, styles } from '../../docs/player/catalog.js';
 import { signs } from '../../docs/player/signs.js';
+import { castOf, rotation } from '../../docs/player/cast.js';
+import { strokes } from '../../docs/player/orbit.js';
 import create from '../../docs/player/generator.js';
 
 const seed = Number(process.argv[2] ?? 1234567);
@@ -40,18 +42,31 @@ const banks = new Map();
 const rate = 44100;
 const frames = 4096;
 
-function compose(mix) {
-  return m.ccall('mg_plan', 'string', ['number', 'string'], [seed, mix]);
+// changes: '24 rock 30 orchestra 70', the shares from another bar on.
+function compose(mix, { generation = 13, changes = '', piece = seed } = {}) {
+  return m.ccall('mg_plan', 'string', ['number', 'number', 'string'], [piece, generation, `0 ${mix}${changes && ';' + changes}`]);
 }
+const entries = mix => mix.split(' ').flatMap((id, i, all) => i % 2 ? [] : [[id, +all[i + 1]]]);
 
 async function prepare(mix) {
   const plan = compose(mix);
-  const [title, instruments, ...bars] = plan.trimEnd().split('\n');
+  const [title, cast, instruments, ...bars] = plan.split('\n').slice(0, -1);
   assert.ok(title && bars.length > 1, `Missing song or bars for ${mix}`);
+  const [leader, guest = '-'] = castOf(entries(mix), seed);
+  assert.equal(cast, `${leader} ${guest}`, `Another leader or guest than the page shows for ${mix}`);
+  const played = [0, 0];
   for (const bar of bars) {
-    const [section, bpm, seconds, chord] = bar.split(/\s+/);
+    const [section, bpm, seconds, chord, , , notes] = bar.split(' ');
     assert.ok(section && +bpm > 0 && +seconds > 0 && chord, `Invalid bar for ${mix}: ${bar}`);
+    assert.ok(notes.length % 5 === 0, `Cut strokes for ${mix}`);
+    let last = 0;
+    for (const { at, kind, who, key, strength } of strokes(notes)) {
+      assert.ok(at >= last && at <= 1 && kind < 6 && who < 2 && key >= 24 && key < 88 && strength >= 0 && strength <= 1, `Invalid stroke for ${mix}`);
+      last = at;
+      played[who]++;
+    }
   }
+  assert.ok(played[0] > bars.length && (guest === '-' ? !played[1] : played[1]), `Nobody plays in the ring for ${mix}`);
   const names = [];
   for (const entry of instruments.split(/\s+/).filter(Boolean)) {
     const [, name, bar] = /^(\w+):(\d+)$/.exec(entry) ?? [];
@@ -126,6 +141,33 @@ function render(bar) {
     }
   }
   assert.fail(`Silent channel at bar ${bar}`);
+}
+
+// The page draws the leader and the guest itself, bit by bit like the engine.
+for (const mix of mixes) {
+  for (let piece = 1; piece < 2147483647; piece = piece * 3 + 7) {
+    const [leader, guest] = castOf(entries(mix), piece);
+    assert.equal(m.ccall('mg_cast', 'string', ['number', 'string'], [piece, mix]), `${leader} ${guest}`, `Seed ${piece}, ${mix}`);
+  }
+  // The lead goes round as the shares say.
+  const turns = rotation(), leads = new Map();
+  for (let i = 0; i < 20; i++) {
+    const piece = turns.seed(entries(mix)), [leader] = castOf(entries(mix), piece);
+    turns.heard(entries(mix), piece);
+    leads.set(leader, (leads.get(leader) ?? 0) + 1);
+  }
+  for (const [id, share] of entries(mix)) assert.ok(Math.abs((leads.get(id) ?? 0) - share / 5) <= 1.5, `${id} leads ${leads.get(id)} of 20 songs in ${mix}`);
+  const asked = entries(mix).at(-1)[0];
+  assert.equal(castOf(entries(mix), turns.seed(entries(mix), asked))[0], asked, 'A new genre does not lead');
+}
+// Shares changed on the way keep what has been played. Songs from before the leaders stay as they were.
+{
+  const mix = 'rock 60 orchestra 40', plain = compose(mix).split('\n'), other = compose(mix, { changes: '16 rock 55 orchestra 45' }).split('\n');
+  assert.deepEqual(other.slice(3, 19), plain.slice(3, 19), 'A later change reached the bars before it');
+  assert.equal(compose(mix, { changes: '0 rock 50 orchestra 50' }), '', 'Two changes in one bar');
+  assert.equal(compose(mix, { generation: 14 }), '', 'A song from the future');
+  const old = compose(mix, { generation: 12 }).split('\n');
+  assert.ok(old[1] === '- -' && old.length > 20, 'An old song has got a leader');
 }
 
 // Parts and a single pass must give the same samples.

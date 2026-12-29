@@ -139,14 +139,21 @@ class PlayerTest {
         }
     }
 
+    /** One of the two leads. As long as it keeps the larger share, the piece goes on. */
+    private val duo = Tuning.of("techno" to 50, "house" to 50)
+
+    /** [duo] with this share for whoever leads now. */
+    private fun led(share: Float): Tuning = main {
+        duo.divided(0, if (playback.cast.value!!.leader.id == duo.mix[0].style) share else 1 - share)
+    }
+
     /** Playback survives between tests. Start a new piece with short, predictable bars. */
-    private fun freshPiece(): Piece {
+    private fun freshPiece(tuning: Tuning = Tuning.of("techno" to 1)): Piece {
         main {
             playback.looking(true)
             controller.play()
         }
         until("music plays") { playback.piece.value != null && controller.isPlaying }
-        val tuning = Tuning.of("techno" to 1)
         val before = main {
             val number = playback.number.value
             playback.tune(tuning)
@@ -192,7 +199,9 @@ class PlayerTest {
             Log.i("MusicTest", "$label heard after $elapsed ms, bar ${now.pieceBar}, previous bar ${before.barSeconds} s")
             val limit = if (warm) 4_000L else 10_000L
             assertTrue("$label took $elapsed ms", elapsed < limit)
-            assertEquals(expected, (0 until Now.ROLES).map(now::assigned).filter { it >= 0 }.toSet())
+            assertTrue(now.leader in expected && now.guest in expected && now.leader != now.guest)
+            assertEquals(setOf(now.leader), (0 until Now.ROLES).map(now::assigned).filter { it >= 0 }.toSet())
+            main { playback.cast.value!!.run { assertEquals(listOf(now.leader, now.guest), listOf(leader.index, guest.index)) } }
             assertEquals(target, main { playback.library.tuning.value })
         }
 
@@ -200,7 +209,7 @@ class PlayerTest {
         select(trio, warm = false)
         select(pair, warm = true)
         select(trio, warm = true, superseded = Tuning.of("techno" to 1, "trance" to 1))
-        // A superseded debounced edit must not take over on the next bar.
+        // A superseded edit must not take over on the next bar.
         val selected = heard()
         until("next bar of the chosen trio", 6) {
             val now = Now()
@@ -237,7 +246,10 @@ class PlayerTest {
         until("a few bars pass", 30) { heardBar() >= 2 && playback.piece.value?.seed == piece.seed }
         val back = main { playback.returning() }
         main { playback.toggleGenre("house") }
+        assertEquals("whoever was added leads", "house", main { playback.cast.value?.leader?.id })
         until("a new piece with house", 25) { controller.isPlaying && playback.piece.value?.tuning == alone.toggle("house") }
+        assertEquals(playback.catalog.index("house"), heard().leader)
+        assertEquals(piece.tuning.mix.single().style, main { playback.cast.value?.guest?.id })
         main(back)
         until("the old piece returns", 25) { controller.isPlaying && playback.piece.value?.seed == piece.seed }
         assertTrue("it starts over", heard().pieceBar >= 2)
@@ -253,6 +265,63 @@ class PlayerTest {
         SystemClock.sleep(1500)
         assertFalse("taking away in a pause plays", main { controller.isPlaying || playback.phase.value.wanted })
         assertEquals(alone, main { playback.library.tuning.value })
+    }
+
+    /** A finger on the divide: the piece goes on until the guest has the larger share. Then the guest leads, with a way back. */
+    @Test
+    fun theLargerShareTakesTheLead() {
+        val piece = freshPiece(duo)
+        val (leader, guest) = main { playback.cast.value!! }
+        assertEquals(listOf(leader.index, guest.index), heard().run { listOf(this.leader, this.guest) })
+        val more = led(0.65f)
+        val less = led(0.4f)
+        var taken: String? = null
+        until("a bar passes") { heardBar() >= 1 }
+        main {
+            for (share in listOf(0.55f, 0.7f)) playback.drag(duo.divided(0, share))
+            playback.drag(more)
+            playback.settle { taken = it.id }
+        }
+        until("the shares reach the piece") { playback.audible.value == more && playback.piece.value?.changes?.singleOrNull()?.tuning == more }
+        assertEquals(piece.seed, main { playback.piece.value!!.seed })
+        assertEquals(null, taken)
+        val back = main { playback.returning() }
+        main {
+            playback.drag(less)
+            assertEquals(leader, playback.cast.value!!.leader)
+            playback.settle { taken = it.id }
+        }
+        assertEquals(guest.id, taken)
+        until("the guest leads a piece of its own", 25) { playback.piece.value!!.run { seed != piece.seed && tuning == less } }
+        assertEquals(listOf(guest.index, leader.index), heard().run { listOf(this.leader, this.guest) })
+        main(back)
+        until("the old piece returns", 25) { playback.piece.value?.seed == piece.seed && playback.library.tuning.value == more }
+        assertEquals(leader, main { playback.cast.value!!.leader })
+    }
+
+    /** The ring gets every note at the moment when it leaves the speaker. */
+    @Test
+    fun theRingHearsTheNotes() {
+        freshPiece(duo)
+        val out = FloatArray(5 * 64)
+        var last = main { playback.heard() }
+        var notes = 0
+        val kinds = mutableSetOf<Int>()
+        until("a few bars of notes") {
+            val now = playback.heard()
+            val n = playback.struck(last, now, out)
+            for (i in 0 until n) {
+                val (age, kind, key, strength, guest) = out.sliceArray(5 * i until 5 * i + 5)
+                assertTrue("a note $age s old", age >= 0 && age <= (now - last) / playback.rate.toFloat() + 0.001f)
+                assertTrue(kind.toInt() in 0..5 && key in 0f..127f && strength > 0 && strength <= 1 && (guest == 0f || guest == 1f))
+                kinds += kind.toInt()
+            }
+            assertEquals("the same notes come again", 0, playback.struck(now, now, out))
+            notes += n
+            last = now
+            notes > 40
+        }
+        assertTrue("only $kinds", kinds.size > 2)
     }
 
     private fun heardBar() = Now().also { playback.now(it) }.pieceBar
@@ -337,7 +406,7 @@ class PlayerTest {
             position == previous
         }
         main { playback.tune(changed) }
-        // Stay paused through the slider debounce, with the old score still at the speaker.
+        // Stay paused, with the old score still at the speaker.
         val checkUntil = SystemClock.elapsedRealtime() + 250
         until("bass selection stays silent") {
             assertTrue(!controller.isPlaying && playback.phase.value == Phase.Paused)
@@ -385,13 +454,13 @@ class PlayerTest {
 
     @Test
     fun replayKeepsTheTimelineAndFollowsItsChanges() {
-        val initial = freshPiece()
+        val initial = freshPiece(duo)
         assertTrue(main { playback.favourite() })
         assertTrue(main { playback.library.isFavourite(initial) })
         val now = Now()
         // Leave time to observe the initial tuning on replay, even on a slow device.
         until("first bar completed") { playback.now(now) && now.pieceBar >= 1 }
-        val changed = initial.tuning.toggle("house")
+        val changed = led(0.6f)
         main { playback.tune(changed) }
         until("change reaches the speaker") {
             playback.audible.value == changed && playback.piece.value?.changes?.lastOrNull()?.tuning == changed
@@ -433,9 +502,10 @@ class PlayerTest {
 
     @Test
     fun seekingWithinAFavouriteKeepsTheTimerAndEditingLeavesTheOriginalIntact() {
-        val initial = freshPiece()
-        val middle = initial.tuning.toggle("house")
-        val later = middle.divided(middle.mix.lastIndex - 1, 0.3f)
+        val initial = freshPiece(duo)
+        val middle = led(0.6f)
+        val later = led(0.7f)
+        val manual = led(0.8f)
         val saved = initial.copy(changes = listOf(
             TuningChange(4, middle), TuningChange(12, later), TuningChange(24, initial.tuning),
         ))
@@ -467,7 +537,6 @@ class PlayerTest {
                     playback.audible.value == later && playback.library.tuning.value == later
             }
 
-            val manual = later.toggle("dub")
             main { playback.tune(manual) }
             until("manual change replaces the future cue") {
                 playback.audible.value == manual && playback.piece.value?.changes?.lastOrNull()?.tuning == manual
@@ -493,9 +562,9 @@ class PlayerTest {
 
     @Test
     fun lastSeekWinsAndPauseSurvivesItsPreparation() {
-        val original = freshPiece()
-        val middle = original.tuning.toggle("house")
-        val edited = middle.divided(middle.mix.lastIndex - 1, 0.35f)
+        val original = freshPiece(duo)
+        val middle = led(0.6f)
+        val edited = led(0.65f)
         val target = original.copy(changes = listOf(TuningChange(4, middle), TuningChange(20, original.tuning)))
         main {
             playback.pause()
@@ -553,7 +622,8 @@ class PlayerTest {
     fun editingTheCurrentGenerationKeepsItsComposerUntilSkip() = checkEditedReplay(CURRENT_GENERATION)
 
     private fun checkEditedReplay(generation: Int) {
-        val current = freshPiece()
+        val current = freshPiece(duo)
+        val target = led(0.6f)
         assertEquals(CURRENT_GENERATION, current.generation)
         val saved = current.copy(generation = generation)
         val now = Now()
@@ -566,7 +636,6 @@ class PlayerTest {
             playback.number.value > before && playback.now(now) && now.generation == generation &&
                 playback.piece.value?.sameVersion(saved) == true
         }
-        val target = saved.tuning.toggle("house")
         main { playback.tune(target) }
         until("live edit recorded on generation $generation") {
             playback.audible.value == target && playback.piece.value?.changes?.singleOrNull()?.tuning == target

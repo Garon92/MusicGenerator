@@ -18,6 +18,8 @@ static ReadFile reader() { return [](const std::string& n) { return readAll(gBan
 static Settings mixOf(std::initializer_list<std::pair<const char*, float>> v) { Settings s; for (auto& [n, w] : v) s.styles.push_back({styleIndex(n), w}); return s; }
 // Several checks describe the generic band. A genre that got a written score (see scenes.h) keeps to them in its older pieces.
 static int bandOf(std::string_view id) { return scenes()[(size_t)styleIndex(id)].scene ? GenreGeneration : CurrentGeneration; }
+// Until version 1.25 all the genres of a mix played at once. The checks of that way of mixing keep to it, see duet.h for the new one.
+static constexpr int Mixed = SceneGeneration;
 template <class F> static void spread(int n, F f) {        // runs f(0..n-1) on all cores
     std::atomic<int> next{0};
     std::vector<std::thread> t;
@@ -508,6 +510,7 @@ static void bandParts() {
 
 #include "mix.h"
 #include "arrangement.h"
+#include "duet.h"
 
 static void blends() {
     bandParts();
@@ -522,7 +525,7 @@ static void blends() {
     spread((int)pairs.size(), [&](int i) {
         auto [a, b] = pairs[(size_t)i];
         Settings s; s.styles = {{a, 0.5f}, {b, 0.5f}};
-        Composer c((uint64_t)i + 1);
+        Composer c((uint64_t)i + 1, Mixed);
         c.set(s);
         bool ha = false, hb = false;
         for (int k = 0; k < 40; k++) {
@@ -1000,7 +1003,7 @@ static void little() {
 int main(int argc, char** argv) {
     gBank = argc > 1 ? argv[1] : "app/src/main/assets/bank";
     std::string only = argc > 2 ? argv[2] : "";
-    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testSwitches}, {"live", live}, {"little", little}, {"scenes", testScenes}};
+    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"duets", duets}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testSwitches}, {"live", live}, {"little", little}, {"scenes", testScenes}};
     bool ran = false;
     for (auto& [name, f] : all) {
         if (!only.empty() && only != name) continue;

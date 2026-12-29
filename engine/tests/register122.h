@@ -1,7 +1,7 @@
 static void testRegister122() {
     int colour=0, thumb=0, changes=0, stale=0, accents=0;
     for (int k=0;k<4;++k) {
-        Composer arp(210170501+3623*k, GenreGeneration), riff(210170501+3623*k);
+        Composer arp(210170501+3623*k, GenreGeneration), riff(210170501+3623*k, Mixed);
         arp.set(mixOf({{"futurebass",.5f},{"flamenco",.5f}}));
         riff.set(mixOf({{"deephouse",.5f},{"punk",.5f}}));
         for (auto bar=arp.next(); bar.info.piece==0; bar=arp.next()) {
@@ -37,7 +37,7 @@ static void testRegister122() {
     // Check both sides of the shared-chart rule. A compound-metre
     // flamenco guitarist keeps the high open string over the flat II.
     auto colourOnSecond = [](Settings settings, int seed, int expectedMetre, bool keep) {
-        Composer band(seed);
+        Composer band(seed, Mixed);
         band.set(settings);
         int rootChords=0, openTonic=0, otherSevenths=0;
         for (auto bar=band.next();bar.info.piece==0;bar=band.next()) {

@@ -16,6 +16,11 @@ Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hr
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
 
+**Verze 1.26** míchá žánry jinak. V každé skladbě jeden žánr **vede** se svou celou kapelou a druhý u něj **hostuje**
+se svým sólovým nástrojem. Host odpovídá v pauzách melodie, přidá se druhým hlasem, vezme si sólo a v posledním refrénu
+si často zahrají spolu. Procenta určují, kdo povede častěji. Neonový kruh ukazuje, kdo s kým hraje, a každý tón v něm
+zazáří v barvě žánru, od kterého zazněl.
+
 **Verze 1.25** má nové ovládání. Stačí klepnout na náladu, třeba **Kavárna** nebo **Noční jízda**,
 a hudba začne hrát. Všechny skupiny žánrů vidíš najednou, nic nezajíždí do strany. Mix je jeden barevný pruh
 a tažením v něm určíš, čeho bude víc. Průběh skladby ukazuje vlna, na které poznáš refrén i zklidnění.
@@ -49,7 +54,7 @@ vyexportuj si skladbu ještě ve staré verzi.
 
 <p>
   <img src="docs/obrazky/ticho.png" width="200" alt="První obrazovka s otázkou, co chceš slyšet, skupinami žánrů a náladami">
-  <img src="docs/obrazky/prehravac.png" width="200" alt="Hrající skladba s vlnou, barevným pruhem mixu a kostkou vedle ovládání">
+  <img src="docs/obrazky/prehravac.png" width="200" alt="Hrající skladba, ve které vede dance-pop a hostuje house, s neonovým kruhem, vlnou a barevným pruhem mixu">
   <img src="docs/obrazky/styly.png" width="200" alt="Otevřená skupina Rock a metal s neonovými ikonami žánrů">
   <img src="docs/obrazky/knihovna.png" width="200" alt="Oblíbené skladby v knihovně a tlačítka pro export">
 </p>
@@ -98,10 +103,10 @@ Ovládání zůstává dole.
 
 1. Klepni na **náladu** a hudba hned začne hrát. Nebo otevři skupinu, třeba **Rock a metal**, a rozsviť žánr.
    Barvy skupin jdou po duze od růžového popu přes červený rock a zlatou Afriku až k fialovému funku.
-2. Přidej další žánr a spojí se do jedné hudby. Vejde se jich pět. V pruhu **Tvůj mix** táhni za předěl
-   mezi dvěma žánry a určíš, čeho bude víc. Křížkem žánr vyhodíš.
-3. Nový výběr začne nejpozději dalším taktem, jakmile jsou připravené nástroje.
-   Změnu poměru uslyšíš během několika taktů.
+2. Přidej další žánr a hned začne vést, ten původní u něj hostuje. Vejde se jich pět. V pruhu **Tvůj mix**
+   táhni za předěl mezi dvěma žánry a určíš, kdo povede častěji. Křížkem žánr vyhodíš.
+3. Nový výběr začne nejpozději dalším taktem, jakmile jsou připravené nástroje. Když v pruhu převáží
+   jiný žánr než ten, který právě vede, ujme se vedení hned.
 4. Po každé změně se dole na chvíli ukáže možnost ji vzít zpátky. Skladba se vrátí tam, kde byla.
 5. Tlačítkem **Vyhodit vše** hudba utichne. Jakmile něco vybereš, zase začne hrát.
 6. Kostka **Náhoda** vlevo dole vybere jiný mix a hned ho pustí. Vedle ní je předchozí skladba, **Hrát** a další
@@ -111,16 +116,25 @@ Ovládání zůstává dole.
 
 ## Co znamenají procenta v mixu
 
-Podíly určují, jak žánry ovlivní společnou skladbu. Skladatel zvolí tempo a akordy a rozdělí
-mezi nástroje melodii, doprovod, basu a rytmus. Hráči se řídí stejnými změnami harmonie a drží
-společné tempo. Malá příměs může změnit jen frázování nebo přízvuky. Ani při poměru půl na půl
-nemusí oba styly znít stejně hlasitě.
+V každé skladbě jeden žánr **vede** a druhý u něj **hostuje**. Kdo vede, hraje s celou svou kapelou, ve svém tempu
+a se svým zvukem. Host přijde se svým sólovým nástrojem a s tím, podle čeho ho poznáš, třeba s kytarovým
+doprovodem nebo s bubínky.
 
-Zkus rozsvítit **Sólový klavír** a **Pop**. Na začátku [ukázky mixů](https://garon.cz/musicgenerator/android.html#mixy)
-hraje samotný klavír popovou skladbu. Pravá ruka vede melodii, levá drží basu a rozkládá akordy.
-Když v aplikaci zvýšíš podíl popu, postupně dostanou místo i baskytara a bicí.
-Od **0:16** v ukázce hraje klavír se swingem. Všimni si, kolik místa v hlubokých tónech
-nechá kráčející base.
+Procenta určují, **jak často** který žánr vede. Při poměru 60 ku 40 vede ten větší asi tři skladby z pěti.
+Čím větší má host podíl, tím víc místa ve skladbě dostane. Tři a víc žánrů nehrají všechny najednou.
+V jedné skladbě jsou vždycky dva a ostatní přijdou na řadu v dalších.
+
+Co spolu ti dva dělají, vychází ze stavby skladby:
+
+- Kapela nejdřív zahraje svoje téma a host odpovídá tam, kde se melodie nadechne.
+- Když se sloka nebo refrén vrátí, jde host o krok dál. Přidá druhý hlas nebo převezme melodii.
+- V sóle a uprostřed skladby může vést host a kapela ho doprovází. Jindy se oba střídají po několika taktech.
+- Poslední refrén hrají nejčastěji spolu.
+
+Každá skladba má trochu jinou povahu. V jedné si žánry víc povídají, v jiné splynou a v další si melodii předají.
+
+Kdo vede a kdo hostuje, vidíš v kruhu nahoře. Každý tón v něm zazáří v barvě žánru, který ho právě zahrál.
+Skladby uložené ve starších verzích hrají všechny žánry najednou jako dřív.
 
 ## Jak znějí nástroje
 
@@ -211,7 +225,7 @@ a aktivitu nástrojů a bílé tečky označují změny mixu. Při hraní se sko
 taktu po přípravě nástrojů. Tóny, které na vybraném místě ještě zněly, se rozezní znovu.
 
 <p>
-  <img src="docs/obrazky/historie.png" width="240" alt="Naposledy hrané skladby s časy přehrání a podíly žánrů">
+  <img src="docs/obrazky/historie.png" width="240" alt="Naposledy hrané skladby s časy přehrání a žánry, které v nich vedou a hostují">
   <img src="docs/obrazky/mapa.png" width="240" alt="Mapa skladby s výběrem taktu a přehledem částí">
 </p>
 
@@ -238,8 +252,9 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.25.2** používá pro nové skladby [12. generaci skladatele](engine/src/compose.h).
-V ní má 92 žánrů [vlastní partituru](engine/src/scenes.cpp) s rytmem, basou, doprovodem i melodií. Je v ní také
+**Verze 1.26.0** používá pro nové skladby [13. generaci skladatele](engine/src/compose.h).
+Souhru vedoucího žánru s hostem řídí [duet.cpp](engine/src/duet.cpp).
+Ve skladateli má 92 žánrů [vlastní partituru](engine/src/scenes.cpp) s rytmem, basou, doprovodem i melodií. Je v ní také
 seznam [hostujících nástrojů](engine/src/scenes_guests.inc) a [vyvážení zvuku](engine/src/scenes_desk.inc) podle nahrávek žánru.
 K [původním stylům](engine/data/styles.inc) přibyly [elektronika, soul a hip-hop](engine/data/beats.inc),
 [rock, folk a jazz](engine/data/bands.inc), [regionální styly](engine/data/world.inc)
@@ -489,7 +504,7 @@ and the genres below it. The controls stay at the bottom.
 
 1. Tap a **mood** and the music starts. Or open a group such as **Rock & metal** and light up a genre.
    The colours of the groups follow the rainbow.
-2. Add another genre and they blend into one music. There is room for five. Under **Your mix**, drag the divider
+2. Add another genre and it takes the lead right away, with the first one as its guest. There is room for five. Under **Your mix**, drag the divider
    between two genres to choose what there is more of. The cross throws a genre out.
 3. A new choice starts with the next bar at the latest once the instruments are ready.
    You hear new proportions over the next few bars.
@@ -501,14 +516,14 @@ and the genres below it. The controls stay at the bottom.
 
 ### How genre percentages work
 
-The percentages influence the tempo, phrasing and choice of musical roles. The players share a beat
-and follow the same chord changes. A small share may only affect accents. Equal shares can still
-produce a solo performance.
+In every piece one genre **leads** with its whole band, tempo and sound, and another one is its **guest** with
+a solo instrument and a thing or two it is known by. The guest answers where the tune breathes, adds a second voice,
+takes a solo, and the two often join up in the last chorus. Every piece leans a little more towards talking,
+blending or handing the tune over.
 
-At the start of the [blends reel](https://garon.cz/musicgenerator/android.html#mixy), **Solo Piano** and **Pop**
-at 50/50 give you a pop song played with two hands on one piano. Increase the pop share in the app
-to bring in bass and drums. At **0:16**, listen to how the pianist leaves room for a walking bass
-in the swing example.
+The percentages say how often each genre leads: at 60 to 40 the larger one leads about three pieces out of five.
+With three or more genres there are still two in a piece, and the others come up in the next ones.
+The neon ring shows who leads and who visits, and every note lights up in the colour of the genre that played it.
 
 ### Save a mix, a favourite or an audio file
 
@@ -552,7 +567,8 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.25.2** uses [composer generation 12](engine/src/compose.h) for new pieces. The rule-based
+Version **1.26.0** uses [composer generation 13](engine/src/compose.h) for new pieces, in which
+[one genre leads and another visits](engine/src/duet.cpp). The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

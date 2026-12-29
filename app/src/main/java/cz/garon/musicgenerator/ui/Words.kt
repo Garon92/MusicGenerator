@@ -5,6 +5,7 @@ import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.media3.common.MediaMetadata
 import cz.garon.musicgenerator.R
+import cz.garon.musicgenerator.engine.Cast
 import cz.garon.musicgenerator.engine.Catalog
 import cz.garon.musicgenerator.engine.Native
 import cz.garon.musicgenerator.engine.Playback
@@ -24,13 +25,19 @@ object Words {
         }.joinToString(if (percents) " · " else " + ")
     }
 
-    /** The same for a narrow column: no line begins with a dot, a number or a %. */
-    fun tiedMix(r: Resources, c: Catalog, t: Tuning): String = mix(r, c, t).replace(Regex(" (\\d+) %"), "\u00A0$1\u00A0%").replace(" · ", "\u00A0· ")
+    /** The same for a narrow column: no line begins with a dot, a number or a %, and no name is torn in two. */
+    fun tiedMix(r: Resources, c: Catalog, t: Tuning): String = mix(r, c, t).tied().replace("\u00A0·\u00A0", "\u00A0· ")
 
-    /** "Techno 70 % · Jazz 30 %", the biggest share first. No line begins with a dot, a number or a %. */
+    private fun String.tied() = replace(' ', '\u00A0')
+
+    /** "Reggae · guest Bossa nova", or the shares where nobody leads. */
+    fun band(r: Resources, c: Catalog, cast: Cast?, t: Tuning): String =
+        if (cast == null) tiedMix(r, c, t) else r.getString(R.string.band, r.getString(cast.leader.title).tied(), r.getString(cast.guest.title).tied())
+
+    /** "Techno 70 % · Jazz 30 %", the biggest share first, tied like [tiedMix]. */
     fun shares(r: Resources, c: Catalog, t: Tuning): String {
         val percents = t.percents()
-        return t.mix.indices.sortedByDescending { t.mix[it].weight }.joinToString("\u00A0· ") { "${c.style(t.mix[it].style)?.let { s -> r.getString(s.title) }}\u00A0${percents[it]}\u00A0%" }
+        return t.mix.indices.sortedByDescending { t.mix[it].weight }.joinToString("\u00A0· ") { "${c.style(t.mix[it].style)?.let { s -> r.getString(s.title).tied() }}\u00A0${percents[it]}\u00A0%" }
     }
 
     @StringRes
@@ -51,14 +58,15 @@ object Words {
     fun metadata(context: Context, playback: Playback, piece: Piece?): MediaMetadata {
         val r = context.resources
         val t = if (piece == null) playback.library.tuning.value else playback.audible.value
+        val cast = if (piece == null) playback.cast.value else playback.castOf(piece)
         return MediaMetadata.Builder()
             .setTitle(if (t.empty) r.getString(R.string.silence) else piece?.let { title(r, it) } ?: r.getString(R.string.app_name))
-            .setArtist(if (t.empty) r.getString(R.string.pick) else mix(r, playback.catalog, t))
+            .setArtist(if (t.empty) r.getString(R.string.pick) else band(r, playback.catalog, cast, t))
             .setAlbumTitle(r.getString(R.string.app_name))
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
             .setIsPlayable(true)
             .setIsBrowsable(false)
-            .setArtworkData(Cover.png(playback.catalog, t, piece?.seed ?: 0), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+            .setArtworkData(Cover.png(cast, playback.catalog, t, piece?.seed ?: 0), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
             .build()
     }
 

@@ -71,6 +71,7 @@ void Engine::startOver() {
     composed = false;
     std::lock_guard l(mm);
     marks.clear();
+    strikes.clear();
 }
 
 void Engine::setLevels(int drums, int bass, int backing, int lead) {
@@ -124,14 +125,14 @@ int Engine::radioLeft() {
 
 uint64_t Engine::radioSeed() const {
     if (wantReplay) return wantReplay;
-    if (wantSkip || radioTarget() >= streamBar + pieceLeft) return composer.seedOf(composer.pieceIndex() + 1);
+    if (wantSkip || radioTarget() >= streamBar + pieceLeft) return composer.seedOf(composer.pieceIndex() + 1, radio->settings);
     return playingSeed;
 }
 
 std::vector<std::string> Engine::wanted() {
     const Settings& s = jump ? jump->score.settings() : hasPending ? pending : composer.settings();
     int piece = composer.pieceIndex();
-    uint64_t seed = piece < 0 || wantSkip ? composer.seedOf(piece + 1) : playingSeed;
+    uint64_t seed = piece < 0 || wantSkip ? composer.seedOf(piece + 1, s) : playingSeed;
     int version = wantReplay ? replayGeneration : wantSkip || !pieceLeft ? CurrentGeneration : composer.version();
     auto banks = Composer::banks(s, wantReplay ? wantReplay : seed, version);
     // At a jump the original score may be mid-transition or in a solo.
@@ -162,10 +163,24 @@ void Engine::ask() {
     }
     store.need(w);
 }
-void Engine::set(const Settings& s, int id) {
+bool Engine::set(const Settings& s, int id) {
     std::lock_guard l(m);
+    // Somebody else has got the largest share: that is a band of its own, not a turn inside this piece.
+    const bool over = !jump && !wantReplay && !wantSkip && composer.turnsOver(s);
     setLocked(s, id);
+    if (over) skipLocked();
     ask();
+    return over;
+}
+Cast Engine::coming() {
+    std::lock_guard l(m);
+    if (wantReplay) {
+        const Settings& first = requested ? requested->front().settings : hasPending ? pending : composer.settings();
+        return replayGeneration < GuestGeneration ? Cast{} : castOf(first.styles, wantReplay);
+    }
+    const Settings& s = hasPending ? pending : composer.settings();
+    const int piece = composer.pieceIndex();
+    return piece < 0 || wantSkip ? castOf(s.styles, composer.seedOf(piece + 1, s)) : composer.casting();
 }
 void Engine::setAndSkip(const Settings& s, int id, bool prompt) {
     std::lock_guard l(m);
@@ -189,6 +204,7 @@ void Engine::setLocked(const Settings& s, int id) {
     // destination. Enter on the original score and branch on the next bar.
     if (jump) jump->editAfter = true;
     else requested.reset();
+    if (hasPending && composer.pieceIndex() < 0) composer.set(pending);   // who is added before the first bar should lead it
     pendingRevision = id;
     pending = s;
     hasPending = true;
@@ -266,6 +282,13 @@ bool Engine::at(int64_t frame, Mark* mark, Meter* meter) {
     return true;
 }
 
+int Engine::struck(int64_t after, int64_t until, Struck* out, int most) {
+    std::lock_guard l(mm);
+    int n = 0;
+    for (auto& s : strikes) if (s.frame > after && s.frame <= until && n < most) out[n++] = s;
+    return n;
+}
+
 void Engine::configure(Channel& c, const ChannelSet& s) {
     float f = (float)sr;
     const Patch& p = patches()[(size_t)s.patch];
@@ -273,6 +296,7 @@ void Engine::configure(Channel& c, const ChannelSet& s) {
     c.takes.fill(0);
     c.strokes = s.strokes;
     c.tune = s.tune;
+    c.solo = s.solo || s.ch / 2 == CLead;
     c.bank = s.bank;
     // An intermediate voice in a transition may already have left the
     // lookahead set. Offline, attach it before scheduling early attacks.
@@ -333,6 +357,8 @@ void Engine::compose(bool early) {
                 for (; !queue.empty(); queue.pop()) if ((double)queue.top().frame < nextBar - 1) stays.push_back(queue.top());
                 for (auto& p : stays) queue.push(p);
                 std::erase_if(changes, [&](const Change& c) { return (double)c.frame >= nextBar - 1; });
+                std::lock_guard seen(mm);
+                std::erase_if(strikes, [&](const Struck& s) { return (double)s.frame >= nextBar - 1; });
             }
             if (!slack && jump) for (auto& change : jump->first.sets) if (!change.bank.empty()) store.wait(change.bank);
             if (all || (!promptSwitch && waited > 2)) {
@@ -460,6 +486,8 @@ void Engine::compose(bool early) {
         std::lock_guard l(mm);
         marks.push_back({at, b.bpm, b.beats, b.info, timeline, cue, startKey, revision});
         while (marks.size() > 64) marks.pop_front();
+        for (auto& s : strikesOf(b)) strikes.push_back({at + (int64_t)std::llround(s.beat * bf + s.ms * .001 * sr), s});
+        while (strikes.size() > 1500) strikes.pop_front();
     }
     if (onBar) onBar(b, at);
     nextBar += b.beats * bf;
@@ -675,7 +703,7 @@ void Engine::block() {
         int part = i / 2;
         const float* volume = level[levelPart(part)];
         float g = c.gain.tick(), gl = g * c.panL, gr = g * c.panR;
-        float (*bus)[kBlock] = part <= CPerc || part == CTimp ? drum : (part == CBass ? bassB : (part == CLead || part == CRiser || part == CImpact || part == CTex ? solo : body));
+        float (*bus)[kBlock] = part <= CPerc || part == CTimp ? drum : (part == CBass ? bassB : (c.solo || part == CRiser || part == CImpact || part == CTex ? solo : body));
         float rv = c.rev * (0.35f + 1.3f * mixNow[MRev]), rm = part <= CPerc ? 0.16f * drumRoom : 0.06f, dl = c.dly * (0.3f + 1.5f * mixNow[MDly]) + mix.echoSend[part];
         if (part == CKick || part == CBass) rm = 0.01f;
         rm += aroundNow * (part == CBass ? 0.12f : 0.36f);
@@ -686,7 +714,7 @@ void Engine::block() {
         // players and the snare more reflected sound. Keep the low end
         // and drum machines out of the room microphones.
         const float distance = !recorded || part == CKick ? 0.f :
-            orchestral ? (part == CLead ? 0.52f : 0.74f) :
+            orchestral ? (c.solo ? 0.52f : 0.74f) :
             part == CBass ? 0.07f : part == CSnare ? 0.43f :
             part <= CPerc ? 0.23f : p.amp > 0 ? 0.19f : 0.44f;
         float hallS = part <= CPerc ? rv * 0.7f : rv, pk = 0;
@@ -706,7 +734,7 @@ void Engine::block() {
             dlyIn[0][k] += a * dl; dlyIn[1][k] += b * dl;
         }
         c.level = std::max(c.level, pk);
-        if (part == CLead) leadPeak = std::max(leadPeak, pk);
+        if (c.solo) leadPeak = std::max(leadPeak, pk);
     }
 
     if (mix.clarity) {

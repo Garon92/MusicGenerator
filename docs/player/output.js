@@ -40,7 +40,7 @@ class MusicOutput extends AudioWorkletProcessor {
     const block = this.queue[0];
     return !block || this.leaving || block.frame - (block.pcm.length - this.offset) / 2 >= this.next.cue;
   }
-  turn() {
+  turn(i) {
     this.old = this.leaving ? null : this.queue[0]?.pcm;
     this.oldAt = this.offset;
     this.leaving = 0;
@@ -49,12 +49,17 @@ class MusicOutput extends AudioWorkletProcessor {
     this.id = this.next.id;
     this.next = null;
     this.incoming = this.fade;
-    this.port.postMessage({type: 'started', id: this.id});
+    const block = this.queue[0];
+    this.port.postMessage({type: 'started', id: this.id, ...this.heard(block.frame - block.pcm.length / 2, i)});
+  }
+  // Which second of the song goes out at which time of the audio clock.
+  heard(frame, i) {
+    return {time: frame / sampleRate, clock: currentTime + i / sampleRate};
   }
   process(inputs, outputs) {
     const [left, right] = outputs[0];
     for (let i = 0; i < left.length; i++) {
-      if (this.next && this.due()) this.turn();
+      if (this.next && this.due()) this.turn(i);
       const block = this.queue[0];
       if (!block) break;
       let l = block.pcm[this.offset++], r = block.pcm[this.offset++];
@@ -81,7 +86,7 @@ class MusicOutput extends AudioWorkletProcessor {
         this.offset = 0;
         this.pipe.postMessage(this.id);
         const ended = block.frame === block.end;
-        this.port.postMessage({type: ended ? 'ended' : 'time', id: this.id, time: block.frame / sampleRate});
+        this.port.postMessage({type: ended ? 'ended' : 'time', id: this.id, ...this.heard(block.frame, i + 1)});
         if (!ended && !this.queue.length && !this.next) this.port.postMessage({type: 'loading', id: this.id});
       }
     }

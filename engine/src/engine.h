@@ -36,12 +36,14 @@ struct Mark {
     int cue = 0, startKey = 0, revision = 0;
 };
 
+struct Struck { int64_t frame; Strike strike; };
+
 class Engine {
 public:
     Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders = 3, size_t budget = 190u << 20);
 
     // May be called from any thread.
-    void set(const Settings& s, int revision = 0);
+    bool set(const Settings& s, int revision = 0);       // true if another genre takes the lead by it, with a piece of its own
     void setAndSkip(const Settings& s, int revision, bool prompt = false);
     void setLevels(int drums, int bass, int backing, int lead); // 0..150%, applied at the next audio block
     void planRadio(const Settings& s, int id, int bars); // one edit on a phrase boundary, 0 for the next ready bar
@@ -56,7 +58,9 @@ public:
     void prepare();                                      // loads the instruments of the coming piece in the background
     bool prepared();
     bool busy();                                         // a wish that has not reached the music yet
+    Cast coming();                                       // who leads and who visits in the music that was asked for last
     bool at(int64_t frame, Mark* mark, Meter* meter);    // what is heard at this frame of the output
+    int struck(int64_t after, int64_t until, Struck* out, int most);   // the notes that began in between, for the eyes
 
     // Render thread only.
     void render(float* interleaved, int frames);
@@ -84,6 +88,7 @@ private:
         float level = 0;
         int quiet = 1 << 20;
         bool old = false;                                // its part already plays on the other slot
+        bool solo = false;                               // stands in front like the tune, whatever its number
         int strokes = -1;
         float tune = 0;                                  // semitones, how the drums were tuned for this piece
         std::array<uint32_t, 128> takes{};
@@ -201,6 +206,7 @@ private:
 
     std::mutex mm;
     std::deque<Mark> marks;
+    std::deque<Struck> strikes;
     std::vector<Meter> meters;
     size_t meterAt = 0;
     Meter acc;

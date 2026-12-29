@@ -1,5 +1,6 @@
 package cz.garon.musicgenerator.ui
 
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -16,7 +17,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import cz.garon.musicgenerator.engine.Now
 import cz.garon.musicgenerator.engine.Playback
 import kotlinx.coroutines.delay
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** A delay in a LaunchedEffect can still wake the phone while the screen is off. */
@@ -28,23 +28,19 @@ internal fun WhileResumedEffect(vararg keys: Any?, block: suspend () -> Unit) {
     }
 }
 
-// The ribbon moves up to 20 times a second, independent of the display refresh rate.
-internal const val FRAME_MS = 50L
+// The ring moves thirty times a second, independent of the display. Old Androids draw it without the graphics processor.
+internal val FRAME_MS = if (Build.VERSION.SDK_INT < 29) 50L else 33L
 
-/** What sounds right now: smooth levels for the ribbon, slower facts for the texts. */
+/** What sounds right now: the notes for the ring, slower facts for the texts. */
 @Stable
 class Pulse {
     private val now = Now()
-    var bass = 0f
-        private set
-    var mid = 0f
-        private set
-    var high = 0f
-        private set
-    var phase = 0f
-        private set
+    private val strokes = FloatArray(5 * 64)
+    private var heard = -1L
+    private var drawn = 0L
+    internal val dance = Dance()
 
-    /** Changes whenever the ribbon should be drawn again. */
+    /** Changes whenever the ring should be drawn again. */
     var frame by mutableLongStateOf(0L)
         private set
     var bar by mutableIntStateOf(0)
@@ -68,6 +64,7 @@ class Pulse {
 
     data class Facts(val section: Char, val bpm: Int, val chord: String)
 
+    /** [moving] = the ring dances. */
     fun step(time: Long, playback: Playback, moving: Boolean) {
         val has = playback.now(now)
         if (time - told >= 250_000_000L || !moving) {
@@ -83,11 +80,17 @@ class Pulse {
             }
         }
         if (!moving) return
-        fun follow(level: Float, old: Float) = level.coerceIn(0f, 1f).let { old + (it * it - old) * if (it * it > old) .72f else .25f }
-        bass = follow(if (has) now.low * 1.5f else 0f, bass)
-        mid = follow(if (has) now.mid * 1.5f else 0f, mid)
-        high = follow(if (has) max(now.level(Now.HATS), now.level(Now.CYMBALS)) * 2.4f else 0f, high)
-        phase += .025f + .04f * bass + .02f * mid
+        val frames = playback.heard()
+        // After a jump or a pause there is nothing to catch up with.
+        if (has && heard in frames - playback.rate / 3..frames) {
+            for (i in 0 until playback.struck(heard, frames, strokes)) {
+                val (age, kind, key, strength, guest) = strokes.sliceArray(5 * i until 5 * i + 5)
+                dance.strike(kind.toInt(), guest.toInt(), key.toInt(), strength, age)
+            }
+        }
+        heard = frames
+        dance.step((time - drawn) / 1e9f)
+        drawn = time
         frame = time
     }
 }
@@ -96,11 +99,12 @@ class Pulse {
 fun rememberPulse(playback: Playback, playing: Boolean, still: Boolean, covered: Boolean): Pulse {
     val pulse = remember(playback) { Pulse() }
     if (!covered) WhileResumedEffect(playback, playing, still) {
-        val moving = playing && !still
         do {
+            // The last notes ring out in a pause as well.
+            val moving = !still && (playing || pulse.dance.ringing)
             pulse.step(System.nanoTime(), playback, moving)
             delay(if (moving) FRAME_MS else 500L)
-        } while (playing)
+        } while (playing || moving)
     }
     return pulse
 }

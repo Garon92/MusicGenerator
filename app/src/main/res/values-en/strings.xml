@@ -292,8 +292,14 @@
     <string name="genres">Genres</string>
     <string name="preset_saved">You will find the mix among the moods.</string>
     <string name="coach_none">Tap a mood, or light up genres of your own.</string>
-    <string name="coach_one">Add another genre and they blend into one music.</string>
-    <string name="coach_drag">Drag a divider to choose what there is more of.</string>
+    <string name="coach_one">Add another genre. In every piece one leads and the other one is its guest.</string>
+    <string name="coach_drag">Drag a divider to choose who leads more often.</string>
+    <string name="coach_shares">How often it leads: %1$s</string>
+    <string name="leader">leads</string>
+    <string name="guest">guest</string>
+    <string name="later">later</string>
+    <string name="band">%1$s\u00A0· guest\u00A0%2$s</string>
+    <string name="leads">%1$s leads now</string>
     <string name="slot">Add a genre</string>
     <string name="slot_none">Your genres will be here</string>
     <string name="slot_one">Add another</string>
@@ -301,7 +307,6 @@
     <string name="forget">Delete mix %1$s</string>
     <string name="onward">Next group: %1$s</string>
     <string name="only">Play only %1$s</string>
-    <string name="added">Added: %1$s</string>
     <string name="removed">Removed: %1$s</string>
     <string name="deleted">Deleted: %1$s</string>
     <string name="undo">Undo</string>

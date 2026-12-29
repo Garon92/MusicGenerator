@@ -68,6 +68,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -103,6 +104,17 @@ internal fun MixHeading(empty: Boolean, onKeep: (() -> Unit)?, onClear: () -> Un
     }
 }
 
+/**
+ * How much smaller letters [text] needs to fit on one line of [width] pixels. Less than [least] means that it does not fit.
+ * Letters stand on whole pixels, so the width does not follow their size exactly and every size has to be measured.
+ */
+internal fun TextMeasurer.fit(text: String, style: TextStyle, width: Int, least: Float): Float {
+    fun wide(size: Float) = measure(text, style.copy(fontSize = style.fontSize * size), softWrap = false, maxLines = 1).size.width
+    var size = (width.toFloat() / wide(1f)).coerceAtMost(1f)
+    while (size >= least && wide(size) > width) size -= 0.01f
+    return size
+}
+
 /** Always says what the next step can be. Whoever has moved a share reads the shares. */
 @Composable
 internal fun Coach(catalog: Catalog, tuning: Tuning, skilled: Boolean) {
@@ -112,13 +124,13 @@ internal fun Coach(catalog: Catalog, tuning: Tuning, skilled: Boolean) {
         tuning.empty -> stringResource(R.string.coach_none)
         tuning.mix.size == 1 -> stringResource(R.string.coach_one)
         !skilled -> stringResource(R.string.coach_drag)
-        else -> Words.shares(res, catalog, tuning)
+        else -> stringResource(R.string.coach_shares, Words.shares(res, catalog, tuning))
     }
     // One line if it can be read, with smaller letters for several shares. Only long names get a second line.
     BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { style.lineHeight.toDp() }), contentAlignment = Alignment.CenterStart) {
         val letters = rememberTextMeasurer()
-        val room = remember(text, style, constraints.maxWidth) { constraints.maxWidth * 0.99f / letters.measure(text, style, softWrap = false, maxLines = 1).size.width }
-        if (room >= 0.8f) BasicText(text, style = style.copy(fontSize = style.fontSize * room.coerceAtMost(1f)), softWrap = false, maxLines = 1)
+        val size = remember(text, style, constraints.maxWidth) { letters.fit(text, style, constraints.maxWidth, 0.8f) }
+        if (size >= 0.8f) BasicText(text, style = style.copy(fontSize = style.fontSize * size), softWrap = false, maxLines = 1)
         else BasicText(text, style = style.copy(fontSize = 12.sp, lineHeight = 16.sp, lineBreak = LineBreak.Heading))
     }
 }

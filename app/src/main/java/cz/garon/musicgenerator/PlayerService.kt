@@ -32,6 +32,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 
 /**
@@ -53,7 +54,7 @@ class PlayerService : MediaSessionService() {
         setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_notification) })
         combine(playback.piece, playback.library.favourites) { p, likes -> p != null && likes.any { it.sameVersion(p) } }
             .onEach { session?.setMediaButtonPreferences(buttons(it)) }.launchIn(scope)
-        combine(playback.phase, playback.piece, playback.number, playback.audible, playback.library.tuning) { _, _, _, _, _ -> }.onEach { player.refresh() }.launchIn(scope)
+        merge(playback.phase, playback.piece, playback.number, playback.audible, playback.library.tuning, playback.cast).onEach { player.refresh() }.launchIn(scope)
     }
 
     private fun buttons(favourite: Boolean) = listOf(
@@ -121,7 +122,7 @@ class MusicPlayer(private val context: Context, private val playback: Playback) 
         val phase = playback.phase.value
         val number = playback.number.value
         val piece = playback.piece.value
-        val key = Triple(number, piece?.seed, if (piece == null) playback.library.tuning.value else playback.audible.value)
+        val key = listOf(number, piece?.seed, if (piece == null) playback.library.tuning.value to playback.cast.value else playback.audible.value)
         if (metadata == null || made != key) {
             metadata = Words.metadata(context, playback, piece)
             made = key

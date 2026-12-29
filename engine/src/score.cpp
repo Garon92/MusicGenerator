@@ -91,13 +91,14 @@ void Composer::resume(Composer&& prepared, BarOut& entry) {
     prepared.pieceNo = entry.info.piece = pieceNo + 1;
     prepared.ready = std::move(ready);
     for (int i = 0; i < ChanCount; ++i) {
-        auto& next = prepared.slots[i];
-        next.side = slots[i].side ^ (int)next.on;
-        entry.sets[i].ch = i * 2 + next.side;
+        const int side = sideNow(i) ^ (int)prepared.enabledChannel(i);
+        if (prepared.seats[i].taken) prepared.seats[i].side = side;
+        prepared.slots[i].side = side ^ (int)prepared.seats[i].taken;
+        entry.sets[i].ch = i * 2 + side;
     }
-    std::erase_if(entry.sets, [&](const ChannelSet& s) { return !prepared.slots[s.ch / 2].on; });
-    std::erase_if(entry.notes, [&](const NoteOut& n) { return !prepared.slots[n.ch / 2].on; });
-    for (auto& n : entry.notes) n.ch = n.ch / 2 * 2 + prepared.slots[n.ch / 2].side;
+    std::erase_if(entry.sets, [&](const ChannelSet& s) { return !prepared.enabledChannel(s.ch / 2); });
+    std::erase_if(entry.notes, [&](const NoteOut& n) { return !prepared.enabledChannel(n.ch / 2); });
+    for (auto& n : entry.notes) n.ch = n.ch / 2 * 2 + prepared.sideNow(n.ch / 2);
     *this = std::move(prepared);
 }
 }  // namespace mg

@@ -15,6 +15,7 @@ void pulse(const Performance& music) {
     const auto& kick = music.part[CKick];
     bool sequencer = !kick.notes.empty() && kick.bank.starts_with("syn:");
     bool free = kick.notes.empty() && music.part[CBass].notes.empty();
+    if (music.pulse >= 0) sequencer = music.pulse == 1, free = music.pulse == 2;
     Rng player(combine(info.seed, 0x726974));
     float room = (free ? 0.031f : sequencer ? 0.004f : 0.012f) *
         std::min(music.beatMs, 680.f) * player.range(0.82f, 1.12f);
@@ -39,7 +40,7 @@ void pulse(const Performance& music) {
 
 void Composer::interpret(BarOut& o) {
     const Section& s = form[sec];
-    Performance music{{}, o.info, beats, 60000.f / (float)o.bpm, s.peak >= 0, bar + 1 == s.bars, spec};
+    Performance music{{}, o.info, beats, 60000.f / (float)o.bpm, s.peak >= 0, bar + 1 == s.bars, spec, clock.on ? clock.pulse : -1};
     for (auto& n : o.notes) music.part[n.ch / 2].notes.push_back(&n);
     for (int ch = 0; ch < ChanCount; ++ch) {
         auto& part = music.part[ch];

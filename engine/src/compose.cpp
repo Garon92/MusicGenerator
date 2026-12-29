@@ -45,6 +45,7 @@ void Composer::set(const Settings& s) {
     for (auto& [i, x] : s.styles) if (i >= 0 && i < (int)w.size() && x > 0) { w[(size_t)i] += x; sum += x; }
     if (sum <= 0) { w[0] = 1; sum = 1; }
     for (float& x : w) x /= sum;
+    welcome(s, w);
     to = w;
     want = s;
     if (!started) { now = from = to; have = want; morphLeft = 0; return; }
@@ -105,6 +106,7 @@ void Composer::newPiece() {
     now = to;
     morphLeft = 0;
     have = want;
+    castPiece();
     mats.clear();
     Rng r(combine(pieceSeed, 3));
     Spec old = spec;
@@ -128,6 +130,7 @@ void Composer::newPiece() {
                 [&](auto x) { return x.first == metre; })) metre = 4;
         }
     }
+    metre = sharedMetre(metre);
     beats = metre == 6 || metre == 3 ? 3.f : (metre == 7 ? 3.5f : (float)metre);
 
     if (have.key >= 0) key = have.key;
@@ -471,10 +474,24 @@ Chord Composer::chordAt(const BarChords& b, float beat) const {
 }
 
 BarOut Composer::next() {
-    BarOut o;
     if (!started && now.empty()) set(want);
     if (!started || wantSkip || sec >= form.size()) newPiece();
+    if (cast.guest >= 0) prepareGuest();
+    BarOut o = play();
+    join(o);
+    turnPage();
+    return o;
+}
 
+void Composer::turnPage() {
+    bar++;
+    pieceBar++;
+    if (bar >= form[sec].bars) { ringing = form[sec].letter == 'e'; sec++; bar = 0; }
+}
+
+// One bar of the band. With several genres since GuestGeneration that is the one which leads, playing as if it were alone.
+BarOut Composer::play() {
+    BarOut o;
     // Move the mixture a step nearer to what was asked for.
     bool arrive = false;
     if (morphLeft > 0) {
@@ -506,6 +523,10 @@ BarOut Composer::next() {
         }
         spec.bpm = t.bpm;
         if (morphLeft > 0) spec.bpm = resolve(have, to, pieceSeed, generation).bpm;
+        if (clock.on) {                                        // a guest keeps the time of its host
+            spec.s8 = clock.s8, spec.s16 = clock.s16, spec.hum = clock.hum, spec.lay = clock.lay;
+            spec.bpm = bpm = clock.bpm;
+        }
         // Parts change hands one or two at a time, light ones first.
         static const int order[] = {RTex, RPad, RHats, RPerc, RStab, RComp2, RArp, RSnare, RBass, RKick, RComp, RHarm, RLead, RForm};
         int quota = morphTotal <= 2 ? 6 : 2;
@@ -662,6 +683,7 @@ BarOut Composer::next() {
     if (spec.produced && !spec.pianoPop && (L == 'a' || L == 'p') && bar % 4 < 2 &&
         (spec.src[RLead] == styleIndex("pop") || spec.src[RLead] == styleIndex("synthpop")))
         layer[RLead] = 1;
+    if (clock.on) for (int k = 0; k <= RStab; ++k) if (clock.needs >> k & 1 && spec.src[k] >= 0) layer[k] = 1;
     pickInstruments(o, bar == 0);
 
     static const int chanOf[RoleCount] = {CKick, CSnare, CHats, CPerc, CBass, CComp, CComp2, CPad, CArp, CLead, CStab, CTex, -1, -1};
@@ -740,10 +762,10 @@ BarOut Composer::next() {
         I.source[k] = (chanOf[k] < 0 || layer[k] > 0) ? spec.src[k] : -1;
     }
 
+    I.leader = cast.leader;
+    I.guest = cast.guest;
+
     if (generation >= PlayerGeneration) interpret(o);
-    bar++;
-    pieceBar++;
-    if (bar >= S.bars) { ringing = S.letter == 'e'; sec++; bar = 0; }
     return o;
 }
 

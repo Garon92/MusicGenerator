@@ -1,4 +1,4 @@
-import {circles, styles} from './catalog.js?v=125c';
+import {circles, styles} from './catalog.js?v=126a';
 
 // A small neon die. Android draws the same one in ui/Dice.kt.
 const pips = {

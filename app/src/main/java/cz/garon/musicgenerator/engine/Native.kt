@@ -21,7 +21,14 @@ object Native {
         mix.effective(MixPart.Backing), mix.effective(MixPart.Lead),
     )
 
-    external fun set(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray, revision: Int = 0)
+    /** True = these shares put another genre in the lead, with a piece of its own. */
+    external fun set(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray, revision: Int = 0): Boolean
+
+    /** Who leads and who visits in the music that was asked for last, -1 = nobody. */
+    external fun coming(handle: Long): IntArray
+
+    /** The same for the piece of this seed. */
+    external fun cast(styles: IntArray, weights: FloatArray, seed: Long): IntArray
     external fun planRadio(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray, revision: Int, bars: Int)
     external fun cancelRadio(handle: Long): Boolean
     external fun radioLeft(handle: Long): Int
@@ -44,6 +51,9 @@ object Native {
 
     /** What is heard at a frame, see [Now]. */
     external fun now(handle: Long, frame: Long, out: FloatArray): Boolean
+
+    /** The notes that began between two frames, five numbers each: seconds since then, kind, key, strength, 1 = played by the guest. */
+    external fun struck(handle: Long, after: Long, until: Long, out: FloatArray): Int
     external fun seedAt(handle: Long, frame: Long): Long
     external fun startBpmAt(handle: Long, frame: Long): Double
     external fun timelineAt(handle: Long, frame: Long): Array<FloatArray>?
@@ -81,6 +91,8 @@ class Now(val v: FloatArray = FloatArray(SIZE)) {
     val cue get() = v[70].toInt()
     val revision get() = v[71].toInt()
     val generation get() = v[72 + ROLES].toInt()
+    val leader get() = v[73 + ROLES].toInt()
+    val guest get() = v[74 + ROLES].toInt()
 
     fun level(part: Int) = v[part]
     fun patch(part: Int) = v[35 + part].toInt()
@@ -90,7 +102,7 @@ class Now(val v: FloatArray = FloatArray(SIZE)) {
     companion object {
         const val PARTS = 17
         const val ROLES = 14
-        const val SIZE = 72 + ROLES + 1
+        const val SIZE = 72 + ROLES + 3
         const val KICK = 0
         const val SNARE = 1
         const val HATS = 2

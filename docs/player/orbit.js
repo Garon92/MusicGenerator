@@ -1,17 +1,38 @@
-// Draw in a 400-unit square. Leave the middle clear for the accessible HTML labels.
-const points = Array.from({ length: 192 }, (_, i) => {
+// The ring around the chosen genres. Each of them has an arc and every note plucks the arc of the genre that plays it:
+// a tune runs along it from low to high, chords and the bass bend it, a snare shakes it and a kick makes the whole ring
+// jump. The wave of a pluck runs both ways like on a string. Note by note the ring, its glow and its light go over to
+// the colour of whoever is just being heard.
+// Drawn in a square of 400 units. The middle stays clear for the names. The app draws the same (Ribbon in Neon.kt).
+const points = Array.from({length: 192}, (_, i) => {
   const a = i * Math.PI / 96;
-  return { a, x: Math.cos(a), y: Math.sin(a) };
+  return {a, x: Math.cos(a), y: Math.sin(a), center: 0, span: 0, bend: 0};
 });
+const circle = 2 * Math.PI, each = 6;     // strands on either side of the main one
+
+// What a note does to the string. push: how far, wide: in radians, life: seconds, run: radians a second along the string,
+// heat: how much of the ring it claims, flash: how bright its arc gets, from and to: where on the arc it falls for the
+// lowest and the highest key, spark: how bright a light it leaves.
+const kinds = [
+  {push: 0, wide: .5, life: .14, run: 0, heat: .4, flash: .7, keys: [30, 60], from: .5, to: .5, spark: 0},            // kick
+  {push: 10, wide: .42, life: .13, run: 0, heat: .38, flash: .65, keys: [30, 60], from: .62, to: .62, spark: .4},     // snare
+  {push: 5, wide: .08, life: .09, run: .5, heat: .04, flash: .16, keys: [36, 84], from: .1, to: .9, spark: .3},       // hats, cymbals, percussion
+  {push: -26, wide: .4, life: .26, run: .7, heat: .3, flash: .4, keys: [28, 55], from: .1, to: .42, spark: .25},      // bass
+  {push: 24, wide: .27, life: .3, run: 1, heat: .32, flash: .5, keys: [45, 82], from: .22, to: .78, spark: .5},       // chords
+  {push: 58, wide: .2, life: .4, run: 1.5, heat: 1.1, flash: 1, keys: [54, 88], from: .07, to: .93, spark: 1},        // tune
+];
 
 const split = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-const join = rgb => 'rgb(' + rgb.map(Math.round).join(',') + ')';
+const paint = (rgb, light = 1) => `rgba(${rgb.map(Math.round).join()},${Math.min(1, light).toFixed(3)})`;
+const blend = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+const white = [255, 255, 255], quiet = [66, 68, 86], quieter = [40, 42, 56];
 
+const hueOf = ([r, g, b]) => {
+  const max = Math.max(r, g, b), span = max - Math.min(r, g, b) || 1;
+  return max === r ? (g - b) / span : max === g ? 2 + (b - r) / span : 4 + (r - g) / span;
+};
 // The same colour a little further round the circle.
 function turn(rgb, degrees) {
-  const max = Math.max(...rgb), min = Math.min(...rgb), span = max - min || 1;
-  const [r, g, b] = rgb;
-  const hue = max === r ? (g - b) / span : max === g ? 2 + (b - r) / span : 4 + (r - g) / span;
+  const max = Math.max(...rgb), min = Math.min(...rgb), span = max - min || 1, hue = hueOf(rgb);
   const at = n => {
     const k = ((n + hue + degrees / 60) % 6 + 6) % 6;
     return max - span * Math.max(0, Math.min(1, Math.min(k, 4 - k)));
@@ -19,131 +40,226 @@ function turn(rgb, degrees) {
   return [at(5), at(3), at(1)];
 }
 
-// Every genre lights an arc as long as its share of the mix.
-function arcs(mix) {
-  if (!mix.length) return [[0, [66, 68, 86]], [.5, [40, 42, 56]], [1, [66, 68, 86]]];
-  const stops = [];
-  let from = 0;
-  for (const {color, share} of mix) {
-    const rgb = split(color), wide = mix.length === 1 ? 34 : 16;
-    for (const [at, degrees] of [[.18, -wide], [.5, 0], [.82, wide]]) stops.push([from + share * at, turn(rgb, degrees)]);
-    from += share;
-  }
-  // Mixing two far colours goes grey. Brighten the point where they meet.
-  const last = stops.at(-1)[1], first = stops[0][1];
-  const seam = (x, y) => {
-    const middle = x.map((v, i) => (v + y[i]) / 2), top = Math.max(...middle);
-    return middle.map(v => v * 235 / top);
-  };
-  const out = [[0, seam(last, first)]];
-  stops.forEach((stop, i) => {
-    out.push(stop);
-    if (i % 3 === 2 && i + 1 < stops.length) out.push([(stop[0] + stops[i + 1][0]) / 2, seam(stop[1], stops[i + 1][1])]);
-  });
-  return [...out, [1, out[0][1]]];
+/** The guest's colour next to the leader's. Two of one family could not be told apart, so the guest's one moves away. */
+export function apart(leader, guest) {
+  const [a, b] = [split(leader), split(guest)];
+  const far = Math.hypot(...a.map((x, i) => x - b[i]));
+  if (far >= 150) return guest;
+  const side = ((hueOf(b) - hueOf(a) + 9) % 6 + 6) % 6 - 3, near = 1 - far / 150;
+  return '#' + blend(turn(b, (side < 0 ? -1 : 1) * (14 + 26 * near)), white, .04 + .34 * near)
+    .map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
 }
 
 export function orbit(canvas) {
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const glow = document.createElement('canvas');
-  glow.width = glow.height = 256;
-  const halo = glow.getContext('2d');
-  const wave = points.map(() => ({}));
-  let ink, palette, analyser, bins, timer, size;
-  let bass = 0, mid = 0, high = 0, phase = 0;
-  let visible = true, lit = 1;
+  let arcs = [], notes = [], heat = [0, 0], flash = [0, 0], reign = 0, jump = 0, stir = 0, phase = 0;
+  let signs = [], heard, bars = [], at = 0, last = null, drawn = 0, size, visible = true, running = 0;
 
-  function colors(mix) {
-    const key = mix.map(({color, share}) => color + share).join();
-    if (palette === key) return;
-    palette = key;
-    lit = mix.length ? 1 : .55;
-    ink = ctx.createConicGradient(-Math.PI / 2, 0, 0);
-    for (const [stop, rgb] of arcs(mix)) ink.addColorStop(stop, join(rgb));
+  /** entries: {color, share} from the top clockwise. leader, guest: their places in the list, -1 = nobody can say who plays what. */
+  function mix(entries, leader = -1, guest = -1) {
+    const old = arcs;
+    arcs = entries.map(({color, share}, i) => ({
+      rgb: split(color), share, who: i === leader ? 0 : i === guest ? 1 : entries.length === 1 || leader < 0 ? 2 : -1,
+      from: 0, size: share, light: old[i]?.light ?? .5,
+    }));
+    if (arcs[leader] && arcs[guest]) arcs[guest].rgb = split(apart(entries[leader].color, entries[guest].color));
+    for (const arc of arcs) arc.halo = undefined;
+    if (!guests()) reign = 0;
+    settle(1);
+    if (size && !running) draw();
+  }
+  const guests = () => arcs.some(arc => arc.who === 1);
+  const arcOf = who => arcs.find(arc => arc.who === who) ?? {from: 0, size: 1, rgb: arcs[0]?.rgb ?? quiet, whole: true};
 
-    // Bake the broad glow once per mix instead of blurring every moving stroke.
-    halo.setTransform(0.64, 0, 0, 0.64, 128, 128);
-    halo.clearRect(-200, -200, 400, 400);
-    halo.fillStyle = ink;
-    halo.fillRect(-200, -200, 400, 400);
-    const fade = halo.createRadialGradient(0, 0, 0, 0, 0, 200);
-    for (const [stop, opacity] of [
-      [0, 0], [0.48, 0.025], [0.64, 0.083], [0.78, 0.32], [0.88, 0.12], [1, 0],
-    ]) fade.addColorStop(stop, 'rgba(0,0,0,' + opacity * lit + ')');
-    halo.globalCompositeOperation = 'destination-in';
-    halo.fillStyle = fade;
-    halo.fillRect(-200, -200, 400, 400);
-    halo.globalCompositeOperation = 'source-over';
-    if (size) draw();
+  /** Arcs grow and shrink with whoever is heard, but everybody keeps a piece. */
+  function settle(ease) {
+    const pair = guests();
+    const wide = arcs.map(({share, who}) => !pair || who === 2 ? share : who < 0 ? share * .4 : share * .5 + .5 * (who ? reign : 1 - reign));
+    const sum = wide.reduce((a, b) => a + b, 0) || 1;
+    let from = 0;
+    arcs.forEach((arc, i) => {
+      arc.size += (wide[i] / sum - arc.size) * ease;
+      const [warm, lit] = arc.who === 2 ? [Math.max(...heat), Math.max(...flash)] : arc.who < 0 ? [0, 0] : [heat[arc.who], flash[arc.who]];
+      arc.light = arc.who < 0 ? .16 : .3 + .22 * Math.min(1, warm) + .48 * lit;
+    });
+    const real = arcs.reduce((a, arc) => a + arc.size, 0) || 1;
+    for (const arc of arcs) { arc.size /= real; arc.from = from; from += arc.size; }
+  }
+
+  function strike(kind, who, key, strength, age) {
+    const {keys: [low, high], from, to, heat: claim, flash: lit} = kinds[kind];
+    heat[who] = Math.min(1.25, heat[who] + claim * strength);
+    flash[who] = Math.max(flash[who], lit * (.35 + .65 * strength));
+    if (kind === 0) jump = Math.max(jump, strength);
+    if (kind === 5) jump = Math.max(jump, .4 * strength);
+    const place = Math.max(0, Math.min(1, (key - low) / (high - low)));
+    notes.push({kind, who, at: from + (to - from) * place, strength, age});
+    if (notes.length > 26) notes.shift();
+  }
+
+  /** Everything that has sounded since the last frame. */
+  function listen(now) {
+    if (last === null || now < last - .06 || now > last + .4) {
+      last = now;
+      at = 0;
+    }
+    while (at + 1 < bars.length && bars[at + 1].start <= last) at++;
+    for (let i = at; i < bars.length && bars[i].start - .1 <= now; i++) {
+      const {start, notes: written} = bars[i], length = (bars[i + 1]?.start ?? start + 2) - start;
+      for (const {at: beat, kind, who, key, strength} of written()) {
+        const time = start + beat * length;
+        if (time > last && time <= now) strike(kind, who, key, strength, now - time);
+      }
+    }
+    last = now;
+  }
+
+  function step(time) {
+    const rest = Math.max(.001, Math.min(.1, (time - drawn) / 1000));
+    drawn = time;
+    const now = heard?.();
+    if (now != null) listen(now);
+    heat = heat.map(x => x * Math.exp(-rest / .22));
+    flash = flash.map(x => x * Math.exp(-rest / .15));
+    jump *= Math.exp(-rest / .12);
+    for (const note of notes) note.age += rest;
+    notes = notes.filter(note => note.age < 5 * kinds[note.kind].life);
+    const [mine, his] = heat.map(x => x * x), sum = Math.min(1, heat[0] + heat[1]);
+    if (sum > .08) reign += (his / (mine + his) - reign) * (1 - Math.exp(-rest / .09));
+    stir += (sum - stir) * (1 - Math.exp(-rest / .1));
+    phase += rest * (.4 + 1.1 * sum);
+    settle(1 - Math.exp(-rest / .07));
+  }
+
+  // Colours go round in the order of the mix, a little warmer at one end of every arc. Mixing two far colours goes grey,
+  // so the point where they meet is brightened.
+  function ink() {
+    const brush = ctx.createConicGradient(-Math.PI / 2, 0, 0);
+    if (!arcs.length) {
+      for (const [stop, rgb] of [[0, quiet], [.5, quieter], [1, quiet]]) brush.addColorStop(stop, paint(rgb, .55));
+      return brush;
+    }
+    const wide = arcs.length === 1 ? 34 : 14, stops = [];
+    for (const {rgb, from, size: length, light} of arcs) {
+      for (const [place, degrees] of [[.2, -wide], [.5, 0], [.8, wide]]) stops.push([from + length * place, turn(rgb, degrees), light]);
+    }
+    const seam = (x, y) => {
+      const middle = blend(x[1], y[1], .5);
+      return [middle.map(v => v * 235 / Math.max(...middle)), (x[2] + y[2]) / 2];
+    };
+    const ends = seam(stops.at(-1), stops[0]);
+    brush.addColorStop(0, paint(...ends));
+    stops.forEach(([stop, rgb, light], i) => {
+      brush.addColorStop(stop, paint(rgb, light));
+      if (i % 3 === 2 && i + 1 < stops.length) brush.addColorStop((stop + stops[i + 1][0]) / 2, paint(...seam(stops[i], stops[i + 1])));
+    });
+    brush.addColorStop(1, paint(...ends));
+    return brush;
+  }
+
+  // The broad glow and the light of a note are baked once per colour instead of blurring anything that moves.
+  function lamp(rgb, ring) {
+    const image = document.createElement('canvas');
+    image.width = image.height = ring ? 256 : 96;
+    const c = image.getContext('2d'), r = image.width / 2, fade = c.createRadialGradient(r, r, 0, r, r, r);
+    const falls = ring ? [[0, 0], [.48, .03], [.64, .1], [.78, .36], [.88, .13], [1, 0]] : [[0, 1], [.14, .75], [.35, .26], [.7, .06], [1, 0]];
+    for (const [stop, light] of falls) fade.addColorStop(stop, paint(ring || stop > .2 ? rgb : blend(rgb, white, .75), light));
+    c.fillStyle = fade;
+    c.fillRect(0, 0, 2 * r, 2 * r);
+    return image;
+  }
+  const halo = arc => arc.halo ??= lamp(arc.rgb, true);
+  const lights = new Map();
+  function light(rgb) {
+    const key = rgb.map(Math.round).join();
+    if (!lights.has(key)) {
+      if (lights.size > 24) lights.clear();
+      lights.set(key, lamp(rgb, false));
+    }
+    return lights.get(key);
   }
 
   function draw() {
     ctx.clearRect(-200, -200, 400, 400);
-    ctx.drawImage(glow, -200, -200, 400, 400);
     ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = ink;
+    for (const arc of arcs) {
+      if (arc.who < 0) continue;
+      ctx.globalAlpha = Math.min(1, arc.light * (arc.who === 2 ? 1 / arcs.filter(x => x.who === 2).length : guests() ? .15 + .85 * (arc.who ? reign : 1 - reign) : 1));
+      ctx.drawImage(halo(arc), -200, -200, 400, 400);
+    }
+    const brush = ink(), grown = 1 + .055 * jump, open = .75 + .95 * stir, sway = .8 + .5 * stir, bold = 1 + .7 * Math.max(...flash);
+    ctx.strokeStyle = brush;
+    const bent = notes.map(note => {
+      const {push, wide, life, run} = kinds[note.kind], arc = arcOf(note.who);
+      const fade = Math.exp(-note.age / life) * Math.min(1, .5 + note.age / .03);
+      return {
+        ...note, wide, arc, fade, a: circle * (arc.from + arc.size * note.at) - Math.PI / 2, gone: run * note.age,
+        far: push * note.strength * fade * Math.cos(circle * 3.4 * note.age), open: .03 * Math.abs(push) * note.strength * fade,
+      };
+    });
     for (let layer = 0; layer < 2; layer++) {
-      // The bass moves the whole ribbon. Higher frequencies open its fine strands.
-      const t = layer ? -phase * 0.73 + 2 : phase;
-      for (let i = 0; i < points.length; i++) {
-        const { a } = points[i];
-        const p = wave[i];
-        p.center = bass * 4 + 5 * Math.sin(2 * a + t * 0.7)
-          + (8 + 4 * bass) * Math.sin(3 * a - t)
-          + (5 + 2 * mid) * Math.cos((5 + layer) * a + t * 1.4);
-        p.span = (14 + 3 * mid) * Math.cos(3 * a + t * 0.75)
-          + (4 + 3 * high) * Math.sin(7 * a - t);
-        p.bend = 6 * Math.sin(4 * a + t) + 2 * Math.cos(9 * a - t);
+      const t = layer ? -phase * .73 + 2 : phase;
+      for (const p of points) {
+        const {a} = p;
+        p.center = sway * (4 * Math.sin(2 * a + t * .7) + 6 * Math.sin(3 * a - t) + 4 * Math.cos((5 + layer) * a + t * 1.4));
+        p.span = open * (11 * Math.cos(3 * a + t * .75) + 3 * Math.sin(7 * a - t));
+        p.bend = open * (5 * Math.sin(4 * a + t) + 2 * Math.cos(9 * a - t));
+        for (const note of bent) {
+          let d = Math.abs(a - note.a) % circle;
+          d = Math.min(d, circle - d);
+          // The pluck parts into two waves, one runs left and the other one right.
+          const one = (d - note.gone) / note.wide, two = (d + note.gone) / note.wide;
+          if (one > 2.6) continue;
+          const near = (Math.exp(-one * one) + Math.exp(-two * two)) / 2;
+          p.center += note.far * near;
+          p.span *= 1 + note.open * near;
+        }
       }
-
-      const count = size < 300 ? 6 : 9;
-      for (let strand = -count; strand <= count; strand++) {
-        const u = strand / count;
+      for (let strand = -each; strand <= each; strand++) {
+        const u = strand / each;
         ctx.beginPath();
-        for (let i = 0; i < points.length; i++) {
-          const p = wave[i];
-          // Softly limit the largest peaks to keep both the text and edges clear.
+        for (const p of points) {
+          // Softly limit the largest peaks to keep both the names and the edges clear.
           const offset = p.center + u * p.span + u * u * p.bend;
-          const radius = 155 + offset / Math.sqrt(1 + offset * offset / 1800);
-          ctx.lineTo(points[i].x * radius, points[i].y * radius);
+          const radius = grown * (150 + offset / Math.sqrt(1 + offset * offset / (offset > 0 ? 2300 : 1500)));
+          ctx.lineTo(p.x * radius, p.y * radius);
         }
         ctx.closePath();
-        ctx.lineWidth = strand ? Math.max(0.9, 255 / size) : 1.9;
-        ctx.globalAlpha = lit * (strand ? (layer ? 0.24 : 0.35) : (layer ? 0.55 : 0.85));
+        ctx.lineWidth = bold * (strand ? Math.max(.95, 265 / size) : 2);
+        ctx.globalAlpha = strand ? (layer ? .3 : .42) : (layer ? .6 : .95);
         ctx.stroke();
       }
+    }
+    for (const {kind, a, arc, fade, far, strength} of bent) {
+      const bright = kinds[kind].spark * strength * fade;
+      if (bright < .03) continue;
+      const near = grown * (150 + far * .6), wide = 40 + 90 * kinds[kind].spark * strength;
+      ctx.globalAlpha = Math.min(1, bright * 1.15);
+      ctx.drawImage(light(arc.whole ? arcs[Math.floor(arcs.length * (a / circle + .25))]?.rgb ?? quiet : arc.rgb),
+        Math.cos(a) * near - wide / 2, Math.sin(a) * near - wide / 2, wide, wide);
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  function band(from, to, previous) {
-    const hz = analyser.context.sampleRate / analyser.fftSize;
-    const start = Math.floor(from / hz);
-    const end = Math.min(bins.length, Math.ceil(to / hz));
-    let sum = 0;
-    for (let i = start; i < end; i++) sum += bins[i] * bins[i];
-    const level = sum / (Math.max(1, end - start) * 255 * 255);
-    return previous + (level - previous) * (level > previous ? 0.72 : 0.25);
-  }
-
-  function frame() {
-    analyser.getByteFrequencyData(bins);
-    bass = band(24, 180, bass);
-    mid = band(180, 2400, mid);
-    high = band(2400, 12000, high);
-    phase += 0.025 + bass * 0.04 + mid * 0.02;
+  function frame(time) {
+    // The last notes ring out in a pause as well.
+    running = heard || notes.length || stir > .02 ? requestAnimationFrame(frame) : 0;
+    if (time - drawn < 30) return;       // thirty a second are enough and spare the battery
+    step(time);
     draw();
+    // The signs of the two who play move with their own notes.
+    signs.forEach((sign, i) => { sign.style.scale = (1 + .16 * flash[i]).toFixed(3); });
   }
-
   function schedule() {
-    clearInterval(timer);
-    if (analyser && visible && !document.hidden && !reduced.matches) {
-      timer = setInterval(frame, 50);
+    cancelAnimationFrame(running);
+    running = 0;
+    if ((heard || notes.length) && visible && !document.hidden && !reduced.matches) {
+      drawn = performance.now();
+      running = requestAnimationFrame(frame);
     }
   }
-
   function resize() {
     const next = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
     if (!next || next === size) return;
@@ -153,7 +269,6 @@ export function orbit(canvas) {
     draw();
   }
 
-  colors([]);
   resize();
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([entry]) => {
@@ -164,16 +279,35 @@ export function orbit(canvas) {
   reduced.addEventListener('change', schedule);
 
   return {
-    colors,
-    play(node) {
-      if (analyser === node && bins.length === node.frequencyBinCount) return;
-      analyser = node;
-      bins = new Uint8Array(node.frequencyBinCount);
+    mix,
+    /** The signs of the leader and of the guest in the middle of the ring. */
+    dancers(next) { signs = next; },
+    /** bars: {start, notes()} of the song that is going to be heard. */
+    score(next) {
+      bars = next;
+      last = null;
+    },
+    /** heard() tells which second of the song is leaving the speaker. */
+    play(clock) {
+      if (heard === clock) return;
+      heard = clock;
+      last = null;
       schedule();
     },
     pause() {
-      analyser = null;
+      heard = null;
       schedule();
     },
   };
+}
+
+const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
+/** The notes of one bar as the engine writes them: five characters each. */
+export function strokes(text) {
+  const list = [], digit = i => digits.indexOf(text[i]);
+  for (let i = 0; i + 4 < text.length; i += 5) {
+    const what = digit(i + 2);
+    list.push({at: (digit(i) * 64 + digit(i + 1)) / 4095, kind: what % 8, who: what >> 3, key: 24 + digit(i + 3), strength: digit(i + 4) / 63});
+  }
+  return list;
 }

@@ -1,8 +1,69 @@
-# Jak se skládají žánry v generaci 11
+# Jak se skládají žánry
+
+## Od verze 1.26: jeden vede, druhý hostuje
+
+Do verze 1.25 hrály v mixu všechny žánry najednou. Každý nástroj měl part podle jiného z nich a tempo se průměrovalo.
+Výsledek často nezněl jako žádný z vybraných žánrů. Od verze 1.26 má každá skladba jednoho **vedoucího** a jednoho **hosta**.
+Řídí to soubor [duet.cpp](../../engine/src/duet.cpp).
+
+### Kdo co hraje
+
+- **Vedoucí žánr** hraje s celou svou kapelou, ve svém tempu, se svými akordy, stavbou skladby a zvukem. Bez hosta by zněl stejně jako samotný.
+- **Host** má svůj sólový nástroj, své melodie a frázování. Přidá i to, podle čeho ho poznáš, třeba rytmickou kytaru, varhany nebo perkuse. Pro každý ze 150 žánrů je to [vybrané zvlášť](../../engine/src/manners.inc).
+- **Akordy** píše vedoucí. Host si na ně svou melodii přeloží. Kde by dva tóny proti sobě skřípaly, ustoupí ten, kdo zrovna nehraje melodii.
+- **Tempo** drží vedoucí. Když je host zvyklý hrát dvakrát rychleji nebo pomaleji, hraje ve dvojnásobném nebo polovičním čase.
+
+### Co spolu dělají
+
+| Souhra | Co uslyšíš | Kde se hodí |
+|---|---|---|
+| Odpověď | Host vstoupí tam, kde se melodie nadechne, a doplní ji koncem svého tématu | Sloky a refrény, hlavně na začátku skladby |
+| Druhý hlas | Pomalá linka, která se pohne, když melodie stojí | Návraty slok a refrénů |
+| Host v popředí | Host hraje svou melodii a kapela ho doprovází | Sólo, střední část, druhá sloka |
+| Střídání | Čtyři takty jeden, čtyři druhý, ke konci po dvou | Sólo |
+| Společně | Oba hrají stejnou melodii, někdy ve dvojhlasu | Poslední refrén a závěr |
+| Barva | Jen charakteristický doprovod hosta | Úvod, zklidnění, stupňování |
+
+Nic z toho není napevno. O každých osmi taktech se rozhoduje podle toho, kolik místa melodie nechává, jak hustě oba hrají, kdo byl
+naposledy v popředí a kolikrát se část vrací. Při každém návratu jde host o krok dál. Skladba má navíc vlastní sklon víc si povídat, splývat nebo si melodii předávat.
+Žádná z těch tří možností ale nikdy úplně nezmizí. Když kapela na chvíli schválně zmlkne, vyplní pauzu sólista nebo host. Ostatní nástroje hosta zmlknou s ní.
+
+Vychází to z aranžérské praxe: [doprovod se hýbe, když melodie stojí](https://www.evanrogersmusic.com/blog-contents/big-band-arranging/solos-and-backgrounds),
+[vyplňují se mezery mezi frázemi](https://guitarworld.com/acoustic-nation/fill-er-creating-guitar-melodies-between-vocal-lines),
+[na výzvu přijde odpověď](https://uen.pressbooks.pub/auralskills/chapter/call-and-response/)
+a při [spojení dvou žánrů](https://www.gamedeveloper.com/disciplines/simultaneous-genres-in-dynamic-game-music) drží jeden základ a druhý přidává to nejvýraznější.
+
+### Procenta
+
+Podíl určuje, jak často žánr vede. Ve zkoušce s poměrem 60 ku 40 vedl větší žánr 12 skladeb z 20, při poměru 50, 30 a 20 vedly žánry 10, 6 a 4 skladby.
+Podle podílu se řídí i to, kolik místa host ve skladbě dostane.
+
+### Měření
+
+Rozpoznávač žánrů naučený na vydaných nahrávkách poslouchal 34 mixů, 18 nálad a 16 dvojic. Od každého hrály dvě skladby se stejnými počátečními čísly
+725 a 726, která se při ladění nepoužila.
+
+| | 1.25.2 | 1.26.0 |
+|---|---:|---:|
+| Nejsilnější žánr mezi prvními třemi ze 150 | 22 % | **85 %** |
+| Medián jeho pořadí | 15 | **1** |
+| Žádný z vybraných žánrů mezi prvními deseti | 32 % | **1 %** |
+| Medián pořadí druhého žánru | **24** | 52 |
+
+Druhý žánr je v jedné skladbě znatelný méně než dřív, protože v ní jen hostuje. Vlastní prostor dostane ve skladbách, které vede.
+Měření říká, jestli je žánr poznat. Jestli je souhra hezká, z něj poznat nejde.
+
+[Test souhry](../../engine/tests/duet.h) na 300 skladbách kontroluje, že kapela drží svoje tempo, akordy a noty, že každý tón jde na daný nástroj zahrát,
+že pauzy pro sólistu nezůstanou prázdné a že se střídají všechny způsoby souhry. Žádný z nich nesmí převládnout. V těch 300 skladbách byl host v popředí ve 26 % taktů, odpovídal v 19 %,
+držel druhý hlas v 11 %, hrál spolu s vedoucím v 10 % a střídal se s ním v 7 %. V 16 % přidával jen barvu a v 10 % mlčel.
+
+## Generace 11, verze 1.16
+
+Tahle část popisuje starší způsob míchání. Skladby uložené ve verzích do 1.25 ho používají dál.
 
 [Deset ukázek v přehrávači](https://garon.cz/musicgenerator/#mixy) pochází ze stejného generátoru jako přehrávání na telefonu. Každý úryvek trvá 16 sekund. Počáteční čísla skladeb a čísla taktů jsou ve [skriptu pro opakování poslechu](../../tools/listen/genres.py). Při výběru jsem porovnával pracovní verze ve zvuku staženém do jednoho kanálu. V přehrávači jsou stereonahrávky s vyrovnanou hlasitostí.
 
-## Co se změnilo po poslechu
+### Co se změnilo po poslechu
 
 | Začátek | Poměry v procentech | Co sledovat |
 |---|---|---|
@@ -17,7 +78,7 @@
 | 2:08 | Techno 80, drum & bass 20 | Stejné výchozí číslo 3. Při obrácení poměru se změní tempo, kopák hraje na každou dobu a odpovídá mu virbl s drobnými údery z breaku. |
 | 2:24 | Techno 55, industrial 45 | Kopák a pohyb basy zůstávají z techna. Těžký virbl doplňují krátké údery na kov s různě dlouhým dozvukem. |
 
-## Jak číst výsledky
+### Jak číst výsledky
 
 - [Rozdělení rolí](../../engine/src/arrangement.cpp) vybírá hráče pro jednu skladbu. [Zpracování partů](../../engine/src/fusion.cpp) nechává různé nástroje reagovat na stejné akordy, přechody a pauzy. Například u orchestru s drum & bass můžou harmonii psát smyčce a délku přípravy před dropem určovat bicí.
 - U všech 1 225 dvojic při stejných podílech test kontroluje začátek skladby včetně zahraných not. Vedle toho se u každé dvojice zkouší rozdělení rolí v krocích po pěti procentech a stabilita okolo poloviny. [Konkrétní příklady](../../engine/tests/fusion.h) ověřují i polohy úderů, tempo, nástupy orchestru a tlumení kytary.

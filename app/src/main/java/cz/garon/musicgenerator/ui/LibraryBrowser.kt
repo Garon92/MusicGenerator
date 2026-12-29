@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.garon.musicgenerator.R
+import cz.garon.musicgenerator.engine.Cast
 import cz.garon.musicgenerator.engine.Catalog
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.model.Piece
@@ -120,6 +121,7 @@ internal fun LibraryBrowser(
         LibrarySearch(
             title = { Words.title(res, it) },
             style = { id -> catalog.style(id)?.let { res.getString(it.title) } ?: id },
+            cast = { p -> playback.castOf(p)?.run { listOf(leader.id, guest.id) } },
         ).find(pieces, query)
     }
     val context = LocalContext.current
@@ -136,11 +138,13 @@ internal fun LibraryBrowser(
         items(group, key = if (recent) ({ hit: LibraryHit -> hit.piece.seed }) else null) { hit ->
             val p = hit.piece
             val liked = !recent || favourites.any { it.sameVersion(p) }
+            val cast = remember(p) { playback.castOf(p) }
             Item(
-                catalog, Words.title(res, p), p.tuning, playing?.sameVersion(p) == true,
+                catalog, Words.title(res, p), cast, p.tuning, playing?.sameVersion(p) == true,
                 onClick = { playback.replay(p); onClose() },
                 time = if (recent && p.at > 0) clock.format(Date(p.at)) else null,
-                change = hit.change ?: p.changes.lastOrNull(),
+                // With a leader and a guest the shares say who leads the pieces after this one.
+                change = if (cast == null) hit.change ?: p.changes.lastOrNull() else null,
             ) {
                 RoundButton(Icons.Map, stringResource(R.string.open_map), { map = hit }, size = 48.dp)
                 RoundButton(Icons.Save, stringResource(R.string.export), { onExport(p) }, size = 48.dp, tint = Ink.quiet)
@@ -225,7 +229,7 @@ private fun LibraryTabs(tab: LibraryTab, select: (LibraryTab) -> Unit) {
 
 @Composable
 private fun Item(
-    catalog: Catalog, title: String, t: Tuning, current: Boolean, onClick: () -> Unit,
+    catalog: Catalog, title: String, cast: Cast?, t: Tuning, current: Boolean, onClick: () -> Unit,
     time: String?, change: TuningChange?, actions: @Composable RowScope.() -> Unit,
 ) {
     val res = LocalResources.current
@@ -238,11 +242,11 @@ private fun Item(
         val stack = maxWidth < 380.dp * LocalDensity.current.fontScale
         Column {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Lights(catalog, t)
+                Lights(cast?.run { listOf(leader, guest) } ?: t.mix.sortedByDescending { it.weight }.take(3).mapNotNull { catalog.style(it.style) })
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     if (!stack && time != null) Text(time, style = MaterialTheme.typography.labelMedium, color = Ink.quiet)
                     Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(Words.tiedMix(res, catalog, t), style = MaterialTheme.typography.bodySmall, color = Ink.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(Words.band(res, catalog, cast, t), style = MaterialTheme.typography.bodySmall, color = Ink.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (change != null) {
                         val destination = stringResource(R.string.change_from_bar, change.bar + 1, Words.tiedMix(res, catalog, change.tuning))
                         Text(destination, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -178,6 +178,11 @@ static void arrangeMix(Spec& o, const std::vector<float>& w, float sum, const st
 Spec Composer::preview(const Settings& s, int version) {
     std::vector<float> w(styles().size(), 0.f);
     for (auto& [i, x] : s.styles) if (i >= 0 && i < (int)w.size()) w[(size_t)i] += x;
+    if (version >= GuestGeneration && std::all_of(std::begin(s.band), std::end(s.band), [](int i) { return i < 0; })) {
+        // Whoever leads most often speaks for the mix.
+        const auto best = std::max_element(w.begin(), w.end());
+        if (best != w.end() && *best > 0) { const auto lead = best - w.begin(); std::fill(w.begin(), w.end(), 0.f); w[(size_t)lead] = 1; }
+    }
     return resolve(s, w, 1, version, true);
 }
 
@@ -695,7 +700,7 @@ std::vector<std::string> Composer::openingBanks(const Settings& s) const {
     const auto first = preview.next();
     std::vector<std::string> names;
     for (const auto& n : first.notes) {
-        const auto& bank = preview.slots[n.ch / 2].bank;
+        const auto& bank = n.guest && preview.seats[n.ch / 2].taken ? preview.seats[n.ch / 2].bank : preview.slots[n.ch / 2].bank;
         if (!bank.empty() && std::find(names.begin(), names.end(), bank) == names.end())
             names.push_back(bank);
     }
@@ -709,9 +714,12 @@ std::vector<std::string> Composer::banks(const Settings& s, uint64_t pieceSeed, 
     c.have = c.want = s;
     c.pieceSeed = pieceSeed;
     c.generation = generation;
-    c.spec = resolve(s, w, pieceSeed, generation);
+    c.now = w;
+    c.castPiece();
+    c.spec = resolve(s, c.now, pieceSeed, generation);
     BarOut o;
     c.pickInstruments(o, true);
+    c.pack(o);
     std::vector<std::string> r;
     for (auto& x : o.sets) if (!x.bank.empty() && std::find(r.begin(), r.end(), x.bank) == r.end()) r.push_back(x.bank);
     return r;

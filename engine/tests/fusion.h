@@ -5,39 +5,39 @@ static void testFusion() {
     const int film = styleIndex("film"), metal = styleIndex("metal");
     const int industrial = styleIndex("industrial");
     auto trio = mixOf({{"techno",60}, {"film",25}, {"metal",15}});
-    auto score = Composer::preview(trio);
+    auto score = Composer::preview(trio, Mixed);
     CHECK(score.src[RForm] == techno && score.src[RKick] == techno && score.src[RBass] == techno &&
           score.src[RComp] == metal && score.src[RLead] == film, "ztratila se role v trojici");
     auto orchestral = mixOf({{"dnb",60}, {"film",40}});
     auto steel = mixOf({{"techno",55}, {"industrial",45}});
     auto metalBand = mixOf({{"metal",60}, {"classical",40}});
-    auto swing = Composer::preview(mixOf({{"swing",45}, {"hiphop",55}}));
-    auto folk = Composer::preview(mixOf({{"folk",55}, {"house",45}}));
+    auto swing = Composer::preview(mixOf({{"swing",45}, {"hiphop",55}}), Mixed);
+    auto folk = Composer::preview(mixOf({{"folk",55}, {"house",45}}), Mixed);
     CHECK(swing.src[RKick] == styleIndex("hiphop") && swing.src[RHarm] == styleIndex("swing") &&
           swing.bpm > 84 && swing.bpm < 100 && swing.s16 > 0.4f, "jazzový hip-hop ztratil synkopy");
     CHECK(folk.src[RComp] == styleIndex("folk") && folk.src[RKick] == styleIndex("house"),
           "nezůstala akustická kytara nad elektronickým pulzem");
     auto slow = mixOf({{"techno",80}, {"dnb",20}});
     auto fast = mixOf({{"techno",20}, {"dnb",80}});
-    const auto floor = Composer::preview(slow), breaks = Composer::preview(fast);
+    const auto floor = Composer::preview(slow, Mixed), breaks = Composer::preview(fast, Mixed);
     CHECK(breaks.bpm >= floor.bpm + 28 && floor.src[RSnare] == dnb && breaks.src[RHats] == techno,
           "výměna poměrů nezměnila rytmiku");
     // A pop tune on two hands, then the same song with a rhythm section.
-    auto keys = Composer::preview(mixOf({{"piano", 43}, {"pop", 35}}));
-    auto guest = Composer::preview(mixOf({{"piano", 43}, {"pop", 35}, {"dnb", 22}}));
+    auto keys = Composer::preview(mixOf({{"piano", 43}, {"pop", 35}}), Mixed);
+    auto guest = Composer::preview(mixOf({{"piano", 43}, {"pop", 35}, {"dnb", 22}}), Mixed);
     CHECK(keys.pianoPop && keys.src[RKick] < 0 && !guest.pianoPop && guest.src[RKick] == dnb &&
           guest.src[RBass] == dnb && guest.bpm > 164 && guest.src[RLead] == styleIndex("piano") &&
           guest.tune == styleIndex("pop") && guest.src[RHarm] == guest.tune,
           "při přidání breaku se ztratil klavír, pop nebo rychlý puls");
-    auto quartet = Composer::preview(mixOf({{"piano", 43}, {"pop", 35}, {"film", 11}, {"metal", 11}}));
+    auto quartet = Composer::preview(mixOf({{"piano", 43}, {"pop", 35}, {"film", 11}, {"metal", 11}}), Mixed);
     CHECK(quartet.src[RComp] == metal && quartet.src[RPad] == film &&
           quartet.src[RLead] == styleIndex("piano") && quartet.tune == styleIndex("pop"),
           "malá příměs metalu ztratila kytaru");
     for (auto s : {orchestral, steel, slow, fast, trio, metalBand}) {
-        auto plan = Composer::preview(s);
+        auto plan = Composer::preview(s, Mixed);
         int rhythm = plan.src[RKick];
         for (int seed : {3, 7, 13, 21}) {
-            Composer player(seed);
+            Composer player(seed, Mixed);
             player.set(s);
             int hooks = 0, metalBars = 0, strings = 0, bars = 0;
             bool iron = false;
@@ -88,9 +88,9 @@ static void testFusion() {
         std::set<int> selected, heard;
         while ((int)selected.size() < 2 + i % 4) selected.insert(rng.i((int)genres().size()));
         for (int id : selected) s.styles.emplace_back(id, i % 2 ? rng.range(0.5f, 1.25f) : 1.f);
-        Composer player(872 + i);
+        Composer player(872 + i, Mixed);
         player.set(s);
-        auto plan = Composer::preview(s);
+        auto plan = Composer::preview(s, Mixed);
         for (auto b = player.next(); !b.info.piece; b = player.next()) {
             for (auto& n : b.notes) {
                 int ch = n.ch / 2;

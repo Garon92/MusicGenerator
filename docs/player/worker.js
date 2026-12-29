@@ -1,8 +1,8 @@
-import createGenerator from './generator.js?v=125c';
+import createGenerator from './generator.js?v=126a';
 
 // No shared memory, server-side render, or dependence on foreground tab timers.
 // A small queue in the worklet provides backpressure, even in a hidden tab.
-const wasm = new URL('generator.wasm?v=125c', import.meta.url);
+const wasm = new URL('generator.wasm?v=126a', import.meta.url);
 const code = WebAssembly.compileStreaming(fetch(wasm))
   .catch(async () => WebAssembly.compile(await (await fetch(wasm)).arrayBuffer()));
 const engine = code.then(module => createGenerator({
@@ -24,16 +24,18 @@ function fail(id, error) {
   postMessage({type: 'error', id});
 }
 
-function prepare({id, seed, mix, bar, cue}) {
-  const score = api.ccall('mg_plan', 'string', ['number', 'string'], [seed, mix.flat().join(' ')]);
+// mixes: [[bar, mix], …], the shares can change on the way. Songs from before version 1.26 do not say their generation.
+function prepare({id, seed, gen = 12, mixes, bar, cue}) {
+  const score = api.ccall('mg_plan', 'string', ['number', 'number', 'string'],
+    [seed, gen, mixes.map(([from, mix]) => [from, ...mix.flat()].join(' ')).join(';')]);
   if (!score) throw new Error('Empty score');
-  const [title, banks, ...rows] = score.trimEnd().split('\n');
+  const [title, , banks, ...rows] = score.split('\n').slice(0, -1);
   let duration = 0;
   const bars = rows.map(row => {
-    const [section, bpm, seconds, chord, energy, activity] = row.split(' ');
+    const [section, bpm, seconds, chord, energy, activity, notes] = row.split(' ');
     const start = duration;
     duration += +seconds;
-    return {start, beat: 60 / bpm, section, bpm: Math.round(+bpm), chord, energy: +energy, activity: +activity};
+    return {start, beat: 60 / bpm, section, bpm: Math.round(+bpm), chord, energy: +energy, activity: +activity, notes};
   });
   const pending = new Map();
   for (const token of banks.split(' ').filter(Boolean)) {
@@ -53,7 +55,7 @@ async function hire() {
   const count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 3) - 2));
   const module = await code;
   for (let i = helpers.length; i < count; i++) {
-    const worker = new Worker(new URL('helper.js?v=125c', import.meta.url), {type: 'module'});
+    const worker = new Worker(new URL('helper.js?v=126a', import.meta.url), {type: 'module'});
     const helper = {worker, task: null, name: null};
     worker.postMessage({module});
     worker.onmessage = ({data}) => {
@@ -220,7 +222,7 @@ self.onmessage = async ({data}) => {
     } else if (data.type === 'plan') {
       plan = ready = null;
       if (!data.run) active = null;
-      if (data.mix.length) plan = prepare(data);
+      if (data.mixes.length) plan = prepare(data);
       forget(plan?.pending ?? new Map());
       if (!plan) return;
       if (data.run) await play(plan);

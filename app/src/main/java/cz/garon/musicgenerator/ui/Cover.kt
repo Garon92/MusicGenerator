@@ -2,36 +2,50 @@ package cz.garon.musicgenerator.ui
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.createBitmap
+import cz.garon.musicgenerator.engine.Cast
 import cz.garon.musicgenerator.engine.Catalog
+import cz.garon.musicgenerator.engine.Style
 import cz.garon.musicgenerator.model.Tuning
 import java.io.ByteArrayOutputStream
 import kotlin.math.PI
 import kotlin.random.Random
 
-/** The picture in the notification and on the lock screen: the ribbon with the signs of the genres. Each piece bends it its own way. */
+/** The picture in the notification and on the lock screen: the ring with the signs of those who play. Each piece bends it its own way. */
 object Cover {
     private const val SIZE = 384
 
-    fun png(catalog: Catalog, t: Tuning, seed: Long): ByteArray {
+    fun png(cast: Cast?, catalog: Catalog, t: Tuning, seed: Long): ByteArray {
         val out = ByteArrayOutputStream()
-        val b = paint(catalog, t, seed, SIZE)
+        val b = paint(cast, catalog, t, seed, SIZE)
         b.compress(Bitmap.CompressFormat.PNG, 100, out)
         b.recycle()
         return out.toByteArray()
     }
 
-    fun paint(catalog: Catalog, t: Tuning, seed: Long, size: Int): Bitmap {
+    fun paint(cast: Cast?, catalog: Catalog, t: Tuning, seed: Long, size: Int): Bitmap {
         val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
         val s = size.toFloat()
-        val mix = t.mix.sortedByDescending { it.weight }
         canvas.drawColor(Ink.night.toArgb())
+        val dance = Dance().pose(Random(seed).nextFloat() * 20 * PI.toFloat())
+        fun sign(style: Style, x: Float, y: Float, size: Float, color: Color = style.color) = Neon.sign(canvas, style.id, x - size / 2, y - size / 2, size, color.toArgb(), lit = true)
+        if (cast != null) {
+            val (leader, guest) = cast
+            Ribbon().run {
+                mix(listOf(guest.color to 0.5f, leader.color to 0.5f), leader = 1, guest = 0)
+                draw(canvas, s / 2, s / 2, s * 1.06f, dance)
+            }
+            sign(leader, s * 0.37f, s * 0.5f, s * 0.28f)
+            sign(guest, s * 0.65f, s * 0.53f, s * 0.2f, apart(leader.color, guest.color))
+            return bitmap
+        }
+        val mix = t.mix.sortedByDescending { it.weight }.mapNotNull { share -> catalog.style(share.style)?.let { it to share.weight } }
         Ribbon().run {
-            colors(mix.map { catalog.color(it.style) to it.weight })
-            shape(Random(seed).nextFloat() * 20 * PI.toFloat(), 0.3f, 0.3f, 0.3f, s)
-            draw(canvas, s / 2, s / 2, s * 1.06f)
+            mix(mix.map { (style, share) -> style.color to share })
+            draw(canvas, s / 2, s / 2, s * 1.06f, dance)
         }
         // One big sign, or two rows of smaller ones.
         val rows = if (mix.size < 3) listOf(mix) else mix.chunked((mix.size + 1) / 2)
@@ -43,12 +57,7 @@ object Cover {
         }
         val step = one * 1.22f
         rows.forEachIndexed { y, row ->
-            row.forEachIndexed { x, share ->
-                Neon.sign(
-                    canvas, share.style, s / 2 + (x - (row.size - 1) / 2f) * step - one / 2, s / 2 + (y - (rows.size - 1) / 2f) * step - one / 2,
-                    one, catalog.color(share.style).toArgb(), lit = true,
-                )
-            }
+            row.forEachIndexed { x, (style) -> sign(style, s / 2 + (x - (row.size - 1) / 2f) * step, s / 2 + (y - (rows.size - 1) / 2f) * step, one) }
         }
         return bitmap
     }

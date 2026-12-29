@@ -22,14 +22,14 @@ internal fun String.searchable(): String =
     Normalizer.normalize(lowercase(Locale.ROOT), Normalizer.Form.NFD)
         .replace(marks, "").replace(separators, " ").trim()
 
-/** Keep the displayed names and the original style ids searchable. */
+/** Keep the displayed names and the original style ids searchable. [cast] = the only genres in the whole piece, null = all of its mix. */
 internal class LibrarySearch(
     private val title: (Piece) -> String,
     private val style: (String) -> String,
+    private val cast: (Piece) -> List<String>? = { null },
 ) {
-    private fun describe(t: Tuning) = buildString {
-        for (share in t.mix) append(" ${style(share.style)} ${share.style}")
-    }.searchable()
+    private fun describe(ids: List<String>) = ids.joinToString(" ") { "${style(it)} $it" }.searchable()
+    private fun describe(t: Tuning) = describe(t.mix.map { it.style })
 
     fun find(pieces: List<Piece>, query: String): List<LibraryHit> {
         val text = query.searchable()
@@ -37,13 +37,14 @@ internal class LibrarySearch(
         val terms = text.split(' ').distinct()
         return pieces.mapNotNull { p ->
             val name = title(p).searchable()
-            val opening = describe(p.tuning)
+            val two = cast(p)
+            val opening = if (two == null) describe(p.tuning) else describe(two)
             val missing = terms.filterNot { it in name || it in opening }.toMutableList()
             if (missing.isEmpty()) return@mapNotNull LibraryHit(p)
 
             // Words can span the initial mix and several changes. Jump to the first relevant change.
             var first: TuningChange? = null
-            for (change in p.changes) {
+            if (two == null) for (change in p.changes) {
                 val words = describe(change.tuning)
                 if (missing.removeAll { it in words } && first == null) first = change
                 if (missing.isEmpty()) return@mapNotNull LibraryHit(p, first)

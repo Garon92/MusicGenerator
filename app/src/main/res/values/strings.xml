@@ -293,8 +293,14 @@
     <string name="genres">Žánry</string>
     <string name="preset_saved">Mix najdeš mezi náladami.</string>
     <string name="coach_none">Klepni na náladu, nebo si rozsviť vlastní žánry.</string>
-    <string name="coach_one">Přidej další žánr a smíchají se do jedné hudby.</string>
-    <string name="coach_drag">Táhni za předěl a určíš, čeho bude víc.</string>
+    <string name="coach_one">Přidej další žánr. V každé skladbě jeden vede a druhý hostuje.</string>
+    <string name="coach_drag">Táhni za předěl a určíš, kdo povede častěji.</string>
+    <string name="coach_shares">Jak často vede: %1$s</string>
+    <string name="leader">vede</string>
+    <string name="guest">host</string>
+    <string name="later">potom</string>
+    <string name="band">%1$s\u00A0· host\u00A0%2$s</string>
+    <string name="leads">Teď vede %1$s</string>
     <string name="slot">Přidat žánr</string>
     <string name="slot_none">Sem přijdou tvoje žánry</string>
     <string name="slot_one">Přidej další</string>
@@ -302,7 +308,6 @@
     <string name="forget">Smazat mix %1$s</string>
     <string name="onward">Další skupina: %1$s</string>
     <string name="only">Hrát jen %1$s</string>
-    <string name="added">Přidáno: %1$s</string>
     <string name="removed">Vyhozeno: %1$s</string>
     <string name="deleted">Smazáno: %1$s</string>
     <string name="undo">Vrátit</string>

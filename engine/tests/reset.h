@@ -6,16 +6,16 @@ static void testReset() {
             for (auto& s : bar.sets) if (s.ch / 2 == part) return s;
             return ChannelSet{-1, -1};
         };
-        Composer player(1), fresh(1);
+        Composer player(1, Mixed), fresh(1, Mixed);
         player.set(a);
-        player.replay(seed);
+        player.replay(seed, -1, FullIntro, 0, Mixed);
         auto before = channel(player.next());
         fresh.set(b);
-        fresh.replay(seed);
+        fresh.replay(seed, -1, FullIntro, 0, Mixed);
         auto expected = channel(fresh.next());
         if (before.patch < 0 || before.patch != expected.patch || before.bank != expected.bank || before.gain == expected.gain) return false;
         player.set(b);
-        if (!live) player.replay(seed);
+        if (!live) player.replay(seed, -1, FullIntro, 0, Mixed);
         auto actual = channel(player.next());
         CHECK(actual.patch == expected.patch && actual.bank == expected.bank &&
               std::fabs(actual.gain - expected.gain) < 0.01f,

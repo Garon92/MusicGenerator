@@ -13,7 +13,7 @@ static void testMix() {
                   "nevhodné obsazení při %d %% klavíru", percent);
             CHECK(p.stretch[RComp] == 1 && p.stretch[RKick] == 1, "poloviční nebo dvojitá rychlost");
         }
-        auto now = Composer::preview(s);
+        auto now = Composer::preview(s, Mixed);
         if (percent >= 5 && percent < 25)
             CHECK(now.src[RComp] == piano && now.src[RLead] == pop, "malý podíl převzal melodii při %d %%", percent);
         if (percent >= 25 && percent <= 85)
@@ -27,9 +27,9 @@ static void testMix() {
     int backbeats = 0, pushes = 0;
     for (float weight : {0.25f, 0.49f, 0.5f, 0.51f, 0.75f, 1.f}) for (int seed = 1; seed <= 16; ++seed) {
         Settings s = mixOf({{"pop", 1 - weight}, {"piano", weight}});
-        Composer c(seed, weight == 1 ? bandOf("piano") : CurrentGeneration);
+        Composer c(seed, weight == 1 ? bandOf("piano") : Mixed);
         c.set(s);
-        auto banks = Composer::banks(s, c.seedOf(0));
+        auto banks = Composer::banks(s, c.seedOf(0), Mixed);
         CHECK(std::count(banks.begin(), banks.end(), "piano") && (weight < 0.5f || banks.size() == 1),
               "chybné načtení nástrojů pro klavír");
         bool drum = false, bass = false, verse = false, chorus = false;
@@ -74,12 +74,12 @@ static void testMix() {
     CHECK(backbeats > 200 && pushes > 30, "v klavírním refrénu chybí popový rytmus levé ruky");
     auto solo = mixOf({{"piano", 1}, {"pop", 1}});
     solo.band[BandBacking] = piano;
-    CHECK(Composer::preview(solo).src[RPad] < 0, "zamčený klavír přidal třetí ruku");
+    CHECK(Composer::preview(solo, Mixed).src[RPad] < 0, "zamčený klavír přidal třetí ruku");
     solo.metre = 6;
     solo.bpm = 113;
     solo.band[BandLead] = styleIndex("chiptune");
     solo.band[BandDrums] = styleIndex("reggae");
-    Composer band(77);
+    Composer band(77, Mixed);
     band.set(solo);
     auto bar = band.next();
     CHECK(bar.info.metre == 6 && std::abs(bar.bpm - 113) < 0.01 &&
@@ -88,7 +88,7 @@ static void testMix() {
 
     Settings next = mixOf({{"punk", 1}, {"reggaeton", 1}, {"neosoul", 1}, {"garage", 1}, {"hiphop", 1}});
     next.morphBars = 8;
-    auto target = Composer::preview(next);
+    auto target = Composer::preview(next, Mixed);
     for (auto [i, weight] : next.styles)
         CHECK(std::count(target.src, target.src + RoleCount, i), "%s bez role v pětici", styles()[i].id.c_str());
     band.set(next);

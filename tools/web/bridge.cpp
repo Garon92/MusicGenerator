@@ -12,8 +12,9 @@ std::shared_ptr<Bank> decoding;
 std::map<std::string,std::shared_ptr<Bank>> opened;
 std::vector<int16_t> part;
 std::vector<float> output;
-Settings mix;
+Timeline score;
 uint32_t seed;
+int generation;
 std::string report;
 std::map<std::string,int> firstUse;
 
@@ -70,33 +71,61 @@ std::shared_ptr<Bank> BankStore::get(const std::string& name) {
 } // namespace mg
 
 extern "C" {
-// Walk the notes once without rendering PCM. Record when instruments actually
-// enter so that a late solo never delays the first bar.
-EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, const char* weights) {
-    if (!piece) return "";
+// Who leads the piece of this seed and who visits it, "leader guest".
+EMSCRIPTEN_KEEPALIVE const char* mg_cast(uint32_t piece, const char* weights) {
     std::istringstream input(weights);
-    mg::Settings settings;
+    std::vector<std::pair<int, float>> styles;
     std::string id;
-    int amount, total = 0;
-    while (input >> id >> amount) {
-        int index = mg::styleIndex(id);
-        if (index < 0 || amount < 1 || amount > 100 || settings.styles.size() >= 5) return "";
-        settings.styles.emplace_back(index, amount / 100.f);
-        total += amount;
+    int amount;
+    while (input >> id >> amount) styles.emplace_back(mg::styleIndex(id), amount / 100.f);
+    const auto cast = mg::castOf(styles, piece);
+    auto name = [](int i) { return i < 0 ? std::string("-") : std::string(mg::styles()[(size_t)i].id); };
+    report = name(cast.leader) + " " + name(cast.guest);
+    return report.c_str();
+}
+// Walk the notes once without rendering PCM. Record when instruments actually
+// enter so that a late solo never delays the first bar. The mix can change on
+// the way: "0 reggae 60 bossa 40;24 reggae 70 bossa 30".
+EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char* mixes) {
+    if (!piece || version < 1 || version > mg::CurrentGeneration) return "";
+    mg::Timeline changes;
+    std::istringstream parts(mixes);
+    for (std::string text; std::getline(parts, text, ';');) {
+        std::istringstream input(text);
+        mg::Cue cue{};
+        if (!(input >> cue.bar) || cue.bar != 0 == changes.empty() || (!changes.empty() && cue.bar <= changes.back().bar)) return "";
+        std::string id;
+        int amount, total = 0;
+        while (input >> id >> amount) {
+            int index = mg::styleIndex(id);
+            if (index < 0 || amount < 1 || amount > 100 || cue.settings.styles.size() >= 5) return "";
+            cue.settings.styles.emplace_back(index, amount / 100.f);
+            total += amount;
+        }
+        if (total != 100) return "";
+        changes.push_back(std::move(cue));
     }
-    if (total != 100) return "";
+    if (changes.empty()) return "";
     seed = piece;
-    mix = settings;
+    generation = version;
+    score = std::move(changes);
     mg::Composer composer(0);
-    composer.set(mix);
-    composer.replay(seed, -1, mg::SkippedIntro);
-    std::string bank[mg::ChanCount * 2], title;
+    composer.set(score[0].settings);
+    composer.replay(seed, -1, mg::SkippedIntro, 0, generation);
+    std::string bank[mg::ChanCount * 2], title, cast;
     std::ostringstream bars;
     bars.precision(11);
     firstUse.clear();
+    size_t cue = 1;
+    // A stroke is five characters: two for its place in the bar, then what it was and who played it, its key and strength.
+    auto digit = [](int x) { return "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"[std::clamp(x, 0, 63)]; };
     for (int i = 0; ; ++i) {
+        if (cue < score.size() && score[cue].bar == i) composer.set(score[cue++].settings);
         auto b = composer.next();
-        if (!i) title = b.info.title;
+        if (!i) {
+            title = b.info.title;
+            for (int who : {b.info.leader, b.info.guest}) cast += (cast.empty() ? "" : " ") + (who < 0 ? "-" : std::string(mg::styles()[(size_t)who].id));
+        }
         for (auto& s : b.sets) bank[s.ch] = s.bank;
         for (auto& note : b.notes) {
             const auto& name = bank[note.ch];
@@ -105,7 +134,12 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, const char* weights) {
         float activity = 0;                                     // the same measure as Engine::map
         for (auto& note : b.notes) activity += note.vel * note.vel;
         bars << b.info.section << ' ' << b.bpm << ' ' << b.beats * 60.0 / b.bpm
-             << ' ' << b.info.chord << ' ' << b.info.energy << ' ' << activity / b.beats << '\n';
+             << ' ' << b.info.chord << ' ' << b.info.energy << ' ' << activity / b.beats << ' ';
+        for (auto& s : mg::strikesOf(b)) {
+            const int at = std::clamp((int)std::lround((s.beat + s.ms * b.bpm / 60000) / b.beats * 4095), 0, 4095);
+            bars << digit(at / 64) << digit(at % 64) << digit(s.kind + 8 * s.guest) << digit((s.key - 24)) << digit((int)std::lround(s.strength * 63));
+        }
+        bars << '\n';
         if (i + 1 >= b.info.pieceBars) break;
     }
     std::string banks;
@@ -113,7 +147,7 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, const char* weights) {
         if (!banks.empty()) banks += ' ';
         banks += name + ":" + std::to_string(bar);
     }
-    report = title + "\n" + banks + "\n" + bars.str();
+    report = title + "\n" + cast + "\n" + banks + "\n" + bars.str();
     trimCache();
     return report.c_str();
 }
@@ -174,7 +208,7 @@ EMSCRIPTEN_KEEPALIVE void mg_start(int rate, int bar) {
     trimCache();
     player = std::make_unique<mg::Engine>(mg::ReadFile{}, rate, seed, 0);
     player->slack = [] { return .5; };
-    player->replay(seed, -1, mg::SkippedIntro, 0, {{0, mix}}, 1, mg::CurrentGeneration, bar);
+    player->replay(seed, -1, mg::SkippedIntro, 0, score, 1, generation, bar);
 }
 EMSCRIPTEN_KEEPALIVE float* mg_audio(int frames) {
     output.resize(2 * frames);

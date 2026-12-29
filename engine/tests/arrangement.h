@@ -6,9 +6,9 @@ static void testArrangement() {
     for (int i = 0; i < (int)styles().size(); ++i) for (int j = 0; j < i; ++j) {
         Settings s;
         s.styles = {{i, 49}, {j, 51}};
-        auto a = Composer::preview(s), oldA = Composer::preview(s, MixGeneration);
+        auto a = Composer::preview(s, Mixed), oldA = Composer::preview(s, MixGeneration);
         s.styles = {{i, 51}, {j, 49}};
-        auto b = Composer::preview(s), oldB = Composer::preview(s, MixGeneration);
+        auto b = Composer::preview(s, Mixed), oldB = Composer::preview(s, MixGeneration);
         ++pairs;
         if (std::max(oldA.bpm / oldB.bpm, oldB.bpm / oldA.bpm) > 1.5f) ++jumps;
         worst = std::max({worst, a.bpm / b.bpm, b.bpm / a.bpm});
@@ -20,7 +20,7 @@ static void testArrangement() {
         }
         for (int p = 5; p < 100; p += 5) {
             s.styles = {{i, (float)p}, {j, (float)(100 - p)}};
-            auto plan = Composer::preview(s);
+            auto plan = Composer::preview(s, Mixed);
             auto represented = [&](int style) {
                 return plan.tune == style ||
                        std::find(plan.src, plan.src + RoleCount, style) != plan.src + RoleCount;
@@ -38,7 +38,7 @@ static void testArrangement() {
     CHECK(worst < 1.03f, "skok tempa po malé změně poměru");
 
     auto song = mixOf({{"piano", 50}, {"pop", 50}});
-    Composer player(100);
+    Composer player(100, Mixed);
     player.set(song);
     for (int version : {StyleGeneration, MixGeneration, StyleGeneration}) {
         player.replay(player.seedOf(0), 0, FirstPiece, 96, version);
@@ -68,13 +68,13 @@ static void testArrangement() {
 
     for (int pct : {5, 10, 15, 20}) {
         auto s = mixOf({{"piano", (100 - pct) / 2.f}, {"pop", (100 - pct) / 2.f}, {"funk", (float)pct}});
-        auto p = Composer::preview(s);
+        auto p = Composer::preview(s, Mixed);
         int piano = styleIndex("piano"), pop = styleIndex("pop");
         if (pct >= 10) {
             int funk = styleIndex("funk");
             CHECK(!p.pianoPop && p.src[RLead] == piano && p.tune == pop && p.src[RHarm] == pop,
                   "%d %% funku přebralo klavírní píseň", pct);
-            Composer c(15);
+            Composer c(15, Mixed);
             c.set(s);
             bool played = false;
             constexpr Role roles[] = {RKick, RSnare, RHats, RKick, RPerc, RBass, RComp, RComp2,
@@ -91,7 +91,7 @@ static void testArrangement() {
         // Keep the notes, let the guest change the pianist's articulation.
         s.bpm = 96;
         s.metre = 4;
-        Composer c(15), plain(15);
+        Composer c(15, Mixed), plain(15, Mixed);
         c.set(s);
         s.styles = {{piano, 50}, {pop, 50}};
         plain.set(s);

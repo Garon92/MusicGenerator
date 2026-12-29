@@ -212,13 +212,15 @@ private fun Label(text: String, color: Color, modifier: Modifier = Modifier, siz
         textAlign = TextAlign.Center, lineBreak = LineBreak.Heading,
     )
     val letters = rememberTextMeasurer(1)
-    val widest = remember(name, letters) { name.split(' ', '\u200B').maxOf { letters.measure(it, style, softWrap = false, maxLines = 1).size.width } }
-    val room = constraints.maxWidth * 0.98f
+    val room = constraints.maxWidth - 2
+    val words = remember(name, letters) { name.split(' ', '\u200B') }
+    val widest = remember(words, letters) { words.maxOf { letters.measure(it, style, softWrap = false, maxLines = 1).size.width } }
+    val fits = remember(words, letters, room) { if (widest <= room) 1f else words.minOf { letters.fit(it, style, room, 0.8f) } }
     // Two short words look better below each other than squeezed between the edges.
-    val air = with(LocalDensity.current) { ((room - widest) / 2).toDp() }.coerceIn(0.dp, 4.dp)
+    val air = with(LocalDensity.current) { ((room - widest) / 2f).toDp() }.coerceIn(0.dp, 4.dp)
     BasicText(
         name, Modifier.padding(horizontal = air), maxLines = lines, overflow = TextOverflow.Ellipsis,
-        style = style.copy(fontSize = style.fontSize * (room / widest).coerceIn(0.8f, 1f), hyphens = if (room / widest < 0.8f) Hyphens.Auto else Hyphens.None),
+        style = style.copy(fontSize = style.fontSize * fits.coerceAtLeast(0.8f), hyphens = if (fits < 0.8f) Hyphens.Auto else Hyphens.None),
     )
 }
 
@@ -344,14 +346,13 @@ internal fun Search(query: TextFieldState, hint: String, modifier: Modifier = Mo
     )
 }
 
-/** Up to three signs of a mix, the leading one bigger. */
+/** The signs of a piece, the leading one bigger. */
 @Composable
-internal fun Lights(catalog: Catalog, tuning: Tuning, modifier: Modifier = Modifier) {
-    val ids = tuning.mix.sortedByDescending { it.weight }.take(3).map { it.style }
+internal fun Lights(styles: List<Style>, modifier: Modifier = Modifier) {
     Column(modifier.width(42.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Sign(ids.first(), catalog.color(ids.first()), Modifier.size(26.dp), lit = true)
-        if (ids.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            for (id in ids.drop(1)) Sign(id, catalog.color(id), Modifier.size(19.dp), lit = true)
+        styles.firstOrNull()?.let { Sign(it.id, it.color, Modifier.size(26.dp), lit = true) }
+        if (styles.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            for (style in styles.drop(1)) Sign(style.id, style.color, Modifier.size(19.dp), lit = true)
         }
     }
 }
