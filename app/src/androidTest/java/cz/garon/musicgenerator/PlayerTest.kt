@@ -67,6 +67,8 @@ class PlayerTest {
         playback = main { Playback.get(context) }
         val future = main { MediaController.Builder(context, SessionToken(context, ComponentName(context, PlayerService::class.java))).buildAsync() }
         controller = future.get(20, TimeUnit.SECONDS)
+        // A new installation waits in silence for the first choice.
+        main { if (playback.library.tuning.value.empty) playback.selectGenres(Tuning.of("synthwave" to 60, "deephouse" to 40), sound = false) }
     }
 
     @After
@@ -214,7 +216,7 @@ class PlayerTest {
         until("paused") { playback.phase.value == Phase.Paused && !controller.isPlaying }
         val dnb = Tuning.of("dnb" to 1)
         main {
-            playback.selectGenres(dnb)
+            playback.selectGenres(dnb, sound = false)
             assertEquals(Phase.Paused, playback.phase.value)
             assertEquals(dnb, playback.library.tuning.value)
             controller.play()
@@ -226,6 +228,34 @@ class PlayerTest {
         }
         assertEquals(playback.catalog.index("dnb"), heard().assigned(Now.KICK))
     }
+
+    /** Choosing a genre is a wish to hear it. Tidying up in a pause is not, and every change can be taken back. */
+    @Test
+    fun choosingPlaysAndRegretBringsTheSamePieceBack() {
+        val piece = freshPiece()
+        val alone = piece.tuning
+        until("a few bars pass", 30) { heardBar() >= 2 && playback.piece.value?.seed == piece.seed }
+        val back = main { playback.returning() }
+        main { playback.toggleGenre("house") }
+        until("a new piece with house", 25) { controller.isPlaying && playback.piece.value?.tuning == alone.toggle("house") }
+        main(back)
+        until("the old piece returns", 25) { controller.isPlaying && playback.piece.value?.seed == piece.seed }
+        assertTrue("it starts over", heard().pieceBar >= 2)
+        assertEquals(alone, main { playback.library.tuning.value })
+
+        main { controller.pause() }
+        until("quiet") { !controller.isPlaying }
+        main { playback.toggleGenre("house") }
+        until("adding in a pause plays", 25) { controller.isPlaying && playback.piece.value?.tuning == alone.toggle("house") }
+        main { controller.pause() }
+        until("quiet again") { !controller.isPlaying }
+        main { playback.toggleGenre("house") }
+        SystemClock.sleep(1500)
+        assertFalse("taking away in a pause plays", main { controller.isPlaying || playback.phase.value.wanted })
+        assertEquals(alone, main { playback.library.tuning.value })
+    }
+
+    private fun heardBar() = Now().also { playback.now(it) }.pieceBar
 
     /** All the genres can go. The music then waits in silence and starts with the first one that comes. */
     @Test
@@ -405,7 +435,7 @@ class PlayerTest {
     fun seekingWithinAFavouriteKeepsTheTimerAndEditingLeavesTheOriginalIntact() {
         val initial = freshPiece()
         val middle = initial.tuning.toggle("house")
-        val later = middle.withShare("house", 0.7f)
+        val later = middle.divided(middle.mix.lastIndex - 1, 0.3f)
         val saved = initial.copy(changes = listOf(
             TuningChange(4, middle), TuningChange(12, later), TuningChange(24, initial.tuning),
         ))
@@ -465,7 +495,7 @@ class PlayerTest {
     fun lastSeekWinsAndPauseSurvivesItsPreparation() {
         val original = freshPiece()
         val middle = original.tuning.toggle("house")
-        val edited = middle.withShare("house", 0.65f)
+        val edited = middle.divided(middle.mix.lastIndex - 1, 0.35f)
         val target = original.copy(changes = listOf(TuningChange(4, middle), TuningChange(20, original.tuning)))
         main {
             playback.pause()

@@ -54,14 +54,18 @@ class Library(
     private val scope: CoroutineScope,
     private val known: (String) -> Boolean = { true },
 ) {
-    private val _tuning = MutableStateFlow(FIRST)
+    private val _tuning = MutableStateFlow(Tuning.EMPTY)
     private val _presets = MutableStateFlow(emptyList<Preset>())
     private val _favourites = MutableStateFlow(emptyList<Piece>())
     private val _history = MutableStateFlow(emptyList<Piece>())
+    private val _skilled = MutableStateFlow(false)
     val tuning: StateFlow<Tuning> = _tuning
     val presets: StateFlow<List<Preset>> = _presets
     val favourites: StateFlow<List<Piece>> = _favourites
     val history: StateFlow<List<Piece>> = _history
+
+    /** The listener has already moved a share in the mix and needs no hint. */
+    val skilled: StateFlow<Boolean> = _skilled
     private var saving: Job? = null
 
     init {
@@ -70,6 +74,12 @@ class Library(
 
     fun set(t: Tuning) {
         _tuning.value = t
+        save()
+    }
+
+    fun learned() {
+        if (_skilled.value) return
+        _skilled.value = true
         save()
     }
 
@@ -93,6 +103,12 @@ class Library(
 
     fun delete(p: Preset) {
         _presets.value -= p
+        save()
+    }
+
+    /** Puts back a deleted preset, at the place given by its age. */
+    fun restore(p: Preset) {
+        _presets.value = (_presets.value.filter { it.name != p.name } + p).sortedByDescending { it.at }
         save()
     }
 
@@ -127,6 +143,7 @@ class Library(
             .put("presets", JSONArray().also { a -> _presets.value.forEach { a.put(JSONObject().put("name", it.name).put("at", it.at).put("tuning", it.tuning.toJson())) } })
             .put("favourites", pieces(_favourites.value))
             .put("history", pieces(_history.value))
+            .put("skilled", _skilled.value)
         runCatching {
             // A new file first, then the swap: half a file is never left behind.
             val new = File(file.path + ".new")
@@ -152,6 +169,7 @@ class Library(
             it.copy(at = 0, startMode = 0, startBpm = 0.0, valence = 0f, energy = 0f)
         }
         _history.value = pieces(o.optJSONArray("history")).take(HISTORY)
+        _skilled.value = o.optBoolean("skilled")
     }
 
     private fun pieces(list: List<Piece>) = JSONArray().also { a ->
@@ -202,6 +220,5 @@ class Library(
     companion object {
         private const val MAX_BARS = 4096
         const val HISTORY = 40
-        val FIRST = Tuning.of("synthwave" to 60, "deephouse" to 40)
     }
 }

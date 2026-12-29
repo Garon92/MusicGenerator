@@ -22,7 +22,7 @@ class TuningTest {
         val r = Random(1)
         val styles = listOf("techno", "swing", "house", "folk", "metal", "dub", "piano")
         repeat(5000) {
-            t = if (t.empty || r.nextBoolean()) t.toggle(styles.random(r)) else t.withShare(t.mix.random(r).style, r.nextFloat() * 1.4f - 0.2f)
+            t = if (t.mix.size < 2 || r.nextBoolean()) t.toggle(styles.random(r)) else t.divided(r.nextInt(t.mix.size - 1), r.nextFloat() * 1.4f - 0.2f)
             assertTrue(t.mix.size <= Tuning.MAX_STYLES)
             assertEquals(if (t.empty) 0.0 else 1.0, t.sum(), 1e-3)
             assertTrue(t.mix.toString(), t.mix.all { it.weight > Tuning.MIN_SHARE - 1e-3f })
@@ -42,7 +42,7 @@ class TuningTest {
     fun industrialCanJoinTechnoAndSurviveSavingTheMix() {
         assertTrue(Inspiration.circles.any { "industrial" in it && "techno" in it })
         val industrial = Tuning.of("industrial" to 1)
-        val mix = industrial.toggle("techno").withShare("techno", 0.4f)
+        val mix = industrial.toggle("techno").divided(0, 0.6f)
         assertEquals(listOf(60, 40), mix.percents())
         val restored = checkNotNull(Tuning.from(JSONObject(mix.toJson().toString())))
         assertEquals(mix, restored)
@@ -50,10 +50,20 @@ class TuningTest {
     }
 
     @Test
-    fun othersKeepTheirProportions() {
-        val t = Tuning.of("a" to 50, "b" to 30, "c" to 20).withShare("a", 0.2f)
-        assertEquals(0.2f, t.share("a"), 1e-4f)
-        assertEquals(1.5f, t.share("b") / t.share("c"), 1e-3f)
+    fun aDivideMovesOnlyItsNeighbours() {
+        val t = Tuning.of("a" to 50, "b" to 30, "c" to 20)
+        assertEquals(listOf(20, 60, 20), t.divided(0, 0.2f).percents())
+        assertEquals(listOf(50, 45, 5), t.divided(1, 0.9f).percents())
+        assertEquals(listOf(50, 5, 45), t.divided(1, -1f).percents())
+        val least = Tuning.of("a" to 90, "b" to 5, "c" to 5)
+        assertEquals(least.percents(), least.divided(1, 0.3f).percents())
+    }
+
+    @Test
+    fun newcomersKeepTheProportionsOfTheOthers() {
+        val t = Tuning.of("a" to 60, "b" to 40).toggle("c")
+        assertEquals(1 / 3f, t.share("c"), 1e-4f)
+        assertEquals(1.5f, t.share("a") / t.share("b"), 1e-3f)
     }
 
     @Test
@@ -73,7 +83,7 @@ class TuningTest {
         val random = Random(31)
         var t = duo.toggle("house").toggle("folk").toggle("piano")
         repeat(100) {
-            t = t.withShare(t.mix.random(random).style, random.nextFloat())
+            t = t.divided(random.nextInt(t.mix.size - 1), random.nextFloat())
             val restored = Tuning.from(JSONObject(t.toJson().toString()))!!
             assertEquals(t.mix.map { it.weight.toBits() }, restored.mix.map { it.weight.toBits() })
         }

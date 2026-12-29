@@ -43,7 +43,8 @@ internal fun Sign(id: String, color: Color, modifier: Modifier = Modifier, lit: 
 }
 
 internal object Neon {
-    const val STAR = "M12 2.5l2.9 6.2 6.6.9-4.8 4.7 1.2 6.7-5.9-3.3-5.9 3.3 1.2-6.7-4.8-4.7 6.6-.9z"
+    /** The moods have a smile. */
+    private const val SMILE = "M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0M8.5 9v.6M15.5 9v.6M7.3 14.2q4.7 4.9 9.4 0"
     private const val WHITE = 0xFFFFFFFF.toInt()
     private val paths = HashMap<String, Path>()
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -54,7 +55,7 @@ internal object Neon {
 
     /** One line drawn three times: glow, light and tube. */
     fun sign(canvas: Canvas, id: String, x: Float, y: Float, size: Float, color: Int, lit: Boolean) {
-        val path = paths.getOrPut(id) { PathParser.createPathFromPathData(SIGNS[id] ?: STAR) }
+        val path = paths.getOrPut(id) { PathParser.createPathFromPathData(SIGNS[id] ?: SMILE) }
         fun line(width: Float, tint: Int, alpha: Float) {
             pen.strokeWidth = width
             pen.color = ColorUtils.setAlphaComponent(tint, (alpha * 255).toInt())

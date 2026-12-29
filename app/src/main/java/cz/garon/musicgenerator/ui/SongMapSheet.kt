@@ -186,7 +186,7 @@ private fun MapPanel(playback: Playback, piece: Piece, map: SongMap, initial: In
                 if (changes && cues.isNotEmpty()) {
                     itemsIndexed(cues) { _, cue ->
                         MapRow(map, cue.bar, selected == cue.bar, stringResource(R.string.map_change, cue.bar + 1),
-                            Words.mix(res, playback.catalog, cue.tuning), stringResource(R.string.map_play_change), play)
+                            Words.tiedMix(res, playback.catalog, cue.tuning), stringResource(R.string.map_play_change), play)
                     }
                 } else {
                     itemsIndexed(map.sections) { i, start ->

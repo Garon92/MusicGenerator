@@ -6,19 +6,19 @@ import androidx.compose.ui.graphics.Color
 import cz.garon.musicgenerator.R
 import cz.garon.musicgenerator.model.Tuning
 
-/** In the order of the rainbow: each family has its own part of the colour circle. [sign] = the genre whose picture stands for it. */
-enum class Family(@param:StringRes val title: Int, val sign: String) {
-    Pop(R.string.family_pop, "pop"),
-    Rock(R.string.family_rock, "rock"),
-    Latin(R.string.family_latin, "salsa"),
-    Africa(R.string.family_africa, "afrohouse"),
-    Folk(R.string.family_folk, "folk"),
-    World(R.string.family_world, "mandopop"),
-    Electronic(R.string.family_electronic, "techno"),
-    Orchestral(R.string.family_orchestral, "piano"),
-    Jazz(R.string.family_jazz, "jazz"),
-    Hiphop(R.string.family_hiphop, "hiphop"),
-    Groove(R.string.family_groove, "disco"),
+/** In the order of the rainbow: each family has its own part of the colour circle. [short] = its name in the picker, [sign] = the genre whose picture stands for it. */
+enum class Family(@param:StringRes val title: Int, @param:StringRes val short: Int, val sign: String) {
+    Pop(R.string.family_pop, R.string.short_pop, "pop"),
+    Rock(R.string.family_rock, R.string.short_rock, "rock"),
+    Latin(R.string.family_latin, R.string.short_latin, "salsa"),
+    Africa(R.string.family_africa, R.string.short_africa, "afrohouse"),
+    Folk(R.string.family_folk, R.string.short_folk, "folk"),
+    World(R.string.family_world, R.string.short_world, "mandopop"),
+    Electronic(R.string.family_electronic, R.string.short_electronic, "techno"),
+    Orchestral(R.string.family_orchestral, R.string.short_orchestral, "piano"),
+    Jazz(R.string.family_jazz, R.string.short_jazz, "jazz"),
+    Hiphop(R.string.family_hiphop, R.string.short_hiphop, "hiphop"),
+    Groove(R.string.family_groove, R.string.short_groove, "disco"),
 }
 
 class Style(val id: String, val index: Int, val family: Family, @param:StringRes val title: Int, val color: Color)

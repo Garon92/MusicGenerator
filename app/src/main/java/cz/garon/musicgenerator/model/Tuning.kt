@@ -24,12 +24,11 @@ data class Tuning(val mix: List<Share>) {
         }
     }
 
-    /** Sets the share of one style; the others keep their proportions. */
-    fun withShare(style: String, share: Float): Tuning {
-        if (mix.size < 2 || !has(style)) return this
-        val part = share.coerceIn(MIN_SHARE, 1 - MIN_SHARE * (mix.size - 1))
-        val others = normal(mix.filter { it.style != style }, 1 - part).associateBy { it.style }
-        return copy(mix = mix.map { others[it.style] ?: it.copy(weight = part) })
+    /** Moves the divide behind the style at [left]: it gets [share] and its neighbour the rest of what the two have together. */
+    fun divided(left: Int, share: Float): Tuning {
+        val both = mix[left].weight + mix[left + 1].weight
+        val part = share.coerceAtMost(both - MIN_SHARE).coerceAtLeast(MIN_SHARE)
+        return copy(mix = mix.mapIndexed { i, s -> if (i == left) s.copy(weight = part) else if (i == left + 1) s.copy(weight = both - part) else s })
     }
 
     /** Whole percents that add up to a hundred. */

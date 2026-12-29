@@ -2,7 +2,29 @@
 export const featured = ["pop", "dancepop", "rock", "reggaeton", "traplatino", "kpop", "house", "edm", "modernhiphop", "rap", "trap", "rb"];
 
 // The genre whose sign stands for the family.
-export const families = [{"name": "Pop", "sign": "pop"}, {"name": "Rock a metal", "sign": "rock"}, {"name": "Latinská Amerika", "sign": "salsa"}, {"name": "Afrika a Karibik", "sign": "afrohouse"}, {"name": "Folk a country", "sign": "folk"}, {"name": "Asie a další tradice", "sign": "mandopop"}, {"name": "Elektronika", "sign": "techno"}, {"name": "Klasika, film a klavír", "sign": "piano"}, {"name": "Jazz a blues", "sign": "jazz"}, {"name": "Hip-hop", "sign": "hiphop"}, {"name": "Funk, soul a R&B", "sign": "disco"}];
+export const families = [{"name": "Pop", "short": "Pop", "sign": "pop"}, {"name": "Rock a metal", "short": "Rock a metal", "sign": "rock"}, {"name": "Latinská Amerika", "short": "Latino", "sign": "salsa"}, {"name": "Afrika a Karibik", "short": "Afrika", "sign": "afrohouse"}, {"name": "Folk a country", "short": "Folk a country", "sign": "folk"}, {"name": "Asie a další tradice", "short": "Asie a svět", "sign": "mandopop"}, {"name": "Elektronika", "short": "Elektronika", "sign": "techno"}, {"name": "Klasika, film a klavír", "short": "Klasika a film", "sign": "piano"}, {"name": "Jazz a blues", "short": "Jazz a blues", "sign": "jazz"}, {"name": "Hip-hop", "short": "Hip-hop", "sign": "hiphop"}, {"name": "Funk, soul a R&B", "short": "Funk a soul", "sign": "disco"}];
+
+// Mixes for a mood or an occasion.
+export const moods = [
+  {"name": "Kavárna", "mix": [["bossa", 50], ["jazzballad", 30], ["lofi", 20]]},
+  {"name": "Soustředění", "mix": [["lofi", 45], ["ambient", 30], ["minimal", 25]]},
+  {"name": "Párty", "mix": [["dancepop", 45], ["house", 35], ["reggaeton", 20]]},
+  {"name": "Noční jízda", "mix": [["synthwave", 65], ["techno", 20], ["ambient", 15]]},
+  {"name": "Vaření", "mix": [["funk", 40], ["soul", 35], ["disco", 25]]},
+  {"name": "Trénink", "mix": [["edm", 45], ["trap", 30], ["hardstyle", 25]]},
+  {"name": "Cesta autem", "mix": [["poprock", 50], ["countrypop", 30], ["indie", 20]]},
+  {"name": "Líné ráno", "mix": [["neosoul", 45], ["lofi", 30], ["acousticpop", 25]]},
+  {"name": "Pláž", "mix": [["reggae", 45], ["tropicalhouse", 30], ["bossa", 25]]},
+  {"name": "Romantika", "mix": [["rb", 45], ["smoothjazz", 30], ["popballad", 25]]},
+  {"name": "Deštivý večer", "mix": [["piano", 45], ["downtempo", 35], ["jazzballad", 20]]},
+  {"name": "Latino večer", "mix": [["salsa", 45], ["cumbia", 30], ["reggaeton", 25]]},
+  {"name": "U táboráku", "mix": [["folk", 50], ["country", 30], ["singersongwriter", 20]]},
+  {"name": "Usínání", "mix": [["ambient", 60], ["piano", 40]]},
+  {"name": "Epická cesta", "mix": [["film", 65], ["postrock", 35]]},
+  {"name": "Vesmír", "mix": [["ambient", 70], ["synthwave", 30]]},
+  {"name": "Arkáda", "mix": [["chiptune", 65], ["dnb", 35]]},
+  {"name": "Barokní techno", "mix": [["techno", 60], ["baroque", 40]]},
+];
 
 // Genres that like each other, for the dice.
 export const circles = [

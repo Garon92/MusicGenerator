@@ -21,10 +21,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,15 +51,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,7 +73,6 @@ import cz.garon.musicgenerator.R
 import cz.garon.musicgenerator.engine.Export
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.engine.SleepTimer
-import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.update.Trouble
 import cz.garon.musicgenerator.update.Update
 import cz.garon.musicgenerator.update.Updater
@@ -93,10 +100,9 @@ internal fun Panel(title: String, onClose: () -> Unit, trailing: @Composable () 
 internal fun Hint(text: String) = Text(text, Modifier.padding(top = 2.dp, bottom = 6.dp), color = Ink.quiet, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
-fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, onClose: () -> Unit) {
+fun LibrarySheet(playback: Playback, snack: SnackbarHostState, onClose: () -> Unit) {
     val res = LocalResources.current
     val context = LocalContext.current
-    var naming by rememberSaveable { mutableStateOf(false) }
     val working by playback.exporting.collectAsStateWithLifecycle()
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { uri: Uri? ->
         val p = playback.pendingExport ?: return@rememberLauncherForActivityResult
@@ -115,25 +121,20 @@ fun LibrarySheet(playback: Playback, tuning: Tuning, snack: SnackbarHostState, o
         }
     }
 
-    LibraryBrowser(playback, tuning, onClose, onName = { naming = true }, working = working) { p ->
+    LibraryBrowser(playback, onClose, working = working) { p ->
         if (working == null) {
             playback.pendingExport = p
             saver.launch(Words.title(res, p) + ".m4a")
         }
     }
-    if (naming) {
-        val name = playback.library.suggestPresetName(Words.mix(res, playback.catalog, tuning, percents = false))
-        NameDialog(name, { candidate -> playback.library.presets.value.any { it.name == candidate } }, { naming = false }) {
-            playback.library.savePreset(it, tuning, System.currentTimeMillis())
-            naming = false
-        }
-    }
 }
 
 @Composable
-private fun NameDialog(suggested: String, exists: (String) -> Boolean, onClose: () -> Unit, onSave: (String) -> Unit) {
-    var name by rememberSaveable { mutableStateOf(suggested) }
-    val candidate = name.trim().take(60)
+internal fun NameDialog(suggested: String, exists: (String) -> Boolean, onClose: () -> Unit, onSave: (String) -> Unit) {
+    // The suggestion is selected: take it, or just start typing.
+    val name = rememberTextFieldState(suggested, TextRange(0, suggested.length))
+    val candidate = name.text.toString().trim().take(60)
+    val field = remember { FocusRequester() }
     AlertDialog(
         onClose,
         confirmButton = {
@@ -143,7 +144,14 @@ private fun NameDialog(suggested: String, exists: (String) -> Boolean, onClose: 
         },
         dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel), color = Ink.quiet) } },
         title = { Text(stringResource(R.string.preset_save), style = MaterialTheme.typography.titleMedium) },
-        text = { OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.preset_name)) }, singleLine = true) },
+        text = {
+            OutlinedTextField(
+                name, Modifier.focusRequester(field), label = { Text(stringResource(R.string.preset_name)) }, lineLimits = TextFieldLineLimits.SingleLine,
+                keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                onKeyboardAction = { if (candidate.isNotBlank()) onSave(candidate) },
+            )
+            LaunchedEffect(field) { field.requestFocus() }
+        },
         containerColor = Ink.raised,
     )
 }

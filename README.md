@@ -16,11 +16,15 @@ Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hr
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
 
-Od verze **1.24** má každý žánr vlastní neonovou ikonu a barvu podle skupiny.
-Přepínač mezi mixem a jedním žánrem zmizel. Žánry prostě rozsvěcíš a zhasínáš. Když zhasneš všechny,
-hudba utichne a počká, co vybereš. Hledat můžeš i bez diakritiky.
+**Verze 1.25** má nové ovládání. Stačí klepnout na náladu, třeba **Kavárna** nebo **Noční jízda**,
+a hudba začne hrát. Všechny skupiny žánrů vidíš najednou, nic nezajíždí do strany. Mix je jeden barevný pruh
+a tažením v něm určíš, čeho bude víc. Průběh skladby ukazuje vlna, na které poznáš refrén i zklidnění.
+Když si něco přehodíš omylem, vrátíš to jedním klepnutím.
 
-**92 žánrů** dostalo novou partituru psanou přímo pro ně. V **hip-hopu** a **lo-fi** běží krátká smyčka
+Každý žánr má vlastní neonovou ikonu a barvu podle skupiny. Klepnutím ho rozsvítíš, dalším zhasneš.
+Když zhasneš všechny, hudba utichne a počká, co vybereš. Hledat můžeš i bez diakritiky.
+
+Od verze **1.24** má **92 žánrů** partituru psanou přímo pro ně. V **hip-hopu** a **lo-fi** běží krátká smyčka
 jako ze starého vinylu, v **phonku** nese melodii zkreslený cowbell. V **Bollywoodu** vede rytmus tabla
 a mezi verši odpovídají housle, v **orchestru** si téma předávají smyčce s dřevy. **Metal** stojí na riffu
 dvou kytar a **highlife** na jejich proplétání.
@@ -40,9 +44,9 @@ aktualizaci se může změnit i melodie, harmonie nebo obsazení. Pokud chceš z
 vyexportuj si skladbu ještě ve staré verzi.
 
 <p>
-  <img src="docs/obrazky/prehravac.png" width="200" alt="Přehrávač s neonovými ikonami žánrů, podíly mixu a kostkou vedle ovládání">
-  <img src="docs/obrazky/styly.png" width="200" alt="Neonové ikony žánrů seřazené do barevných skupin">
-  <img src="docs/obrazky/katalog.png" width="200" alt="Hledání mezi 150 žánry">
+  <img src="docs/obrazky/ticho.png" width="200" alt="První obrazovka s otázkou, co chceš slyšet, skupinami žánrů a náladami">
+  <img src="docs/obrazky/prehravac.png" width="200" alt="Hrající skladba s vlnou, barevným pruhem mixu a kostkou vedle ovládání">
+  <img src="docs/obrazky/styly.png" width="200" alt="Otevřená skupina Rock a metal s neonovými ikonami žánrů">
   <img src="docs/obrazky/knihovna.png" width="200" alt="Oblíbené skladby v knihovně a tlačítka pro export">
 </p>
 
@@ -85,22 +89,21 @@ Jde o krátké výběry z konkrétních skladeb. U další skladby se stejným n
 
 ## Jak začít
 
-Web i Android mají stejnou obrazovku. Nahoře svítí ikony vybraných žánrů, pod nimi je tvůj mix,
-výběr žánrů a dole ovládání.
+Web i Android se ovládají stejně. Nahoře vidíš, co hraje, pod tím je tvůj mix a výběr nálad a žánrů.
+Ovládání zůstává dole.
 
-1. Klepnutím žánr rozsvítíš, dalším klepnutím zhasneš. Jeden hraje sám, až pět se jich spojí do mixu.
-   Každý žánr má vlastní neonovou ikonu a barvu podle skupiny. Ta jde po duze od růžového popu
-   přes červený rock a zlatou Afriku až k fialovému hip-hopu.
-2. Když něco hraje, změna začne nejpozději dalším taktem, jakmile jsou připravené nástroje.
-   Nepřipravené nástroje se dočtou za hraní.
-3. Zhasni všechno, třeba tlačítkem **Vyhodit vše**, a hudba utichne. Jakmile rozsvítíš další žánr,
-   rovnou začne hrát.
-4. V části **Tvůj mix** nastavíš posuvníkem podíl každého žánru. Křížek ho vyhodí. Změny poměrů
-   uslyšíš během několika taktů.
-5. Kostka vlevo dole vybere nový mix a hned ho pustí. Vedle ní je předchozí skladba, **Hrát** a další
-   skladba ze stejného mixu. Srdce vpravo si skladbu zapamatuje.
-6. Posuň jezdec pod názvem skladby a pusť ho v místě, odkud chceš poslouchat. Pro výběr
-   přesného taktu klepni na název a otevře se [mapa skladby](#jak-najít-skladbu-a-pustit-si-ji-od-konkrétního-taktu).
+1. Klepni na **náladu** a hudba hned začne hrát. Nebo otevři skupinu, třeba **Rock a metal**, a rozsviť žánr.
+   Barvy skupin jdou po duze od růžového popu přes červený rock a zlatou Afriku až k fialovému funku.
+2. Přidej další žánr a spojí se do jedné hudby. Vejde se jich pět. V pruhu **Tvůj mix** táhni za předěl
+   mezi dvěma žánry a určíš, čeho bude víc. Křížkem žánr vyhodíš.
+3. Nový výběr začne nejpozději dalším taktem, jakmile jsou připravené nástroje.
+   Změnu poměru uslyšíš během několika taktů.
+4. Po každé změně se dole na chvíli ukáže možnost ji vzít zpátky. Skladba se vrátí tam, kde byla.
+5. Tlačítkem **Vyhodit vše** hudba utichne. Jakmile něco vybereš, zase začne hrát.
+6. Kostka **Náhoda** vlevo dole vybere jiný mix a hned ho pustí. Vedle ní je předchozí skladba, **Hrát** a další
+   skladba ze stejného mixu. Srdce **Uložit** vpravo si skladbu zapamatuje.
+7. Táhni po vlně skladby a pusť ji v místě, odkud chceš poslouchat. V aplikaci vybereš i přesný takt
+   v [mapě skladby](#jak-najít-skladbu-a-pustit-si-ji-od-konkrétního-taktu) pod tlačítkem **Mapa a akordy**.
 
 ## Co znamenají procenta v mixu
 
@@ -145,8 +148,10 @@ Podrobnější poznámky z poslechu obsahují nastavení skladeb, hudební podkl
   hlavní tóny motivu podpořit druhý hlas.
 - **Každý styl má čtyři základní stavby skladby.** Pop může začít krátkým refrénem, jindy mu předchází
   sloka a stupňování. V taneční hudbě se mění délka zklidnění a načasování vrcholu.
-- **Knihovna** obsahuje 20 hotových mixů, tvoje vlastní mixy, oblíbené a naposledy hrané skladby.
-  Každou skladbu z knihovny si můžeš pustit znovu nebo ji uložit jako zvukový soubor M4A.
+- **18 nálad** jsou hotové mixy pro různé chvíle, od kavárny přes trénink až po usínání.
+  Mezi nimi najdeš i vlastní uložené mixy.
+- **Knihovna** obsahuje oblíbené a naposledy hrané skladby.
+  Každou si můžeš pustit znovu nebo ji uložit jako zvukový soubor M4A.
 - **Hraje i se zhasnutým displejem,** s ovládáním na zamykací obrazovce, sluchátkách i hodinkách. Při hovoru ztichne
   a pak pokračuje, po odpojení sluchátek se zastaví. Má časovač spánku.
 - **Úsporný režim Androidu** zastaví pohyb pozadí. Přehrávání, časovač a ovládání fungují dál.
@@ -156,7 +161,7 @@ Podrobnější poznámky z poslechu obsahují nastavení skladeb, hudební podkl
 
 <img src="docs/obrazky/akordy.png" width="245" alt="Aktuální a následující akord, klaviatura a přehled taktů">
 
-1. Klepni na název právě hrané skladby a v mapě vyber **Akordy**. Barevné klávesy ukazují tóny
+1. Pod vlnou skladby klepni na **Mapa a akordy** a vyber **Akordy**. Barevné klávesy ukazují tóny
    zapsaného akordu v jedné oktávě. Větší tečka označuje základní tón. Pod klávesami jsou názvy tónů.
    V češtině je **H** anglické B a **B** odpovídá anglickému B♭.
 2. Nahoře vidíš postup taktem, aktuální akord a následující odlišný akord. V jednom taktu může být
@@ -169,8 +174,8 @@ Podrobnější poznámky z poslechu obsahují nastavení skladeb, hudební podkl
 
 ## Jak si uložit mix, skladbu nebo zvukový soubor
 
-- **Mix** si pojmenuj v **Knihovně → Mixy → Uložit aktuální mix**. Příště na něj klepni
-  a telefon začne novou skladbu podle uložených poměrů.
+- **Mix** ze dvou a víc žánrů si pojmenuj tlačítkem **Uložit mix** nad barevným pruhem. Najdeš ho mezi náladami
+  v části **Moje mixy**. Příště na něj klepni a telefon začne novou skladbu podle uložených poměrů.
 - **Konkrétní skladbu** přidáš do **Knihovny → Oblíbené** srdcem vpravo dole. Jestli jsi během
   poslechu změnil poměr žánrů, počkej, až změnu uslyšíš, a pak na srdce klepni. Při dalším
   přehrání se změna zopakuje od stejného taktu.
@@ -181,7 +186,7 @@ Když při přehrávání oblíbené skladby změníš poměry žánrů, nahrad�
 Novou variantu můžeš uložit dalším klepnutím na srdce. Původní oblíbená ti zůstane.
 V **Knihovně → Naposledy** najdeš vždy poslední hranou variantu každé skladby.
 
-**Po aktualizaci** najdeš v knihovně svoje mixy a oblíbené skladby. Žánry a jejich poměry zůstanou.
+**Po aktualizaci** zůstanou mixy mezi náladami a oblíbené skladby v knihovně, i s poměry žánrů.
 U uložené skladby se zachová i generace skladatele, přehrávač ale používá současnou sadu zvuků.
 Dřívější ruční nastavení tempa, nálady a nástrojů už aplikace nepoužívá. Starší skladby proto můžou
 při přehrání i novém exportu znít jinak. Hotové soubory M4A se nemění.
@@ -193,7 +198,7 @@ při přehrání i novém exportu znít jinak. Hotové soubory M4A se nemění.
    Zkus třeba `klavir` nebo `pop funk`.
 2. Klepnutím na řádek pustíš skladbu od začátku. Ikona mapy vedle ní otevře **Mapu skladby**.
    Pokud se hledaný žánr přidal až během hraní, mapa rovnou vybere takt, kde poprvé zazněl.
-   U právě hrané skladby otevřeš mapu i klepnutím na její název v přehrávači.
+   U právě hrané skladby otevřeš mapu tlačítkem **Mapa a akordy**.
 3. Táhni prstem po grafu, tlačítky **−** a **+** dolaď takt a klepni na **Hrát od…**.
    V seznamech **Části** a **Změny** stačí klepnout na řádek a přehrávání začne od vybraného místa.
 
@@ -229,7 +234,7 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.24.1** používá pro nové skladby [12. generaci skladatele](engine/src/compose.h).
+**Verze 1.25.0** používá pro nové skladby [12. generaci skladatele](engine/src/compose.h).
 V ní má 92 žánrů [vlastní partituru](engine/src/scenes.cpp) s rytmem, basou, doprovodem i melodií. Je v ní také
 seznam [hostujících nástrojů](engine/src/scenes_guests.inc) a [vyvážení zvuku](engine/src/scenes_desk.inc) podle nahrávek žánru.
 K [původním stylům](engine/data/styles.inc) přibyly [elektronika, soul a hip-hop](engine/data/beats.inc),
@@ -422,10 +427,15 @@ and stores favorites locally in your browser. The Android app also works offline
 Open the downloaded APK and allow installation from that source if Android asks. The app follows
 your phone’s language and supports Czech and English.
 
-Since version 1.24 every genre has its own neon sign and a colour shared by its group. Light up one genre
-or up to five, and tap again to turn one off. With everything off, the music falls silent and waits.
-Changes are heard from the next bar. 92 genres play from newly written scores, and guest instruments
-make the pieces differ more from one another. Version 1.24.1 retunes nineteen genres,
+Version 1.25 brings new controls. Tap a mood such as **Café** or **Night drive** and the music starts.
+All the genre groups are in sight at once. Your mix is one coloured bar, and you drag its dividers
+to choose what there is more of. The shape of the piece is drawn as a wave, so you can see the choruses
+and the quiet parts. One tap takes back a change you did not mean.
+
+Every genre has its own neon sign and a colour shared by its group. Tap to light it up, tap again to turn it off.
+With everything off, the music falls silent and waits. Changes are heard from the next bar.
+Since version 1.24, 92 genres play from scores written for them, and guest instruments
+make the pieces differ more from one another. Version 1.24.1 retuned nineteen genres,
 and twelve of them now measure closer to released recordings.
 All genres are instrumental. The app uses similar sounds for instruments missing from the bank.
 
@@ -470,20 +480,20 @@ The app does not generate lyrics or vocals.
 
 ### Pick genres and play
 
-The web player and the Android app share one screen: the signs of your genres, your mix, the genre
-list and the controls.
+The web player and the Android app work the same way. The piece is at the top, with your mix, the moods
+and the genres below it. The controls stay at the bottom.
 
-1. Tap a genre to light it up and tap it again to switch it off. One genre plays alone, up to five blend.
-   Every genre has its own neon sign. Its colour belongs to its group and the groups follow the rainbow.
-2. While music plays, a change starts with the next bar at the latest once the instruments are ready.
-   The rest load while the music plays.
-3. Switch everything off and the music falls silent. It starts again as soon as you light up a genre.
-4. Set the share of each genre with its slider under **Your mix**, or tap the cross to throw it out.
+1. Tap a **mood** and the music starts. Or open a group such as **Rock & metal** and light up a genre.
+   The colours of the groups follow the rainbow.
+2. Add another genre and they blend into one music. There is room for five. Under **Your mix**, drag the divider
+   between two genres to choose what there is more of. The cross throws a genre out.
+3. A new choice starts with the next bar at the latest once the instruments are ready.
    You hear new proportions over the next few bars.
-5. The dice in the bottom left corner picks a new mix and plays it. Next to it are the previous piece,
-   **Play** and the next piece from the same mix. The heart on the right saves the piece.
-6. Drag the slider below the title and release to jump within a piece. For a particular bar,
-   tap the title to open the song map.
+4. After every change you can take it back for a few seconds. The piece returns to where it was.
+5. **Clear all** silences the music. It starts again as soon as you choose something.
+6. The **Random** dice in the bottom left corner picks another mix and plays it. Next to it are the previous piece,
+   **Play** and the next piece from the same mix. The **Save** heart on the right keeps the piece.
+7. Drag along the wave and release to jump within a piece. In the app, **Map and chords** lets you pick a particular bar.
 
 ### How genre percentages work
 
@@ -498,7 +508,8 @@ in the swing example.
 
 ### Save a mix, a favourite or an audio file
 
-- Use **Library → Mixes → Save current mix** to reuse these proportions in new pieces.
+- Tap **Save mix** above the coloured bar to reuse these proportions in new pieces.
+  Your mixes are at the top of the moods.
 - Tap the heart to save this piece in **Library → Favourites**. If you adjust the mix during playback,
   wait until you hear the change before tapping the heart. You can save the new version alongside
   the original. Changes play back at the same bars.
@@ -511,7 +522,7 @@ tempo, mood and instrument settings. Older pieces may sound different. Existing 
 
 ### Follow the chords
 
-Tap the playing song and open **Chords**. The piano highlights chord tones in one octave and marks
+Tap **Map and chords** and open **Chords**. The piano highlights chord tones in one octave and marks
 the root with a larger dot. The next distinct chord appears alongside the current one. Tap any chord
 to study it, play from the start of its bar, or choose **Follow music** to return to the playhead.
 The chord view keeps the screen awake during playback.
@@ -523,7 +534,7 @@ You can also open a saved song from its library map and look through its chords 
    Search here or in **Favourites** by title or genre, with or without accents. Try `pop funk`.
 2. Tap a row to play from the beginning or its map icon to open the **Song map**.
    If a genre you searched for first appeared halfway through, the map selects the bar where it began.
-   You can also tap the title in the player to open the current song’s map.
+   **Map and chords** opens the map of the piece that is playing.
 3. Drag across the chart, step one bar at a time with **−** and **+**, then tap **Play from…**.
    Tap a row under **Sections** or **Changes** to start at a chorus or a change of mix.
 
@@ -537,7 +548,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.24.1** uses [composer generation 12](engine/src/compose.h) for new pieces. The rule-based
+Version **1.25.0** uses [composer generation 12](engine/src/compose.h) for new pieces. The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

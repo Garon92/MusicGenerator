@@ -102,8 +102,10 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, const char* weights) {
             const auto& name = bank[note.ch];
             if (!name.empty() && !name.starts_with("syn:")) firstUse.emplace(name, i);
         }
+        float activity = 0;                                     // the same measure as Engine::map
+        for (auto& note : b.notes) activity += note.vel * note.vel;
         bars << b.info.section << ' ' << b.bpm << ' ' << b.beats * 60.0 / b.bpm
-             << ' ' << b.info.chord << '\n';
+             << ' ' << b.info.chord << ' ' << b.info.energy << ' ' << activity / b.beats << '\n';
         if (i + 1 >= b.info.pieceBars) break;
     }
     std::string banks;

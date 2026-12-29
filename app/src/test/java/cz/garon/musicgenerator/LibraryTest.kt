@@ -50,9 +50,9 @@ class LibraryTest {
 
     @Test
     fun keepsIntroTempoAndEveryAppliedChange() {
-        val initial = Tuning.of("dub" to 3, "folk" to 1).withShare("dub", 0.71123457f)
-        val slower = initial.withShare("folk", 0.73f)
-        val last = slower.withShare("folk", 0.12345678f)
+        val initial = Tuning.of("dub" to 3, "folk" to 1).divided(0, 0.71123457f)
+        val slower = initial.divided(0, 0.27f)
+        val last = slower.divided(0, 0.87654322f)
         val p = piece(42).copy(
             tuning = initial, startMode = 2, startBpm = 101.23456789012345,
             changes = listOf(TuningChange(1, slower), TuningChange(29, last)),
@@ -214,7 +214,7 @@ class LibraryTest {
     @Test
     fun brokenFileIsNoDisaster() {
         folder.root.resolve("library.json").writeText("{\"tuning\": {\"mix\": 5}, \"presets\": [1, null")
-        assertEquals(Library.FIRST, open().tuning.value)
+        assertEquals(Tuning.EMPTY, open().tuning.value)
     }
 
     @Test
@@ -250,11 +250,29 @@ class LibraryTest {
             val suffix = if (i == 1) "" else " ($i)"
             val name = a.suggestPresetName(base)
             assertEquals(base.take(60 - suffix.length) + suffix, name)
-            a.savePreset(name, Library.FIRST, i.toLong())
+            a.savePreset(name, Tuning.of("dub" to 1), i.toLong())
         }
         assertEquals(11, a.presets.value.size)
         val prefix = "A".repeat(59)
         assertEquals(prefix, a.suggestPresetName(prefix + "🎷"))
+    }
+
+    @Test
+    fun aDeletedPresetReturnsToItsPlace() {
+        val a = open()
+        for (i in 1..3L) a.savePreset("mix $i", Tuning.of("dub" to 1), i)
+        val middle = a.presets.value[1]
+        a.delete(middle)
+        assertEquals(listOf("mix 3", "mix 1"), a.presets.value.map { it.name })
+        a.restore(middle)
+        assertEquals(listOf("mix 3", "mix 2", "mix 1"), a.presets.value.map { it.name })
+    }
+
+    @Test
+    fun theHintLeavesForGood() {
+        assertFalse(open().skilled.value)
+        open().run { learned(); write() }
+        assertTrue(open().skilled.value)
     }
 
     @Test

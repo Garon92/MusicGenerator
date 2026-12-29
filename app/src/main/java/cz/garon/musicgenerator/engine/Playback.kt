@@ -191,27 +191,34 @@ class Playback private constructor(private val context: Context) {
     }
 
     /** A new line-up gets a piece of its own on the next beat, with its own metre and intro.
-     * Only the share sliders use the in-piece transition in tune(). Without any genre
-     * the music falls silent and waits; the next choice starts it again. */
-    fun selectGenres(t: Tuning) {
-        val silent = library.tuning.value.empty
+     * Only the shares use the in-piece transition in tune(). Whoever chooses wants to hear it,
+     * so the music starts. Without any genre it falls silent and waits. */
+    fun selectGenres(t: Tuning, sound: Boolean = true) {
         library.set(t)
         if (t.empty) return silence()
         queueNext()
-        if (silent) play()
+        if (sound) play()
     }
 
+    /** Taking a genre away in a pause does not start the music. */
     fun toggleGenre(style: String) {
         val current = library.tuning.value
         val next = current.toggle(style)
-        if (next != current) selectGenres(next)
+        if (next != current) selectGenres(next, sound = _phase.value.wanted || !current.has(style))
     }
 
-    /** A mix out of the blue, always heard. */
-    fun roll() {
-        selectGenres(Inspiration.next(catalog.styles.map { it.id }, library.tuning.value))
-        play()
+    /** The way back to what plays now, for a choice that somebody regrets: the same piece at the same bar. */
+    fun returning(): () -> Unit {
+        val tuning = library.tuning.value
+        val song = _piece.value?.takeIf { it.finalTuning == tuning && _phase.value.wanted }
+        val now = Now()
+        val bar = if (song != null && now(now)) now.pieceBar else 0
+        val sound = _phase.value.wanted
+        return { if (song != null) replay(song, bar) else selectGenres(tuning, sound) }
     }
+
+    /** A mix out of the blue. */
+    fun roll() = selectGenres(Inspiration.next(catalog.styles.map { it.id }, library.tuning.value))
 
     /** Another piece with the same mix. */
     fun next() {

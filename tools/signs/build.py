@@ -74,7 +74,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="fail if a generated file is out of date")
     args = parser.parse_args()
     source = CATALOG.read_text(encoding="utf-8")
-    families = re.findall(r"(\w+)\(R\.string\.family_\w+, \"\w+\"\)", source)
+    families = re.findall(r"(\w+)\(R\.string\.family_\w+, R\.string\.short_\w+, \"\w+\"\)", source)
     line = re.compile(r'("(\w+)" to Look\(Family\.(\w+), R\.string\.style_\w+, 0xFF)([0-9A-Fa-f]{6})\)')
     looks = [(m[2], m[3]) for m in line.finditer(source)]
     if set(k for k, _ in looks) != set(SIGNS):

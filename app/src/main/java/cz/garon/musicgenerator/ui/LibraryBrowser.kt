@@ -23,13 +23,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,10 +47,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,7 +58,6 @@ import cz.garon.musicgenerator.R
 import cz.garon.musicgenerator.engine.Catalog
 import cz.garon.musicgenerator.engine.Playback
 import cz.garon.musicgenerator.model.Piece
-import cz.garon.musicgenerator.model.READY_MADE
 import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.model.TuningChange
 import java.time.LocalDate
@@ -68,25 +65,23 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Date
+import kotlinx.coroutines.flow.drop
 
 private enum class LibraryTab(@param:StringRes val title: Int) {
-    Favourites(R.string.tab_favourites), History(R.string.tab_history), Presets(R.string.tab_presets)
+    Favourites(R.string.tab_favourites), History(R.string.tab_history)
 }
 
 @Composable
 internal fun LibraryBrowser(
     playback: Playback,
-    tuning: Tuning,
     onClose: () -> Unit,
-    onName: () -> Unit,
     working: Pair<String, Int>?,
     onExport: (Piece) -> Unit,
 ) {
     // These states outlive the list while a map is open.
     var tab by rememberSaveable { mutableStateOf(LibraryTab.Favourites) }
-    var favouriteQuery by rememberSaveable { mutableStateOf("") }
-    var historyQuery by rememberSaveable { mutableStateOf("") }
-    val presetList = rememberLazyListState()
+    val favouriteQuery = rememberTextFieldState()
+    val historyQuery = rememberTextFieldState()
     val favouriteList = rememberLazyListState()
     val historyList = rememberLazyListState()
     // Keep only an identifier in saved state. Recordings can be large.
@@ -110,24 +105,16 @@ internal fun LibraryBrowser(
         return
     }
 
-    val presets by playback.library.presets.collectAsStateWithLifecycle()
     val favourites by playback.library.favourites.collectAsStateWithLifecycle()
     val history by playback.library.history.collectAsStateWithLifecycle()
     val playing by playback.piece.collectAsStateWithLifecycle()
     val res = LocalResources.current
     val locale = res.configuration.locales[0]
-    val state = when (tab) {
-        LibraryTab.Presets -> presetList
-        LibraryTab.Favourites -> favouriteList
-        LibraryTab.History -> historyList
-    }
     val recent = tab == LibraryTab.History
-    val query = if (recent) historyQuery else favouriteQuery
-    val pieces = when (tab) {
-        LibraryTab.Presets -> emptyList()
-        LibraryTab.Favourites -> favourites
-        LibraryTab.History -> history
-    }
+    val state = if (recent) historyList else favouriteList
+    val field = if (recent) historyQuery else favouriteQuery
+    val query = field.text.toString()
+    val pieces = if (recent) history else favourites
     val catalog = playback.catalog
     val hits = remember(pieces, query, locale) {
         LibrarySearch(
@@ -141,16 +128,8 @@ internal fun LibraryBrowser(
     val clock = remember(context, locale, zone) { DateFormat.getTimeFormat(context) }
     val date = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
 
-    fun use(t: Tuning) {
-        playback.selectGenres(t)
-        playback.play()
-        onClose()
-    }
-
-    fun search(value: String) {
-        if (recent) historyQuery = value else favouriteQuery = value
-        state.requestScrollToItem(0)
-    }
+    // Other words begin at the top. Coming back from a map keeps the place.
+    LaunchedEffect(field, state) { snapshotFlow { field.text.toString() }.drop(1).collect { state.requestScrollToItem(0) } }
 
     fun LazyListScope.songs(group: List<LibraryHit>) {
         // History has at most one row per seed. Favourites can contain several versions.
@@ -159,7 +138,7 @@ internal fun LibraryBrowser(
             val liked = !recent || favourites.any { it.sameVersion(p) }
             Item(
                 catalog, Words.title(res, p), p.tuning, playing?.sameVersion(p) == true,
-                onClick = { playback.replay(p); onClose() }, song = true,
+                onClick = { playback.replay(p); onClose() },
                 time = if (recent && p.at > 0) clock.format(Date(p.at)) else null,
                 change = hit.change ?: p.changes.lastOrNull(),
             ) {
@@ -184,27 +163,13 @@ internal fun LibraryBrowser(
                 if (availableHeight >= 340.dp) {
                     Text(stringResource(R.string.library), Modifier.padding(start = 4.dp, bottom = 10.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 }
-                if (availableHeight >= 156.dp || tab == LibraryTab.Presets) {
+                if (availableHeight >= 156.dp) {
                     LibraryTabs(tab) {
                         focus.clearFocus()
                         tab = it
                     }
                 }
-                if (tab != LibraryTab.Presets) {
-                    val hint = stringResource(R.string.library_search)
-                    OutlinedTextField(
-                        query, ::search,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics { contentDescription = hint },
-                        placeholder = { Text(hint, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        trailingIcon = if (query.isEmpty()) null else ({
-                            RoundButton(Icons.Close, stringResource(R.string.library_clear), { search("") }, size = 48.dp, tint = Ink.quiet)
-                        }),
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                    )
-                }
+                if (pieces.isNotEmpty()) Search(field, stringResource(R.string.library_search), Modifier.padding(top = 10.dp, bottom = 6.dp))
                 working?.let { (name, percent) -> Hint(stringResource(R.string.exporting, name, percent)) }
                 key(tab) {
                     LazyColumn(
@@ -212,19 +177,6 @@ internal fun LibraryBrowser(
                         contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
                     ) {
                         when {
-                            tab == LibraryTab.Presets -> {
-                                if (!tuning.empty) item { Action(stringResource(R.string.preset_save), onName, Modifier.fillMaxWidth().padding(vertical = 6.dp), Icons.Plus) }
-                                if (presets.isNotEmpty()) {
-                                    item { SectionTitle(stringResource(R.string.mine)) }
-                                    items(presets) { p ->
-                                        Item(catalog, p.name, p.tuning, tuning == p.tuning, { use(p.tuning) }) {
-                                            RoundButton(Icons.Trash, stringResource(R.string.delete), { playback.library.delete(p) }, size = 48.dp, tint = Ink.quiet)
-                                        }
-                                    }
-                                    item { SectionTitle(stringResource(R.string.ready_made)) }
-                                }
-                                items(READY_MADE) { p -> Item(catalog, stringResource(p.title), p.tuning, tuning == p.tuning, { use(p.tuning) }) }
-                            }
                             pieces.isEmpty() -> item { Hint(stringResource(if (recent) R.string.history_empty else R.string.favourites_empty)) }
                             hits.isEmpty() -> item { Hint(stringResource(R.string.library_no_match)) }
                             recent -> {
@@ -274,26 +226,25 @@ private fun LibraryTabs(tab: LibraryTab, select: (LibraryTab) -> Unit) {
 @Composable
 private fun Item(
     catalog: Catalog, title: String, t: Tuning, current: Boolean, onClick: () -> Unit,
-    song: Boolean = false, time: String? = null, change: TuningChange? = null,
-    actions: @Composable RowScope.() -> Unit = {},
+    time: String?, change: TuningChange?, actions: @Composable RowScope.() -> Unit,
 ) {
     val res = LocalResources.current
-    val label = stringResource(if (song) R.string.library_play_whole else R.string.library_apply)
+    val label = stringResource(R.string.library_play_whole)
     BoxWithConstraints(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (current) Ink.raised else Color.Transparent)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
     ) {
         // On a phone the three actions would leave barely a word of the title visible.
-        val stack = song && maxWidth < 380.dp * LocalDensity.current.fontScale
+        val stack = maxWidth < 380.dp * LocalDensity.current.fontScale
         Column {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Lights(catalog, t)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     if (!stack && time != null) Text(time, style = MaterialTheme.typography.labelMedium, color = Ink.quiet)
                     Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(Words.mix(res, catalog, t), style = MaterialTheme.typography.bodySmall, color = Ink.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(Words.tiedMix(res, catalog, t), style = MaterialTheme.typography.bodySmall, color = Ink.quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (change != null) {
-                        val destination = stringResource(R.string.change_from_bar, change.bar + 1, Words.mix(res, catalog, change.tuning))
+                        val destination = stringResource(R.string.change_from_bar, change.bar + 1, Words.tiedMix(res, catalog, change.tuning))
                         Text(destination, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }

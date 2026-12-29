@@ -24,6 +24,15 @@ object Words {
         }.joinToString(if (percents) " · " else " + ")
     }
 
+    /** The same for a narrow column: no line begins with a dot, a number or a %. */
+    fun tiedMix(r: Resources, c: Catalog, t: Tuning): String = mix(r, c, t).replace(Regex(" (\\d+) %"), "\u00A0$1\u00A0%").replace(" · ", "\u00A0· ")
+
+    /** "Techno 70 % · Jazz 30 %", the biggest share first. No line begins with a dot, a number or a %. */
+    fun shares(r: Resources, c: Catalog, t: Tuning): String {
+        val percents = t.percents()
+        return t.mix.indices.sortedByDescending { t.mix[it].weight }.joinToString("\u00A0· ") { "${c.style(t.mix[it].style)?.let { s -> r.getString(s.title) }}\u00A0${percents[it]}\u00A0%" }
+    }
+
     @StringRes
     fun section(letter: Char): Int = when (letter) {
         'i' -> R.string.section_i
@@ -44,7 +53,7 @@ object Words {
         val t = if (piece == null) playback.library.tuning.value else playback.audible.value
         return MediaMetadata.Builder()
             .setTitle(if (t.empty) r.getString(R.string.silence) else piece?.let { title(r, it) } ?: r.getString(R.string.app_name))
-            .setArtist(if (t.empty) r.getString(R.string.silence_hint) else mix(r, playback.catalog, t))
+            .setArtist(if (t.empty) r.getString(R.string.pick) else mix(r, playback.catalog, t))
             .setAlbumTitle(r.getString(R.string.app_name))
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
             .setIsPlayable(true)

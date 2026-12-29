@@ -238,7 +238,7 @@ class EngineTest {
         val style = checkNotNull(catalog.style("industrial"))
         assertEquals(Family.Electronic, style.family)
         val industrial = Tuning.of(style.id to 1)
-        val mix = industrial.toggle("techno").withShare("techno", 0.4f)
+        val mix = industrial.toggle("techno").divided(0, 0.6f)
         assertEquals("Industrial 60 % · Techno 40 %", Words.mix(context.resources, catalog, mix))
         val indices = catalog.indices(mix)
         assertEquals(style.index, indices[0])
@@ -284,7 +284,7 @@ class EngineTest {
     fun recordingKeepsTheIntroAndChangesSampleForSample() {
         val recording = Recording(catalog)
         val t = Tuning.of("synthwave" to 60, "deephouse" to 40)
-        val target = Tuning.of("swing" to 30, "house" to 70).withShare("house", 0.7012345f)
+        val target = Tuning.of("swing" to 30, "house" to 70).divided(0, 0.2987655f)
         val rate = 48000
         val frames = rate * 12
         val live = Native.create(context.assets, rate, 42, 3, 170, true)

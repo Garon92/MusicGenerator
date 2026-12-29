@@ -34,7 +34,7 @@ object Icons {
     val Close = icon("close", "M6 6l12 12M18 6L6 18")
     val Plus = icon("plus", "M12 5v14M5 12h14")
     val Minus = icon("minus", "M5 12h14")
-    val Trash = icon("trash", "M4.5 7h15M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7")
+    val Onward = icon("onward", "M5 12h14m-6-6 6 6-6 6")
     val Save = icon("save", "M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3")
     val Refresh = icon("refresh", "M19 8.6A8 8 0 1 0 20 12.6M19.6 4v5h-5")
     val Piano = icon("piano", "M5 4.5h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM9 13v6.5M15 13v6.5M7.5 4.5V13h3V4.5M13.5 4.5V13h3V4.5")

@@ -56,7 +56,11 @@ class Pulse {
     var facts by mutableStateOf<Facts?>(null)
         private set
 
-    /** A choice takes unusually long, its instruments are still loading. */
+    /** A choice is on its way to the speaker. */
+    var turning by mutableStateOf(false)
+        private set
+
+    /** It takes unusually long, the instruments are still loading. */
     var waiting by mutableStateOf(false)
         private set
     private var told = 0L
@@ -69,7 +73,8 @@ class Pulse {
         if (time - told >= 250_000_000L || !moving) {
             told = time
             if (!playback.busy()) asked = 0 else if (asked == 0L) asked = time
-            waiting = asked != 0L && time - asked > 700_000_000L
+            turning = asked != 0L
+            waiting = turning && time - asked > 700_000_000L
             if (has) {
                 bar = now.pieceBar
                 bars = now.pieceBars
