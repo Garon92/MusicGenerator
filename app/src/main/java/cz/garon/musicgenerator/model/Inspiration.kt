@@ -2,7 +2,7 @@ package cz.garon.musicgenerator.model
 
 import kotlin.random.Random
 
-/** Mixtures out of the blue: mostly good neighbours, now and then a bold pair. */
+/** Mixtures out of the blue: mostly good neighbours, now and then a bold pair. The web player reads the same circles. */
 object Inspiration {
     // Styles that like each other.
     internal val circles = listOf(
@@ -22,6 +22,34 @@ object Inspiration {
         listOf("baroque", "classical", "techno", "synthwave", "minimal"),
         listOf("tango", "jazzballad", "classical", "deephouse", "film"),
         listOf("polka", "swing", "electro", "punk", "folk"),
+        listOf("edm", "bigroom", "progressivehouse", "electrohouse", "dancepop", "tropicalhouse", "kpop"),
+        listOf("hardstyle", "psytrance", "trance", "techno", "bigbeat", "industrial"),
+        listOf("techhouse", "afrohouse", "amapiano", "deephouse", "afrobeats", "kizomba"),
+        listOf("afrobeats", "dancehall", "soca", "highlife", "reggaeton", "amapiano"),
+        listOf("jungle", "liquidfunk", "dnb", "dub", "grime", "triphop"),
+        listOf("vaporwave", "synthwave", "citypop", "phonk", "newwave", "electropop"),
+        listOf("electroswing", "swing", "bigband", "dixieland", "house", "bigbeat"),
+        listOf("electropop", "hyperpop", "indiepop", "bedroompop", "synthpop", "jpop", "dancepop"),
+        listOf("popballad", "acousticpop", "singersongwriter", "countrypop", "gospel", "piano"),
+        listOf("rap", "poprap", "gangsterrap", "westcoastrap", "funk", "grime", "drill"),
+        listOf("modernhiphop", "trap", "drill", "phonk", "traplatino", "rap"),
+        listOf("jazzrap", "triphop", "acidjazz", "lofi", "hiphop", "neosoul"),
+        listOf("motown", "gospel", "soul", "rb", "newjackswing", "nudisco", "disco"),
+        listOf("jazz", "bebop", "bigband", "ragtime", "latinjazz", "swing"),
+        listOf("smoothjazz", "acidjazz", "citypop", "neosoul", "nudisco", "rb"),
+        listOf("country", "bluegrass", "folkrock", "countrypop", "irishfolk", "celtic"),
+        listOf("indiefolk", "singersongwriter", "acousticpop", "folkrock", "newage"),
+        listOf("progressiverock", "psychedelicrock", "symphonicmetal", "orchestra", "opera"),
+        listOf("alternativemetal", "numetal", "metalcore", "deathmetal", "blackmetal", "industrial"),
+        listOf("hardrock", "grunge", "alternativerock", "progressiverock", "blues", "rock"),
+        listOf("poppunk", "poprock", "ska", "alternativerock", "newwave", "punk"),
+        listOf("mariachi", "ranchera", "corrido", "norteno", "banda", "latinrock"),
+        listOf("bachata", "merengue", "salsa", "latinpop", "kizomba", "reggaeton"),
+        listOf("pagode", "sertanejo", "samba", "funkcarioca", "bossa"),
+        listOf("filmi", "arabpop", "turkishpop", "dangdut", "hindustaniclassical", "deephouse"),
+        listOf("mandopop", "jpop", "kpop", "citypop", "videogamemusic", "chiptune"),
+        listOf("classicalguitar", "flamenco", "fado", "tango", "bossa"),
+        listOf("orchestra", "newage", "videogamemusic", "film", "opera"),
     )
 
     fun next(styles: List<String>, now: Tuning, random: Random = Random): Tuning {

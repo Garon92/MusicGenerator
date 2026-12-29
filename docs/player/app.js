@@ -1,6 +1,7 @@
-import {player} from './audio.js?v=123a';
-import {byId, mixer} from './mixer.js?v=123a';
-import {orbit} from './orbit.js?v=123a';
+import {player} from './audio.js?v=124d';
+import {chance, dice} from './dice.js?v=124d';
+import {byId, mixer, sign} from './mixer.js?v=124d';
+import {orbit} from './orbit.js?v=124d';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
@@ -8,6 +9,7 @@ const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezih
 const defaultMix = [['synthwave',65],['techno',20],['ambient',15]];
 const newTrack = mix => ({seed: Math.floor(Math.random() * 2147483647) + 1, mix});
 const same = (a,b) => a.seed === b.seed && JSON.stringify(a.mix) === JSON.stringify(b.mix);
+// Nothing chosen is a valid state of the player, but never a track.
 const validMix = mix => Array.isArray(mix) && mix.length <= 5 && mix.every(e =>
   Array.isArray(e) && byId.has(e[0]) && Number.isInteger(e[1]) && e[1] > 0) &&
   mix.reduce((n,e) => n + e[1],0) === 100;
@@ -36,39 +38,77 @@ function range(id, value) {
 }
 
 const ring = orbit($('cover').querySelector('canvas'));
+const die = dice($('dice').querySelector('canvas'));
 const audio = player(receive);
 const stored = read('mix', null);
-let track = newTrack(validMix(stored) ? stored : defaultMix);
+const empty = () => !track.mix.length;
+let track = newTrack(Array.isArray(stored) && (!stored.length || validMix(stored)) ? stored : defaultMix);
 let past = loadTracks('recent'), likes = loadTracks('likes');
 let playing = false, started = false, repeat = false, dragging = false;
-let currentBar = 0, score, elapsed = 0, status = '';
+let currentBar = 0, score, elapsed = 0, status = '', slow, noted;
 // The library is ordered by recency. Going back must not put a just-replayed
 // song ahead of its own predecessor in the transport history.
 const back = [...past].reverse();
 let navigatingBack = false;
-const showMix = mixer((mix, adjust) => {
-  const next = adjust ? {...track, mix} : newTrack(mix);
-  select(next, adjust ? currentBar : 0);
-}, ring);
+const genres = mixer({
+  ring,
+  change(mix) {
+    if (!mix.length) return hush();
+    const waiting = empty();
+    select(newTrack(mix));
+    // An empty player only waits for a genre.
+    if (waiting) setPlaying(true);
+  },
+  balance: mix => select({...track, mix}, {bar: currentBar, cue: 'bar'}),
+  full: () => note('Víc než pět žánrů se do mixu nevejde. Nějaký nejdřív vyhoď.'),
+});
 
-function select(next, bar = 0, backStep = false) {
+// The running music stays until the new instruments are ready and gives way on its next beat.
+function select(next, {bar = 0, cue = 'beat', back: backStep = false} = {}) {
   navigatingBack = backStep;
   started = false;
   track = next;
   score = null;
   currentBar = bar;
-  if (document.activeElement !== $('seek')) $('seek').disabled = true;
+  document.body.classList.remove('waiting');
   $('status').classList.remove('error');
-  setStatus('Připravuji skladbu…');
-  if (!bar) {
-    $('title').textContent = track.title || 'Nová skladba';
-    range('seek', 0);
-    $('elapsed').textContent = '0:00';
-    $('duration').textContent = '–:––';
-  }
+  $('next').disabled = false;
+  clearTimeout(slow);
+  if (playing) slow = setTimeout(() => setStatus('Načítám nástroje…'), 700);
   write('mix', track.mix);
   saveButton();
-  audio.prepare(track, bar);
+  audio.prepare(track, bar, cue);
+}
+// Nothing is chosen: silence, and the player waits.
+function hush() {
+  clearTimeout(slow);
+  track = {mix: []};
+  score = null;
+  started = playing = false;
+  currentBar = 0;
+  audio.silence();
+  ring.pause();
+  document.body.classList.add('waiting');
+  $('title').textContent = 'Ticho';
+  setStatus('Rozsviť si žánr nebo hoď kostkou.');
+  $('seek').disabled = $('next').disabled = true;
+  range('seek', 0);
+  $('elapsed').textContent = $('duration').textContent = '–:––';
+  playButton();
+  write('mix', []);
+  saveButton();
+}
+function roll() {
+  const mix = chance(track.mix);
+  die.roll(mix.map(([id]) => byId.get(id).color));
+  genres.update(mix);
+  if (!playing) setPlaying(true);
+}
+function note(text) {
+  clearTimeout(noted);
+  document.body.classList.add('noted');
+  $('note').textContent = text;
+  noted = setTimeout(() => document.body.classList.remove('noted'), 2600);
 }
 function setStatus(text) {
   if (text !== status) $('status').textContent = status = text;
@@ -99,7 +139,7 @@ function receive(data, analyser) {
     case 'score':
       score = data;
       track.title = data.title;
-      $('title').textContent = data.title;
+      $('title').textContent = $('now').textContent = data.title;
       $('duration').textContent = clock(data.duration);
       $('seek').max = data.duration;
       $('seek').disabled = false;
@@ -107,10 +147,11 @@ function receive(data, analyser) {
       saveButton();
       break;
     case 'loading':
-      if (playing) setStatus(started ? 'Načítám hudbu…' : 'Načítám nástroje…');
+      if (playing && started) setStatus('Načítám hudbu…');
       break;
     case 'started':
       started = true;
+      clearTimeout(slow);
       if (!navigatingBack && (!back.length || !same(back.at(-1), track))) {
         back.push(track);
         if (back.length > 60) back.shift();
@@ -132,37 +173,48 @@ function receive(data, analyser) {
       select(repeat ? track : newTrack(track.mix));
       break;
     case 'error':
+      clearTimeout(slow);
       setPlaying(false);
       $('status').classList.add('error');
       setStatus('Hudbu se nepodařilo načíst. Zkus znovu přehrát.');
       break;
   }
 }
-function setPlaying(value) {
-  playing = value;
-  button('play', value ? 'Pozastavit' : 'Přehrát', value ? 'pause' : 'play');
-  $('status').classList.remove('error');
+function playButton() {
+  button('play', playing ? 'Pozastavit' : 'Přehrát', playing ? 'pause' : 'play');
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+}
+function setPlaying(value) {
+  // There is nothing to play yet, so let the die choose. A choice starts the music.
+  if (value && empty()) return roll();
+  playing = value && !empty();
+  playButton();
+  if (empty()) return;
+  $('status').classList.remove('error');
   if (playing) {
-    if (!started) setStatus('Připravuji hudbu…');
+    if (!started) slow = setTimeout(() => setStatus('Načítám nástroje…'), 300);
     audio.play(track, currentBar);
   } else {
+    clearTimeout(slow);
     audio.pause();
     ring.pause();
     if (score) position(elapsed);
   }
 }
-function openTrack(song) {
-  showMix(song.mix, song.mix.length === 1);
-  select(song);
+function openTrack(song, backStep = false) {
+  genres.show(song.mix);
+  select(song, {back: backStep});
 }
-function next() { select(newTrack(track.mix)); }
+function next() { if (!empty()) select(newTrack(track.mix)); }
 function previous() {
-  if (back.length && same(track, back.at(-1))) back.pop();
+  if (back.length && !empty() && same(track, back.at(-1))) back.pop();
   const last = back.at(-1) || track;
-  showMix(last.mix, last.mix.length === 1);
-  select(last, 0, true);
+  if (!last.mix.length) return;
+  const waiting = empty();
+  openTrack(last, true);
+  if (waiting) setPlaying(true);
 }
+$('dice').onclick = roll;
 $('next').onclick = next;
 $('previous').onclick = previous;
 $('play').onclick = () => setPlaying(!playing);
@@ -174,7 +226,7 @@ $('seek').onkeydown = event => {
   const offset = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1}[event.key];
   if (!offset || !score) return;
   event.preventDefault();
-  select(track, Math.max(0, Math.min(score.bars.length - 1, currentBar + offset)));
+  select(track, {bar: Math.max(0, Math.min(score.bars.length - 1, currentBar + offset)), cue: 'now'});
 };
 $('seek').oninput = () => {
   dragging = true;
@@ -184,7 +236,7 @@ $('seek').oninput = () => {
 };
 $('seek').onchange = () => {
   dragging = false;
-  if (score) select(track, barAt(+$('seek').value));
+  if (score) select(track, {bar: barAt(+$('seek').value), cue: 'now'});
 };
 $('seek').onpointercancel = () => { dragging = false; };
 document.addEventListener('keydown', e => {
@@ -214,7 +266,7 @@ $('volume').oninput = () => volume(+$('volume').value);
 $('mute').onclick = () => volume(+$('volume').value ? 0 : beforeMute);
 volume(Math.max(0, Math.min(100, Number(read('volume',80)) || 0)));
 
-const liked = song => likes.some(t => same(t,song));
+const liked = song => !!song.seed && likes.some(t => same(t,song));
 function saveButton() {
   const saved = liked(track);
   $('save').disabled = !track.title;
@@ -235,11 +287,15 @@ function library(favorites) {
   for (const song of favorites ? likes : past) {
     const row = document.createElement('div');
     row.className = 'song';
-    row.innerHTML = '<button class="open"><svg><use href="#i-play"/></svg><span></span></button>' +
+    row.innerHTML = '<button class="open"><span class="lights"></span><span class="song-name"></span></button>' +
       '<button class="heart"><svg><use href="#i-heart"/></svg></button>';
     const description = document.createElement('small');
-    description.textContent = song.mix.map(([id,n]) => byId.get(id).name + ' ' + n + ' %').join(' · ');
-    row.querySelector('span').append(song.title, description);
+    description.textContent = song.mix.map(([id,n]) => byId.get(id).name + '\u00a0' + n + '\u00a0%').join(' · ');
+    row.querySelector('.song-name').append(song.title, description);
+    for (const [id] of [...song.mix].sort((a,b) => b[1] - a[1]).slice(0, 3)) {
+      row.querySelector('.lights').insertAdjacentHTML('beforeend', sign(id));
+      row.querySelector('.lights').lastChild.style.setProperty('--color', byId.get(id).color);
+    }
     row.querySelector('.open').onclick = () => {
       $('collection').close();
       openTrack(song);
@@ -267,5 +323,12 @@ for (const dialog of document.querySelectorAll('dialog')) {
   };
 }
 
-showMix(track.mix, track.mix.length === 1);
-select(track);
+// On a small screen the bar at the bottom names the piece once its title scrolls away.
+new IntersectionObserver(([entry]) => document.body.classList.toggle('away', !entry.isIntersecting)).observe($('title'));
+
+genres.show(track.mix);
+if (empty()) hush();
+else {
+  setStatus('Připraveno');
+  select(track);
+}

@@ -16,16 +16,18 @@ Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hr
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
 
-Ve verzi **1.23.0** máš po ruce 13 žánrů. Klepni na **Zobrazit všech 150 žánrů**
-a přibude dalších 137 v jedenácti skupinách. Hledat můžeš i bez diakritiky.
-Po sbalení zůstanou vybrané žánry viditelné a jejich podíly se nezmění.
+Ve verzi **1.24.0** má každý žánr vlastní neonovou ikonu a barvu podle skupiny.
+Přepínač mezi mixem a jedním žánrem zmizel. Žánry prostě rozsvěcíš a zhasínáš. Když zhasneš všechny,
+hudba utichne a počká, co vybereš. Hledat můžeš i bez diakritiky.
 
-U **18 samostatně vybraných žánrů** se změnila hra kapely. V **rocku** nechává
-sólová kytara ve sloce vyniknout riff. V **pop rapu** melodie ve sloce ustupuje do pozadí a vrací se v refrénu.
-V **dancehallu** se kopák střídá s basou, v **reggaetonu** proti pravidelnému kopáku
-hraje synkopovaný virbl. V **gospelu** odpovídá sbor klávesám.
-Všechny styly včetně rapu a opery hrají instrumentálně. Techno nechává prostor samotnému
-rytmu, v junglu se mění střihy virblu a v hardstylu přebírá basovou linku laděný dozvuk kopáku.
+**92 žánrů** dostalo novou partituru psanou přímo pro ně. V **hip-hopu** a **lo-fi** běží krátká smyčka
+jako ze starého vinylu, v **phonku** nese melodii zkreslený cowbell. V **Bollywoodu** vede rytmus tabla
+a mezi verši odpovídají housle, v **orchestru** si téma předávají smyčce s dřevy. **Metal** stojí na riffu
+dvou kytar a **highlife** na jejich proplétání.
+
+Ve všech žánrech se teď skladby víc liší. K základnímu obsazení si občas přisedne jiný nástroj
+a každá skladba má trochu jinou barvu zvuku, jako by se natáčela jiný den.
+Všechny styly včetně rapu a opery hrají instrumentálně.
 V hindustánské klasice uslyšíš [modely sitáru a tanpúry a nahrané údery na tabla](docs/fidelity/bank.md).
 
 Oblíbené skladby zůstávají v telefonu. Aplikace je při přehrávání znovu skládá, takže po
@@ -33,9 +35,9 @@ aktualizaci se může změnit i melodie, harmonie nebo obsazení. Pokud chceš z
 vyexportuj si skladbu ještě ve staré verzi.
 
 <p>
-  <img src="docs/obrazky/prehravac.png" width="200" alt="Přehrávač s poměry žánrů a posuvníkem pod názvem skladby">
-  <img src="docs/obrazky/styly.png" width="200" alt="Výběr žánrů a posuvníky jejich podílů">
-  <img src="docs/obrazky/katalog.png" width="200" alt="Rozbalená nabídka 150 žánrů s vyhledáváním">
+  <img src="docs/obrazky/prehravac.png" width="200" alt="Přehrávač s neonovými ikonami žánrů, podíly mixu a kostkou vedle ovládání">
+  <img src="docs/obrazky/styly.png" width="200" alt="Neonové ikony žánrů seřazené do barevných skupin">
+  <img src="docs/obrazky/katalog.png" width="200" alt="Hledání mezi 150 žánry">
   <img src="docs/obrazky/knihovna.png" width="200" alt="Oblíbené skladby v knihovně a tlačítka pro export">
 </p>
 
@@ -48,7 +50,7 @@ obsahuje všech 150 žánrů. Každá dvojice trvá dvakrát 16 sekund. Přepín
 zkus určit žánr a vyber, která ukázka zní věrohodněji. Přes **Vybrat žánr** můžeš
 přeskočit hádání a porovnat konkrétní styl. Verze zůstanou skryté a hlasitosti jsou vyrovnané.
 
-[Měření verze 1.23.0 pro všech 150 stylů](docs/fidelity/123/README.md) · [Předchozí verze 1.22.0](docs/fidelity/122-release/README.md)
+[Měření verze 1.24.0 pro všech 150 žánrů](docs/fidelity/124/README.md) · [Předchozí verze 1.23.0](docs/fidelity/123/README.md)
 
 [**Poslech naslepo pro 1.18.0 a 1.19.0**](https://garon.cz/musicgenerator/naslepo.html)
 obsahuje tehdejších 50 stylů a 10 mixů. Přepínej A a B během přehrávání nebo si oba úryvky pusť od začátku.
@@ -78,19 +80,21 @@ Jde o krátké výběry z konkrétních skladeb. U další skladby se stejným n
 
 ## Jak začít
 
-1. Klepni na názvy uvnitř kruhu nebo na **Změnit žánry**. Chceš jen techno? Na kartě **Jeden žánr**
-   klepni na **Zobrazit všech 150 žánrů**, vyber **Techno** a stiskni **Hrát**. Když už hudba hraje,
-   výběrem žánru začne nová skladba.
-2. Pro kombinaci otevři **Mix žánrů**. Klepnutím žánr přidáš nebo odebereš. Vyber až pět žánrů,
-   nastav jejich poměry posuvníky a klepni na **Hotovo**. Tempo, nástroje i doprovod vybere telefon.
-3. Během hraní táhni za hranici mezi barvami v pruhu s procenty. Měníš tím podíly dvou sousedních
-   žánrů. Ostatní zůstanou stejné. Tlačítko **+** otevře výběr žánrů.
-   Změny poměrů uslyšíš během několika taktů.
-4. Tlačítkem **Další skladba** vpravo od **Hrát** spustíš novou skladbu ze stejného mixu. Vlevo se vrátíš
-   k předchozí skladbě. Kostka vybere jiný mix. Tlačítkem **Zpět** obnovíš předchozí mix.
-   Kostka, návrat k mixu i přidání nebo odebrání žánru při přehrávání rovnou spustí novou skladbu,
-   jakmile jsou připravené nástroje prvního taktu. Další nástroje se načítají během hraní.
-5. Posuň jezdec pod názvem skladby a pusť ho v místě, odkud chceš poslouchat. Pro výběr
+Web i Android mají stejnou obrazovku. Nahoře svítí ikony vybraných žánrů, pod nimi je tvůj mix,
+výběr žánrů a dole ovládání.
+
+1. Klepnutím žánr rozsvítíš, dalším klepnutím zhasneš. Jeden hraje sám, až pět se jich spojí do mixu.
+   Každý žánr má vlastní neonovou ikonu a barvu podle skupiny. Ta jde po duze od růžového popu
+   přes červený rock a zlatou Afriku až k fialovému hip-hopu.
+2. Když něco hraje, změna začne nejpozději dalším taktem, jakmile jsou připravené nástroje.
+   Nepřipravené nástroje se dočtou za hraní.
+3. Zhasni všechno, třeba tlačítkem **Vyhodit vše**, a hudba utichne. Jakmile rozsvítíš další žánr,
+   rovnou začne hrát.
+4. V části **Tvůj mix** nastavíš posuvníkem podíl každého žánru. Křížek ho vyhodí. Změny poměrů
+   uslyšíš během několika taktů.
+5. Kostka vlevo dole vybere nový mix a hned ho pustí. Vedle ní je předchozí skladba, **Hrát** a další
+   skladba ze stejného mixu. Srdce vpravo si skladbu zapamatuje.
+6. Posuň jezdec pod názvem skladby a pusť ho v místě, odkud chceš poslouchat. Pro výběr
    přesného taktu klepni na název a otevře se [mapa skladby](#jak-najít-skladbu-a-pustit-si-ji-od-konkrétního-taktu).
 
 ## Co znamenají procenta v mixu
@@ -100,7 +104,7 @@ mezi nástroje melodii, doprovod, basu a rytmus. Hráči se řídí stejnými zm
 společné tempo. Malá příměs může změnit jen frázování nebo přízvuky. Ani při poměru půl na půl
 nemusí oba styly znít stejně hlasitě.
 
-Zkus v **Mixu žánrů** vybrat **Sólový klavír** a **Pop**. Na začátku [ukázky mixů](https://garon.cz/musicgenerator/android.html#mixy)
+Zkus rozsvítit **Sólový klavír** a **Pop**. Na začátku [ukázky mixů](https://garon.cz/musicgenerator/android.html#mixy)
 hraje samotný klavír popovou skladbu. Pravá ruka vede melodii, levá drží basu a rozkládá akordy.
 Když v aplikaci zvýšíš podíl popu, postupně dostanou místo i baskytara a bicí.
 Od **0:16** v ukázce hraje klavír se swingem. Všimni si, kolik místa v hlubokých tónech
@@ -160,7 +164,7 @@ Podrobnější poznámky z poslechu obsahují nastavení skladeb, hudební podkl
 
 ## Jak si uložit mix, skladbu nebo zvukový soubor
 
-- **Mix žánrů** si pojmenuj v **Knihovně → Mixy → Uložit aktuální mix**. Příště na něj klepni
+- **Mix** si pojmenuj v **Knihovně → Mixy → Uložit aktuální mix**. Příště na něj klepni
   a telefon začne novou skladbu podle uložených poměrů.
 - **Konkrétní skladbu** přidáš do **Knihovny → Oblíbené** srdcem vpravo dole. Jestli jsi během
   poslechu změnil poměr žánrů, počkej, až změnu uslyšíš, a pak na srdce klepni. Při dalším
@@ -220,7 +224,9 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.23.0** používá pro nové skladby [11. generaci skladatele](engine/src/compose.h).
+**Verze 1.24.0** používá pro nové skladby [12. generaci skladatele](engine/src/compose.h).
+V ní má 92 žánrů [vlastní partituru](engine/src/scenes.cpp) s rytmem, basou, doprovodem i melodií. Je v ní také
+seznam [hostujících nástrojů](engine/src/scenes_guests.inc) a [vyvážení zvuku](engine/src/scenes_desk.inc) podle nahrávek žánru.
 K [původním stylům](engine/data/styles.inc) přibyly [elektronika, soul a hip-hop](engine/data/beats.inc),
 [rock, folk a jazz](engine/data/bands.inc), [regionální styly](engine/data/world.inc)
 a [pop a orchestrální hudba](engine/data/songs.inc). Soubory s příponou `-idioms.inc` obsahují
@@ -237,7 +243,7 @@ Pro hlavní tóny vybírá z právě znějícího akordu, u ostatních má vět�
 která zachová tvar melodie v rozsahu nástroje a omezí velké skoky mezi sousedními tóny.
 Při změně tóniny vychází z původního motivu, takže se po několika změnách neztratí.
 
-**Zvuk** kombinuje [50 zvukových bank](app/src/main/assets/bank) s vlastními syntezátory.
+**Zvuk** kombinuje [52 zvukových bank](app/src/main/assets/bank) s vlastními syntezátory.
 Přehrávač mixuje jednotlivé party v reálném čase s kompresí, dozvukem, ozvěnou a limiterem na výstupu.
 U klavíru plynule přechází mezi sousedními dynamikami. U dlouhých tónů smyčců a dechů hledá
 [skript pro přípravu nahrávek](tools/samples/build_bank.py) místo spojení smyčky až po kompresi do Vorbisu.
@@ -411,8 +417,10 @@ and stores favorites locally in your browser. The Android app also works offline
 Open the downloaded APK and allow installation from that source if Android asks. The app follows
 your phone’s language and supports Czech and English.
 
-Version 1.23.0 opens with 13 genres. Tap **Show all genres (150)** to reveal the other 137 in
-11 groups or search the whole list. Collapsing the list keeps your selections and mix levels.
+In version 1.24.0 every genre has its own neon sign and a colour shared by its group. Light up one genre
+or up to five, and tap again to turn one off. With everything off, the music falls silent and waits.
+Changes are heard from the next bar. 92 genres play from newly written scores, and guest instruments
+make the pieces differ more from one another.
 All genres are instrumental. The app uses similar sounds for instruments missing from the bank.
 
 The app regenerates favourites when you play them. A saved piece can sound different
@@ -456,16 +464,19 @@ The app does not generate lyrics or vocals.
 
 ### Pick genres and play
 
-1. Tap **Change genres** in the circle. For techno alone, tap **One genre**, then **Show all genres (150)**. Choose **Techno** and
-   press **Play**. Choosing a single genre during playback starts a new piece.
-2. On the **Mix genres** tab, tap a genre to add or remove it. Adjust the sliders and tap **Done**.
-   During playback, drag the boundary between two colours in the percentage bar to adjust just those
-   two shares. Changes take effect over the next few bars. Tap **+** to add another genre.
-3. Tap **Next piece** to hear a new composition with the same mix. **Previous piece** takes you back.
-   Tap the dice to try a new mix. Tap **Undo** to restore the previous one.
-   Rolling the dice, restoring a mix or adding or removing a genre during playback starts a new piece
-   as soon as the instruments for the first bar are ready. The others load while the music plays.
-4. Drag the slider below the title and release to jump within a piece. For a particular bar,
+The web player and the Android app share one screen: the signs of your genres, your mix, the genre
+list and the controls.
+
+1. Tap a genre to light it up and tap it again to switch it off. One genre plays alone, up to five blend.
+   Every genre has its own neon sign. Its colour belongs to its group and the groups follow the rainbow.
+2. While music plays, a change starts with the next bar at the latest once the instruments are ready.
+   The rest load while the music plays.
+3. Switch everything off and the music falls silent. It starts again as soon as you light up a genre.
+4. Set the share of each genre with its slider under **Your mix**, or tap the cross to throw it out.
+   You hear new proportions over the next few bars.
+5. The dice in the bottom left corner picks a new mix and plays it. Next to it are the previous piece,
+   **Play** and the next piece from the same mix. The heart on the right saves the piece.
+6. Drag the slider below the title and release to jump within a piece. For a particular bar,
    tap the title to open the song map.
 
 ### How genre percentages work
@@ -516,13 +527,11 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 
 ### Implementation and listening notes
 
-[Offline evaluation of 1.23.0](docs/fidelity/123/README.md) compares scores for all
-150 styles and audio features for 104 styles with sufficient direct reference data.
-Eighteen solo styles have revised arrangements. The tests include two additional sets of
-four pieces per style and an unchanged control. The measurements describe similarity to artist
-profiles. Listener recognition remains unmeasured.
+[Offline evaluation of 1.24.0](docs/fidelity/124/README.md) shows how highly a genre recogniser
+trained on released recordings ranks each of the 150 genres before and after this update.
+Listener recognition remains unmeasured.
 
-Version **1.23.0** uses [composer generation 11](engine/src/compose.h) for new pieces. The rule-based
+Version **1.24.0** uses [composer generation 12](engine/src/compose.h) for new pieces. The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

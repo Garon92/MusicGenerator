@@ -23,6 +23,7 @@ import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.model.TuningChange
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -224,6 +225,43 @@ class PlayerTest {
                 piece.tuning == dnb && piece.changes.isEmpty() && playback.audible.value == dnb
         }
         assertEquals(playback.catalog.index("dnb"), heard().assigned(Now.KICK))
+    }
+
+    /** All the genres can go. The music then waits in silence and starts with the first one that comes. */
+    @Test
+    fun withoutGenresTheMusicFallsSilentAndStartsWithTheNextOne() {
+        val last = freshPiece()
+        repeat(2) { round ->
+            main { playback.library.tuning.value.mix.forEach { playback.toggleGenre(it.style) } }
+            until("silence") { !controller.isPlaying && playback.phase.value == Phase.Paused }
+            SystemClock.sleep(700)
+            main {
+                assertTrue(playback.library.tuning.value.empty)
+                assertEquals(null, playback.piece.value)
+                assertFalse(playback.favourite())
+            }
+            // The first tap may come before the rest of the old piece is forgotten.
+            val dub = Tuning.of("dub" to 1)
+            val asked = SystemClock.elapsedRealtime()
+            main { playback.toggleGenre("dub") }
+            until("dub right away", 20) {
+                val piece = playback.piece.value
+                assertTrue("the old piece came back", piece == null || piece.tuning == dub)
+                controller.isPlaying && piece?.tuning == dub && playback.audible.value == dub
+            }
+            Log.i("MusicTest", "silence to music, round $round: ${SystemClock.elapsedRealtime() - asked} ms")
+            assertEquals(0, heard().pieceBar)
+            assertEquals(playback.catalog.index("dub"), heard().assigned(4))
+        }
+        main { playback.selectGenres(Tuning.EMPTY) }
+        until("silence again") { !controller.isPlaying }
+        main { playback.previous() }
+        until("the last piece returns with its mix", 20) { controller.isPlaying && playback.piece.value?.tuning == playback.library.tuning.value }
+        main { playback.selectGenres(Tuning.EMPTY) }
+        // Play has nothing to play, so it rolls the dice.
+        main { controller.play() }
+        until("the dice chose", 25) { controller.isPlaying && !playback.library.tuning.value.empty && playback.piece.value != null }
+        assertNotEquals(last.seed, main { playback.piece.value!!.seed })
     }
 
     @Test

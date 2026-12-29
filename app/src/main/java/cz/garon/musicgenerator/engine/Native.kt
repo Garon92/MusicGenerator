@@ -35,6 +35,9 @@ object Native {
     external fun prepared(handle: Long): Boolean
     external fun busy(handle: Long): Boolean
 
+    /** The coming piece starts at once, without the rest of the old one. Only for the thread that renders. */
+    external fun startOver(handle: Long)
+
     /** Stereo floats into a direct buffer. [slack] = seconds of sound still waiting to be played. */
     external fun render(handle: Long, buffer: ByteBuffer, frames: Int, slack: Float)
     external fun position(handle: Long): Long
@@ -48,7 +51,6 @@ object Native {
 
     external fun title(seed: Long, valence: Float, energy: Float, english: Boolean): String
     external fun styles(): String
-    external fun patches(): String
     external fun automatic(styles: IntArray, weights: FloatArray, params: FloatArray): FloatArray
 }
 
@@ -92,6 +94,7 @@ class Now(val v: FloatArray = FloatArray(SIZE)) {
         const val KICK = 0
         const val SNARE = 1
         const val HATS = 2
+        const val CYMBALS = 3
         const val PERC = 4
         const val BASS = 5
         const val COMP = 6

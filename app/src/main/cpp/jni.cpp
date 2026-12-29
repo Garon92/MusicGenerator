@@ -82,6 +82,7 @@ NATIVE(void, skip)(JNIEnv*, jobject, jlong h) { of(h)->engine->skip(); }
 NATIVE(void, setAndSkip)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision) {
     of(h)->engine->setAndSkip(settingsOf(env, s, w, p), revision, true);
 }
+NATIVE(void, startOver)(JNIEnv*, jobject, jlong h) { of(h)->engine->startOver(); }
 NATIVE(void, setLevels)(JNIEnv*, jobject, jlong h, jint drums, jint bass, jint backing, jint lead) {
     of(h)->engine->setLevels(drums, bass, backing, lead);
 }
@@ -222,11 +223,6 @@ NATIVE(jstring, styles)(JNIEnv* env, jobject) {
             if (supportsBandPart(x, static_cast<BandPart>(i))) parts |= 1 << i;
         s += x.id + "\t" + x.family + "\t" + std::to_string(parts) + "\n";
     }
-    return env->NewStringUTF(s.c_str());
-}
-NATIVE(jstring, patches)(JNIEnv* env, jobject) {
-    std::string s;
-    for (auto& x : patches()) s += std::string(x.id) + "\t" + x.fam + "\n";
     return env->NewStringUTF(s.c_str());
 }
 // What "Auto" means for these styles: tempo, the eight traits, variety, surprise, reverb, bass, swing.

@@ -174,56 +174,8 @@
     <string name="style_flamenco">Flamenco</string>
     <string name="style_fado">Fado</string>
 
-    <string name="styles_mix_count">Mix žánrů · %1$d/%2$d</string>
-    <string name="styles_more">Zobrazit všech %1$d žánrů</string>
-    <string name="styles_less">Sbalit</string>
-    <string name="styles_search">Hledat žánr</string>
-    <string name="styles_none">Žádný žánr neodpovídá hledání.</string>
-    <string name="inst_piano">klavír</string>
-    <string name="inst_epiano">elektrické piano</string>
-    <string name="inst_clav">clavinet</string>
-    <string name="inst_harpsi">cembalo</string>
-    <string name="inst_organ">hammondky</string>
-    <string name="inst_pipeorgan">varhany</string>
-    <string name="inst_accordion">akordeon</string>
-    <string name="inst_upright">kontrabas</string>
-    <string name="inst_ebass">baskytara</string>
-    <string name="inst_synthbass">syntezátorová basa</string>
-    <string name="inst_808">basa 808</string>
-    <string name="inst_eguitar">elektrická kytara</string>
-    <string name="inst_distguitar">zkreslená kytara</string>
-    <string name="inst_acguitar">akustická kytara</string>
-    <string name="inst_banjo">banjo</string>
-    <string name="inst_sitar">sitár</string>
-    <string name="inst_tanpura">tanpúra</string>
-    <string name="inst_oud">arabská loutna</string>
-    <string name="inst_guitarra_pt">portugalská kytara</string>
-    <string name="inst_cavaquinho">cavaquinho</string>
-    <string name="inst_harp">harfa</string>
-    <string name="inst_kalimba">kalimba</string>
-    <string name="inst_vibes">vibrafon</string>
-    <string name="inst_marimba">marimba</string>
-    <string name="inst_glock">zvonkohra</string>
-    <string name="inst_tubular">trubicové zvony</string>
-    <string name="inst_steelpan">steelpan</string>
-    <string name="inst_strings">smyčce</string>
-    <string name="inst_violin">housle</string>
-    <string name="inst_cello">violoncello</string>
-    <string name="inst_trumpet">trubka</string>
-    <string name="inst_brass">žestě</string>
-    <string name="inst_horns">lesní rohy</string>
-    <string name="inst_sax">saxofon</string>
-    <string name="inst_flute">flétna</string>
-    <string name="inst_clarinet">klarinet</string>
-    <string name="inst_oboe">hoboj</string>
-    <string name="inst_bassoon">fagot</string>
-    <string name="inst_harmonica">foukací harmonika</string>
-    <string name="inst_synth">syntezátor</string>
-    <string name="inst_pad">syntetické plochy</string>
-    <string name="inst_bell">syntetické zvonky</string>
-    <string name="inst_voices">sbor</string>
-    <string name="inst_talkbox">talkbox</string>
-    <string name="inst_timpani">tympány</string>
+    <string name="styles_search">Najít ve %1$d žánrech</string>
+    <string name="styles_none">Takový žánr tu není. Zkus kratší název.</string>
     <string name="section_i">Úvod</string>
     <string name="section_a">Sloka</string>
     <string name="section_p">Stupňování</string>
@@ -243,14 +195,9 @@
     <string name="previous_piece">Předchozí skladba</string>
     <string name="favourite_add">Přidat do oblíbených</string>
     <string name="favourite_remove">Odebrat z oblíbených</string>
-    <string name="inspire">Náhodná inspirace</string>
-    <string name="styles">Žánry</string>
-    <string name="styles_hint">Vyber až pět žánrů a uprav jejich poměr.</string>
-    <string name="styles_full">Máš pět žánrů. Pro přidání dalšího jeden odeber.</string>
-    <string name="styles_change">Změnit žánry</string>
-    <string name="styles_add">Přidat žánr</string>
-    <string name="share_of">Podíl: %1$s</string>
-    <string name="remove_style">Odebrat %1$s</string>
+    <string name="inspire">Hodit kostkou</string>
+    <string name="styles_full">Víc než pět žánrů se do mixu nevejde. Nějaký nejdřív vyhoď.</string>
+    <string name="remove_style">Vyhodit %1$s</string>
     <string name="change_from_bar">Od taktu %1$d → %2$s</string>
     <string name="library">Knihovna</string>
     <string name="tab_presets">Mixy</string>
@@ -283,12 +230,9 @@
     <string name="about_source">Zdrojový kód a všechny verze</string>
     <string name="about_licences">Zvuky a licence</string>
     <string name="now_ready">Připraveno</string>
-    <string name="now_loading">Ladím nástroje…</string>
-    <string name="now_changing">Hudba se mění…</string>
+    <string name="now_loading">Načítám nástroje…</string>
     <string name="now_interrupted">Čekám, až dohraje jiná aplikace</string>
     <string name="tap_play">Stiskni Hrát a hudba začne vznikat.</string>
-    <string name="undo">Zpět</string>
-    <string name="inspired">Nový mix · %1$s</string>
     <string name="preset_night">Noční jízda</string>
     <string name="preset_cafe">Kavárna</string>
     <string name="preset_focus">Soustředění</string>
@@ -309,36 +253,6 @@
     <string name="preset_noir">Film noir</string>
     <string name="preset_pub">Vesnická zábava</string>
     <string name="preset_sunday">Líné nedělní ráno</string>
-    <string-array name="keys_major">
-        <item>C</item>
-        <item>Des</item>
-        <item>D</item>
-        <item>Es</item>
-        <item>E</item>
-        <item>F</item>
-        <item>Fis</item>
-        <item>G</item>
-        <item>As</item>
-        <item>A</item>
-        <item>B</item>
-        <item>H</item>
-    </string-array>
-    <string-array name="keys_minor">
-        <item>c</item>
-        <item>cis</item>
-        <item>d</item>
-        <item>es</item>
-        <item>e</item>
-        <item>f</item>
-        <item>fis</item>
-        <item>g</item>
-        <item>gis</item>
-        <item>a</item>
-        <item>b</item>
-        <item>h</item>
-    </string-array>
-    <string name="key_major">%1$s dur</string>
-    <string name="key_minor">%1$s moll</string>
     <string name="update_check">Zkontrolovat novou verzi</string>
     <string name="update_check_hint">Jen když klepneš. Jindy aplikace internet nepoužívá.</string>
     <string name="update_asking">Ptám se na GitHubu…</string>
@@ -362,9 +276,12 @@
     <string name="trouble_signature">Stažený soubor má jiný podpis než tahle aplikace, proto je smazaný.</string>
     <string name="trouble_space">V telefonu není dost místa.</string>
     <string name="trouble_install">Android instalaci neotevřel. Novou verzi stáhneš i z GitHubu.</string>
-    <string name="styles_single_hint">Vybraný žánr nahradí celý mix.</string>
-    <string name="styles_single">Jeden žánr</string>
-    <string name="styles_mix">Mix žánrů</string>
-    <string name="done">Hotovo</string>
     <string name="seek">Pozice ve skladbě</string>
+    <string name="silence">Ticho</string>
+    <string name="silence_hint">Rozsviť si žánr nebo hoď kostkou.</string>
+    <string name="pick">Vyber žánr</string>
+    <string name="popular">Nejposlouchanější</string>
+    <string name="mix_title">Tvůj mix</string>
+    <string name="mix_count">%1$d z %2$d</string>
+    <string name="clear">Vyhodit vše</string>
 </resources>

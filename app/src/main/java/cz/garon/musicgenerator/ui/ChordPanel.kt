@@ -137,7 +137,7 @@ internal fun ChordPanel(playback: Playback, piece: Piece, initial: Int?, back: (
                 cue = chart.at(now.pieceBar, now.phase)
             }
             if (state != Phase.Playing) break
-            delay(VISUAL_INTERVAL_MS)
+            delay(FRAME_MS)
         }
     }
     val shown = if (live) cue else chart.at(picked ?: 0, offset)

@@ -40,6 +40,15 @@ class LibraryTest {
     }
 
     @Test
+    fun silenceComesBackAfterRestart() {
+        open().run {
+            set(Tuning.EMPTY)
+            write()
+        }
+        assertEquals(Tuning.EMPTY, open().tuning.value)
+    }
+
+    @Test
     fun keepsIntroTempoAndEveryAppliedChange() {
         val initial = Tuning.of("dub" to 3, "folk" to 1).withShare("dub", 0.71123457f)
         val slower = initial.withShare("folk", 0.73f)
@@ -151,7 +160,7 @@ class LibraryTest {
     fun allComposerGenerationsCoexistInTheSameLibraryFormat() {
         val drums = Tuning.of("dub" to 1).toggle("house")
         val current = piece(42).copy(changes = listOf(TuningChange(8, drums)))
-        assertEquals(11, current.generation)
+        assertEquals(12, current.generation)
         val older = (1 until CURRENT_GENERATION).map { current.copy(generation = it) }
         val history = older.mapIndexed { index, p -> p.copy(seed = current.seed + index) }
 

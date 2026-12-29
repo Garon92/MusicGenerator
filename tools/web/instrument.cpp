@@ -33,7 +33,15 @@ void releaseTransient(stb_vorbis* source) {
 namespace mg {
 void stopDecoding() { stream.reset(); }
 
+int decodedLength() { return length; }
+
 // The bank is private to the loader until every sample and onset is ready.
+void finishBank(Bank& b) {
+    if (b.lead > .012f)
+        for (auto& zone : b.zones)
+            if (zone.art == Articulation::Attack) zone.onset = onsetFrames(b, zone);
+}
+
 // Positive = finished, zero = yield to audio, negative = corrupt bank.
 int decodeSlice(Bank& b) {
     if (!stream) return -1;
@@ -43,9 +51,25 @@ int decodeSlice(Bank& b) {
     if (got != frames) return -1;
     cursor += got;
     if (cursor < length) return 0;
-    if (b.lead > .012f)
-        for (auto& zone : b.zones)
-            if (zone.art == Articulation::Attack) zone.onset = onsetFrames(b, zone);
+    finishBank(b);
     return 1;
+}
+
+// A helper worker decodes only its part of a file. It never holds the whole bank.
+int openPart(const std::vector<uint8_t>& f) {
+    stream.reset();
+    if (f.size() < 32) return 0;
+    auto u32 = [&](size_t at) { uint32_t v; std::memcpy(&v, &f[at], 4); return v; };
+    const size_t at = 28 + (size_t)u32(20) * 32;
+    if (at + 4 > f.size() || u32(at) > f.size() - at - 4) return 0;
+    stream.reset(stb_vorbis_open_memory(f.data() + at + 4, (int)u32(at), nullptr, nullptr));
+    return stream ? stb_vorbis_get_info(stream.get()).channels : 0;
+}
+
+bool decodePart(int from, int frames, std::vector<int16_t>& out) {
+    if (!stream || !stb_vorbis_seek(stream.get(), (unsigned)from)) return false;
+    const int channels = stb_vorbis_get_info(stream.get()).channels;
+    out.resize((size_t)frames * channels);
+    return stb_vorbis_get_samples_short_interleaved(stream.get(), channels, out.data(), frames * channels) == frames;
 }
 }

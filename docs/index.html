@@ -2,10 +2,10 @@
 <html lang="cs">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Music Generator – namíchej si hudbu</title>
-  <meta name="description" content="Vyber si ze 150 žánrů nebo namíchej až pět. Music Generator bude skládat a hrát nové skladby přímo v prohlížeči. K dispozici i pro Android.">
-  <meta name="theme-color" content="#0c0d15">
+  <meta name="description" content="Rozsviť si jeden až pět ze 150 žánrů. Music Generator z nich hned skládá a hraje nové skladby přímo v prohlížeči. K dispozici i pro Android.">
+  <meta name="theme-color" content="#0b0c14">
   <meta property="og:title" content="Music Generator">
   <meta property="og:description" content="Namíchej si vlastní hudbu ze 150 žánrů v prohlížeči i na Androidu.">
   <meta property="og:image" content="https://garon92.github.io/MusicGenerator/obrazky/nahled.png">
@@ -14,8 +14,8 @@
   <link rel="canonical" href="https://garon.cz/musicgenerator/">
   <link rel="icon" type="image/svg+xml" href="ikona.svg">
   <link rel="preload" href="pismo/unbounded.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="player/ui.css?v=123a">
-  <script type="module" src="player/app.js?v=123a"></script>
+  <link rel="stylesheet" href="player/ui.css?v=124d">
+  <script type="module" src="player/app.js?v=124d"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -24,15 +24,13 @@
     <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6.5 4.8Q6.5 3 8 3.9L20 11q1.6 1 0 2L8 20.1q-1.5.9-1.5-.9Z"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5.2q0-1.4 1.2-.6l9.8 6.6q1.2.8 0 1.6l-9.8 6.6Q5 20.2 5 18.8Z"/><path stroke-width="3" d="M19 5v14"/></symbol>
-    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="2.8" d="M8 8h0m4 4h0m4 4h0M8 16h0m8-8h0"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5 4.1 13A5.6 5.6 0 0 1 12 5a5.6 5.6 0 0 1 7.9 8Z"/></symbol>
     <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M3 10V9q0-4 4-4h13l-3-3m0 6 3-3M21 14v1q0 4-4 4H4l3 3m0-6-3 3"/></symbol>
     <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 9q2.5 3 0 6m3-9q5 6 0 12"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM17 10l5 5m0-5-5 5"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
-    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.6.9-4.8 4.7 1.2 6.7-5.9-3.3-5.9 3.3 1.2-6.7-4.8-4.7 6.6-.9z"/></symbol>
   </svg>
   <header>
     <h1><img src="ikona.svg" width="42" height="42" alt="">Music Generator</h1>
@@ -46,40 +44,45 @@
   <noscript>Přehrávač potřebuje zapnutý JavaScript.</noscript>
   <main>
     <section class="deck" aria-label="Přehrávač">
-      <button id="cover" title="Vybrat žánry" aria-label="Vybrat žánry" aria-haspopup="dialog">
+      <button id="cover" title="Vybrat žánry" aria-label="Vybrat žánry">
         <canvas aria-hidden="true"></canvas>
         <span id="names"></span>
       </button>
       <h2 id="title" aria-live="polite">Nová skladba</h2>
-      <div id="status" role="status">Připravuji skladbu…</div>
+      <div id="status" role="status"></div>
       <div class="timeline">
         <input id="seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Pozice ve skladbě" disabled>
-        <div class="times"><span id="elapsed">0:00</span><span id="duration">–:––</span></div>
+        <div class="times">
+          <span id="elapsed">0:00</span>
+          <div class="extras">
+            <button id="repeat" aria-label="Opakovat skladbu" title="Opakovat skladbu" aria-pressed="false"><svg><use href="#i-repeat"/></svg></button>
+            <button id="mute" aria-label="Ztlumit" title="Ztlumit"><svg><use href="#i-speaker"/></svg></button>
+            <input type="range" id="volume" min="0" max="100" value="80" aria-label="Hlasitost">
+          </div>
+          <span id="duration">–:––</span>
+        </div>
       </div>
-      <div class="transport">
-        <button id="repeat" aria-label="Opakovat skladbu" title="Opakovat skladbu" aria-pressed="false"><svg><use href="#i-repeat"/></svg></button>
-        <button id="previous" aria-label="Předchozí skladba" title="Předchozí skladba"><svg><use href="#i-next"/></svg></button>
-        <button id="play" aria-label="Přehrát" title="Přehrát"><svg><use href="#i-play"/></svg></button>
-        <button id="next" aria-label="Další skladba" title="Další skladba"><svg><use href="#i-next"/></svg></button>
-        <button id="save" aria-label="Uložit do oblíbených" title="Uložit do oblíbených" aria-pressed="false"><svg><use href="#i-heart"/></svg></button>
-      </div>
-      <div class="volume">
-        <button id="mute" aria-label="Ztlumit" title="Ztlumit"><svg><use href="#i-speaker"/></svg></button>
-        <input type="range" id="volume" min="0" max="100" value="80" aria-label="Hlasitost">
+      <div class="bar">
+        <div class="hearing" aria-hidden="true"><span id="lit"></span><span id="now"></span></div>
+        <div id="note" role="status"></div>
+        <div class="transport">
+          <button id="dice" aria-label="Hodit kostkou" title="Hodit kostkou: náhodný mix"><canvas></canvas></button>
+          <button id="previous" aria-label="Předchozí skladba" title="Předchozí skladba"><svg><use href="#i-next"/></svg></button>
+          <button id="play" aria-label="Přehrát" title="Přehrát"><svg><use href="#i-play"/></svg></button>
+          <button id="next" aria-label="Další skladba" title="Další skladba"><svg><use href="#i-next"/></svg></button>
+          <button id="save" aria-label="Uložit do oblíbených" title="Uložit do oblíbených" aria-pressed="false"><svg><use href="#i-heart"/></svg></button>
+        </div>
       </div>
     </section>
-    <section class="mixer" aria-label="Výběr a míchání žánrů">
-      <div class="mode">
-        <button id="blend" aria-pressed="true">Mix žánrů</button>
-        <button id="solo" aria-pressed="false">Jeden žánr</button>
-        <button id="random" title="Náhodný mix" aria-label="Náhodný mix"><svg><use href="#i-dice"/></svg><span>Zamíchat</span></button>
+    <section class="mixer" aria-label="Žánry">
+      <div class="heading"><h2 id="mixTitle">Tvůj mix</h2><span id="count"></span><button id="clear">Vyhodit vše</button></div>
+      <div id="rows"></div>
+      <div class="find">
+        <label class="search"><svg><use href="#i-search"/></svg><input id="query" type="search" aria-label="Hledat žánr" placeholder="Najít ve 150 žánrech" autocomplete="off"></label>
+        <nav id="families" aria-label="Skupiny žánrů"></nav>
       </div>
-      <div id="sliders"></div>
-      <div class="choose">
-        <div class="heading"><h2>Vyber žánry</h2><span id="count"></span></div>
-        <div id="quick"></div>
-        <button id="all" aria-haspopup="dialog"><svg><use href="#i-search"/></svg>Procházet všech 150 žánrů<svg><use href="#i-right"/></svg></button>
-      </div>
+      <div id="genres"></div>
+      <p id="missing" hidden>Takový žánr tu není. Zkus kratší název.</p>
     </section>
   </main>
   <footer>
@@ -87,12 +90,6 @@
     <a href="android.html#instalace">Instalace na Android</a>
     <a href="https://github.com/Garon92/MusicGenerator/blob/main/licences/README.md">Zvuky a licence</a>
   </footer>
-  <dialog id="catalog" aria-labelledby="genresHeading">
-    <div class="heading"><h2 id="genresHeading">Všechny žánry</h2><button class="close" aria-label="Zavřít"><svg><use href="#i-close"/></svg></button></div>
-    <label class="search"><svg><use href="#i-search"/></svg><input id="query" type="search" aria-label="Hledat žánr" placeholder="Hledat žánr nebo skupinu" autocomplete="off" autofocus></label>
-    <div id="results" class="scroll"></div>
-    <div class="done"><span id="limit"></span><button class="close">Hotovo</button></div>
-  </dialog>
   <dialog id="collection" aria-labelledby="libraryHeading">
     <div class="heading"><h2 id="libraryHeading">Knihovna</h2><button class="close" aria-label="Zavřít"><svg><use href="#i-close"/></svg></button></div>
     <div class="mode"><button id="likes" aria-pressed="true">Oblíbené</button><button id="recent" aria-pressed="false">Historie</button></div>

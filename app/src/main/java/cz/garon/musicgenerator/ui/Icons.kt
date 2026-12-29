@@ -8,36 +8,37 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-/** Icons of the app, drawn with one pen. */
+/** Icons of the app, drawn with one pen. The web has the same ones (docs/index.html). */
 object Icons {
-    private fun icon(name: String, line: String = "", fill: String = "") = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
-        if (fill.isNotEmpty()) addPath(addPathNodes(fill), fill = SolidColor(Color.White))
-        if (line.isNotEmpty()) addPath(addPathNodes(line), stroke = SolidColor(Color.White), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+    private class Stroke(val data: String, val width: Float = 1.9f, val fill: Boolean = false)
+
+    private fun icon(name: String, vararg lines: Stroke) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+        val ink = SolidColor(Color.White)
+        for (line in lines) addPath(addPathNodes(line.data), fill = ink.takeIf { line.fill }, stroke = ink,
+            strokeLineWidth = line.width, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
     }.build()
 
-    private fun dot(x: Float, y: Float, r: Float) = "M${x - r} ${y}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0z"
+    private fun icon(name: String, data: String) = icon(name, Stroke(data))
 
-    val Play = icon("play", fill = "M8 5.14v13.72a1 1 0 0 0 1.53.85l10.9-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z")
-    val Pause = icon("pause", fill = "M7.2 4.5h2.3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H7.2a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1zM14.5 4.5h2.3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-2.3a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z")
-    val Next = icon("next", fill = "M5 5.6v12.8a.9.9 0 0 0 1.4.75l9.2-6.4a.9.9 0 0 0 0-1.5L6.4 4.85A.9.9 0 0 0 5 5.6zM18.2 5a1 1 0 0 1 1 1v12a1 1 0 0 1-2 0V6a1 1 0 0 1 1-1z")
-    val Previous = icon("previous", fill = "M19 5.6v12.8a.9.9 0 0 1-1.4.75l-9.2-6.4a.9.9 0 0 1 0-1.5l9.2-6.4a.9.9 0 0 1 1.4.75zM5.8 5a1 1 0 0 0-1 1v12a1 1 0 0 0 2 0V6a1 1 0 0 0-1-1z")
-    val Dice = icon("dice", line = "M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z", fill = dot(8.6f, 8.6f, 1.25f) + dot(15.4f, 8.6f, 1.25f) + dot(12f, 12f, 1.25f) + dot(8.6f, 15.4f, 1.25f) + dot(15.4f, 15.4f, 1.25f))
-    private const val HEART = "M12 20S4 15.2 4 9.6A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.6C20 15.2 12 20 12 20z"
-    val Heart = icon("heart", line = HEART)
-    val HeartFull = icon("heartFull", line = HEART, fill = HEART)
-    val Moon = icon("moon", line = "M20 14.3A8.2 8.2 0 1 1 9.7 4a6.6 6.6 0 0 0 10.3 10.3z")
-    val Library = icon("library", line = "M5 5v14M9.6 5v14M14 5.4l4.8 13.2")
-    val Info = icon("info", line = "M12 11.2v5M12 7.7v.05" + dot(12f, 12f, 8.2f))
-    val Plus = icon("plus", line = "M12 5.5v13M5.5 12h13")
-    val Minus = icon("minus", line = "M5.5 12h13")
-    val Close = icon("close", line = "M6.5 6.5l11 11M17.5 6.5l-11 11")
-    val Trash = icon("trash", line = "M5 7h14M10 7V4.8h4V7M7 7l.8 12.2h8.4L17 7")
-    val Save = icon("save", line = "M12 4.5v10.5M7.6 11L12 15.4 16.4 11M5 19.5h14")
-    val Refresh = icon("refresh", line = "M18.6 9.2A7.4 7.4 0 1 0 19.4 12.6M19 4.8v4.6h-4.6")
-    val Check = icon("check", line = "M3 12l6 6 12-12")
-    val Down = icon("down", line = "M6 9.5l6 6 6-6")
-    val Piano = icon("piano", line = "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 12v7M15 12v7", fill = "M7 5h4v8H7zM13 5h4v8h-4z")
-    val Map = icon("songMap", line = "M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13M15 7v13")
-    val Back = icon("back", line = "M20 12H4M11 5l-7 7 7 7")
-    val Out = icon("out", line = "M8 16L17 7M9.5 7H17v7.5")
+    val Play = icon("play", Stroke("M6.5 4.8Q6.5 3 8 3.9L20 11q1.6 1 0 2L8 20.1q-1.5.9-1.5-.9Z", fill = true))
+    val Pause = icon("pause", Stroke("M8 5v14M16 5v14", 4f))
+    val Next = icon("next", Stroke("M5 5.2q0-1.4 1.2-.6l9.8 6.6q1.2.8 0 1.6l-9.8 6.6Q5 20.2 5 18.8Z", fill = true), Stroke("M19 5v14", 3f))
+    val Previous = icon("previous", Stroke("M19 5.2q0-1.4-1.2-.6l-9.8 6.6q-1.2.8 0 1.6l9.8 6.6Q19 20.2 19 18.8Z", fill = true), Stroke("M5 5v14", 3f))
+    private const val HEART = "M12 20.5 4.1 13A5.6 5.6 0 0 1 12 5a5.6 5.6 0 0 1 7.9 8Z"
+    val Heart = icon("heart", HEART)
+    val HeartFull = icon("heartFull", Stroke(HEART, fill = true))
+    val Library = icon("library", "M4 4v16M9 4v16M14 4l6 16")
+    val Moon = icon("moon", "M20.6 14.6A9 9 0 1 1 9.4 3.4a7.2 7.2 0 0 0 11.2 11.2Z")
+    val Info = icon("info", "M12 11.2v5.3M12 7.6v.05M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0")
+    val Search = icon("search", "M3.5 10.5a7 7 0 1 0 14 0a7 7 0 1 0-14 0M16 16l5 5")
+    val Close = icon("close", "M6 6l12 12M18 6L6 18")
+    val Plus = icon("plus", "M12 5v14M5 12h14")
+    val Minus = icon("minus", "M5 12h14")
+    val Trash = icon("trash", "M4.5 7h15M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7")
+    val Save = icon("save", "M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3")
+    val Refresh = icon("refresh", "M19 8.6A8 8 0 1 0 20 12.6M19.6 4v5h-5")
+    val Piano = icon("piano", "M5 4.5h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM9 13v6.5M15 13v6.5M7.5 4.5V13h3V4.5M13.5 4.5V13h3V4.5")
+    val Map = icon("songMap", "M3 13v-2M7.5 17V7M12 20V4M16.5 16V8M21 13v-2")
+    val Back = icon("back", "M20 12H4M11 5l-7 7 7 7")
+    val Out = icon("out", "M7 17 17 7M9 7h8v8")
 }

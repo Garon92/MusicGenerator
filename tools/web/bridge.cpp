@@ -9,6 +9,8 @@ using namespace mg;
 std::unique_ptr<Engine> player;
 std::vector<uint8_t> file;
 std::shared_ptr<Bank> decoding;
+std::map<std::string,std::shared_ptr<Bank>> opened;
+std::vector<int16_t> part;
 std::vector<float> output;
 Settings mix;
 uint32_t seed;
@@ -40,7 +42,11 @@ void trimCache() {
 
 namespace mg {
 void stopDecoding();
+int decodedLength();
+void finishBank(Bank& bank);
 int decodeSlice(Bank& bank);
+int openPart(const std::vector<uint8_t>& file);
+bool decodePart(int from, int frames, std::vector<int16_t>& out);
 
 // No pthreads or synchronous network I/O on the web. Keep decoded instruments
 // across songs, but synthesize each piece's seeded drum kits locally.
@@ -117,6 +123,35 @@ EMSCRIPTEN_KEEPALIVE uint8_t* mg_buffer(size_t length) {
 EMSCRIPTEN_KEEPALIVE void mg_cancel() {
     mg::stopDecoding();
     decoding.reset();
+}
+// Helper workers decode parts of a file side by side. The owner opens the bank,
+// puts the parts in place and hands the finished instrument to the engine.
+EMSCRIPTEN_KEEPALIVE int mg_open(const char* name) {
+    auto bank = mg::decodeBank(name, file);
+    mg::stopDecoding();
+    if (!bank) return 0;
+    opened[name] = bank;
+    return mg::decodedLength();
+}
+EMSCRIPTEN_KEEPALIVE uint8_t* mg_place(const char* name, int frame) {
+    auto bank = opened.find(name);
+    return bank == opened.end() ? nullptr
+        : reinterpret_cast<uint8_t*>(bank->second->pcm.data() + (size_t)frame * bank->second->channels);
+}
+EMSCRIPTEN_KEEPALIVE void mg_close(const char* name, int complete) {
+    auto bank = opened.find(name);
+    if (bank == opened.end()) return;
+    if (complete) {
+        mg::finishBank(*bank->second);
+        samples[name] = {bank->second, ++tick};
+    }
+    opened.erase(bank);
+    if (complete) trimCache();
+}
+// In a helper: the number of channels, then the samples of one part.
+EMSCRIPTEN_KEEPALIVE int mg_part_open() { return mg::openPart(file); }
+EMSCRIPTEN_KEEPALIVE int16_t* mg_part(int from, int frames) {
+    return mg::decodePart(from, frames, part) ? part.data() : nullptr;
 }
 EMSCRIPTEN_KEEPALIVE int mg_begin(const char* name) {
     decoding = mg::decodeBank(name, file);

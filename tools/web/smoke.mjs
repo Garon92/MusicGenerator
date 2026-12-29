@@ -1,13 +1,18 @@
 // Node 24, after tools/web/build.sh: node tools/web/smoke.mjs [seed]
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
-import { styles } from '../../docs/player/catalog.js';
+import { circles, families, styles } from '../../docs/player/catalog.js';
+import { signs } from '../../docs/player/signs.js';
 import create from '../../docs/player/generator.js';
 
 const seed = Number(process.argv[2] ?? 1234567);
 assert.ok(Number.isInteger(seed) && seed >= 1 && seed <= 0x7fffffff, 'Expected a seed in 1..2147483647');
 const ids = new Set(styles.map(style => style.id));
 assert.ok(styles.length === 150 && ids.size === 150, 'Expected 150 distinct styles');
+assert.deepEqual(Object.keys(signs).sort(), [...ids].sort(), 'Every style needs its own sign');
+assert.equal(new Set(styles.map(style => style.color)).size, 150, 'Two styles share a colour');
+assert.deepEqual(families.map(f => f.name), [...new Set(styles.map(s => s.family))], 'Families in another order');
+assert.deepEqual([...new Set(circles.flat())].sort(), [...ids].sort(), 'The dice never picks some style');
 const mixes = [
   'piano 60 pop 40',
   'synthwave 60 techno 40',
@@ -23,7 +28,14 @@ for (const mix of mixes) {
 
 const started = performance.now();
 const player = new URL('../../docs/player/', import.meta.url);
-const m = await create({ wasmBinary: await readFile(new URL('generator.wasm', player)) });
+const wasmBinary = await readFile(new URL('generator.wasm', player));
+let m = await create({ wasmBinary });
+const helper = await create({ wasmBinary });
+// Finding a place can grow the memory. A view taken before the call is dead by then.
+for (const file of ['worker.js', 'helper.js']) {
+  const code = await readFile(new URL(file, player), 'utf8');
+  assert.ok(!/HEAPU8\.set\([^;]*(ccall|_mg_)/.test(code), `${file} writes to a view older than its place`);
+}
 const banks = new Map();
 const rate = 44100;
 const frames = 4096;
@@ -52,13 +64,39 @@ async function prepare(mix) {
   return { mix, plan, names, group, bars: bars.length };
 }
 
+function put(module, buf) {
+  const ptr = module._mg_buffer(buf.length);
+  assert.ok(ptr, 'Cannot allocate a file');
+  module.HEAPU8.set(buf, ptr);
+}
+
+// The way of worker.js: a helper decodes parts in any order, the player puts them together.
 async function loadBanks(names) {
   for (const name of names) {
     if (m.ccall('mg_cached', 'number', ['string'], [name])) continue;
     const buf = await readFile(new URL(`bank/${name}.mgi`, player));
-    const ptr = m._mg_buffer(buf.length);
-    assert.ok(ptr, `Cannot allocate ${name}`);
-    m.HEAPU8.set(buf, ptr);
+    put(m, buf);
+    put(helper, buf);
+    const length = m.ccall('mg_open', 'number', ['string'], [name]);
+    const channels = helper._mg_part_open();
+    assert.ok(length > 0 && channels > 0, `Cannot open ${name}`);
+    const size = 1 << 20;
+    for (let part = Math.ceil(length / size); part--;) {
+      const from = part * size, count = Math.min(size, length - from);
+      const at = helper._mg_part(from, count);
+      assert.ok(at, `Cannot decode ${name} from ${from}`);
+      const place = m.ccall('mg_place', 'number', ['string', 'number'], [name, from]);
+      m.HEAPU8.set(helper.HEAPU8.subarray(at, at + count * channels * 2), place);
+    }
+    m.ccall('mg_close', null, ['string', 'number'], [name, 1]);
+    assert.ok(m.ccall('mg_cached', 'number', ['string'], [name]), `${name} is not ready`);
+  }
+}
+
+// One instrument in a single pass.
+async function loadWhole(names) {
+  for (const name of names) {
+    put(m, await readFile(new URL(`bank/${name}.mgi`, player)));
     assert.ok(m.ccall('mg_begin', 'number', ['string'], [name]), `Cannot open ${name}`);
     let status;
     do { status = m._mg_step(); } while (status === 0);
@@ -88,6 +126,18 @@ function render(bar) {
     }
   }
   assert.fail(`Silent channel at bar ${bar}`);
+}
+
+// Parts and a single pass must give the same samples.
+for (const mix of ['piano 60 rock 40', 'jazz 100']) {
+  const { names } = await prepare(mix);
+  await loadBanks(names);
+  const parts = render(8), usual = m;
+  m = await create({ wasmBinary });
+  compose(mix);
+  await loadWhole(names);
+  assert.ok(render(8).equals(parts), `Decoding in parts changed the sound of ${mix}`);
+  m = usual;
 }
 
 const songs = [];

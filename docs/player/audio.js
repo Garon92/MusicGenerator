@@ -31,10 +31,11 @@ export function player(receive) {
     }
   }
 
-  function prepare(track, bar = 0) {
+  // cue: when the running music gives way. 'now', at its next 'beat' or at its next 'bar'.
+  function prepare(track, bar = 0, cue = 'beat') {
     try {
       if (!worker) {
-        worker = new Worker(new URL('./worker.js?v=123a', import.meta.url), {type: 'module'});
+        worker = new Worker(new URL('./worker.js?v=124d', import.meta.url), {type: 'module'});
         worker.onmessage = message;
         worker.onerror = reset;
       }
@@ -43,12 +44,12 @@ export function player(receive) {
       scoreReady = false;
       early = [];
       if (!run) output?.port.postMessage({clear: id - .5});
-      worker.postMessage({type: 'plan', id, seed: track.seed, mix: track.mix, bar, run});
+      worker.postMessage({type: 'plan', id, seed: track.seed, mix: track.mix, bar, cue, run});
     } catch (error) { reset(error); }
   }
 
   async function connect(ctx, target) {
-    await ctx.audioWorklet.addModule(new URL('./output.js?v=123a', import.meta.url));
+    await ctx.audioWorklet.addModule(new URL('./output.js?v=124d', import.meta.url));
     if (ctx !== context) return;
     output = new AudioWorkletNode(ctx, 'music-output', {numberOfInputs: 0, outputChannelCount: [2]});
     output.onprocessorerror = reset;
@@ -78,6 +79,17 @@ export function player(receive) {
     } catch (error) { reset(error); }
   }
 
+  // Nothing is chosen: fade out at once and forget the piece.
+  function silence() {
+    const id = ++revision;
+    scoreReady = false;
+    early = [];
+    output?.port.postMessage({clear: id - .5, soft: running});
+    worker?.postMessage({type: 'plan', id, mix: []});
+    running = false;
+    setTimeout(() => { if (!running) context?.suspend(); }, 300);
+  }
+
   function pause() {
     running = false;
     context?.suspend();
@@ -86,5 +98,5 @@ export function player(receive) {
     volume = value;
     if (gain) gain.gain.setTargetAtTime(volume, context.currentTime, .015);
   }
-  return {prepare, play, pause, level};
+  return {prepare, play, pause, silence, level};
 }

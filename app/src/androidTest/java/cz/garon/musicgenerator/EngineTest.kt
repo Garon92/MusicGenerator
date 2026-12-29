@@ -22,6 +22,7 @@ import cz.garon.musicgenerator.model.READY_MADE
 import cz.garon.musicgenerator.model.SongMap
 import cz.garon.musicgenerator.model.Tuning
 import cz.garon.musicgenerator.model.TuningChange
+import cz.garon.musicgenerator.ui.SIGNS
 import cz.garon.musicgenerator.ui.Words
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -215,17 +216,18 @@ class EngineTest {
     }
 
     @Test
-    fun everyStyleAndInstrumentHasAName() {
+    fun everyStyleHasANameAColourAndASign() {
         assertEquals(150, catalog.styles.size)
-        val menu = catalog.featured + catalog.more.values.flatten()
-        assertEquals(13, catalog.featured.size)
+        val menu = catalog.groups.values.flatten()
+        assertEquals(12, catalog.featured.size)
+        assertEquals(Family.entries, catalog.groups.keys.toList())
         assertEquals(catalog.styles.size, menu.size)
         assertEquals(catalog.styles.toSet(), menu.toSet())
         assertEquals(menu.size, menu.map { context.getString(it.title) }.toSet().size)
         menu.forEach { assertEquals(it.index, catalog.index(it.id)) }
         assertEquals(catalog.styles.size, catalog.styles.map { it.color }.toSet().size)
-        val nameless = Native.patches().trim().lines().withIndex().filter { (i, l) -> catalog.instrument(i) == 0 && l.substringAfter('\t') !in listOf("drums", "perc", "fx") }
-        assertEquals(emptyList<IndexedValue<String>>(), nameless)
+        assertEquals(catalog.styles.map { it.id }.toSet(), SIGNS.keys)
+        assertEquals(SIGNS.size, SIGNS.values.toSet().size)
         READY_MADE.forEach { p -> p.tuning.mix.forEach { assertTrue(it.style, catalog.index(it.style) >= 0) } }
         assertEquals("Neonová tramvaj".length > 3, Native.title(3, 0.5f, 0.5f, false).length > 3)
         assertNotEquals(Native.title(3, 0.5f, 0.5f, false), Native.title(3, 0.5f, 0.5f, true))
@@ -503,7 +505,8 @@ class EngineTest {
         for ((i, style) in catalog.styles.withIndex()) {
             val generation = 1 + i % CURRENT_GENERATION
             val opening = Tuning.of(style.id to 1)
-            val middle = opening.toggle("jazzballad")
+            // A second tap on the only genre would empty the mix.
+            val middle = opening.toggle(if (style.id == "jazzballad") "swing" else "jazzballad")
             val saved = Piece(
                 8100L + i, 5, 0.5f, 0.5f, opening, startMode = i % 3, startBpm = 121.25,
                 changes = listOf(TuningChange(4, middle), TuningChange(12, opening)), generation = generation,

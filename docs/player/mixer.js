@@ -1,197 +1,205 @@
-import {featured, styles} from './catalog.js?v=123a';
+import {families, featured, styles} from './catalog.js?v=124d';
+import {signs} from './signs.js?v=124d';
+
 const $ = id => document.getElementById(id);
 export const byId = new Map(styles.map(style => [style.id, style]));
+export const most = 5, least = 5;   // genres in a mix, percent for each
 const fold = text => text.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
-const groups = [...new Set(styles.map(s => s.family))];
+
+// One drawing for each genre, stroked three times: glow, light and tube.
+document.querySelector('.symbols').insertAdjacentHTML('beforeend', Object.entries(signs)
+  .map(([id, path]) => `<symbol id="s-${id}" viewBox="0 0 24 24"><path d="${path}"/></symbol>`).join(''));
+export const sign = id => '<svg class="sign" viewBox="0 0 24 24" aria-hidden="true">' +
+  `<use href="#s-${id}"/>`.repeat(3) + '</svg>';
 
 // Preserve the ratios of the untouched genres and distribute rounding error
-// by largest remainder. Keep at least one percent for each selected genre.
+// by largest remainder. Nobody gets less than can be heard.
 function distribute(entries, total) {
   const sum = entries.reduce((acc, [, value]) => acc + value, 0);
   const fractions = entries.map(([, value]) => total * value / sum);
-  const values = fractions.map(x => Math.max(1, Math.floor(x)));
+  const values = fractions.map(x => Math.max(least, Math.floor(x)));
   let rest = total - values.reduce((x, y) => x + y, 0);
   while (rest) {
     const sign = Math.sign(rest);
-    const errors = fractions.map((x, i) => sign < 0 && values[i] === 1 ? -Infinity : sign * (x - values[i]));
+    const errors = fractions.map((x, i) => sign < 0 && values[i] <= least ? -Infinity : sign * (x - values[i]));
     values[errors.indexOf(Math.max(...errors))] += sign;
     rest -= sign;
   }
   return entries.map(([id], i) => [id, values[i]]);
 }
 
-export function mixer(change, artwork) {
-  let mix, single, previousMix;
-  const catalog = $('catalog');
-  function decorate(el, id) {
-    const style = byId.get(id);
-    el.style.setProperty('--color', style.color);
-    el.title = style.description;
-    return style.name;
+/**
+ * The genre signs, the shares of the lit ones and the picture in the ring.
+ * change(mix) reports another choice, balance(mix) only other shares, full() a sixth genre.
+ */
+export function mixer({change, balance, full, ring}) {
+  let mix = [];
+
+  function toggle(id) {
+    if (mix.some(([key]) => key === id)) {
+      const rest = mix.filter(([key]) => key !== id);
+      update(rest.length ? distribute(rest, 100) : []);
+    } else if (mix.length === most) {
+      full();
+    } else {
+      const share = Math.round(100 / (mix.length + 1));
+      update([...(mix.length ? distribute(mix, 100 - share) : []), [id, share]]);
+    }
+  }
+  function update(selection) {
+    show(selection);
+    change(mix);
   }
 
-  function chip(id) {
+  function tile(id) {
+    const style = byId.get(id);
     const button = document.createElement('button');
-    button.className = 'chip';
+    button.className = 'tile';
     button.dataset.id = id;
-    button.textContent = decorate(button, id);
-    button.onclick = () => select(id);
+    button.title = style.description;
+    button.style.setProperty('--color', style.color);
+    button.innerHTML = sign(id) + '<span></span>';
+    button.lastChild.textContent = style.name;
+    button.onclick = () => toggle(id);
     return button;
   }
 
-  function select(id) {
-    const current = mix.find(([key]) => id === key);
-    if (single) {
-      if (!current) update([[id, 100]]);
-      catalog.close();
-    } else if (current && mix.length > 1) {
-      update(distribute(mix.filter(([key]) => id !== key), 100));
-    } else if (!current && mix.length < 5) {
-      const percent = Math.round(100 / (mix.length + 1));
-      update([...distribute(mix, 100 - percent), [id, percent]]);
-    }
+  function group(name, icon, color, ids) {
+    const section = document.createElement('section');
+    section.style.setProperty('--color', color);
+    section.innerHTML = '<h3></h3><div class="tiles"></div>';
+    section.firstChild.textContent = name;
+    section.lastChild.append(...ids.map(tile));
+    const jump = document.createElement('button');
+    jump.innerHTML = icon;
+    jump.title = name;
+    jump.setAttribute('aria-label', name);
+    jump.style.setProperty('--color', color);
+    jump.onclick = () => {
+      if ($('query').value) { $('query').value = ''; filter(); }
+      section.scrollIntoView({behavior: 'smooth'});
+    };
+    $('families').append(jump);
+    $('genres').append(section);
+    return {name, section, jump};
   }
+  const groups = [
+    group('Nejposlouchanější', '<svg class="sign" viewBox="0 0 24 24" aria-hidden="true">' + '<use href="#i-star"/>'.repeat(3) + '</svg>', '#f7f5f2', featured),
+    ...families.map(({name, sign: icon}) => group(name, sign(icon), byId.get(icon).color,
+      styles.filter(style => style.family === name).map(style => style.id))),
+  ];
 
-  function syncChoices() {
-    for (const button of document.querySelectorAll('.chip')) {
-      const selected = mix.some(([id]) => id === button.dataset.id);
-      button.setAttribute('aria-pressed', selected);
-      button.disabled = !single && (selected ? mix.length === 1 : mix.length === 5);
-      if (selected && !button.querySelector('svg')) {
-        button.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#i-check"/></svg>');
-      } else if (!selected) button.querySelector('svg')?.remove();
+  // Light the family that is being read.
+  const seen = new Map();
+  const reader = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) seen.set(target, isIntersecting);
+    const now = groups.find(({section}) => seen.get(section));
+    for (const {section, jump} of groups) jump.toggleAttribute('data-here', section === now?.section);
+    if (now) {
+      const rail = $('families'), {offsetLeft, offsetWidth} = now.jump;
+      rail.scrollTo({left: offsetLeft - (rail.clientWidth - offsetWidth) / 2, behavior: 'smooth'});
     }
-    $('count').textContent = single ? '' : mix.length + ' z 5';
-    $('limit').textContent = single ? 'Vyber jeden žánr' : mix.length < 5 ?
-      'Vybráno ' + mix.length + ' z 5' : 'Pro výměnu nejdřív odeber žánr.';
-  }
+  }, {rootMargin: '-25% 0px -60%'});
+  for (const {section} of groups) reader.observe(section);
 
-  function renderValues() {
-    for (const [id, percent] of mix) {
-      const input = $('weight-' + id);
-      if (!input) continue;
-      input.value = percent;
-      input.setAttribute('aria-valuetext', percent + ' %');
-      input.style.setProperty('--value', percent + '%');
-      $('percent-' + id).textContent = percent + ' %';
-    }
-    const ordered = [...mix].sort((a,b) => b[1] - a[1]);
-    const names = ordered.map(([id]) => {
-      const span = document.createElement('span');
-      span.textContent = decorate(span, id);
-      return span;
+  function filter() {
+    const text = fold($('query').value);
+    let found = 0;
+    groups.forEach(({name, section}, i) => {
+      let count = 0;
+      for (const button of section.lastChild.children) {
+        const {id, name: title} = byId.get(button.dataset.id);
+        const match = !text || i > 0 && [title, id, name].some(field => fold(field).includes(text));
+        button.hidden = !match;
+        count += match;
+      }
+      section.hidden = !count;
+      found += count;
     });
-    $('names').replaceChildren(...names);
-    $('names').classList.toggle('compact', mix.length > 3 || names.some(n => n.textContent.length > 13));
-    artwork.colors(ordered.map(([id]) => byId.get(id).color));
+    $('missing').hidden = found > 0;
   }
+  $('query').oninput = filter;
 
-  function slider([id]) {
+  function row([id]) {
+    const {name, color, description} = byId.get(id);
     const box = document.createElement('div');
-    box.className = 'slider';
-    const name = decorate(box, id);
+    box.className = 'row';
+    box.style.setProperty('--color', color);
+    box.innerHTML = sign(id) + '<label></label>' +
+      (mix.length > 1 ? '<input type="range"><output></output>' : '<p></p>') +
+      '<button class="remove"><svg><use href="#i-close"/></svg></button>';
+    box.querySelector('label').textContent = name;
+    const remove = box.querySelector('.remove');
+    remove.title = 'Vyhodit ' + name;
+    remove.setAttribute('aria-label', remove.title);
+    remove.onclick = () => toggle(id);
     if (mix.length === 1) {
-      box.innerHTML = '<div><div class="label"></div><p></p></div>';
-      box.querySelector('.label').textContent = name;
-      box.querySelector('p').textContent = byId.get(id).description + '.';
+      box.querySelector('p').textContent = description;
       return box;
     }
-    box.innerHTML = '<label></label><button class="remove"><svg><use href="#i-close"/></svg></button><input type="range" min="1">';
-    const label = box.querySelector('label');
-    const remove = box.querySelector('.remove');
     const input = box.querySelector('input');
-    const percent = document.createElement('output');
-    label.htmlFor = input.id = 'weight-' + id;
-    input.setAttribute('aria-label', name);
-    percent.id = 'percent-' + id;
-    input.max = 101 - mix.length;
-    label.append(name, percent);
-    remove.title = 'Odebrat ' + name;
-    remove.setAttribute('aria-label', remove.title);
-    remove.onclick = () => select(id);
+    input.id = box.querySelector('label').htmlFor = 'weight-' + id;
+    input.min = least;
+    input.max = 100 - least * (mix.length - 1);
     let initial;
     input.oninput = () => {
       initial ??= mix.filter(([key]) => key !== id);
-      const others = new Map(distribute(initial, 100 - +input.value));
+      const others = new Map(distribute(initial, 100 - input.value));
       mix = mix.map(([key]) => [key, key === id ? +input.value : others.get(key)]);
-      renderValues();
+      values();
     };
     input.onchange = () => {
       initial = null;
-      change(mix, true);
+      balance(mix);
     };
     return box;
   }
 
-  function show(selection, solo) {
+  function values() {
+    if (mix.length > 1) mix.forEach(([, percent], i) => {
+      const input = $('rows').children[i].querySelector('input');
+      input.value = percent;
+      input.setAttribute('aria-valuetext', percent + ' %');
+      input.style.setProperty('--value', 100 * (percent - input.min) / (input.max - input.min) + '%');
+      input.nextSibling.textContent = percent + ' %';
+    });
+    const ordered = [...mix].sort((a, b) => b[1] - a[1]);
+    const lights = document.createElement('span'), names = document.createElement('span');
+    lights.className = 'lights';
+    names.className = 'labels';
+    for (const [id] of ordered) {
+      const {name, color} = byId.get(id);
+      lights.insertAdjacentHTML('beforeend', sign(id));
+      lights.lastChild.style.setProperty('--color', color);
+      const label = document.createElement('span');
+      label.style.setProperty('--color', color);
+      label.textContent = name;
+      names.append(label);
+    }
+    if (!mix.length) names.textContent = 'Vyber žánr';
+    $('names').replaceChildren(lights, names);
+    $('names').dataset.count = mix.length;
+    $('lit').replaceChildren(...[...lights.children].map(light => light.cloneNode(true)));
+    ring.colors(ordered.map(([id, percent]) => ({color: byId.get(id).color, share: percent / 100})));
+    document.documentElement.style.setProperty('--lead', mix.length ? byId.get(ordered[0][0]).color : '#8a8ca3');
+  }
+
+  function show(selection) {
     mix = selection;
-    single = solo;
-    if (mix.length > 1) previousMix = mix;
-    $('solo').setAttribute('aria-pressed', single);
-    $('blend').setAttribute('aria-pressed', !single);
-    $('random').title = single ? 'Náhodný žánr' : 'Náhodný mix';
-    $('random').setAttribute('aria-label', $('random').title);
-    $('random').querySelector('span').textContent = single ? 'Náhodně' : 'Zamíchat';
-    document.querySelector('.choose h2').textContent = single ? 'Vyber žánr' : 'Vyber žánry';
-    $('sliders').replaceChildren(...mix.map(slider));
-    renderValues();
-    syncChoices();
-  }
-
-  function update(selection) {
-    show(selection, single);
-    change(mix, false);
-  }
-  $('solo').onclick = () => {
-    if (single) return;
-    previousMix = mix;
-    single = true;
-    const largest = mix.reduce((a,b) => a[1] >= b[1] ? a : b);
-    update([[largest[0],100]]);
-  };
-  $('blend').onclick = () => {
-    if (!single) return;
-    single = false;
-    if (previousMix?.some(([id]) => mix[0][0] === id)) update(previousMix);
-    else show(mix, false);
-  };
-  $('random').onclick = () => {
-    const pool = styles.slice();
-    const length = single ? 1 : 2 + Math.floor(Math.random() * 3);
-    const picked = [];
-    while (picked.length < length) {
-      const style = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
-      if (!single || style.id !== mix[0][0]) picked.push([style.id, 1 + Math.random() * 3]);
+    $('rows').replaceChildren(...mix.map(row));
+    $('mixTitle').textContent = mix.length ? 'Tvůj mix' : 'Co chceš slyšet?';
+    $('clear').hidden = !mix.length;
+    $('count').textContent = mix.length ? mix.length + ' z ' + most : '';
+    $('genres').classList.toggle('full', mix.length === most);
+    for (const button of $('genres').querySelectorAll('.tile')) {
+      button.setAttribute('aria-pressed', mix.some(([id]) => id === button.dataset.id));
     }
-    update(distribute(picked, 100));
-  };
-
-  function filter() {
-    const text = fold($('query').value);
-    const results = $('results');
-    results.replaceChildren();
-    for (const family of groups) {
-      const matches = styles.filter(s => s.family === family &&
-        [s.name, s.id, family].some(field => fold(field).includes(text)));
-      if (!matches.length) continue;
-      const h3 = document.createElement('h3');
-      h3.textContent = family;
-      const row = document.createElement('div');
-      row.className = 'group';
-      row.append(...matches.map(s => chip(s.id)));
-      results.append(h3, row);
-    }
-    if (!results.childElementCount) results.textContent = 'Takový žánr tu není. Zkus kratší název.';
-    results.scrollTop = 0;
-    syncChoices();
+    values();
   }
-
-  $('quick').append(...featured.map(chip));
-  $('query').oninput = filter;
-  $('cover').onclick = $('all').onclick = () => {
-    $('query').value = '';
-    filter();
-    catalog.showModal();
+  $('clear').onclick = () => update([]);
+  $('cover').onclick = () => {
+    groups[0].section.scrollIntoView({behavior: 'smooth'});
+    if (matchMedia('(hover: hover)').matches) $('query').focus({preventScroll: true});
   };
-  return show;
+  return {show, update};
 }

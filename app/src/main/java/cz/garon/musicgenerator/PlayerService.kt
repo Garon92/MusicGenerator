@@ -53,7 +53,7 @@ class PlayerService : MediaSessionService() {
         setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_notification) })
         combine(playback.piece, playback.library.favourites) { p, likes -> p != null && likes.any { it.sameVersion(p) } }
             .onEach { session?.setMediaButtonPreferences(buttons(it)) }.launchIn(scope)
-        combine(playback.phase, playback.piece, playback.number, playback.audible) { _, _, _, _ -> }.onEach { player.refresh() }.launchIn(scope)
+        combine(playback.phase, playback.piece, playback.number, playback.audible, playback.library.tuning) { _, _, _, _, _ -> }.onEach { player.refresh() }.launchIn(scope)
     }
 
     private fun buttons(favourite: Boolean) = listOf(
@@ -113,7 +113,7 @@ class PlayerService : MediaSessionService() {
 @OptIn(UnstableApi::class)
 class MusicPlayer(private val context: Context, private val playback: Playback) : SimpleBasePlayer(Looper.getMainLooper()) {
     private var metadata: MediaMetadata? = null
-    private var made = -1 to 0
+    private var made: Any? = null
 
     fun refresh() = invalidateState()
 
@@ -121,7 +121,7 @@ class MusicPlayer(private val context: Context, private val playback: Playback) 
         val phase = playback.phase.value
         val number = playback.number.value
         val piece = playback.piece.value
-        val key = number to playback.audible.value.hashCode()
+        val key = Triple(number, piece?.seed, if (piece == null) playback.library.tuning.value else playback.audible.value)
         if (metadata == null || made != key) {
             metadata = Words.metadata(context, playback, piece)
             made = key

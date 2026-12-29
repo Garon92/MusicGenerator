@@ -1,9 +1,11 @@
 package cz.garon.musicgenerator.ui
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -14,14 +16,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import cz.garon.musicgenerator.R
 
+/** The same colours as on the web (docs/player/ui.css). */
 object Ink {
-    val night = Color(0xFF0B0C12)
-    val sheet = Color(0xFF14161F)
-    val raised = Color(0xFF1F222E)
-    val line = Color(0x24FFFFFF)
-    val paper = Color(0xFFF5F2EB)
-    val quiet = Color(0xFFB4B4C2)
-    val faint = Color(0xFF8A8B9C)
+    val night = Color(0xFF0B0C14)
+    val bar = Color(0xFF11121B)
+    val sheet = Color(0xFF13141E)
+    val raised = Color(0xFF1B1D29)
+    val rail = Color(0xFF323446)
+    val line = Color(0x14FFFFFF)
+    val paper = Color(0xFFF7F5F2)
+    val quiet = Color(0xFFA5A6B8)
+    val faint = Color(0xFF8D8EA1)
+    val love = Color(0xFFFF51AB)
+
+    /** Stands for the leading genre while none is chosen. */
+    val unlit = Color(0xFF8A8CA3)
 }
 
 @OptIn(ExperimentalTextApi::class)
@@ -72,6 +81,5 @@ fun MusicTheme(accent: Color = Ink.paper, content: @Composable () -> Unit) {
             outlineVariant = Ink.line,
         ),
         typography = type,
-        content = content,
-    )
+    ) { CompositionLocalProvider(LocalContentColor provides Ink.paper, content = content) }
 }

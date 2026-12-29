@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -170,7 +169,7 @@ internal fun LibraryBrowser(
                     if (liked) Icons.HeartFull else Icons.Heart,
                     stringResource(if (liked) R.string.favourite_remove else R.string.favourite_add),
                     { playback.library.toggleFavourite(p) }, size = 48.dp,
-                    tint = if (liked) MaterialTheme.colorScheme.primary else Ink.quiet,
+                    tint = if (liked) Ink.love else Ink.quiet,
                 )
             }
         }
@@ -214,7 +213,7 @@ internal fun LibraryBrowser(
                     ) {
                         when {
                             tab == LibraryTab.Presets -> {
-                                item { Action(stringResource(R.string.preset_save), onName, Modifier.fillMaxWidth().padding(vertical = 6.dp), Icons.Plus) }
+                                if (!tuning.empty) item { Action(stringResource(R.string.preset_save), onName, Modifier.fillMaxWidth().padding(vertical = 6.dp), Icons.Plus) }
                                 if (presets.isNotEmpty()) {
                                     item { SectionTitle(stringResource(R.string.mine)) }
                                     items(presets) { p ->
@@ -279,7 +278,6 @@ private fun Item(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val res = LocalResources.current
-    val colors = t.mix.map { catalog.color(it.style) to it.weight }
     val label = stringResource(if (song) R.string.library_play_whole else R.string.library_apply)
     BoxWithConstraints(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (current) Ink.raised else Color.Transparent)
@@ -289,7 +287,7 @@ private fun Item(
         val stack = song && maxWidth < 380.dp * LocalDensity.current.fontScale
         Column {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Strip(colors, Modifier.size(width = 6.dp, height = 40.dp))
+                Lights(catalog, t)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     if (!stack && time != null) Text(time, style = MaterialTheme.typography.labelMedium, color = Ink.quiet)
                     Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -302,7 +300,7 @@ private fun Item(
                 if (!stack) actions()
             }
             if (stack) {
-                Row(Modifier.fillMaxWidth().padding(start = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(start = 54.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (time != null) Text(time, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = Ink.quiet)
                     else Spacer(Modifier.weight(1f))
                     actions()

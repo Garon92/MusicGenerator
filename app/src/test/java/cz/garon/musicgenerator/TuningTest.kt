@@ -22,20 +22,21 @@ class TuningTest {
         val r = Random(1)
         val styles = listOf("techno", "swing", "house", "folk", "metal", "dub", "piano")
         repeat(5000) {
-            t = when (r.nextInt(3)) {
-                0 -> t.toggle(styles.random(r))
-                1 -> t.withShare(t.mix.random(r).style, r.nextFloat() * 1.4f - 0.2f)
-                else -> t.moveBorder(r.nextInt(-1, 6), r.nextFloat() * 2 - 1)
-            }
-            assertEquals(1.0, t.sum(), 1e-3)
-            assertTrue(t.mix.size in 1..Tuning.MAX_STYLES)
+            t = if (t.empty || r.nextBoolean()) t.toggle(styles.random(r)) else t.withShare(t.mix.random(r).style, r.nextFloat() * 1.4f - 0.2f)
+            assertTrue(t.mix.size <= Tuning.MAX_STYLES)
+            assertEquals(if (t.empty) 0.0 else 1.0, t.sum(), 1e-3)
             assertTrue(t.mix.toString(), t.mix.all { it.weight > Tuning.MIN_SHARE - 1e-3f })
-            assertEquals(100, t.percents().sum())
+            assertEquals(if (t.empty) 0 else 100, t.percents().sum())
         }
     }
 
     @Test
-    fun lastStyleStays() = assertEquals(listOf("techno"), Tuning.of("techno" to 1).toggle("techno").mix.map { it.style })
+    fun evenTheLastStyleCanGo() {
+        val nothing = Tuning.of("techno" to 1).toggle("techno")
+        assertTrue(nothing.empty)
+        assertEquals(Tuning.EMPTY, nothing)
+        assertEquals(Tuning.of("dub" to 1), nothing.toggle("dub"))
+    }
 
     @Test
     fun industrialCanJoinTechnoAndSurviveSavingTheMix() {
@@ -53,14 +54,6 @@ class TuningTest {
         val t = Tuning.of("a" to 50, "b" to 30, "c" to 20).withShare("a", 0.2f)
         assertEquals(0.2f, t.share("a"), 1e-4f)
         assertEquals(1.5f, t.share("b") / t.share("c"), 1e-3f)
-    }
-
-    @Test
-    fun borderTouchesOnlyNeighbours() {
-        val t = Tuning.of("a" to 50, "b" to 30, "c" to 20).moveBorder(0, -0.1f)
-        assertEquals(0.4f, t.share("a"), 1e-4f)
-        assertEquals(0.4f, t.share("b"), 1e-4f)
-        assertEquals(0.2f, t.share("c"), 1e-4f)
     }
 
     @Test

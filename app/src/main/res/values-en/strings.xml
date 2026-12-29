@@ -173,56 +173,8 @@
     <string name="style_flamenco">Flamenco</string>
     <string name="style_fado">Fado</string>
 
-    <string name="styles_mix_count">Mix genres · %1$d/%2$d</string>
-    <string name="styles_more">Show all genres (%1$d)</string>
-    <string name="styles_less">Show less</string>
-    <string name="styles_search">Find a genre</string>
-    <string name="styles_none">No matching genres.</string>
-    <string name="inst_piano">piano</string>
-    <string name="inst_epiano">electric piano</string>
-    <string name="inst_clav">clavinet</string>
-    <string name="inst_harpsi">harpsichord</string>
-    <string name="inst_organ">Hammond organ</string>
-    <string name="inst_pipeorgan">pipe organ</string>
-    <string name="inst_accordion">accordion</string>
-    <string name="inst_upright">double bass</string>
-    <string name="inst_ebass">bass guitar</string>
-    <string name="inst_synthbass">synth bass</string>
-    <string name="inst_808">808 bass</string>
-    <string name="inst_eguitar">electric guitar</string>
-    <string name="inst_distguitar">distorted guitar</string>
-    <string name="inst_acguitar">acoustic guitar</string>
-    <string name="inst_banjo">banjo</string>
-    <string name="inst_sitar">sitar</string>
-    <string name="inst_tanpura">tanpura</string>
-    <string name="inst_oud">oud</string>
-    <string name="inst_guitarra_pt">Portuguese guitar</string>
-    <string name="inst_cavaquinho">cavaquinho</string>
-    <string name="inst_harp">harp</string>
-    <string name="inst_kalimba">kalimba</string>
-    <string name="inst_vibes">vibraphone</string>
-    <string name="inst_marimba">marimba</string>
-    <string name="inst_glock">glockenspiel</string>
-    <string name="inst_tubular">tubular bells</string>
-    <string name="inst_steelpan">steelpan</string>
-    <string name="inst_strings">strings</string>
-    <string name="inst_violin">violin</string>
-    <string name="inst_cello">cello</string>
-    <string name="inst_trumpet">trumpet</string>
-    <string name="inst_brass">brass</string>
-    <string name="inst_horns">French horns</string>
-    <string name="inst_sax">saxophone</string>
-    <string name="inst_flute">flute</string>
-    <string name="inst_clarinet">clarinet</string>
-    <string name="inst_oboe">oboe</string>
-    <string name="inst_bassoon">bassoon</string>
-    <string name="inst_harmonica">harmonica</string>
-    <string name="inst_synth">synthesizer</string>
-    <string name="inst_pad">synth pads</string>
-    <string name="inst_bell">synth bells</string>
-    <string name="inst_voices">choir</string>
-    <string name="inst_talkbox">talk box</string>
-    <string name="inst_timpani">timpani</string>
+    <string name="styles_search">Search %1$d genres</string>
+    <string name="styles_none">No such genre here. Try a shorter name.</string>
     <string name="section_i">Intro</string>
     <string name="section_a">Verse</string>
     <string name="section_p">Build</string>
@@ -242,13 +194,8 @@
     <string name="previous_piece">Previous piece</string>
     <string name="favourite_add">Add to favourites</string>
     <string name="favourite_remove">Remove from favourites</string>
-    <string name="inspire">Surprise me</string>
-    <string name="styles">Genres</string>
-    <string name="styles_hint">Choose up to five genres and adjust their proportions.</string>
-    <string name="styles_full">Remove a genre to add another.</string>
-    <string name="styles_change">Change genres</string>
-    <string name="styles_add">Add genre</string>
-    <string name="share_of">Share: %1$s</string>
+    <string name="inspire">Roll the dice</string>
+    <string name="styles_full">A mix holds five genres at most. Remove one first.</string>
     <string name="remove_style">Remove %1$s</string>
     <string name="change_from_bar">From bar %1$d → %2$s</string>
     <string name="library">Library</string>
@@ -282,12 +229,9 @@
     <string name="about_source">Source code and all versions</string>
     <string name="about_licences">Sounds and licences</string>
     <string name="now_ready">Ready</string>
-    <string name="now_loading">Tuning the instruments…</string>
-    <string name="now_changing">The music is changing…</string>
+    <string name="now_loading">Loading the instruments…</string>
     <string name="now_interrupted">Waiting for another app to finish</string>
     <string name="tap_play">Press Play and the music starts to grow.</string>
-    <string name="undo">Undo</string>
-    <string name="inspired">New mix · %1$s</string>
     <string name="preset_night">Night drive</string>
     <string name="preset_cafe">Café</string>
     <string name="preset_focus">Deep focus</string>
@@ -308,36 +252,6 @@
     <string name="preset_noir">Film noir</string>
     <string name="preset_pub">Village dance</string>
     <string name="preset_sunday">Lazy Sunday</string>
-    <string-array name="keys_major">
-        <item>C</item>
-        <item>D♭</item>
-        <item>D</item>
-        <item>E♭</item>
-        <item>E</item>
-        <item>F</item>
-        <item>F♯</item>
-        <item>G</item>
-        <item>A♭</item>
-        <item>A</item>
-        <item>B♭</item>
-        <item>B</item>
-    </string-array>
-    <string-array name="keys_minor">
-        <item>C</item>
-        <item>C♯</item>
-        <item>D</item>
-        <item>E♭</item>
-        <item>E</item>
-        <item>F</item>
-        <item>F♯</item>
-        <item>G</item>
-        <item>G♯</item>
-        <item>A</item>
-        <item>B♭</item>
-        <item>B</item>
-    </string-array>
-    <string name="key_major">%1$s major</string>
-    <string name="key_minor">%1$s minor</string>
     <string name="update_check">Check for a new version</string>
     <string name="update_check_hint">Only when you tap. Otherwise the app never goes online.</string>
     <string name="update_asking">Asking GitHub…</string>
@@ -361,9 +275,12 @@
     <string name="trouble_signature">The downloaded file is signed by somebody else, so it was deleted.</string>
     <string name="trouble_space">There is not enough space in the phone.</string>
     <string name="trouble_install">Android did not open the installer. You can also get the new version from GitHub.</string>
-    <string name="styles_single_hint">Pick a genre to replace the entire mix.</string>
-    <string name="styles_single">One genre</string>
-    <string name="styles_mix">Mix genres</string>
-    <string name="done">Done</string>
     <string name="seek">Playback position</string>
+    <string name="silence">Silence</string>
+    <string name="silence_hint">Light up a genre or roll the dice.</string>
+    <string name="pick">Pick a genre</string>
+    <string name="popular">Most played</string>
+    <string name="mix_title">Your mix</string>
+    <string name="mix_count">%1$d of %2$d</string>
+    <string name="clear">Clear all</string>
 </resources>

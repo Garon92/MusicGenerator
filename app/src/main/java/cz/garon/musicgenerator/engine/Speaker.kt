@@ -46,6 +46,9 @@ class Speaker(private val source: Source) {
         fun render(buffer: ByteBuffer, frames: Int, slack: Float)
         fun position(): Long
 
+        /** What was written and never heard is gone, see [forget]. */
+        fun startOver()
+
         /** Volume from 0 to 1, e.g. the sleep timer turns it down. */
         fun volume(): Float
 
@@ -64,6 +67,8 @@ class Speaker(private val source: Source) {
     // The render loop also reads these between writes, outside the condition lock.
     @Volatile private var wanted = false
     @Volatile private var starting = false
+    @Volatile var stale = false
+        private set
     @Volatile private var alive = true
 
     // A media button can start the service without ever opening the activity.
@@ -99,6 +104,12 @@ class Speaker(private val source: Source) {
         wake.signalAll()
     }
 
+    /** Another piece comes next. The rest of this one, still waiting in the output, will not be heard. */
+    fun forget() = lock.withLock {
+        stale = true
+        wake.signalAll()
+    }
+
     fun release() {
         lock.withLock {
             alive = false
@@ -125,8 +136,13 @@ class Speaker(private val source: Source) {
         while (true) {
             lock.withLock { while (alive && !wanted) wake.await() }
             if (!alive) break
-            while (wanted && !source.ready()) pause(40)
+            while (wanted && !source.ready()) pause(20)
             if (!wanted) continue
+            if (stale) {
+                stale = false
+                drop()
+                source.startOver()
+            }
             try {
                 session()
             } catch (e: IllegalStateException) {      // the output went away, e.g. with a Bluetooth speaker
@@ -156,7 +172,7 @@ class Speaker(private val source: Source) {
         var filling = true
         t.setVolume(volume)
         t.play()
-        while (wanted) {
+        while (wanted && !stale) {
             measure(t)
             val now = System.nanoTime()
             if (head != movedHead) {

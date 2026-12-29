@@ -1,23 +1,30 @@
-import createGenerator from './generator.js?v=123a';
+import createGenerator from './generator.js?v=124d';
 
 // No shared memory, server-side render, or dependence on foreground tab timers.
 // A small queue in the worklet provides backpressure, even in a hidden tab.
-const engine = createGenerator({
-  locateFile: name => new URL(name + '?v=123a', import.meta.url).href,
-});
+const wasm = new URL('generator.wasm?v=124d', import.meta.url);
+const code = WebAssembly.compileStreaming(fetch(wasm))
+  .catch(async () => WebAssembly.compile(await (await fetch(wasm)).arrayBuffer()));
+const engine = code.then(module => createGenerator({
+  instantiateWasm(imports, done) {
+    WebAssembly.instantiate(module, imports).then(done);
+    return {};
+  },
+}));
 const chunk = 4096;
-let api, port, rate, plan, active;
+let api, port, rate, plan, active, ready;
+// Finding a place may grow the memory and detach the old view, so look at it only afterwards.
+const write = (data, at) => api.HEAPU8.set(data, at);
 
 function fail(id, error) {
   if (id !== plan?.id && plan) return;
   console.error(error);
-  api?._mg_cancel();
-  plan?.abort.abort();
-  active = plan = null;
+  forget(new Map());
+  active = plan = ready = null;
   postMessage({type: 'error', id});
 }
 
-function prepare({id, seed, mix, bar}) {
+function prepare({id, seed, mix, bar, cue}) {
   const score = api.ccall('mg_plan', 'string', ['number', 'string'], [seed, mix.flat().join(' ')]);
   if (!score) throw new Error('Empty score');
   const [title, banks, ...rows] = score.trimEnd().split('\n');
@@ -26,7 +33,7 @@ function prepare({id, seed, mix, bar}) {
     const [section, bpm, seconds, chord] = row.split(' ');
     const start = duration;
     duration += +seconds;
-    return {start, section, bpm: Math.round(+bpm), chord};
+    return {start, beat: 60 / bpm, section, bpm: Math.round(+bpm), chord};
   });
   const pending = new Map();
   for (const token of banks.split(' ').filter(Boolean)) {
@@ -35,89 +42,167 @@ function prepare({id, seed, mix, bar}) {
   }
   bar = Math.min(bar, bars.length - 1);
   postMessage({type: 'score', id, title, bars, duration, bar});
-  return {id, pending, bars, duration, bar, decoding: Promise.resolve(), start: bars[bar].start, abort: new AbortController()};
+  return {id, pending, bars, duration, bar, cue};
 }
 
-// Only one Vorbis stream at a time. Yield between slices so a long piano
-// sample cannot block the output or delay a new selection. Unlike timers,
-// a MessageChannel also works at normal speed in background tabs.
-const jobs = new MessageChannel();
-const resume = [];
-jobs.port1.onmessage = () => resume.shift()();
-function giveWay() {
-  return new Promise(resolve => {
-    resume.push(resolve);
-    jobs.port2.postMessage(null);
-  });
-}
-
-async function decode(song, name, data) {
-  if (song !== plan) return;
-  const ptr = api._mg_buffer(data.length);
-  api.HEAPU8.set(data, ptr);
-  if (!api.ccall('mg_begin', 'number', ['string'], [name])) throw new Error('Bad instrument ' + name);
-  while (song === plan) {
-    const until = performance.now() + 14;
-    do {
-      const status = api._mg_step();
-      if (status < 0) throw new Error('Failed to decode ' + name);
-      if (status > 0) {
-        song.pending.delete(name);
-        if (active === song) fill();
-        return;
+// Helpers decode parts of the instruments side by side, so that a new genre does
+// not wait for a long piano. This worker meanwhile keeps the music going.
+const helpers = [], tasks = [], instruments = new Map();
+async function hire() {
+  if (helpers.length) return;
+  const count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 3) - 2));
+  const module = await code;
+  for (let i = helpers.length; i < count; i++) {
+    const worker = new Worker(new URL('helper.js?v=124d', import.meta.url), {type: 'module'});
+    const helper = {worker, task: null, name: null};
+    worker.postMessage({module});
+    worker.onmessage = ({data}) => {
+      const {job, from} = helper.task;
+      helper.task = null;
+      if (!data) job.reject(new Error('Failed to decode ' + job.name));
+      else if (instruments.get(job.name) === job) {
+        write(data, api.ccall('mg_place', 'number', ['string', 'number'], [job.name, from]));
+        if (!--job.parts) {
+          api.ccall('mg_close', null, ['string', 'number'], [job.name, 1]);
+          job.resolve();
+        }
       }
-    } while (performance.now() < until);
-    await giveWay();
+      work();
+    };
+    worker.onerror = event => { event.preventDefault(); helper.task?.job.reject(new Error(event.message)); };
+    helpers.push(helper);
+  }
+}
+function work() {
+  for (const helper of helpers) {
+    if (helper.task || !tasks.length) continue;
+    const task = helper.task = tasks.shift();
+    const {name, data} = task.job;
+    helper.worker.postMessage({from: task.from, frames: task.frames, data: helper.name === name ? null : data});
+    helper.name = name;
   }
 }
 
-async function load(song, name) {
-  const url = new URL('bank/' + name + '.mgi?v=123', import.meta.url);
-  const response = await fetch(url, {signal: song.abort.signal});
-  if (!response.ok) throw new Error(name + ' HTTP ' + response.status);
-  const data = new Uint8Array(await response.arrayBuffer());
-  if (song !== plan) return;
-  song.decoding = song.decoding.then(() => decode(song, name, data));
-  return song.decoding;
+async function open(job) {
+  const response = await fetch(new URL('bank/' + job.name + '.mgi?v=123', import.meta.url), {signal: job.abort.signal});
+  if (!response.ok) throw new Error(job.name + ' HTTP ' + response.status);
+  job.data = new Uint8Array(await response.arrayBuffer());
+  await hire();
+  if (instruments.get(job.name) !== job) return;
+  write(job.data, api._mg_buffer(job.data.length));
+  const length = api.ccall('mg_open', 'number', ['string'], [job.name]);
+  if (!length) throw new Error('Bad instrument ' + job.name);
+  const size = 1 << 21;
+  job.parts = Math.ceil(length / size);
+  for (let from = 0; from < length; from += size) tasks.push({job, from, frames: Math.min(size, length - from)});
+  work();
+}
+
+// One request per instrument, even if several pieces ask for it in turn.
+function load(name) {
+  let job = instruments.get(name);
+  if (!job) {
+    job = {name, abort: new AbortController()};
+    job.done = new Promise((resolve, reject) => { job.resolve = resolve; job.reject = reject; });
+    instruments.set(name, job);
+    const end = () => {
+      if (instruments.get(name) === job) instruments.delete(name);
+      job.data = null;
+    };
+    job.done.then(end, end);
+    open(job).catch(job.reject);
+  }
+  return job.done;
+}
+// Drop what the new piece does not need.
+function forget(needed) {
+  for (const [name, job] of instruments) {
+    if (needed.has(name)) continue;
+    instruments.delete(name);
+    job.abort.abort();
+    job.reject(new DOMException('Another piece', 'AbortError'));
+    api.ccall('mg_close', null, ['string', 'number'], [name, 0]);
+    for (let i = tasks.length; i--;) if (tasks[i].job === job) tasks.splice(i, 1);
+  }
+}
+async function fetchFor(song, name) {
+  await load(name);
+  song.pending.delete(name);
+  if (active === song) fill();
 }
 
 async function play(song) {
   if (song.loading) return;
   song.loading = true;
+  // A changed ratio goes on from the next bar, which may need one more instrument.
+  const last = song.bar + (song.cue === 'bar' ? 1 : 0);
   const now = [], later = [];
-  for (const [name, first] of song.pending) (first <= song.bar ? now : later).push(name);
+  for (const [name, first] of song.pending) (first <= last ? now : later).push(name);
   if (now.length) {
     postMessage({type: 'loading', id: song.id});
-    await Promise.all(now.map(name => load(song, name)));
+    await Promise.all(now.map(name => fetchFor(song, name)));
   }
   if (song !== plan) return;
-  api._mg_start(rate, song.bar);
-  active = song;
-  song.frame = Math.round(song.start * rate);
-  song.end = Math.round(song.duration * rate);
-  song.blocks = 0;
+  ready = song;
+  if (active) aim();
   fill();
   later.sort((a,b) => song.pending.get(a) - song.pending.get(b));
   for (const name of later) {
     if (song !== plan) return;
-    await load(song, name);
+    await fetchFor(song, name);
   }
 }
 
+// Find the nearest beat of the playing piece at which the prepared one can take over.
+// One block is just playing and the new engine needs a moment for its first one.
+function aim() {
+  const heard = (active.frame - (active.blocks - 2.5) * chunk) / rate;
+  let i = 0;
+  while (i + 1 < active.bars.length && active.bars[i + 1].start <= heard) i++;
+  const bar = active.bars[i], end = active.bars[i + 1]?.start ?? active.duration;
+  let cue = heard;
+  if (ready.cue === 'bar') {
+    cue = end;
+    ready.bar = Math.min(i + 1, ready.bars.length - 1);
+  } else if (ready.cue === 'beat') {
+    const step = bar.beat > .55 ? bar.beat / 2 : bar.beat;
+    cue = Math.min(end, bar.start + Math.ceil((heard - bar.start) / step) * step);
+  }
+  active.until = Math.min(active.end, Math.round(cue * rate));
+}
+
+// The prepared piece replaces the playing one, which has been rendered up to the cue.
+function launch() {
+  const song = ready;
+  const cue = active?.until || 0;
+  ready = null;
+  api._mg_start(rate, song.bar);
+  active = song;
+  song.frame = Math.round(song.bars[song.bar].start * rate);
+  song.end = Math.round(song.duration * rate);
+  song.at = cue;
+  song.blocks = 0;
+}
+
 function fill() {
+  if (ready && (!active || active.frame >= active.until)) launch();
   const s = active;
   while (s && s.blocks < 9 && s.frame < s.end) {
     // The engine looks ahead by 420 ms. If a slow connection delays a later
     // instrument, buffer at its entrance instead of silently omitting a part.
-    for (const bar of s.pending.values()) {
-      if (s.frame + chunk >= (s.bars[bar].start - .48) * rate) return;
+    // A piece on its way out never waits.
+    if (s === plan) {
+      for (const bar of s.pending.values()) {
+        if (s.frame + chunk >= (s.bars[bar].start - .48) * rate) return;
+      }
     }
     const count = Math.min(chunk, s.end - s.frame);
     const ptr = api._mg_audio(count) / 4;
     const pcm = api.HEAPF32.slice(ptr, ptr + 2 * count);
     s.frame += count;
     s.blocks++;
-    port.postMessage({id: s.id, pcm, frame: s.frame, end: s.end}, [pcm.buffer]);
+    port.postMessage({id: s.id, pcm, frame: s.frame, end: s.end, cue: s.at}, [pcm.buffer]);
+    if (ready && s.frame >= s.until) return fill();
   }
 }
 
@@ -133,11 +218,11 @@ self.onmessage = async ({data}) => {
         try { fill(); } catch (error) { fail(id, error); }
       };
     } else if (data.type === 'plan') {
-      plan?.abort.abort();
-      api._mg_cancel();
-      plan = null;
+      plan = ready = null;
       if (!data.run) active = null;
-      plan = prepare(data);
+      if (data.mix.length) plan = prepare(data);
+      forget(plan?.pending ?? new Map());
+      if (!plan) return;
       if (data.run) await play(plan);
     } else if (data.type === 'play' && data.id === plan?.id) {
       await play(plan);

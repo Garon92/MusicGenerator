@@ -6,19 +6,17 @@ import kotlin.math.abs
 
 data class Share(val style: String, val weight: Float)
 
-/** Only the chosen genres and their relative weights. The composer supplies the rest. */
+/** Only the chosen genres and their relative weights. The composer supplies the rest. Without any genre it is silent. */
 data class Tuning(val mix: List<Share>) {
-    init {
-        require(mix.isNotEmpty())
-    }
+    val empty get() = mix.isEmpty()
 
     fun has(style: String) = mix.any { it.style == style }
 
     fun share(style: String) = mix.firstOrNull { it.style == style }?.weight ?: 0f
 
-    /** Adds a style with a fair share, or takes it away. The last one stays. */
+    /** Adds a style with a fair share, or takes it away. */
     fun toggle(style: String): Tuning = when {
-        has(style) -> if (mix.size == 1) this else copy(mix = normal(mix.filter { it.style != style }))
+        has(style) -> copy(mix = normal(mix.filter { it.style != style }))
         mix.size >= MAX_STYLES -> this
         else -> {
             val part = 1f / (mix.size + 1)
@@ -32,19 +30,6 @@ data class Tuning(val mix: List<Share>) {
         val part = share.coerceIn(MIN_SHARE, 1 - MIN_SHARE * (mix.size - 1))
         val others = normal(mix.filter { it.style != style }, 1 - part).associateBy { it.style }
         return copy(mix = mix.map { others[it.style] ?: it.copy(weight = part) })
-    }
-
-    /** Moves the border between two neighbours; the rest of the mix does not change. */
-    fun moveBorder(index: Int, by: Float): Tuning {
-        if (index < 0 || index + 1 >= mix.size) return this
-        val a = mix[index]
-        val b = mix[index + 1]
-        val sum = a.weight + b.weight
-        val left = (a.weight + by).coerceIn(minOf(MIN_SHARE, sum / 2), maxOf(sum - MIN_SHARE, sum / 2))
-        return copy(mix = mix.toMutableList().also {
-            it[index] = a.copy(weight = left)
-            it[index + 1] = b.copy(weight = sum - left)
-        })
     }
 
     /** Whole percents that add up to a hundred. */
@@ -64,6 +49,7 @@ data class Tuning(val mix: List<Share>) {
         private const val SCALE = 1000.0
         const val MAX_STYLES = 5
         const val MIN_SHARE = 0.05f
+        val EMPTY = Tuning(emptyList())
 
         fun of(vararg styles: Pair<String, Int>) = Tuning(normal(styles.map { Share(it.first, it.second.toFloat()) }))
 
@@ -87,6 +73,7 @@ data class Tuning(val mix: List<Share>) {
 
         /** Scales the shares to the given sum; nobody gets less than the smallest share that can be heard. */
         private fun normal(mix: List<Share>, total: Float = 1f): List<Share> {
+            if (mix.isEmpty()) return mix
             val least = minOf(MIN_SHARE, total / mix.size)
             var small = emptySet<String>()
             while (true) {

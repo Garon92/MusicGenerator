@@ -4,13 +4,43 @@ const points = Array.from({ length: 192 }, (_, i) => {
   return { a, x: Math.cos(a), y: Math.sin(a) };
 });
 
-function tint(base, accent, weight) {
-  if (!accent) return base;
-  const rgb = [1, 3, 5].map(i => {
-    const channel = hex => parseInt(hex.slice(i, i + 2), 16);
-    return Math.round(channel(base) * (1 - weight) + channel(accent) * weight);
+const split = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const join = rgb => 'rgb(' + rgb.map(Math.round).join(',') + ')';
+
+// The same colour a little further round the circle.
+function turn(rgb, degrees) {
+  const max = Math.max(...rgb), min = Math.min(...rgb), span = max - min || 1;
+  const [r, g, b] = rgb;
+  const hue = max === r ? (g - b) / span : max === g ? 2 + (b - r) / span : 4 + (r - g) / span;
+  const at = n => {
+    const k = ((n + hue + degrees / 60) % 6 + 6) % 6;
+    return max - span * Math.max(0, Math.min(1, Math.min(k, 4 - k)));
+  };
+  return [at(5), at(3), at(1)];
+}
+
+// Every genre lights an arc as long as its share of the mix.
+function arcs(mix) {
+  if (!mix.length) return [[0, [66, 68, 86]], [.5, [40, 42, 56]], [1, [66, 68, 86]]];
+  const stops = [];
+  let from = 0;
+  for (const {color, share} of mix) {
+    const rgb = split(color), wide = mix.length === 1 ? 34 : 16;
+    for (const [at, degrees] of [[.18, -wide], [.5, 0], [.82, wide]]) stops.push([from + share * at, turn(rgb, degrees)]);
+    from += share;
+  }
+  // Mixing two far colours goes grey. Brighten the point where they meet.
+  const last = stops.at(-1)[1], first = stops[0][1];
+  const seam = (x, y) => {
+    const middle = x.map((v, i) => (v + y[i]) / 2), top = Math.max(...middle);
+    return middle.map(v => v * 235 / top);
+  };
+  const out = [[0, seam(last, first)]];
+  stops.forEach((stop, i) => {
+    out.push(stop);
+    if (i % 3 === 2 && i + 1 < stops.length) out.push([(stop[0] + stops[i + 1][0]) / 2, seam(stop[1], stops[i + 1][1])]);
   });
-  return 'rgb(' + rgb.join(',') + ')';
+  return [...out, [1, out[0][1]]];
 }
 
 export function orbit(canvas) {
@@ -22,23 +52,15 @@ export function orbit(canvas) {
   const wave = points.map(() => ({}));
   let ink, palette, analyser, bins, timer, size;
   let bass = 0, mid = 0, high = 0, phase = 0;
-  let visible = true;
+  let visible = true, lit = 1;
 
-  function colors(hexArray) {
-    const key = hexArray.join();
+  function colors(mix) {
+    const key = mix.map(({color, share}) => color + share).join();
     if (palette === key) return;
     palette = key;
-    const [primary, secondary, third, fourth, fifth] = hexArray;
-    const cyan = tint('#24e8ff', third, 0.76);
-    const violet = tint('#9861ff', secondary, 0.72);
-    const rose = tint('#ff3fac', primary, 0.82);
-    const purple = fourth ? tint('#9861ff', fourth, 0.74) : violet;
-    const blue = tint('#6876ff', fifth, 0.74);
-    ink = ctx.createConicGradient(-2.8, 0, 0);
-    for (const [stop, hex] of [
-      [0, cyan], [0.17, violet], [0.34, rose], [0.48, rose],
-      [0.65, purple], [0.78, blue], [0.93, cyan], [1, cyan],
-    ]) ink.addColorStop(stop, hex);
+    lit = mix.length ? 1 : .55;
+    ink = ctx.createConicGradient(-Math.PI / 2, 0, 0);
+    for (const [stop, rgb] of arcs(mix)) ink.addColorStop(stop, join(rgb));
 
     // Bake the broad glow once per mix instead of blurring every moving stroke.
     halo.setTransform(0.64, 0, 0, 0.64, 128, 128);
@@ -48,7 +70,7 @@ export function orbit(canvas) {
     const fade = halo.createRadialGradient(0, 0, 0, 0, 0, 200);
     for (const [stop, opacity] of [
       [0, 0], [0.48, 0.025], [0.64, 0.083], [0.78, 0.32], [0.88, 0.12], [1, 0],
-    ]) fade.addColorStop(stop, 'rgba(0,0,0,' + opacity + ')');
+    ]) fade.addColorStop(stop, 'rgba(0,0,0,' + opacity * lit + ')');
     halo.globalCompositeOperation = 'destination-in';
     halo.fillStyle = fade;
     halo.fillRect(-200, -200, 400, 400);
@@ -88,7 +110,7 @@ export function orbit(canvas) {
         }
         ctx.closePath();
         ctx.lineWidth = strand ? Math.max(0.9, 255 / size) : 1.9;
-        ctx.globalAlpha = strand ? (layer ? 0.24 : 0.35) : (layer ? 0.55 : 0.85);
+        ctx.globalAlpha = lit * (strand ? (layer ? 0.24 : 0.35) : (layer ? 0.55 : 0.85));
         ctx.stroke();
       }
     }

@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.PowerManager
 import android.os.SystemClock
+import cz.garon.musicgenerator.model.Inspiration
 import cz.garon.musicgenerator.model.Library
 import cz.garon.musicgenerator.model.Piece
 import cz.garon.musicgenerator.model.Tuning
@@ -92,6 +93,7 @@ class Playback private constructor(private val context: Context) {
         override fun ready() = Native.prepared(native)
         override fun render(buffer: ByteBuffer, frames: Int, slack: Float) = Native.render(native, buffer, frames, slack)
         override fun position() = Native.position(native)
+        override fun startOver() = Native.startOver(native)
         override fun volume() = timerVolume
         override fun tick(): Boolean {
             tickOnSpeaker()
@@ -124,8 +126,10 @@ class Playback private constructor(private val context: Context) {
 
     init {
         native = Native.create(context.assets, speaker.rate, Random.nextLong(), 3, memory(), false)
-        send(library.tuning.value)
-        Native.prepare(native)
+        if (!library.tuning.value.empty) {
+            send(library.tuning.value)
+            Native.prepare(native)
+        }
     }
 
     private fun memory(): Int {
@@ -138,7 +142,9 @@ class Playback private constructor(private val context: Context) {
 
     // ---- what the listener does
 
+    /** With no genre chosen there is nothing to play, so the dice choose. */
     fun play() {
+        if (library.tuning.value.empty) return roll()
         if (_phase.value == Phase.Playing || _phase.value == Phase.Loading) return
         if (seeking?.isActive == true) {
             playOnSeek = true
@@ -184,11 +190,15 @@ class Playback private constructor(private val context: Context) {
         }
     }
 
-    /** A new line-up (including Dice and Undo) gets its own metre and intro.
-     * Only the share sliders use the long, in-piece transition in tune(). */
+    /** A new line-up gets a piece of its own on the next beat, with its own metre and intro.
+     * Only the share sliders use the in-piece transition in tune(). Without any genre
+     * the music falls silent and waits; the next choice starts it again. */
     fun selectGenres(t: Tuning) {
+        val silent = library.tuning.value.empty
         library.set(t)
-        queueNext(selection = true)
+        if (t.empty) return silence()
+        queueNext()
+        if (silent) play()
     }
 
     fun toggleGenre(style: String) {
@@ -197,31 +207,53 @@ class Playback private constructor(private val context: Context) {
         if (next != current) selectGenres(next)
     }
 
-    /** Another piece with the same mix. */
-    fun next() {
-        queueNext()
+    /** A mix out of the blue, always heard. */
+    fun roll() {
+        selectGenres(Inspiration.next(catalog.styles.map { it.id }, library.tuning.value))
         play()
     }
 
-    private fun queueNext(selection: Boolean = false) {
+    /** Another piece with the same mix. */
+    fun next() {
+        if (!library.tuning.value.empty) queueNext()
+        play()
+    }
+
+    private fun queueNext() {
+        abandon(null)
+        // Send a pending edit with the skip. The outgoing piece will
+        // never play it and must not load a second set of instruments.
+        val t = library.tuning.value
+        Native.setAndSkip(native, catalog.indices(t), t.weights(), FloatArray(0), nextRevision())
+    }
+
+    private fun silence() {
+        abandon(null)
+        nextRevision()           // the old mix, still on its way, must not come back
+        playOnSeek = false
+        _piece.value = null
+        _audible.value = Tuning.EMPTY
+        if (_phase.value.wanted) {
+            _phase.value = Phase.Paused
+            hush()
+        }
+        speaker.forget()
+    }
+
+    /** Something else is going to play. While nothing is heard, it can start without the rest of the old piece. */
+    private fun abandon(next: Piece?) {
         earlier = null
         navigatingTo = null
-        if (selection || seeking?.isActive == true || applying?.isActive == true) {
-            seeking?.cancel()
-            applying?.cancel()
-            // Send a pending edit with the skip. The outgoing piece will
-            // never play it and must not load a second set of instruments.
-            val t = library.tuning.value
-            Native.setAndSkip(native, catalog.indices(t), t.weights(), FloatArray(0), nextRevision())
-        } else {
-            Native.skip(native)
-        }
+        applying?.cancel()
+        seeking?.cancel()
+        if (_phase.value == Phase.Playing) return
+        speaker.forget()
+        if (_piece.value?.seed != next?.seed) _piece.value = null
     }
 
     /** The piece before this one, or one from the favourites. */
     fun replay(p: Piece, fromBar: Int = 0) {
-        earlier = null
-        navigatingTo = null
+        abandon(p)
         startRecording(p, fromBar)
     }
 
@@ -230,8 +262,6 @@ class Playback private constructor(private val context: Context) {
     suspend fun chords(p: Piece) = withContext(Dispatchers.Default) { recording.chords(p) }
 
     private fun startRecording(p: Piece, fromBar: Int = 0) {
-        applying?.cancel()
-        seeking?.cancel()
         library.set(p.changes.lastOrNull { it.bar <= fromBar }?.tuning ?: p.tuning)
         val id = nextRevision()
         if (fromBar <= 0) {
@@ -255,12 +285,14 @@ class Playback private constructor(private val context: Context) {
         // repeated Previous commands still move backwards through A, B, C.
         val list = earlier ?: library.history.value.filterNot { it.seed == _piece.value?.seed }
         val target = list.firstOrNull() ?: _piece.value ?: return
+        abandon(target)
         earlier = list.drop(1)
         navigatingTo = target.seed
         startRecording(target)
     }
 
     fun favourite(): Boolean {
+        if (_piece.value == null) return false
         // A transition can reach the listener between two speaker ticks. Take
         // the snapshot now so the previous favourite is not toggled by mistake.
         val frame = speaker.heard()
@@ -285,6 +317,9 @@ class Playback private constructor(private val context: Context) {
 
     fun now(out: Now): Boolean = Native.now(native, speaker.heard(), out.v)
 
+    /** The chord that sounds now, "" = none. */
+    fun chord(): String = Native.chordAt(native, speaker.heard())
+
     /** A wish on its way: the instruments for it are being loaded. */
     fun busy(): Boolean = seeking?.isActive == true || Native.busy(native)
 
@@ -296,10 +331,9 @@ class Playback private constructor(private val context: Context) {
     private fun sound() {
         timerVolume = 1f
         startupLock.acquire(30_000L)
-        _phase.value = Phase.Loading
+        // Resuming is instant, another piece waits for its instruments.
+        _phase.value = if (_piece.value != null && !speaker.stale) Phase.Playing else Phase.Loading
         speaker.play(true)
-        // Resuming is instant, the first start waits for the instruments.
-        if (_piece.value != null) _phase.value = Phase.Playing
     }
 
     private fun hush() {
@@ -346,6 +380,7 @@ class Playback private constructor(private val context: Context) {
             lastRevision = probe.revision
             val heard = Now(probe.v.copyOf())
             scope.launch(Dispatchers.Main) {
+                if (library.tuning.value.empty) return@launch
                 val old = _piece.value
                 val time = if (newPiece || old == null) System.currentTimeMillis() else old.at
                 val p = if (newScore || old == null) recording.read(native, frame, heard, time) ?: return@launch else old

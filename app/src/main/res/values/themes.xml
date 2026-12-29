@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ink">#0B0C12</color>
+    <color name="ink">#0B0C14</color>
 
     <style name="Theme.MusicGenerator" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ink</item>

@@ -24,8 +24,9 @@ data class TuningChange(val bar: Int, val tuning: Tuning)
  * motifs in 1.11, dynamics in 1.12 and style blending in 1.13.
  * Style-specific playing and arrangement rules in 1.14.
  * Instrument-specific phrasing and articulation in 1.16.
+ * Written scenes for the genres that sounded alike in 1.24.
  */
-const val CURRENT_GENERATION = 11
+const val CURRENT_GENERATION = 12
 
 /** The initial settings and the changes heard during the piece. */
 data class Piece(
@@ -139,7 +140,9 @@ class Library(
     }
 
     private fun read(o: JSONObject) {
-        o.readTuning()?.let { _tuning.value = it }
+        // The player may have been left silent. A song or a preset always has a genre.
+        val silent = o.optJSONObject("tuning")?.optJSONArray("mix")?.length() == 0
+        (if (silent) Tuning.EMPTY else o.readTuning())?.let { _tuning.value = it }
         _presets.value = o.optJSONArray("presets").objects().mapNotNull { p ->
             val t = p.readTuning() ?: return@mapNotNull null
             Preset(p.optString("name"), t, p.optLong("at"))
