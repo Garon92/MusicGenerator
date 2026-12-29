@@ -138,8 +138,10 @@ void electro(Stage& s) {
     s.kit(Hat, s.any({"7575757575757575", "7.777.777.777.77", "75.775.775.775.7"}, 2), bare ? .5f : .72f); if (!start) s.kit(Open, "..7.......7.....", .7f);
     if (!start) s.hand(Cowbell, s.any({"8..8..8...8.8...", "8.8..8.8..8..8..", "..8..8..8..8..8."}, 3), full ? .66f : .46f); if (s.in4 == 3) { s.kit(High, "..........9.....", .8f); s.kit(Low, "............9.9.", .85f); }
     // Sixteenths of a cold machine that answers itself an octave up.
-    s.low(s.any({"1.1.8.1.1.8.1.3.|1.1.8.1.1.8.h.1.", "11.1..1.81.1..h.|11.1..1.81.1..5.", "1..1.81..1..8.1.|1..1.81..1..h.8.", "1.118.1.1.118.h5"}, 4), 29, .95f, .6f);
-    if (!start) s.line(CArp, s.any({"1 1 1' 1 b3 1 1' 7 1 1 1' 1 4 1 b3 1", "1' . 1' . 7 . 5 . 1' . 1' . b3' . 2' .", "5 5 . 5 . 5 4 . 5 5 . 5 . 7 5 .", "1' 5 b3 1 1' 5 b3 1 7 5 4 1 7 5 4 1"}, 5), 62, {.v = full ? .62f : .48f, .gate = .5f, .own = false});
+    s.low(s.any({"1.1.8.1.1.8.1.3.|1.1.8.1.1.8.h.1.", "11.1..1.81.1..h.|11.1..1.81.1..5.", "1..1.81..1..8.1.|1..1.81..1..h.8.", "1.118.1.1.118.h5", "1..1..1.8..1..h.|1..1..1.8..5.h.8", "1.8.1.8.1.1.8.h.", "11..11..18..1.h.|11..11..18..81.."}, 4), 29, .95f, .6f);
+    const std::string machine = s.pick(4, 9) ? s.riff({"xxxxxxxxxxxxxxxx", "x.x.x.x.x.x.x.x.", "xx.xx.xxx.xx.xx.", "x.xx.x.xx.xx.x.x", "xxxx..xxxxxx..xx"}, "1 b3 4 5 7 1' b3'", 10)
+        : s.any({"1 1 1' 1 b3 1 1' 7 1 1 1' 1 4 1 b3 1", "1' . 1' . 7 . 5 . 1' . 1' . b3' . 2' .", "5 5 . 5 . 5 4 . 5 5 . 5 . 7 5 .", "1' 5 b3 1 1' 5 b3 1 7 5 4 1 7 5 4 1"}, 5);
+    if (!start) s.line(CArp, machine, 62, {.v = full ? .62f : .48f, .gate = .5f, .own = false});
     s.cut(CArp, .3f + .3f * (1 + std::sin((float)s.passed * .4f)), .3f + .3f * (1 + std::sin((float)(s.passed + 1) * .4f)));
     // Strings from another planet: one interval that slides by a semitone, never a full, friendly chord.
     if (!start) s.line(CPad, s.any({"1' - - - - - - - - - - - - - - -|b2' - - - - - - - 1' - - - - - - -", "5 - - - - - - - - - - - - - - -|b6 - - - - - - - 5 - - - - - - -", "b3' - - - - - - - 2' - - - - - - -|1' - - - - - - - - - - - - - - -"}, 6), 69, {.v = full ? .6f : .46f, .gate = 1.02f, .under = -4, .second = CPad, .own = false});

@@ -258,45 +258,51 @@ void lofi(Stage& s) {
 // ---------------------------------------------------------------- phonk
 void phonkBand(Style& s) {
     loop(s);
-    tempo(s, 122, 136, 156); feel(s, 0, 0, .05f, 0);
-    drumkit(s, {{"trap", 2}, {"techno", 1}, {"808", 1}});
-    cast(s, {{RBass, {{"bass_dirt", 2}, {"bass_saw", 1}}},
-             {RComp, {{"synth_stab", 1}, {"organ_stab", 1}}},
+    tempo(s, 138, 153, 166); feel(s, 0, 0, .14f, 4);
+    drumkit(s, {{"808", 2}, {"trap", 2}, {"lofi", 1}});
+    cast(s, {{RBass, {{"bass_808", 3}, {"bass_dirt", 1}}},
+             {RComp, {{"organ", 3}, {"piano", 1}, {"rhodes_dark", 1}}},
              {RArp, {{"bell_808", 1}}},
-             {RPad, {{"pad_dark", 1}, {"choir", 1}}},
+             {RPad, {{"choir", 2}, {"strings", 2}, {"pad_dark", 1}}},
              {RLead, {{"bell_808", 1}}},
-             {RStab, {{"talkbox", 1}, {"vocal_cut", 1}}}});
+             {RStab, {{"vocal_cut", 2}, {"talkbox", 1}}}});
     s.reply.clear();
-    charts(s, {"minor i i i i", "phrygian i i bII i", "minor i i bVI bVII", "phrygian i bII i bvii", "harmonic i i bVI V"});
+    charts(s, {"minor i i i i", "phrygian i i bII i", "minor i i bVI bVII", "phrygian i bII i bvii", "harmonic i i bVI V", "minor i7 i7 iv7 i7", "minor i bVI i v"});
     plan(s, {"i8 d16 a8 u4 d16 k8 u4 d16 o8", "i4 a8 u4 d16 k8 a8 u4 d16 o4", "i8 a8 d16 k8 d16 a8 d8 o4"});
-    mix(s, .14f, 1.1f, .06f, .34f, .56f, .8f, .75f, .8f);
-    s.vinyl = .35f; s.kind = LeadKind::Riff;
+    mix(s, .16f, 1.2f, .06f, .3f, .5f, .6f, .75f, .8f);
+    s.vinyl = .7f; s.kind = LeadKind::Riff; s.tape = .4f; s.old = .2f; s.loop = .8f;
 }
 void phonk(Stage& s) {
     if (closing(s)) return;
     const char l = s.l;
     const bool drop = s.peak, bare = l == 'k', build = l == 'u', open = l == 'i';
-    const bool drift = s.pick(4, 1) != 0;       // four on the floor, or the old Memphis half time
+    // Two schools: a worn cassette from Memphis at half speed, or the drift kind with four on the floor.
+    const bool drift = s.pick(3, 1) == 0;
     if (drop || l == 'a' || l == 'o') {
-        s.kit(Kick, drift ? "9...9...9...9...|9...9...9..69..." : "9.....7.7.......|9.....7.7..7....");
-        s.kit(Clap, drift ? "....9.......9..." : "....8.......8..5"); s.kit(Snare, "....7.......7...|....7.......7..7", .85f);
-        s.kit(Hat, drop ? "7.677.677.677.67" : "7.5.7.5.7.5.7.5.", .85f);
-        if (drop) { s.kit(Open, "..7...7...7...7.", .8f); s.hand(Cabasa, "5555555555555555", .4f); }
+        if (drift) {
+            s.kit(Kick, "9...9...9...9...|9...9...9..69..."); s.kit(Clap, "....9.......9..."); s.kit(Snare, "....7.......7...|....7.......7..7", .85f);
+            s.kit(Hat, drop ? "7.677.677.677.67" : "7.5.7.5.7.5.7.5.", .85f);
+            if (drop) { s.kit(Open, "..7...7...7...7.", .8f); s.hand(Cabasa, "5555555555555555", .4f); }
+        } else {
+            s.kit(Kick, s.any({"9.....9...9.....|9.9.......9...9.", "9..9......9.....|9..9....9.9.....", "9.....7.7.......|9.....7.7..7...."}, 8)); s.kit(Clap, "........9......."); s.kit(Snare, "........8.......|........8......5", .85f);
+            s.kit(Hat, s.any({"7.7.7.7.7.7.7777|7.7.7.7.777.7.7.", "7.777.7.7.777.77", "7.5.7.5.7.5.7.5."}, 9), .85f); if (s.in4 == 3) s.kit(Open, "..............7.", .7f);
+        }
         if (s.in8 == 7) { clear(s, CSnare, 2.5f); s.kit(Snare, "..........7.7.77"); s.kit(Clap, "..........8.8.88"); }
     } else if (open && s.bar >= s.bars / 2) s.kit(Hat, "7.5.7.5.7.5.7.5.", .6f);
     // The bass is already distorted when it leaves the machine, and it slides.
-    if (drop) s.low(drift ? s.any({"1-1.1-1.1-1.h-w-|1-1.1-1.1-1.b-1-", "1--1--1-1--1--b-|1--1--1-1--1--h-", "1...1..11...1..h|1...1..11...b.1."}, 2) : "1-----1-1-------|1-----1-1--h--w-", 28, 1.f, .9f, -7);
+    if (drop) s.low(drift ? s.any({"1-1.1-1.1-1.h-w-|1-1.1-1.1-1.b-1-", "1--1--1-1--1--b-|1--1--1-1--1--h-", "1...1..11...1..h|1...1..11...b.1."}, 2) : s.any({"1-----1---------|1-----1---h-w---", "1---------1---5-|1-------h---1---"}, 2), 28, 1.f, .9f, -7);
     else if (l == 'a') s.low("1-------1-----h-", 28, .9f, .85f);
+    // Under everything a record from the seventies, cut in two bars and played too slowly.
+    const char* cut = s.any({"X-------x---X---|X-----x-X-------", "X-----X---------|X---X---....x---", "X---x---X-------|x---X-------x---", "X-------........|X---X-----x-X---"}, 7);
+    if (!build) { s.comp(CComp, cut, Voicing::Rootless, 3, 48, 67, open ? .72f : drop ? .48f : .6f, 0, .95f); s.comp(CPad, cut, Voicing::Open, 3, 50, 72, .54f, 0, .95f); }
     // Cowbell melody. It is the hook, the harmony and the whole identity of the style.
     const std::string bell = s.pick(3, 5) == 0 ? s.riff({"x.xx.x.x.x.x.xx.", "xx.x.xx.x.x.x.x.", "x..x..x.x..x.x.x", "x.x.xx.xx.x.xx.x"}, "1 2 3 4 5 7 1'", 3) : s.any({"1 . 1 1 . 1 . 3 . 1 . 5 . 4 3 .|1 . 1 1 . 1 . 3 . 2 . 1 . 7, . .", "5 . 5 3 . 5 . 6 . 5 . 3 . 2 . 1|5 . 5 3 . 5 . 6 . 7 . 6 . 5 . 3",
                               "1' . 1' . 7 1' . 5 . 5 . 6 5 . 3 .|1' . 1' . 7 1' . 5 . 4 . 3 1 . . .", "3 3 . 3 . 2 . 1 . 1 3 . 2 . 1 .|3 3 . 3 . 2 . 1 . 1 7, . 1 . . .",
                               "1 1' . 1 1' . 7 . 1 6 . 1 5 . 4 .|1 1' . 1 1' . 7 . 1 5 . 1 3 . 2 ."}, 3);
-    if (drop || (open && s.bar < s.bars - 1) || l == 'a' || bare || l == 'o') s.line(CLead, bell, 65, {.v = drop ? .96f : .8f, .gate = .7f});
+    if (drop || (open && s.bar >= s.bars / 2 && s.bar < s.bars - 1) || (l == 'a' && drift) || bare || l == 'o') s.line(CLead, bell, 65, {.v = drop ? .96f : .8f, .gate = .7f});
     if (open) s.cut(CLead, .3f + .4f * s.x(), .35f + .5f * s.x());
     if (drop && s.bar >= 8) s.line(CArp, bell, 77, {.v = .6f, .gate = .6f});
-    if (bare || open || (drop && s.turn)) s.bed(CPad, Voicing::Wide, 3, 38, 64, .55f);
-    if ((l == 'a' && s.in4 >= 2) || (drop && s.in8 == 6)) s.line(CStab, s.any({"1 . . 1 . 1 . . 3 . 1 . . . . .", ". . 1 1 . 1 . . . . 1 . 7, . . ."}, 4), 55, {.v = .7f, .gate = .7f});
-    if (drop && !drift) s.comp(CComp, "X-----------....", Voicing::Triad, 3, 50, 68, .5f);
+    if ((l == 'a' && s.in4 >= 2) || (drop && s.in8 == 6) || (!drift && l == 'a')) s.line(CStab, s.any({"1 . . 1 . 1 . . 3 . 1 . . . . .", ". . 1 1 . 1 . . . . 1 . 7, . . .", "1 . 1 . 1 . . . 1 . 1 . 3 . 1 ."}, 4), 55, {.v = .7f, .gate = .7f});
     if (build) { s.kit(Snare, s.last ? "8888888899999999" : "7...7...7.7.7.7.", .85f); s.line(CLead, "1 . 1 . 1 . 1 . 1 . 1 . 1 . 1 .", 65 + s.bar * 2, {.v = .8f, .gate = .5f}); if (s.last) s.stop(3); }
 }
 

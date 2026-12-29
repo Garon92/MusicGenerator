@@ -16,7 +16,7 @@ Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hr
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
 
-Ve verzi **1.24.0** má každý žánr vlastní neonovou ikonu a barvu podle skupiny.
+Od verze **1.24** má každý žánr vlastní neonovou ikonu a barvu podle skupiny.
 Přepínač mezi mixem a jedním žánrem zmizel. Žánry prostě rozsvěcíš a zhasínáš. Když zhasneš všechny,
 hudba utichne a počká, co vybereš. Hledat můžeš i bez diakritiky.
 
@@ -24,6 +24,11 @@ hudba utichne a počká, co vybereš. Hledat můžeš i bez diakritiky.
 jako ze starého vinylu, v **phonku** nese melodii zkreslený cowbell. V **Bollywoodu** vede rytmus tabla
 a mezi verši odpovídají housle, v **orchestru** si téma předávají smyčce s dřevy. **Metal** stojí na riffu
 dvou kytar a **highlife** na jejich proplétání.
+
+Verze **1.24.1** doladila devatenáct žánrů a dvanáct z nich se při měření přiblížilo svým nahrávkám.
+**Phonk** dostal varhany, sbor a těžkou basu ve stylu starých memphiských kazet, **city pop** pustil dopředu rytmiku
+a **metalcore** zrychlil. **Pop punk** a **black metal** už nezačínají pořád stejně
+a **dixieland** střídá víc nástrojů. Akordy se na hlavní obrazovce i na webu píšou česky, tedy H a B.
 
 Ve všech žánrech se teď skladby víc liší. K základnímu obsazení si občas přisedne jiný nástroj
 a každá skladba má trochu jinou barvu zvuku, jako by se natáčela jiný den.
@@ -50,7 +55,7 @@ obsahuje všech 150 žánrů. Každá dvojice trvá dvakrát 16 sekund. Přepín
 zkus určit žánr a vyber, která ukázka zní věrohodněji. Přes **Vybrat žánr** můžeš
 přeskočit hádání a porovnat konkrétní styl. Verze zůstanou skryté a hlasitosti jsou vyrovnané.
 
-[Měření verze 1.24.0 pro všech 150 žánrů](docs/fidelity/124/README.md) · [Předchozí verze 1.23.0](docs/fidelity/123/README.md)
+[Měření verze 1.24.1 pro všech 150 žánrů](docs/fidelity/124/README.md) · [Předchozí verze 1.23.0](docs/fidelity/123/README.md)
 
 [**Poslech naslepo pro 1.18.0 a 1.19.0**](https://garon.cz/musicgenerator/naslepo.html)
 obsahuje tehdejších 50 stylů a 10 mixů. Přepínej A a B během přehrávání nebo si oba úryvky pusť od začátku.
@@ -224,7 +229,7 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.24.0** používá pro nové skladby [12. generaci skladatele](engine/src/compose.h).
+**Verze 1.24.1** používá pro nové skladby [12. generaci skladatele](engine/src/compose.h).
 V ní má 92 žánrů [vlastní partituru](engine/src/scenes.cpp) s rytmem, basou, doprovodem i melodií. Je v ní také
 seznam [hostujících nástrojů](engine/src/scenes_guests.inc) a [vyvážení zvuku](engine/src/scenes_desk.inc) podle nahrávek žánru.
 K [původním stylům](engine/data/styles.inc) přibyly [elektronika, soul a hip-hop](engine/data/beats.inc),
@@ -417,10 +422,11 @@ and stores favorites locally in your browser. The Android app also works offline
 Open the downloaded APK and allow installation from that source if Android asks. The app follows
 your phone’s language and supports Czech and English.
 
-In version 1.24.0 every genre has its own neon sign and a colour shared by its group. Light up one genre
+Since version 1.24 every genre has its own neon sign and a colour shared by its group. Light up one genre
 or up to five, and tap again to turn one off. With everything off, the music falls silent and waits.
 Changes are heard from the next bar. 92 genres play from newly written scores, and guest instruments
-make the pieces differ more from one another.
+make the pieces differ more from one another. Version 1.24.1 retunes nineteen genres,
+and twelve of them now measure closer to released recordings.
 All genres are instrumental. The app uses similar sounds for instruments missing from the bank.
 
 The app regenerates favourites when you play them. A saved piece can sound different
@@ -527,11 +533,11 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 
 ### Implementation and listening notes
 
-[Offline evaluation of 1.24.0](docs/fidelity/124/README.md) shows how highly a genre recogniser
+[Offline evaluation of 1.24.1](docs/fidelity/124/README.md) shows how highly a genre recogniser
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.24.0** uses [composer generation 12](engine/src/compose.h) for new pieces. The rule-based
+Version **1.24.1** uses [composer generation 12](engine/src/compose.h) for new pieces. The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

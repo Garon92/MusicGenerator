@@ -254,7 +254,7 @@ void funk(Stage& s) {
 
 // ---------------------------------------------------------------- disco
 void discoBand(Style& s) {
-    tempo(s, 112, 119, 127); feel(s, 0, 0, .18f, 0);
+    tempo(s, 114, 121, 128); feel(s, 0, 0, .18f, 0);
     drumkit(s, {{"kit_rock", 2}, {"kit_jazz", 1}});
     cast(s, {{RBass, {{"bass_finger", 2}, {"bass_pick", 1}}}, {RComp, {{"gtr_funk", 1}}}, {RComp2, {{"piano_bright", 2}, {"rhodes", 1}, {"clav", 1}}}, {RArp, {{"strings_spic", 1}, {"strings", 2}}},
              {RPad, {{"strings", 3}, {"strings_synth", 1}}}, {RLead, {{"strings", 1}, {"voice_ooh", 2}, {"saxes", 1}, {"trumpets", 2}}}, {RStab, {{"brass_stab", 1}}}});
@@ -296,7 +296,7 @@ void gospelBand(Style& s) {
     s.metres = {{4, 3}, {6, 2}};
     drumkit(s, {{"kit_rock", 2}, {"kit_jazz", 1}});
     cast(s, {{RBass, {{"bass_finger", 2}, {"bass_flat", 1}}}, {RComp, {{"piano_bright", 2}, {"piano", 1}}}, {RComp2, {{"organ", 1}}}, {RArp, {{"piano_bright", 1}, {"gtr_clean", 1}}},
-             {RPad, {{"choir", 3}, {"voice_ooh", 1}}}, {RLead, {{"voice_ooh", 2}, {"sax_alto", 1}, {"organ", 1}}}, {RStab, {{"choir", 1}}}});
+             {RPad, {{"choir", 3}, {"voice_ooh", 1}}}, {RLead, {{"choir", 3}, {"voice_ooh", 2}, {"organ", 1}}}, {RStab, {{"choir", 1}}}});
     reply(s, {{"choir", 1}});
     charts(s, {"major I I7 IV #ivo7", "major I IV I/5 V7", "major I vi7 ii7 V7", "major I III7 vi IV,#ivo7", "major IV I/3 ii7 I", "major I7 IV7 I7 IV7", "major b: IV #ivo7 I/5 VI7", "major b: IV I/3 ii7,V7 I", "major b: IV,iv I/5,VI7 ii7,V7 I", "major c: I7 I7 IV7 IV7"});
     plan(s, {"i4 a8 a8 b16 a8 b8 s8 b16 c8 b16 o8", "i4 a16 b8 a8 b16 k8 b16 c8 o8", "i8 a8 b16 a8 b16 c16 b8 o8"});
@@ -399,9 +399,9 @@ void folkBand(Style& s) {
     tempo(s, 96, 108, 118); feel(s, 0, 0, .34f, 4);
     s.metres = {{4, 4}, {3, 1}};
     drumkit(s, {{"kit_brush", 1}}, false);
-    cast(s, {{RBass, {{"bass_upright", 1}}}, {RComp, {{"gtr_steel", 1}}}, {RComp2, {{"gtr_steel", 2}, {"gtr_nylon", 1}}}, {RArp, {{"banjo", 1}, {"guitarra_pt", 1}}}, {RLead, {{"harmonica", 3}, {"violin", 2}, {"flute", 1}}}, {RPad, {{"harmonium", 2}, {"cello", 1}}}});
+    cast(s, {{RBass, {{"bass_flat", 2}, {"contrabass", 1}, {"bass_upright", 1}}}, {RComp, {{"gtr_steel", 1}}}, {RComp2, {{"gtr_steel", 2}, {"gtr_nylon", 1}}}, {RArp, {{"banjo", 1}, {"guitarra_pt", 1}}}, {RLead, {{"harmonica", 4}, {"violin", 1}, {"flute", 1}, {"clarinet", 1}}}, {RPad, {{"harmonium", 2}, {"cello", 1}}}});
     reply(s, {{"violin", 1}, {"voice_ooh", 1}, {"harmonica", 1}});
-    charts(s, {"major I IV I V", "major I V vi IV", "major I I/3 IV I", "minor i bVII bVI bVII", "minor i bIII bVII i", "major I iii IV V", "mixolydian I bVII IV I", "dorian i IV i bVII", "major b: IV I V vi", "major b: vi IV I V", "minor b: bIII bVII iv i"});
+    charts(s, {"major I IV I V", "major I V vi IV", "major I I/3 IV I", "major I I V V", "major I IV V I", "major I vi IV V", "minor i bVII bVI bVII", "major I iii IV V", "mixolydian I bVII IV I", "mixolydian I I bVII I", "dorian i IV i bVII", "major b: IV I V vi", "major b: vi IV I V", "major b: IV IV I V", "minor b: bIII bVII iv i"});
     plan(s, {"i8 a16 b8 a16 s8 b8 a8 e4", "i4 a16 a8 b8 a8 s8 a8 b8 e4", "i8 a8 b8 a16 b8 s8 b8 e4"});
     mix(s, .2f, 1.2f, 0, 0, .56f, .6f, .2f, .04f);
 }
@@ -464,9 +464,9 @@ void ragtime(Stage& s) {
 void dixielandBand(Style& s) {
     tempo(s, 118, 146, 184); feel(s, .63f, 0, .32f, 0);
     drumkit(s, {{"kit_jazz", 1}});
-    cast(s, {{RBass, {{"tuba", 2}, {"bass_upright", 1}}}, {RComp, {{"banjo", 1}}}, {RComp2, {{"piano_bright", 1}}}, {RArp, {{"clarinet", 1}}}, {RLead, {{"trumpet", 1}}}, {RPad, {{"trombone", 1}}}, {RStab, {{"brass_stab", 1}}}});
+    cast(s, {{RBass, {{"tuba", 2}, {"bass_upright", 1}}}, {RComp, {{"banjo", 4}, {"gtr_jazz", 1}}}, {RComp2, {{"piano_bright", 3}, {"piano", 1}}}, {RArp, {{"clarinet", 1}}}, {RLead, {{"trumpet", 1}}}, {RPad, {{"trombone", 1}}}, {RStab, {{"brass_stab", 1}}}});
     reply(s, {{"trombone", 1}});
-    charts(s, {"major I I7 IV #ivo7", "major I VI7 II7 V7", "major I I V7 V7", "major I III7 VI7 II7,V7", "major V7 V7 I I", "major I7 I7 IV IV", "major b: IV #ivo7 I,VI7 II7,V7", "major b: II7 V7 I VI7", "major b: I V7 I I7", "minor c: i i V7 i"});
+    charts(s, {"major I I7 IV #ivo7", "major I I VI7 VI7 II7 V7 I V7", "major I #io7 II7 V7", "major I IV I V7", "minor i i V7 i", "major I VI7 II7 V7", "major I I V7 V7", "major I III7 VI7 II7,V7", "major V7 V7 I I", "major I7 I7 IV IV", "major b: IV #ivo7 I,VI7 II7,V7", "major b: II7 V7 I VI7", "major b: I V7 I I7", "minor c: i i V7 i"});
     plan(s, {"i4 b16 a16 s16 s16 b16 b16 o4", "i4 b16 a8 b8 s16 s16 b16 o4", "i4 a16 b16 s16 a8 s16 b16 o4"});
     mix(s, .22f, .9f, 0, 0, .52f, .5f, .2f, .2f);
     seats(s, {{CArp, 8}, {CPad, 9}, {CComp, -7}, {CComp2, 2}, {CStab, 3}, {CSnare, -3}});
@@ -478,14 +478,17 @@ void dixieland(Stage& s) {
     const bool solo = l == 's', all = s.peak || l == 'o' || l == 'a', stops = solo && s.in8 < 2 && s.turn % 2;
     if (l == 'i' && s.bar < 2) { s.kit(Snare, "9..77.7.9.77979.", .9f); s.kit(Kick, "9.......9.......", .9f); s.line(CLead, "5 . . . 5 . 6 . 5 . 3 . 5 . . .|1' . . . 7 . 6 . 5 . 6 . 7 . . .", 69, {.v = .95f, .gate = .85f}); return; }
     // A march that learned to swing: press rolls, a woodblock, the cymbal choked on four.
-    if (!stops) { s.kit(Kick, "8.......8.......", .9f); s.kit(Snare, s.any({"4..38..34..38.55", "5.448..45.448.5."}, 1), .82f); if (solo) { s.kit(Ride, "7...7.5.7...7.5.", .7f); s.hand(WoodH, "6..5..6...6.5...", .6f); } else { s.kit(Hat, "4...7...4...7...", .8f); if (s.in2()) s.kit(Splash, "............8...", .75f); } } else s.kit(Kick, "9...............", 1);
+    if (!stops) { s.kit(Kick, "8.......8.......", .9f); s.kit(Snare, s.any({"4..38..34..38.55", "5.448..45.448.5.", "4.4.8.544.4.8.4.", "8.548.548.548.45"}, 1), .82f); if (solo) { s.kit(Ride, "7...7.5.7...7.5.", .7f); s.hand(WoodH, "6..5..6...6.5...", .6f); } else { s.kit(Hat, "4...7...4...7...", .8f); if (s.in2()) s.kit(Splash, "............8...", .75f); } } else s.kit(Kick, "9...............", 1);
     if (s.last) { clear(s, CSnare, 2); s.kit(Snare, "........77787879", .9f); }
-    if (!stops) { s.low(s.in4 == 3 ? "1---3---5---a---" : "1-----..5-----..", 34, .96f, .85f); s.comp(CComp, "T-..T-..T-..T-..", Voicing::Guitar, 4, 55, 76, .86f, 8, .95f); s.comp(CComp2, "....T.......T...", Voicing::Triad, 4, 55, 74, .62f); } else { s.low("1---............", 34, .98f); s.comp(CComp, "T---............", Voicing::Guitar, 4, 55, 76, .9f, 8); }
+    // Some bands walk in four, some have no piano, and in some the clarinet tells the story before the trumpet does.
+    const bool four = s.pick(3, 8) == 0, keys = s.pick(4, 5) > 0, reed = l == 'a' && s.pick(3, 7) == 0;
+    if (!stops) { s.low(four ? s.any({"1---3---5---6---|5---3---2---a---", "1---5---3---5---|1---3---5---a---"}, 9) : s.in4 == 3 ? "1---3---5---a---" : "1-----..5-----..", 34, .96f, .85f); s.comp(CComp, s.each({"T-..T-..T-..T-..", "T-..T-t.T-..T-t.", "T-..T-..T-..Tttt", "t-..T-..t-..T-.."}, 6), Voicing::Guitar, 4, 55, 76, .86f, 8, .95f); if (keys) s.comp(CComp2, s.each({"....T.......T...", "....T.......T.t.", "..t.T.....t.T..."}, 3), Voicing::Triad, 4, 55, 74, .62f); } else { s.low("1---............", 34, .98f); s.comp(CComp, "T---............", Voicing::Guitar, 4, 55, 76, .9f, 8); }
     // Everybody at once: the trumpet has the tune, the clarinet dances around it, the trombone slides between.
     Tune t{.cells = {"X---x-x-X---x-..", "x-x-X---x-x-X---", "..x-x-x-X-----x-", "X-----x-x-X-x-..", "x-X-x-X-X-------"}, .lo = 58, .hi = 79, .centre = 67, .v = .92f, .gate = .9f, .leap = 2, .grace = .5f, .salt = l == 'b' ? 2 : 1};
     if (all || l == 'i') {
-        s.sing(CLead, t);
-        s.sing(CArp, {.cells = {"x-xxx-xxx-xxX-x-", "xxxxxxxxX-..x-xx", "..xxxxx-xxxxX---", "X-xxxxxxx-x-x-x-"}, .lo = 70, .hi = 92, .centre = 79, .v = .7f, .gate = .88f, .bars = 2, .leap = 3, .grace = .4f, .salt = 11 + s.bar / 4});
+        if (reed) { t.lo = 64; t.hi = 88; t.centre = 75; t.v = .86f; }
+        s.sing(reed ? CArp : CLead, t);
+        if (!reed)        s.sing(CArp, {.cells = {"x-xxx-xxx-xxX-x-", "xxxxxxxxX-..x-xx", "..xxxxx-xxxxX---", "X-xxxxxxx-x-x-x-"}, .lo = 70, .hi = 92, .centre = 79, .v = .7f, .gate = .88f, .bars = 2, .leap = 3, .grace = .4f, .salt = 11 + s.bar / 4});
         s.sing(CPad, {.cells = {"X-----..x-x-X---", "..x-X-----x-X---", "X-------....x-X-"}, .lo = 44, .hi = 65, .centre = 55, .v = .74f, .gate = .95f, .bars = 2, .leap = 3, .grace = 1.f, .salt = 21 + s.bar / 8});
     }
     if (solo) {

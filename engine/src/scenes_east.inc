@@ -97,13 +97,13 @@ void turkishpop(Stage& s) {
 // ---------------------------------------------------------------- filmi
 void filmiBand(Style& s) {
     tempo(s, 92, 106, 128); feel(s, 0, .06f, .2f, 0);
-    drumkit(s, {{"electro", 2}, {"909", 1}, {"kit_rock", 1}});
+    drumkit(s, {{"electro", 4}, {"909", 1}});
     cast(s, {{RBass, {{"bass_finger", 1}, {"bass_moog", 2}}},
              {RComp, {{"gtr_steel", 1}, {"harmonium", 2}}},
              {RComp2, {{"gtr_nylon", 1}, {"synth_stab", 1}}},
              {RArp, {{"sitar", 2}, {"strings_pizz", 1}}},
              {RPad, {{"strings", 2}}},
-             {RLead, {{"violin", 4}, {"flute", 2}, {"sitar", 1}, {"voice_ooh", 1}}},
+             {RLead, {{"violin", 5}, {"flute", 2}, {"voice_ooh", 1}}},
              {RStab, {{"strings", 1}}}});
     reply(s, {{"violin", 1}, {"sitar", 1}});
     charts(s, {"minor i bVII bVI bVII", "minor i iv bVII bIII", "phrygian i bII bvii i", "dorian i7 IV i7 IV", "harmonic i iv V7 i", "major I ii V I", "minor b: bVI bVII i i", "mixolydian I bVII IV I"});
@@ -285,14 +285,14 @@ void hindustani(Stage& s) {
 
 // ---------------------------------------------------------------- city pop
 void citypopBand(Style& s) {
-    tempo(s, 98, 108, 120); feel(s, 0, .10f, .2f, 2);
+    tempo(s, 102, 112, 122); feel(s, 0, .10f, .2f, 2);
     drumkit(s, {{"wave", 2}, {"kit_rock", 2}});
     cast(s, {{RBass, {{"bass_pick", 2}, {"bass_finger", 1}}},
              {RComp, {{"rhodes", 2}, {"piano_bright", 1}, {"clav", 1}, {"fm_piano", 1}}},
              {RComp2, {{"gtr_funk", 1}}},
              {RArp, {{"fm_bell", 1}, {"gtr_clean", 1}}},
              {RPad, {{"strings", 2}, {"strings_synth", 1}}},
-             {RLead, {{"sax_alto", 2}, {"gtr_valve", 1}, {"trumpet", 1}, {"flute", 1}, {"lead_square", 1}}},
+             {RLead, {{"gtr_clean", 3}, {"vibes", 2}, {"flute", 1}, {"gtr_valve", 1}, {"sax_alto", 1}, {"trumpet", 1}}},
              {RStab, {{"brass_stab", 1}}}});
     reply(s, {{"flute", 1}, {"trumpet", 1}});
     charts(s, {"major IVmaj7 III7 vi7 I7", "major IVmaj7 V iii7 vi7", "major ii9 V13 Imaj7 VI7", "major Imaj7 iv6 iii7 VI7", "minor i7 iv7 bVII7 bIIImaj7", "major b: IVmaj7 III7 vi7 v7,I7", "major p: ii7 iii7 IVmaj7 V7sus4", "major c: bVImaj7 bVII Imaj7 Imaj7"});

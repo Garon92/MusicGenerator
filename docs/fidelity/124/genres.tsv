@@ -1,151 +1,151 @@
 style	name	group	written	before	after	spectrum_before	spectrum_after	heard
-house	House	Elektronika	0	5	1	2.324	1.667	house
-deephouse	Deep house	Elektronika	0	1	1	1.214	1.713	deephouse
-techno	Techno	Elektronika	0	1	1	0.73	1.006	techno
-trance	Trance	Elektronika	0	1	1	2.486	1.754	trance
-dnb	Drum & bass	Elektronika	0	2	2	2.469	1.99	liquidfunk
-dubstep	Dubstep	Elektronika	0	6	2	2.914	2.324	futurebass
-futurebass	Future bass	Elektronika	1	1	1	3.686	0.804	futurebass
-synthwave	Synthwave	Elektronika	0	1	1	1.338	1.159	synthwave
-ambient	Ambient	Elektronika	0	1	1	2.371	3.709	ambient
-downtempo	Downtempo	Elektronika	0	1	1	2.327	0.966	downtempo
-lofi	Lo-fi beaty	Elektronika	1	2	1	2.967	2.307	lofi
-electro	Electro	Elektronika	1	1	1	3.332	1.481	electro
-garage	UK garage	Elektronika	0	11	1	2.046	2.627	garage
-chiptune	Chiptune	Elektronika	0	2	1	1.647	1.219	chiptune
-disco	Disco	Funk, soul a R&B	1	91	6	2.678	1.639	nudisco
-funk	Funk	Funk, soul a R&B	1	37	2	1.538	0.793	fusion
-soul	Soul	Funk, soul a R&B	1	46	2	1.759	1.966	popballad
-neosoul	Neo-soul	Funk, soul a R&B	0	14	1	1.285	1.996	neosoul
-hiphop	Boom bap	Hip-hop	1	98	5	1.631	1.837	rap
-trap	Trap	Hip-hop	1	14	2	2.772	2.015	grime
-reggae	Reggae	Afrika a Karibik	1	139	3	2.136	1.513	dancehall
-dub	Dub	Afrika a Karibik	1	39	1	3.434	2.78	dub
-afrobeat	Afrobeat	Afrika a Karibik	0	1	1	3.003	1.964	afrobeat
-swing	Swing	Jazz a blues	1	18	2	2.21	3.28	bigband
-jazzballad	Jazzová balada	Jazz a blues	1	4	2	1.685	3.293	bebop
-bossa	Bossa nova	Jazz a blues	0	19	1	1.365	1.528	bossa
-blues	Blues	Jazz a blues	1	39	1	1.895	0.96	blues
-fusion	Jazz fusion	Jazz a blues	0	1	1	0.749	0.941	fusion
-rock	Rock	Rock a metal	0	19	6	1.085	1.452	progressiverock
-indie	Indie rock	Rock a metal	0	7	3	2.153	1.591	alternativerock
-metal	Metal	Rock a metal	1	37	13	2.029	0.92	industrial
-punk	Punk rock	Rock a metal	0	3	1	1.362	0.825	punk
-postrock	Post-rock	Rock a metal	0	1	1	2.907	1.303	postrock
-country	Country	Folk a country	0	10	1	2.152	1.806	country
-folk	Folk	Folk a country	1	50	6	1.58	1.636	countrypop
-salsa	Salsa	Latinská Amerika	0	27	1	1.131	1.801	salsa
-samba	Samba	Latinská Amerika	0	59	6	2.37	2.266	bossa
-reggaeton	Reggaeton	Latinská Amerika	1	94	13	1.279	1.766	kizomba
-tango	Tango	Latinská Amerika	0	3	1	2.754	1.441	tango
-cumbia	Cumbia	Latinská Amerika	1	97	1	1.914	1.811	cumbia
-celtic	Keltská hudba	Folk a country	0	2	2	2.261	2.271	newage
-polka	Polka	Folk a country	1	1	1	4.707	0.817	polka
-film	Soundtrack	Klasika, film a klavír	1	1	2	2.456	5.207	newage
-classical	Klasika	Klasika, film a klavír	1	36	2	1.964	4.822	baroque
-baroque	Baroko	Klasika, film a klavír	0	1	1	1.704	2.061	baroque
-minimal	Minimalismus	Klasika, film a klavír	1	2	1	3.974	4.944	minimal
-piano	Sólový klavír	Klasika, film a klavír	1	1	1	2.458	2.753	piano
-pop	Pop	Pop	1	17	2	1.691	1.427	electropop
-synthpop	Synth-pop	Pop	1	9	3	3.05	1.783	synthwave
-industrial	Industrial	Elektronika	0	13	1	1.749	1.512	industrial
-edm	EDM	Elektronika	0	1	1	2.103	0.672	edm
-techhouse	Tech house	Elektronika	0	1	1	3.873	2.084	techhouse
-electrohouse	Electro house	Elektronika	0	2	2	0.82	1.251	edm
-progressivehouse	Progressive house	Elektronika	0	7	4	2.112	1.497	tropicalhouse
-tropicalhouse	Tropical house	Elektronika	1	3	1	6.588	1.121	tropicalhouse
-hardstyle	Hardstyle	Elektronika	0	1	1	1.669	0.934	hardstyle
-psytrance	Psytrance	Elektronika	0	3	1	1.638	1.691	psytrance
-bigroom	Big room	Elektronika	1	4	1	2.998	1.033	bigroom
-triphop	Trip hop	Elektronika	1	8	5	2.09	1.374	modernhiphop
-jungle	Jungle	Elektronika	0	1	1	2.408	1.938	jungle
-vaporwave	Vaporwave	Elektronika	1	141	1	1.789	2.174	vaporwave
-liquidfunk	Liquid funk	Elektronika	1	1	1	1.82	0.966	liquidfunk
-phonk	Phonk	Elektronika	1	27	30	2.04	0.795	hyperpop
-electroswing	Electro swing	Elektronika	1	29	1	2.699	1.058	electroswing
-bigbeat	Big beat	Elektronika	1	44	27	1.418	2.56	electropop
-rb	R&B	Funk, soul a R&B	1	20	3	4.29	1.485	grime
-gospel	Gospel	Funk, soul a R&B	1	18	11	0.97	1.059	popballad
-motown	Motown	Funk, soul a R&B	1	46	2	1.433	0.793	funk
-newjackswing	New jack swing	Funk, soul a R&B	1	41	1	2.067	1.164	newjackswing
-nudisco	Nu disco	Funk, soul a R&B	1	22	1	1.129	1.332	nudisco
-modernhiphop	Hip-hop	Hip-hop	0	2	2	0.924	2.461	poprap
-rap	Rap	Hip-hop	1	13	2	1.37	2.001	modernhiphop
-drill	Drill	Hip-hop	1	6	2	3.85	1.705	grime
-grime	Grime	Hip-hop	0	1	1	1.683	1.724	grime
-poprap	Pop rap	Hip-hop	0	2	1	1.056	2.14	poprap
-jazzrap	Jazz rap	Hip-hop	1	20	7	1.436	1.841	poprap
-gangsterrap	Gangsta rap	Hip-hop	0	3	1	2.128	2.309	gangsterrap
-westcoastrap	West Coast rap	Hip-hop	1	1	1	1.846	2.058	westcoastrap
-jazz	Jazz	Jazz a blues	1	4	1	1.457	1.791	jazz
-smoothjazz	Smooth jazz	Jazz a blues	1	23	1	1.22	0.952	smoothjazz
-latinjazz	Latin jazz	Jazz a blues	0	11	2	2.222	1.787	fusion
-bebop	Bebop	Jazz a blues	0	1	1	2.06	3.346	bebop
-ragtime	Ragtime	Jazz a blues	1	36	1	1.628	3.199	ragtime
-acidjazz	Acid jazz	Jazz a blues	0	20	1	0.98	2.032	acidjazz
-bigband	Big band	Jazz a blues	0	4	2	2.952	3.138	jazz
-dixieland	Dixieland	Jazz a blues	1	104	1	3.15	1.49	dixieland
-hardrock	Hard rock	Rock a metal	1	42	4	1.483	0.53	latinrock
-alternativerock	Alternativní rock	Rock a metal	0	1	1	1.212	0.841	alternativerock
-grunge	Grunge	Rock a metal	1	21	1	2.613	2.052	grunge
-poppunk	Pop punk	Rock a metal	1	78	3	1.801	0.876	alternativerock
-progressiverock	Progresivní rock	Rock a metal	0	11	4	1.387	1.242	popballad
-psychedelicrock	Psychedelický rock	Rock a metal	1	47	16	2.265	0.698	poprock
-newwave	New wave	Rock a metal	0	28	2	0.709	0.442	synthpop
-alternativemetal	Alternativní metal	Rock a metal	1	39	2	1.693	1.381	alternativerock
-metalcore	Metalcore	Rock a metal	1	93	14	1.286	2.099	industrial
-numetal	Nu metal	Rock a metal	1	84	3	1.877	1.802	symphonicmetal
-deathmetal	Death metal	Rock a metal	1	87	4	3.058	1.563	blackmetal
-blackmetal	Black metal	Rock a metal	1	93	1	2.411	0.856	blackmetal
-symphonicmetal	Symfonický metal	Rock a metal	0	3	1	2.332	0.728	symphonicmetal
-bluegrass	Bluegrass	Folk a country	1	83	1	2.072	2.458	bluegrass
-folkrock	Folk rock	Folk a country	1	26	10	2.295	2.107	mandopop
-indiefolk	Indie folk	Folk a country	0	5	1	0.732	2.081	indiefolk
-countrypop	Country pop	Folk a country	0	3	1	0.975	1.215	countrypop
-singersongwriter	Písničkářská tvorba	Folk a country	0	1	1	2.695	3.568	singersongwriter
-irishfolk	Irský folk	Folk a country	1	62	1	2.306	1.783	irishfolk
-afrobeats	Afrobeats	Afrika a Karibik	1	16	1	3.998	2.154	afrobeats
-amapiano	Amapiano	Afrika a Karibik	1	4	2	5.835	2.863	deephouse
-afrohouse	Afro house	Afrika a Karibik	1	2	5	2.98	1.602	tropicalhouse
-dancehall	Dancehall	Afrika a Karibik	0	1	1	2.09	2.168	dancehall
-ska	Ska	Afrika a Karibik	0	78	1	1.343	1.033	ska
-soca	Soca	Afrika a Karibik	1	36	1	2.513	1.328	soca
-highlife	Highlife	Afrika a Karibik	1	110	6	2.031	1.237	videogamemusic
-kizomba	Kizomba	Afrika a Karibik	1	13	1	4.945	1.467	kizomba
-latinpop	Latin pop	Latinská Amerika	0	3	1	2.272	1.338	latinpop
-latinrock	Latinský rock	Latinská Amerika	0	6	2	1.232	0.776	acousticpop
-funkcarioca	Baile funk	Latinská Amerika	1	7	1	3.402	2.516	funkcarioca
-traplatino	Latinský trap	Latinská Amerika	1	26	2	3.055	2.285	kpop
-bachata	Bachata	Latinská Amerika	1	147	1	1.778	2.476	bachata
-merengue	Merengue	Latinská Amerika	1	144	1	2.209	2.583	merengue
-corrido	Corridos	Latinská Amerika	1	27	3	1.332	0.934	pop
-norteno	Norteño	Latinská Amerika	1	134	1	2.742	1.364	norteno
-banda	Banda	Latinská Amerika	1	125	1	3.22	4.039	banda
-ranchera	Ranchera	Latinská Amerika	1	119	1	2.894	0.731	ranchera
-mariachi	Mariachi	Latinská Amerika	1	96	2	1.561	2.41	ranchera
-sertanejo	Sertanejo	Latinská Amerika	1	8	1	3.014	0.836	sertanejo
-pagode	Pagode	Latinská Amerika	1	32	2	2.22	1.704	corrido
-filmi	Bollywood	Asie a další tradice	1	11	6	3.491	1.945	pop
-hindustaniclassical	Hindustánská klasika	Asie a další tradice	1	107	1	2.981	3.576	hindustaniclassical
-arabpop	Arabský pop	Asie a další tradice	1	5	3	2.815	2.66	filmi
-turkishpop	Turecký pop	Asie a další tradice	1	36	1	3.844	0.573	turkishpop
-dangdut	Dangdut	Asie a další tradice	1	70	1	1.24	3.248	dangdut
-flamenco	Flamenco	Asie a další tradice	0	1	1	1.35	2.419	flamenco
-fado	Fado	Asie a další tradice	1	11	7	2.467	3.189	mandopop
-popballad	Popová balada	Pop	0	2	3	1.724	2.465	mandopop
-dancepop	Dance-pop	Pop	0	1	1	1.256	2.028	dancepop
-poprock	Pop rock	Pop	0	4	2	0.771	0.516	latinrock
-indiepop	Indie pop	Pop	1	44	5	2.464	1.581	countrypop
-hyperpop	Hyperpop	Pop	1	2	2	1.493	0.958	futurebass
-electropop	Elektropop	Pop	1	10	2	2.145	1.81	dancepop
-acousticpop	Akustický pop	Pop	1	7	6	1.105	1.823	sertanejo
-bedroompop	Bedroom pop	Pop	1	3	2	5.562	0.727	pop
-opera	Opera	Klasika, film a klavír	1	21	8	4.358	1.986	film
-orchestra	Orchestr	Klasika, film a klavír	1	12	14	2.36	1.618	film
-videogamemusic	Herní hudba	Klasika, film a klavír	1	51	1	2.762	2.575	videogamemusic
-newage	New age	Klasika, film a klavír	0	2	2	3.33	2.407	mandopop
-classicalguitar	Klasická kytara	Klasika, film a klavír	1	100	3	2.838	1.378	mandopop
-kpop	K-pop	Asie a další tradice	1	4	1	2.263	1.883	kpop
-jpop	J-pop	Asie a další tradice	0	31	1	1.415	0.73	jpop
-mandopop	Mandopop	Asie a další tradice	1	1	1	1.516	2.294	mandopop
-citypop	City pop	Asie a další tradice	1	122	27	3.12	0.489	jpop
+house	House	Elektronika	0	3	1	1.87	0.667	house
+deephouse	Deep house	Elektronika	0	1	1	1.509	1.717	deephouse
+techno	Techno	Elektronika	0	1	1	0.577	0.784	techno
+trance	Trance	Elektronika	0	1	1	3.329	1.583	trance
+dnb	Drum & bass	Elektronika	0	2	2	2.372	2.056	liquidfunk
+dubstep	Dubstep	Elektronika	0	6	2	2.237	1.421	futurebass
+futurebass	Future bass	Elektronika	1	1	1	2.59	0.775	futurebass
+synthwave	Synthwave	Elektronika	0	2	1	2.157	1.222	synthwave
+ambient	Ambient	Elektronika	0	20	1	3.733	5.763	ambient
+downtempo	Downtempo	Elektronika	0	1	1	2.755	1.203	downtempo
+lofi	Lo-fi beaty	Elektronika	1	3	1	4.315	1.773	lofi
+electro	Electro	Elektronika	1	1	1	2.846	1.476	electro
+garage	UK garage	Elektronika	0	16	1	2.049	2.065	garage
+chiptune	Chiptune	Elektronika	0	2	1	1.291	1.108	chiptune
+disco	Disco	Funk, soul a R&B	1	91	2	2.501	1.291	nudisco
+funk	Funk	Funk, soul a R&B	1	29	1	1.218	0.901	funk
+soul	Soul	Funk, soul a R&B	1	63	1	2.089	2.181	soul
+neosoul	Neo-soul	Funk, soul a R&B	0	12	1	1.639	1.725	neosoul
+hiphop	Boom bap	Hip-hop	1	84	6	1.374	1.993	rap
+trap	Trap	Hip-hop	1	19	2	2.634	2.725	grime
+reggae	Reggae	Afrika a Karibik	1	136	3	2.016	2.059	dancehall
+dub	Dub	Afrika a Karibik	1	48	1	3.174	2.559	dub
+afrobeat	Afrobeat	Afrika a Karibik	0	1	1	2.718	1.007	afrobeat
+swing	Swing	Jazz a blues	1	14	4	2.617	3.148	bigband
+jazzballad	Jazzová balada	Jazz a blues	1	10	1	1.789	1.933	jazzballad
+bossa	Bossa nova	Jazz a blues	0	1	1	2.278	1.758	bossa
+blues	Blues	Jazz a blues	1	31	2	2.19	1.605	soul
+fusion	Jazz fusion	Jazz a blues	0	1	1	0.606	1.32	fusion
+rock	Rock	Rock a metal	0	12	3	1.052	1.339	progressiverock
+indie	Indie rock	Rock a metal	0	6	5	2.235	1.442	progressiverock
+metal	Metal	Rock a metal	1	29	8	2.015	0.908	postrock
+punk	Punk rock	Rock a metal	0	2	1	1.212	0.632	punk
+postrock	Post-rock	Rock a metal	0	3	1	2.638	1.136	postrock
+country	Country	Folk a country	0	25	3	1.254	1.422	singersongwriter
+folk	Folk	Folk a country	1	35	19	1.257	1.437	countrypop
+salsa	Salsa	Latinská Amerika	0	67	1	0.655	1.747	salsa
+samba	Samba	Latinská Amerika	0	21	3	3.635	1.624	pagode
+reggaeton	Reggaeton	Latinská Amerika	1	86	4	0.926	1.566	kizomba
+tango	Tango	Latinská Amerika	0	1	1	2.739	1.576	tango
+cumbia	Cumbia	Latinská Amerika	1	105	1	1.782	2.2	cumbia
+celtic	Keltská hudba	Folk a country	0	3	2	2.345	1.988	newage
+polka	Polka	Folk a country	1	6	1	3.727	0.627	polka
+film	Soundtrack	Klasika, film a klavír	1	1	2	2.061	3.503	newage
+classical	Klasika	Klasika, film a klavír	1	29	2	1.741	4.979	baroque
+baroque	Baroko	Klasika, film a klavír	0	1	1	2.325	1.058	baroque
+minimal	Minimalismus	Klasika, film a klavír	1	1	2	3.376	2.595	mandopop
+piano	Sólový klavír	Klasika, film a klavír	1	1	1	2.387	2.477	piano
+pop	Pop	Pop	1	9	4	1.641	2.394	electropop
+synthpop	Synth-pop	Pop	1	28	2	3.271	2.211	synthwave
+industrial	Industrial	Elektronika	0	10	1	1.574	1.334	industrial
+edm	EDM	Elektronika	0	1	1	2.044	0.986	edm
+techhouse	Tech house	Elektronika	0	1	1	5.027	3.229	techhouse
+electrohouse	Electro house	Elektronika	0	2	3	0.928	0.753	electropop
+progressivehouse	Progressive house	Elektronika	0	6	3	2.071	1.484	electropop
+tropicalhouse	Tropical house	Elektronika	1	1	1	6.454	2.078	tropicalhouse
+hardstyle	Hardstyle	Elektronika	0	1	1	1.533	0.861	hardstyle
+psytrance	Psytrance	Elektronika	0	2	1	1.651	1.783	psytrance
+bigroom	Big room	Elektronika	1	1	2	4.739	0.993	edm
+triphop	Trip hop	Elektronika	1	10	1	3.304	0.923	triphop
+jungle	Jungle	Elektronika	0	1	2	2.245	2.333	liquidfunk
+vaporwave	Vaporwave	Elektronika	1	141	1	2.605	2.37	vaporwave
+liquidfunk	Liquid funk	Elektronika	1	1	1	1.813	1.236	liquidfunk
+phonk	Phonk	Elektronika	1	46	11	2.872	1.554	futurebass
+electroswing	Electro swing	Elektronika	1	23	1	2.804	1.11	electroswing
+bigbeat	Big beat	Elektronika	1	64	24	1.827	1.55	pop
+rb	R&B	Funk, soul a R&B	1	20	4	3.958	1.688	grime
+gospel	Gospel	Funk, soul a R&B	1	15	1	0.938	1.201	gospel
+motown	Motown	Funk, soul a R&B	1	57	2	1.615	1.046	funk
+newjackswing	New jack swing	Funk, soul a R&B	1	41	1	1.926	0.79	newjackswing
+nudisco	Nu disco	Funk, soul a R&B	1	11	1	0.93	1.242	nudisco
+modernhiphop	Hip-hop	Hip-hop	0	2	2	1.074	1.513	poprap
+rap	Rap	Hip-hop	1	6	1	1.218	2.221	rap
+drill	Drill	Hip-hop	1	7	3	4.273	1.545	grime
+grime	Grime	Hip-hop	0	1	1	1.714	1.645	grime
+poprap	Pop rap	Hip-hop	0	2	1	1.082	2.37	poprap
+jazzrap	Jazz rap	Hip-hop	1	13	1	2.834	1.495	jazzrap
+gangsterrap	Gangsta rap	Hip-hop	0	5	1	1.98	2.25	gangsterrap
+westcoastrap	West Coast rap	Hip-hop	1	30	1	1.518	1.871	westcoastrap
+jazz	Jazz	Jazz a blues	1	4	1	1.037	2.529	jazz
+smoothjazz	Smooth jazz	Jazz a blues	1	16	1	1.374	1.444	smoothjazz
+latinjazz	Latin jazz	Jazz a blues	0	8	2	2.124	1.205	fusion
+bebop	Bebop	Jazz a blues	0	1	1	2.037	2.276	bebop
+ragtime	Ragtime	Jazz a blues	1	34	1	1.556	1.995	ragtime
+acidjazz	Acid jazz	Jazz a blues	0	3	1	1.379	1.957	acidjazz
+bigband	Big band	Jazz a blues	0	4	1	2.638	2.401	bigband
+dixieland	Dixieland	Jazz a blues	1	110	2	4.21	1.49	bigband
+hardrock	Hard rock	Rock a metal	1	32	4	1.47	0.555	progressiverock
+alternativerock	Alternativní rock	Rock a metal	0	1	1	1.109	0.536	alternativerock
+grunge	Grunge	Rock a metal	1	36	1	1.976	1.749	grunge
+poppunk	Pop punk	Rock a metal	1	78	8	1.211	0.997	alternativerock
+progressiverock	Progresivní rock	Rock a metal	0	9	6	1.116	1.187	countrypop
+psychedelicrock	Psychedelický rock	Rock a metal	1	16	10	1.506	1.941	hardrock
+newwave	New wave	Rock a metal	0	22	1	1.136	0.661	newwave
+alternativemetal	Alternativní metal	Rock a metal	1	22	1	1.663	1.543	alternativemetal
+metalcore	Metalcore	Rock a metal	1	113	2	1.296	1.428	symphonicmetal
+numetal	Nu metal	Rock a metal	1	76	2	1.532	1.906	symphonicmetal
+deathmetal	Death metal	Rock a metal	1	97	4	2.971	1.617	blackmetal
+blackmetal	Black metal	Rock a metal	1	63	1	2.418	0.97	blackmetal
+symphonicmetal	Symfonický metal	Rock a metal	0	2	1	3.291	0.644	symphonicmetal
+bluegrass	Bluegrass	Folk a country	1	94	1	2.97	2.451	bluegrass
+folkrock	Folk rock	Folk a country	1	26	23	2.706	2.076	mandopop
+indiefolk	Indie folk	Folk a country	0	22	1	1.134	1.34	indiefolk
+countrypop	Country pop	Folk a country	0	7	1	0.922	1.12	countrypop
+singersongwriter	Písničkářská tvorba	Folk a country	0	2	3	1.64	4.979	mandopop
+irishfolk	Irský folk	Folk a country	1	90	1	1.951	1.277	irishfolk
+afrobeats	Afrobeats	Afrika a Karibik	1	9	1	4.364	3.038	afrobeats
+amapiano	Amapiano	Afrika a Karibik	1	22	1	6.021	2.594	amapiano
+afrohouse	Afro house	Afrika a Karibik	1	2	1	3.31	1.294	afrohouse
+dancehall	Dancehall	Afrika a Karibik	0	1	1	1.882	2.676	dancehall
+ska	Ska	Afrika a Karibik	0	59	1	1.729	0.594	ska
+soca	Soca	Afrika a Karibik	1	53	4	2.627	1.326	house
+highlife	Highlife	Afrika a Karibik	1	97	4	3.066	1.565	afrobeats
+kizomba	Kizomba	Afrika a Karibik	1	22	1	5.218	2.461	kizomba
+latinpop	Latin pop	Latinská Amerika	0	9	3	1.521	2.401	kizomba
+latinrock	Latinský rock	Latinská Amerika	0	5	1	1.471	0.647	latinrock
+funkcarioca	Baile funk	Latinská Amerika	1	15	1	3.736	2.07	funkcarioca
+traplatino	Latinský trap	Latinská Amerika	1	21	1	3.272	3.227	traplatino
+bachata	Bachata	Latinská Amerika	1	142	1	1.712	1.726	bachata
+merengue	Merengue	Latinská Amerika	1	143	1	2.905	2.662	merengue
+corrido	Corridos	Latinská Amerika	1	29	1	0.976	0.988	corrido
+norteno	Norteño	Latinská Amerika	1	130	1	3.104	1.521	norteno
+banda	Banda	Latinská Amerika	1	133	1	1.791	4.623	banda
+ranchera	Ranchera	Latinská Amerika	1	110	1	3.283	0.972	ranchera
+mariachi	Mariachi	Latinská Amerika	1	106	1	1.122	2.812	mariachi
+sertanejo	Sertanejo	Latinská Amerika	1	16	2	3.032	0.631	mandopop
+pagode	Pagode	Latinská Amerika	1	32	4	2.178	2.475	corrido
+filmi	Bollywood	Asie a další tradice	1	13	4	3.608	1.936	pop
+hindustaniclassical	Hindustánská klasika	Asie a další tradice	1	94	8	3.002	3.062	popballad
+arabpop	Arabský pop	Asie a další tradice	1	13	1	2.835	3.101	arabpop
+turkishpop	Turecký pop	Asie a další tradice	1	38	9	3.162	1.098	electropop
+dangdut	Dangdut	Asie a další tradice	1	74	1	2.008	2.98	dangdut
+flamenco	Flamenco	Asie a další tradice	0	1	1	1.452	2.614	flamenco
+fado	Fado	Asie a další tradice	1	15	1	2.518	1.915	fado
+popballad	Popová balada	Pop	0	2	2	2.676	5.925	mandopop
+dancepop	Dance-pop	Pop	0	1	1	1.151	1.537	dancepop
+poprock	Pop rock	Pop	0	3	2	0.535	0.775	latinrock
+indiepop	Indie pop	Pop	1	28	1	3.196	1.231	indiepop
+hyperpop	Hyperpop	Pop	1	2	2	1.663	0.867	futurebass
+electropop	Elektropop	Pop	1	7	2	2.789	1.085	dancepop
+acousticpop	Akustický pop	Pop	1	12	8	0.843	2.281	mandopop
+bedroompop	Bedroom pop	Pop	1	1	3	3.962	1.079	pop
+opera	Opera	Klasika, film a klavír	1	36	6	3.652	2.808	film
+orchestra	Orchestr	Klasika, film a klavír	1	15	7	3.035	1.974	film
+videogamemusic	Herní hudba	Klasika, film a klavír	1	52	3	2.728	2.328	mandopop
+newage	New age	Klasika, film a klavír	0	2	2	4.496	2.596	mandopop
+classicalguitar	Klasická kytara	Klasika, film a klavír	1	104	5	2.953	2.175	mandopop
+kpop	K-pop	Asie a další tradice	1	9	1	2.366	1.949	kpop
+jpop	J-pop	Asie a další tradice	0	10	2	1.459	1.537	electropop
+mandopop	Mandopop	Asie a další tradice	1	1	1	2.219	1.641	mandopop
+citypop	City pop	Asie a další tradice	1	125	2	3.386	0.971	nudisco

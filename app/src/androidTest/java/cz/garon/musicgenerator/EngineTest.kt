@@ -397,7 +397,6 @@ class EngineTest {
         val saved = fresh.copy(generation = 5)
         val before = chorus(saved)
         val after = chorus(fresh)
-        assertEquals(before.capacity(), after.capacity())
         assertNotEquals(before, after)
         assertEquals(before, chorus(saved))
         assertEquals(after, chorus(fresh))

@@ -46,7 +46,7 @@ Tune shred(int salt, int centre, float v = .92f) {
 
 // ---------------------------------------------------------------- metalcore
 void metalcoreBand(Style& s) {
-    tempo(s, 134, 150, 172); feel(s, 0, 0, .07f, 0);
+    tempo(s, 146, 162, 180); feel(s, 0, 0, .07f, 0);
     drumkit(s, {{"kit_loud", 1}});
     cast(s, {{RBass, {{"bass_grit", 1}}}, {RComp, {{"gtr_wall", 1}}}, {RComp2, {{"gtr_wall", 1}}}, {RArp, {{"gtr_echo", 1}}},
              {RPad, {{"strings_synth", 2}, {"choir", 1}}}, {RLead, {{"gtr_lead", 1}}}});
@@ -220,19 +220,39 @@ void blackmetalBand(Style& s) {
     drumkit(s, {{"kit_loud", 1}});
     cast(s, {{RBass, {{"bass_pick", 1}}}, {RComp, {{"gtr_frost", 1}}}, {RComp2, {{"gtr_frost", 1}}}, {RArp, {{"gtr_echo", 1}}}, {RPad, {{"choir", 1}, {"strings_synth", 2}}}, {RLead, {{"gtr_frost", 1}}}});
     reply(s, {{"gtr_frost", 1}});
-    charts(s, {"minor i i bVI bVI iv iv i i", "phrygian i i bII bII i i bIII bII", "minor i i bIII bIII bVI bVI v v", "harmonic i i bVI bVI V V i i", "minor b: i i iv iv bVI bVI bVII bVII", "minor b: i i bVI bVI bIII bIII bII bII"});
-    plan(s, {"i4 b16 a16 b16 k16 b32 c16 b16 o8", "b16 a16 b16 k16 c8 a16 b32 o8", "a16 b32 c8 k16 b32 a16 o8"});
+    charts(s, {"minor i i bVI bVI iv iv i i", "phrygian i i bII bII i i bIII bII", "minor i i bIII bIII bVI bVI v v", "harmonic i i bVI bVI V V i i", "minor i bIII bVI bII", "minor i i v v bVI bVI iv iv", "harmonic i bVI iv V", "phrygian i bIII bII i",
+               "minor b: i i iv iv bVI bVI bVII bVII", "minor b: i i bVI bVI bIII bIII bII bII", "minor b: i bVI bIII bVII", "harmonic b: iv iv i i bVI bVI V V", "minor c: bVI bVI i i", "minor c: iv i bVI v"});
+    plan(s, {"i4 b16 a16 b16 k16 b32 c16 b16 o8", "b16 a16 b16 k16 c8 a16 b32 o8", "a16 b32 c8 k16 b32 a16 o8", "i8 k16 b32 a16 c8 b32 k8 o8"});
     mix(s, .5f, 2.6f, .04f, 0, .8f, 1.f, .8f, .95f);
     s.crash = .6f;
+}
+// A line of the piece's own, every note picked for a whole beat or two of them.
+std::string tremolo(const Stage& s, int salt) {
+    const std::string slow = s.riff({"xxxx", "x-xx", "xx-x", "xxx-", "x-x-"}, "1 2 3 5 6 1' 2'", 40 + salt, 4);
+    std::string out, note = "1";
+    for (size_t i = 0; i < slow.size();) {
+        if (slow[i] == ' ') { ++i; continue; }
+        if (slow[i] == '|') { out += '|'; ++i; continue; }
+        size_t e = i;
+        while (e < slow.size() && slow[e] != ' ' && slow[e] != '|') ++e;
+        if (slow[i] != '-') note = slow.substr(i, e - i);
+        for (int k = 0; k < 4; ++k) { if (!out.empty() && out.back() != '|') out += ' '; out += note; }
+        i = e;
+    }
+    return out;
 }
 void blackmetal(Stage& s) {
     if (closing(s, Voicing::Triad)) return;
     const char l = s.l;
     const bool storm = s.peak || (l == 'a' && s.bar >= 8), march = l == 'k', far = l == 'c' || l == 'i';
     // Whole chords picked as fast as the wrist goes. The tune hides inside the noise.
-    const char* wave = s.any({"1 1 1 1 3 3 3 3 5 5 5 5 3 3 3 3|1 1 1 1 3 3 3 3 6 6 6 6 5 5 5 5", "5 5 5 5 6 6 6 6 5 5 5 5 3 3 3 3|5 5 5 5 6 6 6 6 1' 1' 1' 1' 7 7 7 7", "3 3 3 3 2 2 2 2 1 1 1 1 2 2 2 2|3 3 3 3 5 5 5 5 2 2 2 2 1 1 1 1", "1' 1' 1' 1' 7 7 7 7 6 6 6 6 5 5 5 5|1' 1' 1' 1' 2' 2' 2' 2' 3' 3' 3' 3' 2' 2' 2' 2'"}, 1 + s.turn % 2);
+    const std::string wave = s.vary(2, 2) ? tremolo(s, 1 + s.turn % 2) : s.any({"1 1 1 1 3 3 3 3 5 5 5 5 3 3 3 3|1 1 1 1 3 3 3 3 6 6 6 6 5 5 5 5", "5 5 5 5 6 6 6 6 5 5 5 5 3 3 3 3|5 5 5 5 6 6 6 6 1' 1' 1' 1' 7 7 7 7", "3 3 3 3 2 2 2 2 1 1 1 1 2 2 2 2|3 3 3 3 5 5 5 5 2 2 2 2 1 1 1 1", "1' 1' 1' 1' 7 7 7 7 6 6 6 6 5 5 5 5|1' 1' 1' 1' 2' 2' 2' 2' 3' 3' 3' 3' 2' 2' 2' 2'"}, 1 + s.turn % 2);
     if (far) {
-        s.comp(CArp, s.any({"1-3-2-4-3-4-2-3-", "1-2-3-4-1-2-3-4-", "4-3-2-1-2-3-4-3-"}, 3), Voicing::Open, 4, 50, 74, .7f, 0, 1.8f); s.bed(CPad, Voicing::Open, 4, 50, 76, .66f, .4f);
+        // A clean guitar picks through the chord, a lonely line rings out, or the wind blows alone.
+        const int cold = s.vary(4, 3);
+        if (cold < 2) s.comp(CArp, s.each({"1-3-2-4-3-4-2-3-", "1-2-3-4-1-2-3-4-", "4-3-2-1-2-3-4-3-", "1---3---4---3-2-", "1-4-3-2-1-4-3-2-", "2-1-3-2-4-3-5-4-", "1-----3-----4---", "1-3-5-3-4-3-2-3-"}, 4), Voicing::Open, 4, 50, 74, .7f, 0, 1.8f);
+        else if (cold == 2) s.line(CArp, s.riff({"X-------x---x---", "X---x---x-------", "X-----x-X-------", "x---x---x---x---"}, "1 2 b3 5 b6 1'", 5), 60, {.onChord = true, .v = .74f, .gate = 1.6f});
+        s.bed(CPad, Voicing::Open, 4, 50, 76, .66f, .4f);
         if (l == 'c' || s.bar >= s.bars / 2) { s.kit(Kick, "9.......9......."); s.kit(Snare, "............8..."); s.kit(Ride, "7...6...7...6...", .9f); s.low("1---------------", 28, .8f); s.comp(CComp, "xxxxxxxxxxxxxxxx", Voicing::Triad, 3, 48, 67, .55f + .3f * s.x(), 0, 1.f); }
         return;
     }
@@ -242,7 +262,7 @@ void blackmetal(Stage& s) {
     if (s.in8 == 0) s.hit(Crash, 0, .9f);
     s.comp(CComp, march ? "X-------X-------" : "xxxxxxxxxxxxxxxx", Voicing::Triad, 3, 43, 64, march ? .95f : .9f, march ? 6 : 0, 1.f);
     s.line(CComp2, wave, 60, {.onChord = true, .v = .86f, .gate = 1.f});
-    s.low(march ? "1-------1---5---" : "1.1.1.1.1.1.1.1.", 28, .8f, .95f);
+    s.low(march ? s.each({"1-------1---5---", "1-------1-------", "1-----1-1---a---", "1---1---5---1---"}, 6) : s.each({"1.1.1.1.1.1.1.1.", "1.1.1.1.1.1.5.5.", "1111111111111111", "1---1---1---1---"}, 7), 28, .8f, .95f);
     if (s.peak || march) s.bed(CPad, Voicing::Open, 4, 53, 79, .6f, .2f);
     if (s.peak && s.bar >= s.bars / 2) s.sing(CLead, {.cells = {"X-------X-------", "X-----------x---", "X---X---X-------"}, .lo = 64, .hi = 86, .centre = 74, .v = .85f, .gate = 1.f, .leap = 2, .salt = 1});
     if (s.in8 == 7) { clear(s, CSnare, 3); tumble(s, 3, {Snare, Low, Floor}, .85f); }
@@ -358,7 +378,8 @@ void poppunkBand(Style& s) {
     drumkit(s, {{"kit_loud", 1}});
     cast(s, {{RBass, {{"bass_pick", 1}}}, {RComp, {{"gtr_drive", 1}}}, {RComp2, {{"gtr_drive", 1}}}, {RArp, {{"gtr_clean", 1}}}, {RLead, {{"gtr_lead", 1}}}});
     reply(s, {{"gtr_lead", 1}});
-    charts(s, {"major I V vi IV", "major I I IV V", "major I IV V IV", "major vi IV I V", "major I V IV IV", "major b: IV V I vi", "major b: I V vi IV", "major b: vi IV I V", "major c: IV IV vi V"});
+    charts(s, {"major I V vi IV", "major I I IV V", "major I IV V IV", "major vi IV I V", "major I V IV IV", "major I vi IV V", "major I iii IV V", "major IV I V vi", "major I V IV V", "major I iii vi IV", "major vi V IV V",
+               "major b: IV V I vi", "major b: I V vi IV", "major b: vi IV I V", "major b: IV I V V", "major b: I iii IV V", "major c: IV IV vi V", "major c: vi vi IV V", "major c: ii IV V V"});
     plan(s, {"i8 a16 p8 b16 a8 p8 b16 c8 k8 b16 b8 e4", "i4 i4 a16 b16 i4 a16 b16 k16 b24 e4", "a16 p4 b16 i8 a16 b16 c16 b16 b8 e4"});
     mix(s, .14f, 1.f, .02f, 0, .7f, .95f, .8f, .65f);
     s.crash = .9f;
@@ -367,13 +388,22 @@ void poppunk(Stage& s) {
     if (closing(s, Voicing::Power)) return;
     const char l = s.l;
     const bool hook = s.peak, verse = l == 'a', half = l == 'k' || l == 'c', intro = l == 'i';
+    // Who starts: everybody, one guitar on its own, the rhythm section, or the drummer with a riff on top.
+    const int start = s.pick(4, 6);
+    const bool early = intro && s.passed < 4 && start;
+    if (early && start == 1) { s.comp(CComp, s.any({"X-x.x.X-x.x.X-x.", "X---x.x.X---x.x.", "x.x.x.x.x.x.x.x.", "X-------X---X-x."}, 7), Voicing::Power, 3, 40, 62, .9f, 1, .98f); if (s.passed == 3) s.kit(Snare, "........9.9.9999", .9f); else s.kit(Pedal, "7...7...7...7...", .7f); return; }
     if (half) { s.kit(Kick, "9.......9.9....."); s.kit(Snare, "........9......."); s.kit(l == 'c' ? Crash : Hat, "8...8...8...8..."); }
     else { s.kit(Kick, s.any({"9.....9.9.......", "9..9....9..9....", "9.....99..9....."}, 1)); s.kit(Snare, s.last ? "....9.......9.9." : "....9.......9..."); s.kit(hook || intro ? Crash : Hat, hook || intro ? "9...8...9...8..." : "9.8.9.8.9.8.9.8.", .92f); }
     // Eighth notes with the palm down in the verse, the same chords wide open in the chorus.
     if (verse) { s.comp(CComp, s.each({"m.m.m.m.m.m.X-m.", "X-m.m.m.X-m.m.m.", "m.m.m.m.m.m.m.m."}, 2), Voicing::Power, 3, 40, 62, .95f); s.low("1.1.1.1.1.1.1.1.", 28, .92f, .9f); }
     else if (l == 'k') { s.comp(CArp, "1-2-3-4-3-2-3-4-", Voicing::Guitar, 4, 50, 74, .8f, 0, 1.4f); s.low("1---------------", 28, .85f); if (s.bar >= s.bars / 2) s.comp(CComp, "m.m.m.m.m.m.m.m.", Voicing::Power, 3, 40, 62, .6f + .4f * s.x()); }
-    else { s.comp(CComp, "x.x.x.x.x.x.x.x.", Voicing::Power, 3, 40, 62, .97f, 1, .98f); s.comp(CComp2, "X-------X-------", Voicing::Power, 3, 45, 67, .85f, 2, 1.f); s.low(s.in4 == 3 ? "1.1.1.1.1.1.a.a." : "1.1.1.1.1.1.1.1.", 28, .95f, .92f); }
-    if (intro || (hook && s.bar >= s.bars / 2)) s.line(CCounter, s.riff({"x.x.x.x-x.x.x.x-", "x-x.x-x.x-x.x-x.", "x.x-x.x.x.x-x.x."}, "3 5 6 1' 2' 3'", 3), 62, {.v = .82f, .gate = .9f});
+    else {
+        const char* strum = s.each({"x.x.x.x.x.x.x.x.", "X-x.x.X-x.x.X-x.", "x.x.xxx.x.x.xxx.", "X---x.x.X-x.x.x.", "X.x.x.X.x.x.X.x.", "X-X-x.x.X-x.x.x."}, 4);
+        if (!early || start != 2) s.comp(CComp, strum, Voicing::Power, 3, 40, 62, .97f, 1, .98f);
+        if (!early) s.comp(CComp2, s.each({"X-------X-------", "X-----X---------", "X---------X-----"}, 5), Voicing::Power, 3, 45, 67, .85f, 2, 1.f);
+        if (!early || start != 3) s.low(s.in4 == 3 ? "1.1.1.1.1.1.a.a." : s.each({"1.1.1.1.1.1.1.1.", "1.1.1.1.1.1.5.5.", "1-1.1.1-1.1.1-1.", "1.1.1.1.8.8.1.1."}, 8), 28, .95f, .92f);
+    }
+    if ((intro && !(early && start == 2)) || (hook && s.bar >= s.bars / 2)) s.line(CCounter, s.riff({"x.x.x.x-x.x.x.x-", "x-x.x-x.x-x.x-x.", "x.x-x.x.x.x-x.x.", "X---x.x.x-x.X---", "x.x.x-x.x.x.X---", "X-x.X-x.X-x.x.x."}, "3 5 6 1' 2' 3'", 3), 62, {.v = .82f, .gate = .9f});
     if (hook) s.sing(CLead, {.cells = {"x-x-x-x-X---x-x-", "X---x-x-x-x-X---", "x-x-X---x-x-X---", "X-x-x-X---x-X---"}, .lo = 62, .hi = 84, .centre = 72, .v = .95f, .gate = .95f, .leap = 2, .under = -2, .second = CCounter, .salt = 1});
     if (verse) s.sing(CLead, {.cells = {"..x-x-x-x-x-X---", "x-x-x-X---x-x-..", "..x-x-X-x-x-X---"}, .lo = 57, .hi = 78, .centre = 66, .v = .84f, .gate = .92f, .leap = 2, .salt = 2});
     if (l == 'p' || l == 'c') s.sing(CLead, {.cells = {"X-------x---X---", "X---X-------x---"}, .lo = 60, .hi = 81, .centre = 69, .v = .88f, .gate = 1.f, .leap = 2, .salt = 3});
@@ -383,9 +413,9 @@ void poppunk(Stage& s) {
 
 // ---------------------------------------------------------------- psychedelic rock
 void psychrockBand(Style& s) {
-    tempo(s, 88, 112, 134); feel(s, 0, .05f, .3f, 5);
-    drumkit(s, {{"kit_jazz", 2}, {"kit_rock", 1}});
-    cast(s, {{RBass, {{"bass_flat", 1}, {"bass_pick", 1}}}, {RComp, {{"gtr_crunch", 2}, {"gtr_echo", 1}}}, {RComp2, {{"organ", 3}, {"harpsi", 1}}}, {RArp, {{"sitar", 1}, {"gtr_echo", 2}}}, {RPad, {{"organ", 2}, {"tanpura", 1}}}, {RLead, {{"gtr_fuzz", 3}, {"organ", 1}}}});
+    tempo(s, 88, 106, 130); feel(s, 0, .05f, .3f, 5);
+    drumkit(s, {{"kit_jazz", 4}, {"kit_rock", 1}});
+    cast(s, {{RBass, {{"bass_flat", 1}, {"bass_pick", 1}}}, {RComp, {{"gtr_crunch", 5}, {"gtr_echo", 1}}}, {RComp2, {{"organ", 3}, {"harpsi", 1}}}, {RArp, {{"sitar", 1}, {"gtr_echo", 2}}}, {RPad, {{"organ", 2}, {"tanpura", 1}}}, {RLead, {{"gtr_fuzz", 3}, {"organ", 1}}}});
     reply(s, {{"organ", 1}, {"gtr_echo", 1}});
     charts(s, {"dorian i7 IV7 i7 IV7", "mixolydian I7 I7 bVII bVII", "minor i bIII IV bVI", "dorian i7 i7 bVII IV", "mixolydian I bVII IV I", "mixolydian b: IV bVII I I", "minor b: bVI bVII i i", "dorian s: i7 IV7 i7 IV7", "mixolydian s: I7 I7 I7 I7"});
     plan(s, {"i4 a16 b8 a16 b16 s32 a8 b16 o8", "i4 a8 b16 k8 s24 b16 a8 o8", "a8 b16 s16 c8 k8 s16 b16 o8"});
@@ -418,12 +448,12 @@ void psychrock(Stage& s) {
 void folkrockBand(Style& s) {
     tempo(s, 104, 132, 148); feel(s, 0, 0, .3f, 3);
     drumkit(s, {{"kit_jazz", 1}, {"kit_brush", 1}});
-    cast(s, {{RBass, {{"bass_flat", 2}, {"bass_finger", 1}}}, {RComp, {{"gtr_steel", 1}}}, {RComp2, {{"organ_soft", 2}, {"piano", 1}, {"gtr_twang", 1}}}, {RArp, {{"gtr_jangle", 3}, {"banjo", 1}}}, {RPad, {{"organ_soft", 1}}}, {RLead, {{"harmonica", 3}, {"gtr_twang", 2}, {"violin", 1}, {"flute", 1}}}});
+    cast(s, {{RBass, {{"bass_flat", 2}, {"bass_upright", 1}}}, {RComp, {{"gtr_steel", 3}, {"gtr_nylon", 1}}}, {RComp2, {{"organ_soft", 2}, {"piano", 1}, {"gtr_twang", 1}}}, {RArp, {{"gtr_jangle", 3}, {"banjo", 1}}}, {RPad, {{"organ_soft", 1}}}, {RLead, {{"harmonica", 3}, {"gtr_twang", 2}, {"violin", 1}, {"flute", 1}}}});
     reply(s, {{"gtr_twang", 1}, {"violin", 1}});
     charts(s, {"major I IV I V", "mixolydian I bVII IV I", "major I iii IV V", "major I V/7 vi IV", "major vi IV I V", "dorian i IV i bVII", "major b: IV V I vi", "major b: IV I ii V", "mixolydian b: IV I bVII I", "major c: vi iii IV V"});
     plan(s, {"i4 a16 b8 a16 b8 s8 a8 b16 e4", "i8 a16 b16 s8 a16 b8 c8 b16 e4", "a16 b8 a16 b16 c8 s8 b16 e4"});
     mix(s, .22f, 1.2f, .03f, 0, .58f, .8f, .35f, .2f);
-    s.overheads = 600;
+    s.overheads = 600; s.tape = .3f; s.old = .35f;
 }
 void folkrock(Stage& s) {
     if (closing(s, Voicing::Guitar)) return;
@@ -434,7 +464,7 @@ void folkrock(Stage& s) {
     s.hand(Tamb, hook ? "5.3.8.3.5.3.8.3." : "....7.......7...", .85f); if (s.last) tumble(s, 3, {Snare, High, Low}, .75f);
     // Twelve strings: every note has its octave, and the figure never stops.
     s.comp(CComp, s.any({"D-..d.u-..u.d.u.", "D-d.d-u-.ud-d.u.", "D---d-u-d-u-d-u-"}, 2), Voicing::Guitar, 5, 43, 71, .78f, 11);
-    const std::string bell = s.pick(2, 9) ? s.riff({"x.x.x.x.x.x.x.x.", "x.xxx.x.x.xxx.x.", "xxx.x.xxx.x.x.x."}, "1' 5 2' 3' 5 1' 6", 3) : s.any({"1 5 1' 2' 3' 2' 1' 5 1 5 1' 2' 3' 5' 3' 1'", "3' . 1' 5 . 3 5 1' 3' . 1' 5 . 6 5 .", "1' 5 3 5 2' 5 3 5 1' 5 3 5 2' 5 4 5"}, 3);
+    const std::string bell = s.pick(2, 9) ? s.riff({"x.x.x.x.x.x.x.x.", "x.x.x...x.x.x.x.", "x.x.x.x.x.x...x."}, "1' 5 2' 3' 5 1' 6", 3) : s.any({"1 5 1' 2' 3' 2' 1' 5|1 5 1' 3' 5' 3' 2' 1'", "3' 1' 5 1' 3' 1' 5 1'|2' 1' 5 1' 2' 1' 6 5", "1' 5 3' 5 2' 5 1' 5|1' 5 3' 5 4' 3' 2' 5", "5 1' 3' 5 . 1' 3' 5|5 1' 4' 5 . 1' 3' 2'"}, 3);
     if (!soft || l == 'c') { s.line(CArp, bell, 62, {.onChord = true, .v = hook || solo ? .8f : .62f, .gate = 1.5f}); if (hook || l == 'i') s.line(CArp, bell, 74, {.onChord = true, .v = .45f, .gate = 1.2f}); }
     s.low(s.any({"1---..5-1---a-..", "1-----5-1---5-a-", "1-..1-5-6-5-3-a-"}, 4), 31, .86f, .92f);
     if (hook || l == 'c') s.bed(CComp2, Voicing::Triad, 3, 55, 76, .55f, .2f); else if (s.turn > 0) s.comp(CComp2, "....x-......x-..", Voicing::Triad, 3, 57, 76, .5f);

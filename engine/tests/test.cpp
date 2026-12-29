@@ -359,7 +359,7 @@ static void variety() {
         Attacks attacks;
         int bars = 0;
         Lineup lineup;
-        std::set<int> soloists;
+        std::map<int, std::set<int>> soloists;       // who sings the tune, and in which pieces
         std::set<int> tempi, keys;
         double seconds = 0;
         int last = -1;
@@ -369,7 +369,7 @@ static void variety() {
             if (b.info.piece != last) { last = b.info.piece; titles.insert(b.info.title); tempi.insert((int)std::lround(b.bpm)); keys.insert(b.info.key); }
             for (int ch=0; ch<=CStab; ++ch) if (b.info.patch[ch]>=0)
                 lineup.emplace(b.info.section, ch, b.info.patch[ch]);
-            if (b.info.patch[CLead]>=0) soloists.insert(b.info.patch[CLead]);
+            if (b.info.patch[CLead]>=0) soloists[b.info.patch[CLead]].insert(b.info.piece);
             if (small && bars<8 && b.info.section==(id=="garage" ? 'd' : 'a')) {
                 for (auto& note : b.notes) {
                     const int part = note.ch/2;
@@ -398,12 +398,18 @@ static void variety() {
         CHECK(n >= 20 && n <= 130, "%s: %zu skladeb za 3 hodiny", styles()[(size_t)i].id.c_str(), n);
         CHECK(keys.size() >= 5, "%s: jen %zu tónin", styles()[(size_t)i].id.c_str(), keys.size());
         bool few = id == "piano" || id == "chiptune" || id == "classicalguitar";     // one instrument on purpose
+        const auto regular = std::max_element(soloists.begin(), soloists.end(), [](auto& a, auto& b) { return a.second.size() < b.second.size(); });
+        const bool stays = regular != soloists.end() && 2*regular->second.size() > n;
         if (small) {
             CHECK(patterns.size() >= n/2,
                   "%s: jen %zu odlišných rytmických odpovědí z %zu skladeb", id.c_str(),patterns.size(),n);
-            if (id=="garage") CHECK(sounds.size()>=9 && soloists.size()==1, "garage: nevyužité obsazení");
-            if (id=="ragtime") CHECK(soloists.size()==1 && soloists.count(patchIndex("piano_bright")), "ragtime: změna sólového nástroje");
-            if (id=="flamenco") CHECK(soloists.size()==1, "flamenco: nylonová kytara ztratila hlavní hlas");
+            if (id=="garage") CHECK(sounds.size()>=9 && stays, "garage: nevyužité obsazení");
+            if (id=="ragtime") CHECK(stays && regular->first==patchIndex("piano_bright"), "ragtime: změna sólového nástroje");
+            if (id=="flamenco") {                    // either of the two nylon guitars, a singer or a violin only visits
+                std::set<int> guitar = soloists[patchIndex("gtr_nylon")];
+                guitar.insert(soloists[patchIndex("gtr_concert")].begin(), soloists[patchIndex("gtr_concert")].end());
+                CHECK(2*guitar.size() > n, "flamenco: kytara vede jen %zu skladeb z %zu", guitar.size(), n);
+            }
             printf("  %s: %zu rytmických odpovědí, %zu obsazení, %zu skladeb\n",id.c_str(),patterns.size(),sounds.size(),n);
         } else if (id=="hindustaniclassical") {
             CHECK(soloists.size()>=3 && sounds.size()>=3, "nestřídají se sólisté nad tanpúrou");

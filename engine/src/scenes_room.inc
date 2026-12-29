@@ -244,12 +244,12 @@ void minimal(Stage& s) {
 
 // ---------------------------------------------------------------- orchestra
 void orchestraBand(Style& s) {
-    tempo(s, 92, 130, 158); feel(s, 0, 0, .24f, 0);
+    tempo(s, 96, 136, 162); feel(s, 0, 0, .24f, 0);
     s.metres = {{4, 3}, {3, 3}};
     drumkit(s, {{"kit_brush", 1}}, false);
     s.percKit = "orch_perc";
-    cast(s, {{RBass, {{"cellos_bass", 3}, {"contrabass", 1}}},
-             {RComp, {{"strings", 2}, {"strings_spic", 1}}},
+    cast(s, {{RBass, {{"contrabass", 2}, {"cellos_bass", 1}}},
+             {RComp, {{"strings", 4}, {"strings_spic", 1}}},
              {RComp2, {{"horns", 1}}},
              {RArp, {{"flute", 1}, {"clarinet", 1}, {"oboe", 1}}},
              {RPad, {{"strings_low", 1}, {"strings", 1}}},
@@ -259,7 +259,7 @@ void orchestraBand(Style& s) {
     charts(s, {"major I V7/7 I/3 V7 I IV I/5,V7 I", "major I I V7 V7 V7 V7 I I", "harmonic i i V7 V7 i iv i/5,V7 i", "harmonic i iio/4 V7 i bVI iv V V7", "major I vi ii/4 V7 iii vi ii,V7 I", "minor i v/b7 bVI bIII iv i iio/4 V7",
                "major b: V V I I II7 II7 V V7", "harmonic b: bIII bVII bIII iv i/b3 iio/4 V V7", "major s: vi III7 vi II7 V I/5 V7 V7", "harmonic s: iv V7 i bVI bII/4 V7 i V7"});
     plan(s, {"a16 b16 a8 s16 p4 a16 b16 e4", "i4 a16 b16 s16 a16 p8 b16 e4", "a8 a8 b16 s16 p8 a16 b8 e4"});
-    mix(s, .42f, 2.3f, 0, 0, .62f, .95f, .15f, 0);
+    mix(s, .62f, 2.8f, 0, 0, .62f, .95f, .15f, 0);
     s.timp = 1; s.rubato = .12f;
 }
 void orchestra(Stage& s) {

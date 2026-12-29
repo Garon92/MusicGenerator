@@ -182,8 +182,8 @@ void operaBand(Style& s) {
     s.metres = {{4, 3}, {3, 2}};
     drumkit(s, {{"kit_brush", 1}}, false);
     s.percKit = "orch_perc";
-    cast(s, {{RBass, {{"cellos_bass", 1}, {"contrabass", 1}}}, {RComp, {{"strings_pizz", 2}, {"harp", 2}, {"strings", 1}}}, {RComp2, {{"horns", 1}}}, {RArp, {{"clarinet", 2}, {"flute", 1}, {"oboe", 1}}}, {RPad, {{"strings", 1}}},
-             {RLead, {{"oboe", 3}, {"horns", 2}, {"clarinet", 1}, {"voice_ooh", 1}}}, {RStab, {{"brass", 1}}}});
+    cast(s, {{RBass, {{"contrabass", 3}, {"cellos_bass", 1}}}, {RComp, {{"strings_pizz", 2}, {"harp", 2}, {"strings", 1}}}, {RComp2, {{"horns", 1}}}, {RArp, {{"clarinet", 2}, {"flute", 1}, {"oboe", 1}}}, {RPad, {{"strings", 1}}},
+             {RLead, {{"oboe", 4}, {"clarinet", 1}, {"voice_ooh", 1}, {"horns", 1}}}, {RStab, {{"brass", 1}}}});
     reply(s, {{"clarinet", 1}, {"cello", 1}, {"violin", 1}, {"flute", 1}});
     charts(s, {"major I I V7/2 I IV I/5 V7 I", "harmonic i i iv i/5 iio/4 V7 i V7", "major I vi ii/4 V7 iii7 vi ii/4,V7 I", "harmonic i V7/7 i iv i/5 iio/4 V7 i", "major I I/3 IV iv I/5 V7 I I", "harmonic i bVI iio/4 V7 bVI bII/4 V7 i",
                "major b: IV IV I/3 I V7/5 V7 I V7", "major b: iii vi ii/4 V7 IV #ivo7 I/5 V7", "harmonic b: bIII bIII bVII7/2 bIII iv i/5 iio/4 V7", "harmonic b: bVI bIII iv i bII/4 i/5 V7 i", "major k: vi III7/#5 vi iv I/5 #ivo7 V7 V7"});
