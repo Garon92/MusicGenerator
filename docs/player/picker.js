@@ -1,4 +1,4 @@
-import {byId, families, featured, lights, moods, most, neon, sameMix, sign, styles} from './genres.js?v=125b';
+import {byId, families, featured, lights, moods, most, neon, sameMix, sign, styles} from './genres.js?v=125c';
 
 const $ = id => document.getElementById(id);
 const fold = text => text.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
@@ -9,6 +9,14 @@ const groups = [
     ids: styles.filter(style => style.family === name).map(style => style.id),
   })),
 ];
+
+const pen = document.createElement('canvas').getContext('2d');
+
+/** The longest word of a name in multiples of its letter size. ui.css makes the letters of a tile so small that it fits. */
+function widest(name) {
+  pen.font = '700 100px Manrope, system-ui, sans-serif';
+  return Math.max(...name.split(/[\s-]/).map(word => pen.measureText(word).width)) / 100;
+}
 
 /**
  * Moods and genres to choose from. All groups are in sight, one is open.
@@ -36,6 +44,7 @@ export function picker({toggle, play, forget}) {
     button.style.setProperty('--color', color);
     button.innerHTML = sign(id) + '<span></span>';
     button.lastChild.textContent = name;
+    button.lastChild.style.setProperty('--wide', widest(name));
     button.onclick = () => hold(button, () => toggle(id));
     return button;
   }

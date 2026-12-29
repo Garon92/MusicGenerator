@@ -238,7 +238,7 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.25.1** používá pro nové skladby [12. generaci skladatele](engine/src/compose.h).
+**Verze 1.25.2** používá pro nové skladby [12. generaci skladatele](engine/src/compose.h).
 V ní má 92 žánrů [vlastní partituru](engine/src/scenes.cpp) s rytmem, basou, doprovodem i melodií. Je v ní také
 seznam [hostujících nástrojů](engine/src/scenes_guests.inc) a [vyvážení zvuku](engine/src/scenes_desk.inc) podle nahrávek žánru.
 K [původním stylům](engine/data/styles.inc) přibyly [elektronika, soul a hip-hop](engine/data/beats.inc),
@@ -552,7 +552,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.25.1** uses [composer generation 12](engine/src/compose.h) for new pieces. The rule-based
+Version **1.25.2** uses [composer generation 12](engine/src/compose.h) for new pieces. The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

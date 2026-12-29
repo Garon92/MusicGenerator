@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,6 +71,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
@@ -183,8 +185,10 @@ private fun Modifier.strike(on: Boolean): Modifier {
 private fun Tile(style: Style, on: Boolean, full: Boolean, onToggle: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     val c = style.color
+    // Room for two lines everywhere, so that all tiles in a row are equally high.
+    val least = 65.dp + with(LocalDensity.current) { 11.5.sp.toDp() } * 2.6f
     Column(
-        Modifier.fillMaxWidth().heightIn(min = 90.dp).alpha(if (full && !on) 0.5f else 1f)
+        Modifier.fillMaxWidth().heightIn(min = least).alpha(if (full && !on) 0.5f else 1f)
             .then(if (on) Modifier.dropShadow(shape, Shadow(20.dp, c, alpha = 0.34f)).clip(shape).background(Ink.night) else Modifier.clip(shape))
             .background(Brush.linearGradient(if (on) listOf(c.copy(alpha = 0.3f), c.copy(alpha = 0.22f)) else listOf(c.copy(alpha = 0.14f), c.copy(alpha = 0.05f))))
             .border(1.dp, if (on) c else c.copy(alpha = 0.18f), shape)
@@ -194,15 +198,28 @@ private fun Tile(style: Style, on: Boolean, full: Boolean, onToggle: () -> Unit)
     ) {
         Sign(style.id, c, Modifier.size(35.dp).strike(on), lit = on)
         Spacer(Modifier.height(8.dp))
-        BasicText(
-            stringResource(style.title),
-            style = TextStyle(
-                color = if (on) Color.White else Color(0xFFDCDCE6), fontFamily = Plain, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, lineHeight = 14.sp,
-                textAlign = TextAlign.Center, lineBreak = LineBreak.Heading, hyphens = Hyphens.Auto,
-            ),
-            maxLines = 3, overflow = TextOverflow.Ellipsis,
-        )
+        Label(stringResource(style.title), if (on) Color.White else Color(0xFFDCDCE6))
     }
+}
+
+/** A word is never divided: one wider than the tile gets smaller letters. Only very large system letters need a hyphen. */
+@Composable
+private fun Label(text: String, color: Color, modifier: Modifier = Modifier, size: Float = 11.5f, lines: Int = 3) = BoxWithConstraints(modifier) {
+    // Android does not break a line after a hyphen by itself.
+    val name = if (text.length > 12) text.replace("-", "-\u200B") else text
+    val style = TextStyle(
+        color = color, fontFamily = Plain, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = (size * 1.22f).sp,
+        textAlign = TextAlign.Center, lineBreak = LineBreak.Heading,
+    )
+    val letters = rememberTextMeasurer(1)
+    val widest = remember(name, letters) { name.split(' ', '\u200B').maxOf { letters.measure(it, style, softWrap = false, maxLines = 1).size.width } }
+    val room = constraints.maxWidth * 0.98f
+    // Two short words look better below each other than squeezed between the edges.
+    val air = with(LocalDensity.current) { ((room - widest) / 2).toDp() }.coerceIn(0.dp, 4.dp)
+    BasicText(
+        name, Modifier.padding(horizontal = air), maxLines = lines, overflow = TextOverflow.Ellipsis,
+        style = style.copy(fontSize = style.fontSize * (room / widest).coerceIn(0.8f, 1f), hyphens = if (room / widest < 0.8f) Hyphens.Auto else Hyphens.None),
+    )
 }
 
 @Composable
@@ -279,10 +296,7 @@ internal fun Groups(shelves: List<Shelf>, open: Int, tuning: Tuning, low: Boolea
                             Modifier.align(Alignment.TopEnd).offset(1.5.dp, (-1.5).dp).size(15.dp).background(Ink.night, CircleShape).padding(2.5.dp).background(Color.White, CircleShape),
                         )
                     }
-                    BasicText(
-                        stringResource(shelf.short), Modifier.padding(bottom = 3.dp), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(if (on) Ink.paper else Ink.quiet, if (low) 10.sp else 11.5.sp, FontWeight.Bold, fontFamily = Plain, textAlign = TextAlign.Center, lineHeight = if (low) 12.sp else 14.sp, lineBreak = LineBreak.Heading),
-                    )
+                    Label(stringResource(shelf.short), if (on) Ink.paper else Ink.quiet, Modifier.padding(bottom = 3.dp), if (low) 10f else 11.5f, lines = 2)
                 }
             }
             if (row.size < across) Spacer(Modifier.weight((across - row.size).toFloat()))
