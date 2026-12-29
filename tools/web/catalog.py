@@ -79,11 +79,24 @@ def render():
     )
 
 
+def generations():
+    """The newest composer as the engine, the app and the web know it."""
+    known = dict(re.findall(r"(\w+Generation) = (\w+)", (ROOT / "engine/src/compose.h").read_text(encoding="utf-8")))
+    newest = known["CurrentGeneration"]
+    while not newest.isdigit():
+        newest = known[newest]
+    app = (ANDROID / "java/cz/garon/musicgenerator/model/Library.kt").read_text(encoding="utf-8")
+    web = (OUTPUT.parent / "app.js").read_text(encoding="utf-8")
+    return dict(engine=newest, app=re.search(r"CURRENT_GENERATION = (\d+)", app)[1], web=re.search(r"const generation = (\d+)", web)[1])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Fail if the published catalog is out of date")
     args = parser.parse_args()
     content = render()
+    if len(set(generations().values())) > 1:
+        parser.error(f"Everybody has to play the same composer: {generations()}")
     if args.check:
         if not OUTPUT.is_file() or OUTPUT.read_text(encoding="utf-8") != content:
             parser.error("Web catalog is out of date. Run python3 tools/web/catalog.py")

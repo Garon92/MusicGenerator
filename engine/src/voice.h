@@ -20,8 +20,10 @@ struct Note {
     float bend = 0;         // semitones, detunes the second take of a doubled guitar
     float legato = 0, arc = 0, nail = 0, thin = 0, rise = 0;
     const Contour* shape = nullptr;  // the weight of a drum in this kind of music
-    bool steady = false;
+    bool steady = false, guest = false;
     bool outgoing = false;  // queued before a manual jump
+    double tape = 0, pace = 0;       // a recorded performance: the frame that belongs to the start of this note and how fast the beat runs through the recording
+    float crowd = 0;                 // how much of it is heard a second time from the sides
 };
 
 class Voice {
@@ -38,6 +40,8 @@ public:
     void release(float seconds = -1);
     void handoff(float seconds, float overlap);
     void retire();
+    bool goesOn(const Note& n, int delay) const;            // the same performance, one bar on
+    void follow(const Note& n, int delay);
     void render(float* L, float* R, int n, float cutMacro);   // adds to the buffers
 
 private:
@@ -51,6 +55,8 @@ private:
     void vocalCut(float* L, float* R, int n);
     void choir(float* L, float* R, int n);
     void effect(float* L, float* R, int n);
+    void perform(float* L, float* R, int n);
+    void keepUp();
     float envelope();                                       // amplitude at the next control step
 
     const Patch* p = nullptr;
@@ -71,6 +77,9 @@ private:
     float ringGain = 0, ringTime = 0;
     float palmLoss = 0, palmCut = 0;
     float layer = 0, layerTravel = 0;
+    double head = 0, before = 0, beat = 0, pace = 0;        // where a performance is read, where it was read before it jumped, and where the beat of the band is
+    float cross = 1, crowd = 0;
+    int calm = 0;
     bool damping = false;
     Rng rng;
     float sr = 48000, vel = 0.7f, amp = 1, base = 60, slide = 0, slideTime = 0.05f, swell = 0, mute = 0, panL = 0.7f, panR = 0.7f;

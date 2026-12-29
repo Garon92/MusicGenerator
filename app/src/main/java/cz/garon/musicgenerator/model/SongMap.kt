@@ -10,7 +10,17 @@ data class SongBar(
     val bpm: Double,
     val activity: Float,
     val parts: Int,
-)
+    /** Places of the genres in the engine's list, -1 = nobody leads. */
+    val leader: Int = -1,
+    val guest: Int = -1,
+    private val way: Char = '-',
+) {
+    /** The guest's own band plays. */
+    val visited get() = way == 'g'
+
+    /** The guest plays with the band for more than an answer or an accompaniment. */
+    val shared get() = way in "sftu"
+}
 
 /** Time is measured along the actual tempo curve. All bar indices here start at zero. */
 class SongMap private constructor(val bars: List<SongBar>, val durationMs: Long) {
@@ -32,7 +42,7 @@ class SongMap private constructor(val bars: List<SongBar>, val durationMs: Long)
     }
 
     companion object {
-        private const val WIDTH = 7
+        private const val WIDTH = 10
 
         fun from(rows: DoubleArray): SongMap? {
             if (rows.isEmpty() || rows.size % WIDTH != 0) return null
@@ -43,7 +53,10 @@ class SongMap private constructor(val bars: List<SongBar>, val durationMs: Long)
                 if (!seconds.isFinite() || seconds <= 0.0) return null
                 val start = (elapsed * 1000).roundToLong()
                 elapsed += seconds
-                SongBar(rows[i].toInt().toChar(), rows[i + 1].toInt(), start, rows[i + 3].toFloat(), rows[i + 4], rows[i + 5].toFloat(), rows[i + 6].toInt())
+                SongBar(
+                    rows[i].toInt().toChar(), rows[i + 1].toInt(), start, rows[i + 3].toFloat(), rows[i + 4], rows[i + 5].toFloat(), rows[i + 6].toInt(),
+                    rows[i + 7].toInt(), rows[i + 8].toInt(), rows[i + 9].toInt().toChar(),
+                )
             }
             return SongMap(bars, (elapsed * 1000).roundToLong())
         }

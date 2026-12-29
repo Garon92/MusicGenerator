@@ -1,8 +1,8 @@
-import createGenerator from './generator.js?v=126b';
+import createGenerator from './generator.js?v=127a';
 
 // No shared memory, server-side render, or dependence on foreground tab timers.
 // A small queue in the worklet provides backpressure, even in a hidden tab.
-const wasm = new URL('generator.wasm?v=126b', import.meta.url);
+const wasm = new URL('generator.wasm?v=127a', import.meta.url);
 const code = WebAssembly.compileStreaming(fetch(wasm))
   .catch(async () => WebAssembly.compile(await (await fetch(wasm)).arrayBuffer()));
 const engine = code.then(module => createGenerator({
@@ -32,10 +32,11 @@ function prepare({id, seed, gen = 12, mixes, bar, cue}) {
   const [title, , banks, ...rows] = score.split('\n').slice(0, -1);
   let duration = 0;
   const bars = rows.map(row => {
-    const [section, bpm, seconds, chord, energy, activity, notes] = row.split(' ');
+    const [section, bpm, seconds, chord, energy, activity, leader, guest, way, notes] = row.split(' ');
     const start = duration;
     duration += +seconds;
-    return {start, beat: 60 / bpm, section, bpm: Math.round(+bpm), chord, energy: +energy, activity: +activity, notes};
+    return {start, beat: 60 / bpm, section, bpm: Math.round(+bpm), chord, energy: +energy, activity: +activity, notes,
+      cast: leader === '-' || guest === '-' ? [] : [leader, guest], way};
   });
   const pending = new Map();
   for (const token of banks.split(' ').filter(Boolean)) {
@@ -55,7 +56,7 @@ async function hire() {
   const count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 3) - 2));
   const module = await code;
   for (let i = helpers.length; i < count; i++) {
-    const worker = new Worker(new URL('helper.js?v=126b', import.meta.url), {type: 'module'});
+    const worker = new Worker(new URL('helper.js?v=127a', import.meta.url), {type: 'module'});
     const helper = {worker, task: null, name: null};
     worker.postMessage({module});
     worker.onmessage = ({data}) => {

@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include "idiom.h"
+#include "manners.h"
 
 namespace mg {
 
@@ -28,12 +29,13 @@ struct Settings {
     int key = -1, mode = -1, metre = -1;
     uint32_t families = 0;                                     // allowed instrument families, 0 = all
     int band[BandCount]{-1, -1, -1, -1, -1};                   // pinned style indices, -1 = automatic
+    bool words = true;                                         // somebody may rap or sing
     bool operator==(const Settings&) const = default;
 };
 const std::vector<const char*>& familyNames();                 // order of the bits in Settings::families
 
 // Channels of the mixer: every part has two, so a new instrument comes in while the old one still rings.
-enum Chan : int { CKick, CSnare, CHats, CCym, CPerc, CBass, CComp, CComp2, CPad, CArp, CLead, CCounter, CStab, CTex, CRiser, CImpact, CTimp, ChanCount };
+enum Chan : int { CKick, CSnare, CHats, CCym, CPerc, CBass, CComp, CComp2, CPad, CArp, CLead, CCounter, CStab, CTex, CRiser, CImpact, CTimp, CVoice, ChanCount };
 
 struct NoteOut {
     float beat, dur;
@@ -45,6 +47,8 @@ struct NoteOut {
     float thin = 0;              // Hz, the low cut of the microphone over a cymbal
     float rise = 0;              // s, how softly the note begins
     bool guest = false;          // played by the genre that visits the piece, see duet.cpp
+    float from = 0, stride = 1;  // words: beats into the block (key) of the performer, and how many of its beats pass in one of the band's
+    float shift = 0, crowd = 0;  // words: semitones, and how much of a crowd joins in
 };
 struct ChannelSet { int ch; int patch; std::string bank; float gain, pan, rev, dly, low = 0, high = 0, corner = 5000; int strokes = -1; float tune = 0; bool solo = false; };   // solo: heard like the tune, on any channel
 // How the drums of a given kit begin and die away in one genre, against the bare recording.
@@ -75,6 +79,9 @@ struct MixState {
     float echoSend[ChanCount]{}; // additive throws on individual instruments, scoped to this bar
     float v[MixCount]{}, delayBeats = 0.75f, expressionDb = 0;
     bool breakdown = false, clarity = false;
+    uint32_t ahead = 0;          // channels that have to be heard through the band
+    float clear = -99;           // how far above it their middle has to stand, dB
+    uint32_t stage = 0;          // another band stands in for the usual one, as loud as that: a number for each guest and piece
 };
 
 enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
@@ -88,7 +95,9 @@ inline constexpr int PlayerGeneration = 10;
 inline constexpr int GenreGeneration = 11;
 inline constexpr int SceneGeneration = 12;
 inline constexpr int GuestGeneration = 13;
-inline constexpr int CurrentGeneration = GuestGeneration;
+inline constexpr int ShareGeneration = 14;
+inline constexpr int VoiceGeneration = 15;                     // not yet
+inline constexpr int CurrentGeneration = ShareGeneration;
 
 // Several genres never play all at once. One leads the piece with its whole band and another one visits it. The shares
 // are odds: a genre with 60 % leads six pieces out of ten. The same seed and shares always give the same two, and a
@@ -139,6 +148,7 @@ struct Info {
     int assigned[RoleCount]{};                                 // includes parts resting in this bar
     int leader = -1, guest = -1;                               // who leads the piece and who visits it, -1 = nobody
     char way = 0;                                              // what the guest does in this bar, a letter of duet.cpp
+    int singer = -1;                                           // who raps or sings in this bar, see singers.h
 };
 
 struct BarOut {
@@ -173,9 +183,11 @@ struct Spec {   // the settings with everything automatic filled in
 extern float kSession;               // tools only: 0 records every piece on the same day
 extern bool kVisitors;               // tests only: false leaves the regular band of a genre on its own
 extern char kWay;                    // tools only: what the guest of a piece does all the time, 0 = as it fits
+extern char kOnly;                    // tools only: g plays just the guest of a piece, b just the band
 extern float kTweak[ChanCount];
 
 struct Stage;
+struct Block;
 class Composer {
 public:
     explicit Composer(uint64_t seed, int generation = CurrentGeneration) : root(seed), newest(generation) {}
@@ -187,13 +199,14 @@ public:
                 int generation = CurrentGeneration);
     void resume(Composer&& prepared, BarOut& entry);
     static Spec preview(const Settings& s, int version = CurrentGeneration);                    // what "automatic" means for these styles
-    static std::vector<std::string> banks(const Settings& s, uint64_t pieceSeed, int generation = CurrentGeneration);  // recorded instruments a piece may use
+    static std::vector<std::string> banks(const Settings& s, uint64_t pieceSeed, int generation = CurrentGeneration, Cast now = {});  // recorded instruments a piece may use
     std::vector<std::string> openingBanks(const Settings& s) const; // actually played on a manual skip
     uint64_t seedOf(int piece) const { return seedOf(piece, want); }
     uint64_t seedOf(int piece, const Settings& s) const;       // of a piece that would begin with these settings
     int version() const { return generation; }
     int pieceIndex() const { return pieceNo; }
     const Cast& casting() const { return cast; }               // who leads this piece and who visits it
+    int expected() const { return visit.next >= 0 && visit.until - pieceBar <= 12 ? visit.next : -1; }   // the guest who takes over soon
     bool enabledChannel(int chan) const { return slots[chan].on || seats[chan].taken; }
     bool turnsOver(const Settings& s) const;                   // these shares put another genre in the lead
     std::function<bool(const std::string&)> ready;             // asked before an instrument changes; empty = always
@@ -279,7 +292,8 @@ private:
     // ---- a guest of another genre (duet.cpp)
     struct Tone { float at, dur; int key; float vel; };
     using Tones = std::vector<Tone>;
-    enum class Way : char { Rest = '-', Colour = 'c', Answer = 'a', Shadow = 's', Front = 'f', Trade = 't', Together = 'u' };
+    enum class Way : char { Rest = '-', Colour = 'c', Answer = 'a', Shadow = 's', Front = 'f', Trade = 't', Together = 'u', Stage = 'g' };
+    enum class Company : char { Whole, Over, Alone };          // on the stage: the guest's whole band, its players over the leader's beat, its players without any
     struct Reply { float at = -1; int phrase = -1; bool cut = false; };   // when in the bar the answer begins and which bar of the guest's own tune it is
     struct Page {                                              // what a guest reads: a section of its own over somebody else's chords
         char letter = 'b';
@@ -301,15 +315,17 @@ private:
         size_t sec = ~size_t(0);
         int from = 0, bars = 0;
         int phrase = 0;                                        // where in its own tune the guest begins
-        int habit = -1, lift = -1;                             // which of its habits comes along and the chair it sits on
+        int habit = -1, lift = -1, also = -1, aside = -1;      // which of its habits come along, one or two, and the chairs they sit on
         bool beat = false, bass = false, thirds = false, below = true;
         float swing = .5f;                                     // where the second half of the leader's beats falls
         char letter = 'b';                                     // the section of its own piece its tune comes from
         std::vector<int> turn;                                 // who carries the tune: 0 the leader, 1 the guest, 2 both
         std::vector<Reply> reply;
         std::vector<bool> stops;                               // the band falls silent and leaves the soloist alone
-        bool rests[17]{};                                      // parts of the band that make room
+        bool rests[ChanCount]{};                               // parts of the band that make room
         Page tune, band;
+        Company company = Company::Alone;
+        bool theme = false, enters = false, leaves = false;    // the guest plays the leader's tune, comes in, hands back
     };
     struct Visit {
         std::vector<Composer> voice, band;                     // the guest twice, as the soloist and as the player of its habits: whole composers of their own genre
@@ -322,9 +338,18 @@ private:
         Way last = Way::Rest;
         std::map<char, Way> course;
         std::map<char, std::vector<Tones>> own;                 // its tune in every section, read for its rhythm
-        std::map<char, std::array<float, 3>> fit;              // how well its habits sit in every section of the leader
+        std::vector<Habit> habits;                             // what it can play along
+        std::map<char, std::array<float, 8>> fit;              // and how well that sits in every section of the leader
+        std::vector<char> board;                               // whose every bar of the piece is: l the leader's, g the guest's, t both (storyboard.cpp)
+        float along = 1;                                       // how much of the guest there is in the leader's bars
+        bool asked = false;                                    // somebody has just asked for more of it
+        int came = -1, until = 0, next = -1;                   // the bar in which it came, in which the next guest takes over, and who that is
+        bool follows = false;                                  // the guest before it has just been on the stage
+        int stages = 0, staged = -9, page = 0;                 // how often it had the stage, the last such bar and where its music goes on
+        float rings = 0;                                       // how far its last notes there reach into the next bar
+        float s8 = 0, s16 = 0, hum = 0, lay = 0;               // its own time
     };
-    struct Seat { bool taken = false; int side = 0, from = -1; float gain = 0; ChannelSet own{}; int patch = -1; std::string bank; };
+    struct Seat { bool taken = false, back = false; int side = 0, from = -1; float gain = 0; ChannelSet own{}; int patch = -1; std::string bank; };
     Cast cast;
     Plan plan;
     Visit visit;
@@ -342,15 +367,43 @@ private:
     void prepareGuest();
     void invite();
     void pack(BarOut& o);                                      // everything the guest may need during the piece
-    void planVisit();
+    void planVisit(char stand = 0, int most = 0);
+    std::array<float, 3> leaning() const;
+    std::vector<int> lineUp() const;
+    void planRelief();
+    void relieve();
+    void drawBoard();
+    void tellStory();
+    void planStage(int bars);
+    bool onStage(int from) const;                              // does this player of the guest come on the stage at all
     void join(BarOut& o);
     bool joinEarly(BarOut& o);                                 // while the guest's instruments are still loading
     Page pageFor(char letter, int from, int at, int total, unsigned needs);
     BarOut recite(const Page& page, int from);
-    BarOut visitBar(std::vector<Composer>& who, const Page& page, int from);
+    BarOut visitBar(std::vector<Composer>& who, const Page& page, int from, bool own = false);
     void take(BarOut& o, int chan, int from, float gain, bool solo);
     void release(BarOut& o, int chan);
     int sideNow(int chan) const { return seats[chan].taken ? seats[chan].side : slots[chan].side; }
+
+    // ---- somebody who raps or sings (vocals.cpp)
+    struct Turn { int bar = 0, block = 0; float crowd = 0; };  // a block of words begins in this bar of the piece
+    struct Vocal {
+        int singer = -1, genre = -1;
+        float stride = 1, shift = 0;                           // beats of the performer in one of the band's, semitones
+        bool visitor = false;                                  // came with the guest
+        bool on = false;                                       // is performing now
+        std::vector<Turn> turns;
+    };
+    Vocal vocal;
+    void castSinger();
+    float paced(float tempo) const;
+    void planWords();
+    const Turn* turnIn(int at) const;
+    const Block& blockOf(const Turn& t) const;
+    int lengthOf(const Turn& t) const;                         // in bars of the band
+    bool mayPerform() const;
+    void makeRoom(BarOut& o);
+    void words(BarOut& o);
 
     struct Lent { int piece = -1; size_t sec = 0; char letter = 'a'; };
     std::map<int, Lent> lent;                                 // the section of its own score a guest plays from

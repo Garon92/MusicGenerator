@@ -131,6 +131,8 @@ void Composer::newPiece() {
         }
     }
     metre = sharedMetre(metre);
+    castSinger();
+    spec.bpm = paced(spec.bpm);
     beats = metre == 6 || metre == 3 ? 3.f : (metre == 7 ? 3.5f : (float)metre);
 
     if (have.key >= 0) key = have.key;
@@ -239,6 +241,7 @@ void Composer::newPiece() {
     motif.clear();
     if (generation >= MotifGeneration && spec.src[RLead] >= 0) makeMotif();
     ringing = false;
+    planWords();
 }
 
 Composer::Material& Composer::material(char letter) {
@@ -523,6 +526,7 @@ BarOut Composer::play() {
         }
         spec.bpm = t.bpm;
         if (morphLeft > 0) spec.bpm = resolve(have, to, pieceSeed, generation).bpm;
+        spec.bpm = paced(spec.bpm);
         if (clock.on) {                                        // a guest keeps the time of its host
             spec.s8 = clock.s8, spec.s16 = clock.s16, spec.hum = clock.hum, spec.lay = clock.lay;
             spec.bpm = bpm = clock.bpm;
@@ -734,6 +738,7 @@ BarOut Composer::play() {
     }
     o.mix.v[MSide] *= layer[RKick] > 0 ? 1.f : 0.f;
     if (spec.produced) balance(o.mix);
+    makeRoom(o);
     float beatSec = 60.f / (float)o.bpm;
     o.mix.delayBeats = beatSec > 0.62f ? 0.5f : (metre == 4 ? 0.75f : 0.5f);
 
@@ -766,6 +771,7 @@ BarOut Composer::play() {
     I.guest = cast.guest;
 
     if (generation >= PlayerGeneration) interpret(o);
+    words(o);
     return o;
 }
 

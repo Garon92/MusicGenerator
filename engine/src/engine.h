@@ -7,6 +7,7 @@
 #include <queue>
 #include "bank.h"
 #include "compose.h"
+#include "singers.h"
 #include "voice.h"
 
 namespace mg {
@@ -17,7 +18,7 @@ float patchTrim(int patch);
 constexpr BandPart levelPart(int channel) {
     if (channel <= CPerc || channel == CTimp) return BandDrums;
     if (channel == CBass) return BandBass;
-    if (channel == CLead || channel == CCounter) return BandLead;
+    if (channel == CLead || channel == CCounter || channel == CVoice) return BandLead;
     return BandBacking;
 }
 
@@ -26,7 +27,7 @@ struct Meter { int64_t frame = 0; float chan[ChanCount]{}; float low = 0, mid = 
 // composer's clock, independent of slider events, load times and audio buffering.
 struct Cue { int bar; Settings settings; };
 using Timeline = std::vector<Cue>;
-struct BarInfo { char section; int bar; double seconds; float energy; double bpm; float activity; unsigned parts = 0; };
+struct BarInfo { char section; int bar; double seconds; float energy; double bpm; float activity; unsigned parts = 0; int leader = -1, guest = -1; char way = 0; };
 struct Mark {
     int64_t frame = 0;
     double bpm = 120;
@@ -89,7 +90,8 @@ private:
         int quiet = 1 << 20;
         bool old = false;                                // its part already plays on the other slot
         bool solo = false;                               // stands in front like the tune, whatever its number
-        int strokes = -1;
+        bool guest = false;                              // tools only: whose last note was it
+        int strokes = -1, singer = -1;
         float tune = 0;                                  // semitones, how the drums were tuned for this piece
         std::array<uint32_t, 128> takes{};
         std::string bank;
@@ -104,6 +106,7 @@ private:
     void releaseOld(int64_t at);
     void configure(Channel& c, const ChannelSet& s);
     void start(const Note& n, int delay, uint32_t take);
+    void speak(const Note& n, int delay);
 
     int sr;
     Composer composer;
@@ -193,12 +196,18 @@ private:
     Biquad tiltLow, tiltHigh, busBody, kLow, kHigh;
     Biquad hallCut, roomCut, echoCut, backingEq;
     float leadFocus = 0;
+    Biquad pocketBand, pocketKit, earLow, earHigh;             // the band steps back for whoever has to be heard through it
+    float making = 0, aheadNow = 0, coverNow = 0;
     float drumAttack = 12, drumRelease = .25f, drumColour = 0, drumRoom = 1;
     Compressor glue, drumGlue;
     Limiter limiter;
     double kSum = 0, beforeFaders = 0, afterFaders = 0;
     int kCount = 0;
     float agcDb = 0, agcMeasured = -20, agcShort = -30, expressionDb = 0;
+    float stageDb = 0, stageNow = 0, stageEase = 0;            // what brings a visiting band to the loudness of the one before it
+    bool stageOn = false;
+    uint32_t stageWho = 0;                                     // the band it was measured on
+    int guestNow = -1, nextGuest = -1;                         // whose instruments were asked for
     float buf[2][kBlock]{};
     float out[2 * kBlock]{};
     int have = 0, used = 0;

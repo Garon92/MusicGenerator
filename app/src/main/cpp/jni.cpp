@@ -122,8 +122,9 @@ NATIVE(void, replay)(JNIEnv* env, jobject, jlong h, jlong seed, jint key, jint m
 NATIVE(jdoubleArray, songMap)(JNIEnv* env, jobject, jlong seed, jint key, jint mode, jdouble tempo, jobjectArray rows, jint generation) {
     auto bars = Engine::map((uint64_t)seed, key, mode, tempo, readScore(env, rows), generation);
     std::vector<double> data;
-    data.reserve(7 * bars.size());
-    for (const auto& b : bars) data.insert(data.end(), {(double)b.section, (double)b.bar, b.seconds, b.energy, b.bpm, b.activity, (double)b.parts});
+    data.reserve(10 * bars.size());
+    for (const auto& b : bars) data.insert(data.end(), {(double)b.section, (double)b.bar, b.seconds, b.energy, b.bpm, b.activity, (double)b.parts,
+                                                         (double)b.leader, (double)b.guest, (double)b.way});
     auto out = env->NewDoubleArray((jsize)data.size());
     if (!data.empty()) env->SetDoubleArrayRegion(out, 0, (jsize)data.size(), data.data());
     return out;
@@ -177,14 +178,16 @@ NATIVE(void, render)(JNIEnv* env, jobject, jlong h, jobject buffer, jint frames,
 NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray out) {
     Mark m; Meter q;
     if (!of(h)->engine->at(frame, &m, &q)) return false;
+    constexpr int band = 17;                                   // the instruments, everything before the voice
+    static_assert(band == CVoice);
     float v[75 + RoleCount]; int n = 0;
-    for (float x : q.chan) v[n++] = x;
+    for (int ch = 0; ch < band; ++ch) v[n++] = q.chan[ch];
     v[n++] = q.low; v[n++] = q.mid;
     v[n++] = barPhase(m, frame, of(h)->engine->rate());
     v[n++] = (float)m.bpm; v[n++] = m.beats; v[n++] = m.info.energy;
     for (int x : {m.info.bar, m.info.bars, m.info.pieceBar, m.info.pieceBars, m.info.key, m.info.home, m.info.mode, m.info.metre, (int)m.info.section}) v[n++] = (float)x;
     v[n++] = m.info.morph; v[n++] = (float)m.info.piece; v[n++] = (float)(m.beats * 60.0 / m.bpm);
-    for (int x : m.info.patch) v[n++] = (float)x;
+    for (int ch = 0; ch < band; ++ch) v[n++] = (float)m.info.patch[ch];
     for (int x : m.info.source) v[n++] = (float)x;
     v[n++] = m.info.valence; v[n++] = m.info.liveliness;
     v[n++] = (float)m.info.startMode; v[n++] = (float)m.startKey; v[n++] = (float)m.cue; v[n++] = (float)m.revision;

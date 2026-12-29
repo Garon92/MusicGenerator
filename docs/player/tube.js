@@ -1,4 +1,4 @@
-import {byId, least, most, sign} from './genres.js?v=126b';
+import {byId, least, most, sign} from './genres.js?v=127a';
 
 const narrow = 42;   // px, the capsule of the smallest share (.capsule in ui.css)
 

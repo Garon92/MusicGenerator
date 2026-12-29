@@ -8,8 +8,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SongMapTest {
-    private fun bar(section: Char, number: Int, seconds: Double) =
-        doubleArrayOf(section.code.toDouble(), number.toDouble(), seconds, 0.62, 240.0 / seconds, 1.3, 4.0)
+    private fun bar(section: Char, number: Int, seconds: Double, way: Char = '-') =
+        doubleArrayOf(section.code.toDouble(), number.toDouble(), seconds, 0.62, 240.0 / seconds, 1.3, 4.0, 3.0, 8.0, way.code.toDouble())
 
     @Test
     fun exportChecksAllBarsAndOnlyThePartsThatWillBeHeard() {
@@ -19,6 +19,14 @@ class SongMapTest {
         assertEquals(false, map.audible(mix.withLevel(MixPart.Lead, 0)))
         assertEquals(false, map.audible(mix.toggleSolo(MixPart.Drums)))
         assertEquals(true, map.audible(mix.toggleSolo(MixPart.Backing)))
+    }
+
+    @Test
+    fun everyBarSaysWhoseItIs() {
+        val map = requireNotNull(SongMap.from(bar('i', 0, 3.0) + bar('a', 0, 2.0, 'g') + bar('a', 1, 2.0, 'u') + bar('a', 2, 2.0, 'a')))
+        assertEquals(listOf(false, true, false, false), map.bars.map { it.visited })
+        assertEquals(listOf(false, false, true, false), map.bars.map { it.shared })
+        assertEquals(setOf(3 to 8), map.bars.map { it.leader to it.guest }.toSet())
     }
 
     @Test

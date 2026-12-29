@@ -16,10 +16,12 @@ Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hr
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
 
-**Verze 1.26** míchá žánry jinak. V každé skladbě jeden žánr **vede** se svou celou kapelou a druhý u něj **hostuje**
-se svým sólovým nástrojem. Host odpovídá v pauzách melodie, přidá se druhým hlasem, vezme si sólo a v posledním refrénu
-si často zahrají spolu. Procenta určují, kdo povede častěji. Neonový kruh ukazuje, kdo s kým hraje, a každý tón v něm
-zazáří v barvě žánru, od kterého zazněl.
+**Verze 1.27** pustí druhý žánr ke slovu hned od začátku. Host teď hraje s celou svou kapelou, vrací se podle svého
+podílu a při 35 % mu patří zhruba třetina skladby. Hlasitá kapela mu udělá místo, takže v metalu nezapadne ani klavír.
+Ze tří a víc žánrů se hosté vystřídají už během jedné skladby. Vlna pod názvem ti barvou ukáže, kde který žánr hraje.
+
+Od verze **1.26** má každá skladba žánr, který **vede**, a žánr, který u něj **hostuje**. Procenta určují, kdo povede
+častěji. Neonový kruh ukazuje, kdo s kým hraje, a každý tón v něm zazáří v barvě žánru, od kterého zazněl.
 
 **Verze 1.25** má nové ovládání. Stačí klepnout na náladu, třeba **Kavárna** nebo **Noční jízda**,
 a hudba začne hrát. Všechny skupiny žánrů vidíš najednou, nic nezajíždí do strany. Mix je jeden barevný pruh
@@ -104,7 +106,7 @@ Ovládání zůstává dole.
 1. Klepni na **náladu** a hudba hned začne hrát. Nebo otevři skupinu, třeba **Rock a metal**, a rozsviť žánr.
    Barvy skupin jdou po duze od růžového popu přes červený rock a zlatou Afriku až k fialovému funku.
 2. Přidej další žánr a hned začne vést, ten původní u něj hostuje. Vejde se jich pět. V pruhu **Tvůj mix**
-   táhni za předěl mezi dvěma žánry a určíš, kdo povede častěji. Křížkem žánr vyhodíš.
+   táhni za předěl mezi dvěma žánry a určíš, čeho bude víc. Křížkem žánr vyhodíš.
 3. Nový výběr začne nejpozději dalším taktem, jakmile jsou připravené nástroje. Když v pruhu převáží
    jiný žánr než ten, který právě vede, ujme se vedení hned.
 4. Po každé změně se dole na chvíli ukáže možnost ji vzít zpátky. Skladba se vrátí tam, kde byla.
@@ -116,24 +118,25 @@ Ovládání zůstává dole.
 
 ## Co znamenají procenta v mixu
 
-V každé skladbě jeden žánr **vede** a druhý u něj **hostuje**. Kdo vede, hraje s celou svou kapelou, ve svém tempu
-a se svým zvukem. Host přijde se svým sólovým nástrojem a s tím, podle čeho ho poznáš, třeba s kytarovým
-doprovodem nebo s bubínky.
+V každé skladbě jeden žánr **vede** a druhý u něj **hostuje**. Kdo vede, určuje tempo, tóninu a akordy a hraje
+s celou svou kapelou. Host přijde s tou svou a hraje na stejné akordy, takže to pořád zní jako jedna skladba.
 
-Procenta určují, **jak často** který žánr vede. Při poměru 60 ku 40 vede ten větší asi tři skladby z pěti.
-Čím větší má host podíl, tím víc místa ve skladbě dostane. Tři a víc žánrů nehrají všechny najednou.
-V jedné skladbě jsou vždycky dva a ostatní přijdou na řadu v dalších.
+Procenta určují dvě věci: **jak často** který žánr vede a **kolik místa** má jako host. Při poměru 65 ku 35 vede ten
+větší asi dvě skladby ze tří a druhému v nich patří zhruba třetina. Nejvýš je to polovina.
+Najednou hrají vždycky jen dva žánry. Když jich vybereš víc, hosté se přibližně po minutě vystřídají.
 
 Co spolu ti dva dělají, vychází ze stavby skladby:
 
-- Kapela nejdřív zahraje svoje téma a host odpovídá tam, kde se melodie nadechne.
-- Když se sloka nebo refrén vrátí, jde host o krok dál. Přidá druhý hlas nebo převezme melodii.
-- V sóle a uprostřed skladby může vést host a kapela ho doprovází. Jindy se oba střídají po několika taktech.
-- Poslední refrén hrají nejčastěji spolu.
+- **Začátek** patří oběma. Host skladbu otevře, nebo kapele do pár vteřin odpoví.
+- V **mezihře**, v sóle a v druhé půlce vracejících se částí hraje kapela hosta sama. Ta první skončí na první dobu
+  a její bubeník ji zase odpočítá zpátky. Někdy host zahraje i její melodii po svém.
+- **Mezi tím** host přihrává. Odpovídá v pauzách melodie, přidá druhý hlas nebo doprovod.
+- Poslední refrén a konec hrají spolu.
 
-Každá skladba má trochu jinou povahu. V jedné si žánry víc povídají, v jiné splynou a v další si melodii předají.
+Každá skladba má trochu jinou povahu. V jedné si žánry víc povídají, v jiné splynou a v další si předávají pódium.
 
 Kdo vede a kdo hostuje, vidíš v kruhu nahoře. Každý tón v něm zazáří v barvě žánru, který ho právě zahrál.
+Vlna pod názvem skladby má barvu toho, kdo v tom místě hraje. Kde hrají spolu, barvy se střídají po čárkách.
 Skladby uložené ve starších verzích hrají všechny žánry najednou jako dřív.
 
 ## Jak znějí nástroje
@@ -252,8 +255,9 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.26.0** používá pro nové skladby [13. generaci skladatele](engine/src/compose.h).
-Souhru vedoucího žánru s hostem řídí [duet.cpp](engine/src/duet.cpp).
+**Verze 1.27.0** používá pro nové skladby [14. generaci skladatele](engine/src/compose.h).
+Souhru vedoucího žánru s hostem řídí [duet.cpp](engine/src/duet.cpp), rozvržení skladby mezi ně
+[storyboard.cpp](engine/src/storyboard.cpp).
 Ve skladateli má 92 žánrů [vlastní partituru](engine/src/scenes.cpp) s rytmem, basou, doprovodem i melodií. Je v ní také
 seznam [hostujících nástrojů](engine/src/scenes_guests.inc) a [vyvážení zvuku](engine/src/scenes_desk.inc) podle nahrávek žánru.
 K [původním stylům](engine/data/styles.inc) přibyly [elektronika, soul a hip-hop](engine/data/beats.inc),
@@ -567,8 +571,8 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.26.0** uses [composer generation 13](engine/src/compose.h) for new pieces, in which
-[one genre leads and another visits](engine/src/duet.cpp). The rule-based
+Version **1.27.0** uses [composer generation 14](engine/src/compose.h) for new pieces, in which
+[one genre leads and another visits](engine/src/duet.cpp) with [a whole band of its own](engine/src/storyboard.cpp). The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

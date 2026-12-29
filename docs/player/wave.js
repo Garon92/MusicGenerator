@@ -1,10 +1,11 @@
-// The shape of the piece along its time line: quiet intro, verses, high choruses. Android draws the same (ui/Wave.kt).
+// The shape of the piece along its time line: quiet intro, verses, high choruses, in the colour of whoever plays there.
+// Android draws the same (ui/Wave.kt).
 const step = 5, stick = 3;
 
 export function wave(canvas) {
   const ctx = canvas.getContext('2d');
   let bars = [], duration = 1, now = 0, colors = [['#8a8ca3', 1]];
-  let levels = [], width = 0, height = 0, ratio = 1, ink;
+  let levels = [], tints = [], width = 0, height = 0, ratio = 1, ink;
 
   /** The same height as in the song map: intensity of the section and density of the notes. */
   function shape() {
@@ -12,6 +13,7 @@ export function wave(canvas) {
     const top = Math.max(.01, ...bars.map(bar => bar.activity));
     const high = bars.map(({energy, activity}) => .06 + .5 * energy + .44 * Math.sqrt(activity / top));
     let i = 0;
+    tints = [];
     levels = Array.from({length: count}, (_, k) => {
       if (!bars.length) return .06;
       const from = duration * k / count, to = duration * (k + 1) / count;
@@ -20,6 +22,8 @@ export function wave(canvas) {
       for (let j = i; j < bars.length && bars[j].start < to; j++) {
         const end = bars[j + 1]?.start ?? duration;
         sum += high[j] * (Math.min(end, to) - Math.max(bars[j].start, from));
+        // Where both play their sticks take turns.
+        if (bars[j].start <= (from + to) / 2) tints[k] = bars[j].colors?.[k % bars[j].colors.length];
       }
       // A little grain, so that equal bars do not look like a fence.
       return sum / (to - from) * (.8 + .2 * Math.abs(Math.sin(k * 12.9898 + duration)));
@@ -40,11 +44,11 @@ export function wave(canvas) {
     if (!width) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = ink;
     const at = now / duration * levels.length;
     levels.forEach((level, k) => {
       const tall = Math.max(stick, level * height);
-      ctx.globalAlpha = !bars.length ? .2 : k < Math.floor(at) ? 1 : .3;
+      ctx.fillStyle = tints[k] ?? ink;
+      ctx.globalAlpha = !bars.length ? .2 : k < Math.floor(at) ? 1 : tints[k] ? .42 : .3;
       ctx.beginPath();
       ctx.roundRect(k * step, (height - tall) / 2, stick, tall, stick / 2);
       ctx.fill();
@@ -64,6 +68,7 @@ export function wave(canvas) {
   }).observe(canvas);
 
   return {
+    /** bars: {start, energy, activity, colors}. Without colors of its own a bar takes them from the mix, from left to right. */
     score(next, length) {
       bars = next;
       duration = length || 1;

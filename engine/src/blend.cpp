@@ -1,5 +1,6 @@
 // Mixing of styles: which style lends which part, what the numbers become, which instruments play.
 #include "compose.h"
+#include "singers.h"
 
 namespace mg {
 
@@ -564,7 +565,7 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     s.bank = bank;
     const Patch& p = patches()[(size_t)patch];
     static const float pan[ChanCount] = {0, 0, 0.22f, -0.2f, 0.42f, 0, -0.34f, 0.5f, 0, 0.42f, 0.04f, -0.45f, 0.25f, 0, 0, 0, -0.15f};
-    static const float room[ChanCount] = {0.01f, 0.10f, 0.04f, 0.10f, 0.14f, 0, 0.10f, 0.12f, 0.12f, 0.14f, 0.14f, 0.2f, 0.12f, 0, 0.1f, 0.2f, 0.2f};
+    static const float room[ChanCount] = {0.01f, 0.10f, 0.04f, 0.10f, 0.14f, 0, 0.10f, 0.12f, 0.12f, 0.14f, 0.14f, 0.2f, 0.12f, 0, 0.1f, 0.2f, 0.2f, 0.035f};
     ChannelSet c{chan * 2 + s.side, patch, bank, gainDb, pan[chan] * spec.mix[MWide] * 1.25f, p.rev + room[chan], p.dly};
     if (spec.scenes)
         if (int who = producerOf(chan); who >= 0) {
@@ -597,8 +598,8 @@ Session Session::of(uint64_t seed) {
     const float kit = off(2.2f), band = off(2), shine = off(4.4f), weight = off(3.4f), top = off(4);
     const float shell = off(2.6f), brass = off(1.6f);
     for (int c = 0; c < ChanCount; ++c) {
-        const bool drums = c <= CPerc || c >= CRiser, tune = c == CLead || c == CCounter;
-        s.fader[c] = drums ? .6f * kit + off(2.4f) : c == CBass ? off(2.6f) : tune ? off(2.2f) : band + off(3);
+        const bool drums = c <= CPerc || (c >= CRiser && c != CVoice), tune = c == CLead || c == CCounter || c == CVoice;
+        s.fader[c] = c == CVoice ? off(1.2f) : drums ? .6f * kit + off(2.4f) : c == CBass ? off(2.6f) : tune ? off(2.2f) : band + off(3);
         s.shine[c] = drums ? shine : c == CBass ? 0 : tune ? .6f * top : top;
         s.weight[c] = drums ? weight : 0;
         s.tune[c] = c == CKick ? .6f * shell + off(.8f) : c == CSnare ? shell + off(1) : c == CHats || c == CCym ? brass : c == CPerc ? off(1.2f) : 0;
@@ -608,7 +609,7 @@ Session Session::of(uint64_t seed) {
 
 // Loudness of the parts against each other; the instruments themselves are levelled by their trim.
 float kTweak[ChanCount]{};                                   // tools only: tries another balance
-static const float kLevel[ChanCount] = {-3.0f, -4.5f, -12.5f, -12.0f, -12.0f, -7.0f, -7.5f, -11.0f, -13.0f, -12.0f, -5.0f, -13.0f, -9.0f, -30.0f, -13.0f, -9.0f, -9.0f};
+static const float kLevel[ChanCount] = {-3.0f, -4.5f, -12.5f, -12.0f, -12.0f, -7.0f, -7.5f, -11.0f, -13.0f, -12.0f, -5.0f, -13.0f, -9.0f, -30.0f, -13.0f, -9.0f, -9.0f, -6.0f};
 
 void Composer::pickInstruments(BarOut& o, bool all) {
     (void)all;
@@ -688,6 +689,8 @@ void Composer::pickInstruments(BarOut& o, bool all) {
         if (spec.src[r] >= 0 && styles()[(size_t)spec.src[r]].timp > 0) timp = true;
     }
     setSlot(o, CTimp, timp ? patchIndex("timpani") : -1, "timpani", kLevel[CTimp]);
+    const Singer* who = vocal.singer >= 0 ? &singers()[(size_t)vocal.singer] : nullptr;
+    setSlot(o, CVoice, who ? patchIndex("words") : -1, who ? who->bank : "", kLevel[CVoice] + (who ? who->level + book()[(size_t)vocal.genre].fader[CVoice] : 0.f));
 }
 
 std::vector<std::string> Composer::openingBanks(const Settings& s) const {
@@ -707,7 +710,7 @@ std::vector<std::string> Composer::openingBanks(const Settings& s) const {
     return names;
 }
 
-std::vector<std::string> Composer::banks(const Settings& s, uint64_t pieceSeed, int generation) {
+std::vector<std::string> Composer::banks(const Settings& s, uint64_t pieceSeed, int generation, Cast now) {
     std::vector<float> w(styles().size(), 0.f);
     for (auto& [i, x] : s.styles) if (i >= 0 && i < (int)w.size()) w[(size_t)i] += x;
     Composer c(1);
@@ -716,7 +719,14 @@ std::vector<std::string> Composer::banks(const Settings& s, uint64_t pieceSeed, 
     c.generation = generation;
     c.now = w;
     c.castPiece();
+    // In the middle of a piece whoever plays now stays as long as he is invited.
+    auto invited = [&](int genre) { return genre >= 0 && std::any_of(s.styles.begin(), s.styles.end(), [&](auto& x) { return x.first == genre && x.second > 0; }); };
+    if (generation >= ShareGeneration && c.cast.guest >= 0 && invited(now.leader)) {
+        if (c.cast.leader != now.leader) c.cast.guest = c.cast.leader, c.cast.leader = now.leader, c.now.assign(c.now.size(), 0.f), c.now[(size_t)now.leader] = 1;
+        if (invited(now.guest)) c.cast.guest = now.guest;
+    }
     c.spec = resolve(s, c.now, pieceSeed, generation);
+    c.castSinger();
     BarOut o;
     c.pickInstruments(o, true);
     c.pack(o);

@@ -42,8 +42,9 @@ const banks = new Map();
 const rate = 44100;
 const frames = 4096;
 
-// changes: '24 rock 30 orchestra 70', the shares from another bar on.
-function compose(mix, { generation = 13, changes = '', piece = seed } = {}) {
+// The page plays the newest composer in the engine. changes: '24 rock 30 orchestra 70', the shares from another bar on.
+const newest = Number(/const generation = (\d+)/.exec(await readFile(new URL('app.js', player), 'utf8'))[1]);
+function compose(mix, { generation = newest, changes = '', piece = seed } = {}) {
   return m.ccall('mg_plan', 'string', ['number', 'number', 'string'], [piece, generation, `0 ${mix}${changes && ';' + changes}`]);
 }
 const entries = mix => mix.split(' ').flatMap((id, i, all) => i % 2 ? [] : [[id, +all[i + 1]]]);
@@ -56,8 +57,9 @@ async function prepare(mix) {
   assert.equal(cast, `${leader} ${guest}`, `Another leader or guest than the page shows for ${mix}`);
   const played = [0, 0];
   for (const bar of bars) {
-    const [section, bpm, seconds, chord, , , notes] = bar.split(' ');
+    const [section, bpm, seconds, chord, , , lead, visitor, way, notes] = bar.split(' ');
     assert.ok(section && +bpm > 0 && +seconds > 0 && chord, `Invalid bar for ${mix}: ${bar}`);
+    assert.ok(lead === leader && (guest === '-') === (visitor === '-') && '-casftug'.includes(way), `Who plays this bar of ${mix}: ${bar.slice(0, 60)}`);
     assert.ok(notes.length % 5 === 0, `Cut strokes for ${mix}`);
     let last = 0;
     for (const { at, kind, who, key, strength } of strokes(notes)) {
@@ -165,7 +167,7 @@ for (const mix of mixes) {
   const mix = 'rock 60 orchestra 40', plain = compose(mix).split('\n'), other = compose(mix, { changes: '16 rock 55 orchestra 45' }).split('\n');
   assert.deepEqual(other.slice(3, 19), plain.slice(3, 19), 'A later change reached the bars before it');
   assert.equal(compose(mix, { changes: '0 rock 50 orchestra 50' }), '', 'Two changes in one bar');
-  assert.equal(compose(mix, { generation: 14 }), '', 'A song from the future');
+  assert.equal(compose(mix, { generation: newest + 1 }), '', 'A song from the future');
   const old = compose(mix, { generation: 12 }).split('\n');
   assert.ok(old[1] === '- -' && old.length > 20, 'An old song has got a leader');
 }

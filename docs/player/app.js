@@ -1,22 +1,22 @@
-import {player} from './audio.js?v=126b';
-import {chance, dice} from './dice.js?v=126b';
-import {castOf, claimed, rotation} from './cast.js?v=126b';
-import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=126b';
-import {orbit, strokes, apart} from './orbit.js?v=126b';
-import {picker} from './picker.js?v=126b';
-import {read, write} from './store.js?v=126b';
-import {tube} from './tube.js?v=126b';
-import {wave} from './wave.js?v=126b';
+import {player} from './audio.js?v=127a';
+import {chance, dice} from './dice.js?v=127a';
+import {castOf, claimed, rotation} from './cast.js?v=127a';
+import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=127a';
+import {orbit, strokes, apart} from './orbit.js?v=127a';
+import {picker} from './picker.js?v=127a';
+import {read, write} from './store.js?v=127a';
+import {tube} from './tube.js?v=127a';
+import {wave} from './wave.js?v=127a';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
                   k:'Zklidnění', u:'Gradace', d:'Vrchol', o:'Závěr', e:'Konec'};
-const generation = 13;     // of the composer in the engine
+const generation = 14, guests = 13;     // of the composer in the engine, and the first one with a leader and a guest
 const turns = rotation();
 /** One genre leads a song and another one comes as its guest. `asked` leads now, otherwise they take turns by their shares. */
 const newTrack = (mix, asked) => ({seed: turns.seed(mix, asked), mix, gen: generation});
-/** [leader, guest]. In songs from before version 1.26 all the genres played at once. */
-const cast = song => song.gen >= generation && song.mix.length > 1 ? castOf(song.changes?.[0][1] ?? song.mix, song.seed) : [];
+/** [leader, first guest]. In songs from before version 1.26 all the genres played at once. */
+const cast = song => song.gen >= guests && song.mix.length > 1 ? castOf(song.changes?.[0][1] ?? song.mix, song.seed) : [];
 const same = (a,b) => a.seed === b.seed && JSON.stringify(a.changes ?? a.mix) === JSON.stringify(b.changes ?? b.mix);
 const rainbow = families.map(family => ({color: byId.get(family.sign).color, share: 1 / families.length}));
 function loadTracks(key) {
@@ -118,9 +118,17 @@ function returning() {
   };
 }
 
+/** [leader, guest] in the bar that is being heard. Several guests take turns, and until the song is written only the first one is known. */
+const duo = () => score?.bars[currentBar]?.cast ?? cast(track);
+const hue = id => byId.get(id).color, beside = (leader, guest) => apart(hue(leader), hue(guest));
+/** Whose bar it is: the band's, the guest's on the stage, or both. */
+function colorsOf({cast: [leader, guest], way}) {
+  if (!guest) return undefined;
+  return way === 'g' ? [beside(leader, guest)] : 'sftu'.includes(way) ? [hue(leader), beside(leader, guest)] : [hue(leader)];
+}
 /** Colours of the mix. The time line and the tube go through the genres in the same order. */
 function paint(mix) {
-  const [leader, guest] = cast(track);
+  const [leader, guest] = duo();
   const lead = leader ?? mix.reduce((a, b) => b[1] > a[1] ? b : a, [null, 0])[0];
   document.documentElement.style.setProperty('--lead', lead ? byId.get(lead).color : '#8a8ca3');
   // The leader's arc is on the left and the guest's on the right, like their signs.
@@ -132,7 +140,7 @@ function paint(mix) {
 /** A name that never breaks between two lines. */
 const whole = id => byId.get(id).name.replaceAll(' ', '\u00a0');
 /** Names of genres, each in its colour. */
-function labels(ids, color = id => byId.get(id).color) {
+function labels(ids, color = hue) {
   const box = document.createElement('span');
   box.className = 'labels';
   for (const id of ids) {
@@ -145,7 +153,7 @@ function labels(ids, color = id => byId.get(id).color) {
 }
 /** In the ring: the leading genre and its guest, those who wait for their song below. */
 function pair([leader, guest], mix) {
-  const own = id => byId.get(id).color, color = id => id === guest ? apart(own(leader), own(guest)) : own(id);
+  const color = id => id === guest ? beside(leader, guest) : hue(id);
   const box = document.createElement('span');
   box.className = 'pair';
   for (const [id, role] of [[leader, 'vede'], [guest, 'host']]) {
@@ -158,20 +166,25 @@ function pair([leader, guest], mix) {
   later.prepend('potom');
   return [box, labels([leader, guest], color), ...(rest.length ? [later] : [])];
 }
-function show(mix) {
+let shown;             // whose names are in the ring
+function names(mix) {
   paint(mix);
-  parts.show(mix);
-  genres.show(mix);
-  const two = cast(track), ids = [...mix].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  const two = duo(), ids = [...mix].sort((a, b) => b[1] - a[1]).map(([id]) => id);
   $('names').replaceChildren(...(two.length ? pair(two, mix) : mix.length ? [lights(mix.map(([id]) => id)), labels(ids)] : ['Co chceš slyšet?']));
   $('names').dataset.count = two.length ? 'two' : mix.length;
   ring.dancers([...$('names').querySelectorAll('.pair .sign')]);
+  shown = String(two);
+}
+function show(mix) {
+  parts.show(mix);
+  genres.show(mix);
+  names(mix);
   $('clear').hidden = !mix.length;
   $('keep').hidden = mix.length < 2 || known(mix);
   $('coach').textContent = !mix.length ? 'Klepni na náladu, nebo si rozsviť vlastní žánry.'
-    : mix.length === 1 ? 'Přidej další žánr. V každé skladbě jeden vede a druhý hostuje.'
-    : !skilled ? 'Táhni za předěl a určíš, kdo povede častěji.'
-    : 'Jak často vede: ' + [...mix].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${whole(id)}\u00a0${n}\u00a0%`).join('\u00a0· ');
+    : mix.length === 1 ? 'Přidej další žánr. Budou se ve skladbě střídat i hrát spolu.'
+    : !skilled ? 'Táhni za předěl a určíš, čeho bude víc.'
+    : 'Podíly: ' + [...mix].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${whole(id)}\u00a0${n}\u00a0%`).join('\u00a0· ');
   fit();
 }
 /** One line if it can be read, with smaller letters for several shares. Only long names get a second line. */
@@ -211,9 +224,9 @@ function select(next, {bar = 0, cue = 'beat', back: backStep = false} = {}) {
   navigatingBack = backStep;
   started = false;
   track = next;
-  show(track.mix);
   score = null;
   currentBar = bar;
+  show(track.mix);
   document.body.classList.remove('waiting');
   document.body.classList.toggle('turning', playing);
   $('status').classList.remove('error');
@@ -228,8 +241,8 @@ function select(next, {bar = 0, cue = 'beat', back: backStep = false} = {}) {
 function hush() {
   clearTimeout(slow);
   track = {mix: []};
-  show([]);
   score = null;
+  show([]);
   started = playing = false;
   currentBar = elapsed = 0;
   audio.silence();
@@ -280,6 +293,7 @@ function position(value) {
   elapsed = value;
   currentBar = barAt(value);
   const bar = score.bars[currentBar];
+  if (String(bar.cast) !== shown) { names(track.mix); fit(); }
   if (!dragging) {
     range('seek', value);
     line.at(value);
@@ -300,7 +314,7 @@ function receive(data) {
       $('duration').textContent = clock(data.duration);
       $('seek').max = data.duration;
       $('seek').disabled = false;
-      line.score(data.bars, data.duration);
+      line.score(data.bars.map(bar => ({...bar, colors: colorsOf(bar)})), data.duration);
       position(score.bars[data.bar].start);
       saveButton();
       break;
@@ -309,7 +323,7 @@ function receive(data) {
       break;
     case 'started':
       started = true;
-      if (track.seed !== dealt && !navigatingBack && track.gen >= generation) turns.heard(track.mix, track.seed);
+      if (track.seed !== dealt && !navigatingBack && track.gen >= guests) turns.heard(track.mix, track.seed);
       dealt = track.seed;
       ring.score(score.bars.map(({start, notes}) => {
         let list;

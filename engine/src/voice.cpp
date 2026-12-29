@@ -102,6 +102,14 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
     if (p->kind == Kind::Sample) {
         if (bank) startSample(turn, n.nail);
         if (!main.zone) { finish(); return; }
+    } else if (p->kind == Kind::Words) {
+        if (!bank) { finish(); return; }
+        head = beat = n.tape;
+        pace = n.pace;
+        crowd = n.crowd;
+        cross = 1;
+        calm = 0;
+        base = n.bend;
     } else {
         int u = clampf((float)p->uni, 1, 7);
         for (int i = 0; i < u; i++) {
@@ -218,6 +226,7 @@ void Voice::render(float* L, float* R, int n, float cutMacro) {
             case Kind::Organ: organ(l, r, m); break;
             case Kind::Chop: vocalCut(l, r, m); break;
             case Kind::Choir: choir(l, r, m); break;
+            case Kind::Words: perform(l, r, m); break;
             default: effect(l, r, m); break;
         }
         peak = std::max(peak, before);
@@ -227,6 +236,86 @@ void Voice::render(float* L, float* R, int n, float cutMacro) {
         if ((stage == 2 || (stage >= 1 && p->s <= 0.f)) && env < 0.0006f && !tail.zone) finish();
     }
     level = peak * amp;
+}
+
+// A performance across the bar line. The band may have changed its pace, the words go on.
+bool Voice::goesOn(const Note& n, int delay) const {
+    return !released() && key == (int)std::lround(n.key) && std::fabs(beat - (n.tape - delay * n.pace)) < .12 * bank->sr;
+}
+void Voice::follow(const Note& n, int delay) {
+    beat = n.tape - delay * n.pace;
+    pace = n.pace;
+    crowd = n.crowd;
+    gate = n.gate + delay;
+    gate0 = std::max(gate0, gate);
+}
+
+// It plays at its own speed. Whenever the beat of the band has moved away by more than one can hear, it goes on from the
+// nearest place where the wave looks the same, one or two periods of the voice further, so nobody notices.
+void Voice::keepUp() {
+    const double off = head - beat;
+    const float rate = (float)bank->sr;
+    if (cross < 1 || std::fabs(off) < .008f * rate) return;
+    if (calm > 0) { --calm; return; }
+    const int width = (int)(.012f * rate), reach = (int)(.0075f * rate), size = (int)(bank->pcm.size() / (size_t)bank->channels) - 8;
+    const int from = (int)head, goal = (int)beat;
+    const int16_t* d = bank->pcm.data();
+    int to = goal;
+    if (from >= 0 && from + width < size && goal - reach >= 0 && goal + reach + width < size) {
+        auto alike = [&](int at, int step) {
+            float both = 0, power = 0;
+            for (int i = 0; i < width; i += step) { const float x = d[at + i]; both += (float)d[from + i] * x; power += x * x; }
+            return both / std::sqrt(power + 1e4f);
+        };
+        float power = 0;
+        for (int i = 0; i < width; i += 3) power += (float)d[from + i] * d[from + i];
+        if (power > 1.6e4f * (float)width / 3) {               // in a pause there is nothing to match
+            const float whole = 1 / std::sqrt(power + 1e4f);
+            float best = -9;
+            for (int k = -reach; k <= reach; k += 3) {
+                const float x = alike(goal + k, 3) * whole - .12f * std::fabs((float)k) / (float)reach;
+                if (x > best) best = x, to = goal + k;
+            }
+            // A consonant is no place for a jump unless the words would fall off the beat.
+            if (best < .55f && std::fabs(off) < .021f * rate) { calm = 5; return; }
+            const int middle = to;
+            best = -1e30f;
+            for (int k = middle - 2; k <= middle + 2; ++k) if (const float x = alike(k, 1); x > best) best = x, to = k;
+        }
+    }
+    before = head;
+    head = to + (head - from);
+    cross = 0;
+}
+
+void Voice::perform(float* L, float* R, int n) {
+    keepUp();
+    const int16_t* d = bank->pcm.data();
+    const size_t channels = (size_t)bank->channels, size = bank->pcm.size() / channels;
+    auto read = [&](double at) {
+        if (at < 1 || at >= (double)size - 3) return 0.f;
+        const size_t k = (size_t)at;
+        const float f = (float)(at - (double)k);
+        const int16_t* y = d + k * channels;
+        const float y0 = y[-(ptrdiff_t)channels], y1 = y[0], y2 = y[channels], y3 = y[2 * channels];
+        const float c1 = 0.5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2.f * y2 - 0.5f * y3, c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
+        return ((c3 * f + c2) * f + c1) * f + y1;
+    };
+    const double step = bank->sr / (double)sr * std::exp2((double)base / 12);
+    const float fade = 1.f / (.010f * sr), left = .0132f * (float)bank->sr, right = .0207f * (float)bank->sr;
+    const float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    n1 = std::max(e1, 1e-9f);
+    float gain = amp * e0 / 32768.f;
+    const float ramp = (amp * e1 / 32768.f - gain) / (float)n;
+    for (int i = 0; i < n; ++i) {
+        const float x = cross < 1 ? .5f - .5f * kSin(.25f + .5f * cross) : 1.f;
+        auto heard = [&](float late) { return cross < 1 ? lerp(read(before - late), read(head - late), x) : read(head - late); };
+        const float centre = heard(0) * gain;
+        L[i] += centre, R[i] += centre;
+        if (crowd > 0) L[i] += crowd * gain * heard(left), R[i] += crowd * gain * heard(right);
+        if (cross < 1) before += step, cross += fade;
+        head += step, beat += pace, gain += ramp;
+    }
 }
 
 void Voice::Take::open(const Zone& z, float scale, float amount) {

@@ -172,6 +172,7 @@ int main(int argc, char** argv) {
         if (mixes.empty()) return 2;
     }
     if (a.count("tweak")) { std::string t = a["tweak"]; size_t at = 0; while (at < t.size()) { size_t c = t.find('=', at); kTweak[std::stoi(t.substr(at, c - at))] = std::stof(t.substr(c + 1)); at = t.find(',', at); if (at == t.npos) break; at++; } }
+    if (a.count("only")) kOnly = a["only"][0];
     if (a.count("solo")) { uint32_t m = 0; std::string t = a["solo"]; size_t at = 0; while (at < t.size()) { m |= 1u << std::stoi(t.substr(at)); at = t.find(',', at); if (at == t.npos) break; at++; } e.solo(m); }
     std::vector<std::pair<double, Settings>> plan;   // --then "sec=styles" changes the music on the way
     plan.push_back({0, parseSettings(a["styles"], a)});
@@ -200,8 +201,8 @@ int main(int argc, char** argv) {
             }
         }
         if (ev) {
-            fprintf(ev, "bar\t%.3f\t%d\t%c\t%d\t%.1f\t%.1f\t%s\t%d\t%s\t%.2f\n", (double)at / sr, b.info.piece, b.info.section, b.info.bar, b.bpm, b.beats, b.info.chord.c_str(), b.info.key, modeName((Mode)b.info.mode), b.info.energy);
-            for (auto& n : b.notes) fprintf(ev, "note\t%d\t%.3f\t%.3f\t%.0f\t%.2f\t%s\n", n.ch / 2, n.beat, n.dur, n.key, n.vel, b.info.patch[n.ch / 2] >= 0 ? patches()[(size_t)b.info.patch[n.ch / 2]].id : "?");
+            fprintf(ev, "bar\t%.3f\t%d\t%c\t%d\t%.1f\t%.1f\t%s\t%d\t%s\t%.2f\t%c\t%s\n", (double)at / sr, b.info.piece, b.info.section, b.info.bar, b.bpm, b.beats, b.info.chord.c_str(), b.info.key, modeName((Mode)b.info.mode), b.info.energy, b.info.way ? b.info.way : '-', b.info.guest >= 0 ? styles()[(size_t)b.info.guest].id.c_str() : "-");
+            for (auto& n : b.notes) fprintf(ev, "note\t%d\t%.3f\t%.3f\t%.0f\t%.2f\t%s\t%d\n", n.ch / 2, n.beat, n.dur, n.key, n.vel, b.info.patch[n.ch / 2] >= 0 ? patches()[(size_t)b.info.patch[n.ch / 2]].id : "?", n.guest);
         }
         if (verbose && (b.info.piece != lastPiece || b.info.section != lastSec)) {
             if (b.info.piece != lastPiece) {

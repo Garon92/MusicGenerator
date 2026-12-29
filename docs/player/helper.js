@@ -1,4 +1,4 @@
-import createGenerator from './generator.js?v=126b';
+import createGenerator from './generator.js?v=127a';
 
 // Decodes parts of one instrument at a time for worker.js.
 let api;

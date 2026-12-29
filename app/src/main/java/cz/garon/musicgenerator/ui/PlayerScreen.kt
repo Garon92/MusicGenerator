@@ -251,7 +251,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
             val ring: @Composable (Dp, (() -> Unit)?) -> Unit = { size, onClick -> Ring(lit, cast, rainbow, pulse, size, still || sheet != null, onClick) }
             val top: @Composable () -> Unit = { TopBar(playback) { sheet = it } }
             val headline: @Composable (Boolean) -> Unit = { centered -> Headline(piece, phase, tuning.empty, pulse, centered) }
-            val timeline: @Composable (Dp) -> Unit = { Timeline(playback, piece, place, colors, it) { sheet = Sheet.Map } }
+            val timeline: @Composable (Dp) -> Unit = { Timeline(playback, piece, place, colors, { i -> catalog.styles[i].color }, it) { sheet = Sheet.Map } }
             val transport: @Composable (Dp) -> Unit = { Transport(playback, phase, piece, tuning.empty, pulse.waiting && phase.wanted, die, it, ::roll) }
             if (wide) {
                 val largest = min(maxWidth * 0.42f, maxHeight * 0.5f)
@@ -688,11 +688,13 @@ private fun rememberPlace(playback: Playback, piece: Piece?, pulse: Pulse): Plac
 
 /** Scrub locally, and ask the composer to seek only when the touch ends. */
 @Composable
-private fun Timeline(playback: Playback, piece: Piece?, place: Place, colors: List<Pair<Color, Float>>, tall: Dp, openMap: () -> Unit) {
+private fun Timeline(
+    playback: Playback, piece: Piece?, place: Place, colors: List<Pair<Color, Float>>, genre: (Int) -> Color, tall: Dp, openMap: () -> Unit,
+) {
     val elapsed by remember(place) { derivedStateOf { place.clock(place.value) } }
     val length = place.clock(1f)
     Column(Modifier.widthIn(max = 430.dp).padding(top = 6.dp)) {
-        Wave(place.map, { place.value }, stringResource(R.string.seek), "$elapsed / $length", colors, tall, { place.wanted = it }, {
+        Wave(place.map, { place.value }, stringResource(R.string.seek), "$elapsed / $length", colors, genre, tall, { place.wanted = it }, {
             val map = place.map
             val target = place.wanted
             if (map != null && target != null && piece != null) playback.replay(piece, map.barAt((target * map.durationMs).toLong())) else place.wanted = null

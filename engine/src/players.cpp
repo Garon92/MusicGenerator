@@ -4,7 +4,7 @@ namespace mg {
 namespace {
 constexpr Role source[ChanCount] = {
     RKick, RSnare, RHats, RHats, RPerc, RBass, RComp, RComp2, RPad, RArp,
-    RLead, RLead, RStab, RTex, RTex, RTex, RPerc
+    RLead, RLead, RStab, RTex, RTex, RTex, RPerc, RTex
 };
 
 // Everybody leans into the middle of a phrase and settles at the end.

@@ -128,7 +128,7 @@ void pick(Performance& music, Player& player, bool bass) {
     const bool soloFlamenco = flamenco && music.info.metre == 6 && !music.spec.blend;
     const bool roll = driven || brush || blues || indie || post || flamenco;
     const bool skank = produced && !bass && (player.style == "dub" || player.style == "reggae");
-    Rng touch(combine(music.info.seed, 0x72616b65 + music.info.pieceBar * ChanCount + line.front()->ch/2));
+    Rng touch(combine(music.info.seed, 0x72616b65 + music.info.pieceBar * 17 + line.front()->ch/2));
     const std::array<int, 6> open = bass ? std::array{28, 33, 38, 43, 128, 128}
                                          : std::array{p.lo == 38 ? 38 : 40, 45, 50, 55, 59, 64};
     const float beatMs = music.beatMs;

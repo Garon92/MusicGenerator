@@ -4,7 +4,7 @@ namespace mg {
 
 static constexpr Role roleOf(int channel) {
     constexpr Role owner[ChanCount] = {RKick, RSnare, RHats, RKick, RPerc, RBass, RComp, RComp2,
-        RPad, RArp, RLead, RLead, RStab, RTex, RForm, RForm, RPerc};
+        RPad, RArp, RLead, RLead, RStab, RTex, RForm, RForm, RPerc, RForm};
     return owner[channel];
 }
 

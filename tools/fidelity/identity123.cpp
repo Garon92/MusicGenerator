@@ -11,7 +11,7 @@ using namespace mg;
 
 namespace {
 constexpr const char* roles[]{"kick","snare","hats","cym","perc","bass","comp","comp2",
-                              "pad","arp","lead","counter","stab","texture","riser","impact","timp"};
+                              "pad","arp","lead","counter","stab","texture","riser","impact","timp","voice"};
 static_assert(std::size(roles)==ChanCount);
 
 struct Span { double time; int channel, delta; };

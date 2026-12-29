@@ -244,7 +244,7 @@ void sceneBook(std::vector<Style>& book) {
         if (i < 0) continue;
         Style& s = book[(size_t)i];
         for (int ch = 0; ch < ChanCount; ++ch) {
-            const bool drums = ch <= CPerc || ch >= CRiser, tune = ch == CLead || ch == CCounter;
+            const bool drums = ch <= CPerc || (ch >= CRiser && ch != CVoice), tune = ch == CLead || ch == CCounter || ch == CVoice;
             s.fader[ch] = d.fader[ch];
             s.weight[ch] = drums ? d.shelf[0] : ch == CBass ? d.bass[0] : 0;
             s.shine[ch] = drums ? d.shelf[1] : ch == CBass ? d.bass[3] : d.shelf[tune ? 3 : 2];

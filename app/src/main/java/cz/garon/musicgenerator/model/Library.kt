@@ -26,8 +26,9 @@ data class TuningChange(val bar: Int, val tuning: Tuning)
  * Instrument-specific phrasing and articulation in 1.16.
  * Written scenes for the genres that sounded alike in 1.24.
  * One genre leads and another one visits it in 1.26.
+ * The guest brings a band of its own and gets its share of the piece in 1.27.
  */
-const val CURRENT_GENERATION = 13
+const val CURRENT_GENERATION = 14
 
 /** Since this version a mix has a leader and a guest. Before it all the genres played at once. */
 const val GUEST_GENERATION = 13

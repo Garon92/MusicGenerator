@@ -73,7 +73,7 @@ static void testMixer() {
             }
         }
     }
-    CHECK(heard == (1u << ChanCount) - 1, "test mixu neobsáhl všechny kanály, zazněly %x", heard);
+    CHECK(heard == (1u << CVoice) - 1, "test mixu neobsáhl všechny kanály, zazněly %x", heard);
 
     // Isolate each group by channel number, then mute just its fader.
     // Repeat each jump to swap instrument slots. No dry signal or send

@@ -74,8 +74,8 @@ struct Style {
         for (auto& x : levels) if (x.chan == chan && x.who == who) return x.db;
         return 0;
     }
-    float fader[17]{}, weight[17]{}, shine[17]{}, tone[4]{};
-    float seat[17]{};                 // dB, a part that sits closer than its kind usually does: reeds with the tune, a second soloist
+    float fader[18]{}, weight[18]{}, shine[18]{}, tone[4]{};
+    float seat[18]{};                 // dB, a part that sits closer than its kind usually does: reeds with the tune, a second soloist
     float tape = 0, old = 0;          // wow and flutter of a worn tape; one microphone and a narrow band, 0 to 1
     float press[3]{};                 // lows, middle and top squeezed towards their average like on a loud record; below 0 they open up
     float warm = 0, around = 0;       // how hard the whole mix leans on its amplifier (0 to 3), and how much of one shared room is heard (0 to 1)

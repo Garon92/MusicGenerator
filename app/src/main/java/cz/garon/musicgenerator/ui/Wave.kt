@@ -35,12 +35,13 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The time line as the shape of the piece: quiet intro, verses, high choruses. The web draws the same
- * (docs/player/wave.js). [colors] = the genres with their shares, [onDone] = the finger is up.
+ * The time line as the shape of the piece: quiet intro, verses, high choruses, in the colour of whoever plays there.
+ * The web draws the same (docs/player/wave.js). [colors] = the genres with their shares, for pieces where nobody leads,
+ * [genre] = the colour of a genre by its place in the engine, [onDone] = the finger is up.
  */
 @Composable
 internal fun Wave(
-    map: SongMap?, value: () -> Float, name: String, spoken: String, colors: List<Pair<Color, Float>>, tall: Dp, onChange: (Float) -> Unit, onDone: () -> Unit,
+    map: SongMap?, value: () -> Float, name: String, spoken: String, colors: List<Pair<Color, Float>>, genre: (Int) -> Color, tall: Dp, onChange: (Float) -> Unit, onDone: () -> Unit,
     enabled: Boolean,
 ) {
     val change by rememberUpdatedState(onChange)
@@ -84,14 +85,16 @@ internal fun Wave(
                 val count = ((size.width + step - stick) / step).toInt().coerceAtLeast(1)
                 val heights = map?.levels(count)?.map { max(stick, it * size.height) }
                 val ink = colors.ink(size.width)
+                val tints = map?.tints(count, genre)?.map { it?.let(::SolidColor) }
                 val lead = colors.maxByOrNull { it.second }?.first ?: Ink.unlit
                 onDrawBehind {
                     val at = value()
                     for (k in 0 until count) {
                         val high = heights?.get(k) ?: stick
+                        val tint = tints?.get(k)
                         drawRoundRect(
-                            ink, Offset(k * step, (size.height - high) / 2), Size(stick, high), CornerRadius(stick / 2),
-                            alpha = if (heights == null) 0.2f else if (k < (at * count).toInt()) 1f else 0.3f,
+                            tint ?: ink, Offset(k * step, (size.height - high) / 2), Size(stick, high), CornerRadius(stick / 2),
+                            alpha = if (heights == null) 0.2f else if (k < (at * count).toInt()) 1f else if (tint != null) 0.42f else 0.3f,
                         )
                     }
                     if (!enabled) return@onDrawBehind
@@ -114,6 +117,16 @@ private fun List<Pair<Color, Float>>.ink(width: Float): Brush {
         listOf(0.3f, 0.7f).map { (start + share * it).coerceAtMost(1f) to color }
     }
     return Brush.horizontalGradient(*stops.toTypedArray(), startX = 0f, endX = width)
+}
+
+/** Whose every stick is: the band's, or the guest's on the stage. Where both play they take turns. */
+private fun SongMap.tints(count: Int, genre: (Int) -> Color) = List(count) { k ->
+    val bar = bars[barAt((durationMs * (k + 0.5f) / count).toLong())]
+    when {
+        bar.guest < 0 -> null
+        bar.visited || bar.shared && k % 2 == 1 -> apart(genre(bar.leader), genre(bar.guest))
+        else -> genre(bar.leader)
+    }
 }
 
 /** Heights of the sticks from the intensity of the sections and the density of the notes, as in the song map. */

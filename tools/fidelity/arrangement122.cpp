@@ -93,7 +93,7 @@ void piece(const std::string& id, int index) {
         requests.clear();
         const BarOut b = c.next();
         record.fields(nextFrame,b,requests);
-        for (int k = 0; k < ChanCount; ++k) record.put(c.enabledChannel(k));
+        for (int k = 0; k < CVoice; ++k) record.put(c.enabledChannel(k));
         if (!(b.bpm > 0 && b.beats > 0)) throw std::runtime_error("invalid tempo");
         double frames = b.beats * (60.0 / b.bpm * rate);
         // Engine::block can prepare the next piece up to 420 ms early.

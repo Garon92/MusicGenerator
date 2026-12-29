@@ -4,7 +4,7 @@
 
 namespace mg {
 
-enum class Kind : uint8_t { Sample, Analog, Fm, Pluck, Organ, Choir, Riser, Impact, Vinyl, Air, Chop };
+enum class Kind : uint8_t { Sample, Analog, Fm, Pluck, Organ, Choir, Riser, Impact, Vinyl, Air, Chop, Words };
 enum class BassCircuit : uint8_t { None, Roll, Acid, Neuro, Reese };
 
 struct Patch {

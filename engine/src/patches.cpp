@@ -195,6 +195,8 @@ static const std::vector<Patch> kPatches = {
     {.id="gtr_drive", .fam="guitar", .bank="gtr_di", .acoustic=.6f, .lo=38, .hi=69, .r=.045f, .dyn=8, .strum=true, .voicing=Voicing::Power, .size=3, .hp=60, .lowDb=4.6f, .midHz=1180, .midDb=2.1f, .highDb=-5.5f, .cab=4700, .amp=.56f},
     {.id="bass_grit", .fam="bass", .bank="bass_finger", .lo=26, .hi=50, .r=.05f, .dyn=7, .mono=true, .hp=34, .lowDb=2, .midHz=1100, .midDb=5, .highDb=4, .sat=1.2f, .comp=.85f, .poly=3},
     {.id="bass_break", .fam="bass", .bank="bass_finger", .lo=26, .hi=50, .r=.05f, .dyn=7, .mono=true, .hp=28, .lowDb=12, .midHz=1100, .midDb=4, .highDb=3, .sat=1.2f, .comp=.85f, .poly=3},
+    // A recorded performance (vocals.cpp). Last, because the others are known by their place in the list.
+    {.id="words", .fam="voice", .kind=Kind::Words, .acoustic=.6f, .lo=40, .hi=84, .a=.004f, .s=1, .r=.05f, .dyn=9, .hp=95, .lowDb=-1.5f, .midHz=3100, .midDb=1.6f, .highDb=1.2f, .comp=.45f, .rev=.02f, .dly=.02f, .poly=2},
 };
 // clang-format on
 

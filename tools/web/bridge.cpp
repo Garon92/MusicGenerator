@@ -135,6 +135,8 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char
         for (auto& note : b.notes) activity += note.vel * note.vel;
         bars << b.info.section << ' ' << b.bpm << ' ' << b.beats * 60.0 / b.bpm
              << ' ' << b.info.chord << ' ' << b.info.energy << ' ' << activity / b.beats << ' ';
+        for (int who : {b.info.leader, b.info.guest}) bars << (who < 0 ? "-" : mg::styles()[(size_t)who].id) << ' ';
+        bars << (b.info.way ? b.info.way : '-') << ' ';          // what the guest does in this bar
         for (auto& s : mg::strikesOf(b)) {
             const int at = std::clamp((int)std::lround((s.beat + s.ms * b.bpm / 60000) / b.beats * 4095), 0, 4095);
             bars << digit(at / 64) << digit(at % 64) << digit(s.kind + 8 * s.guest) << digit((s.key - 24)) << digit((int)std::lround(s.strength * 63));
