@@ -258,19 +258,19 @@ void lofi(Stage& s) {
 // ---------------------------------------------------------------- phonk
 void phonkBand(Style& s) {
     loop(s);
-    tempo(s, 138, 153, 166); feel(s, 0, 0, .14f, 4);
-    drumkit(s, {{"808", 2}, {"trap", 2}, {"lofi", 1}});
-    cast(s, {{RBass, {{"bass_808", 3}, {"bass_dirt", 1}}},
-             {RComp, {{"organ", 3}, {"piano", 1}, {"rhodes_dark", 1}}},
-             {RArp, {{"bell_808", 1}}},
-             {RPad, {{"choir", 2}, {"strings", 2}, {"pad_dark", 1}}},
-             {RLead, {{"bell_808", 1}}},
-             {RStab, {{"vocal_cut", 2}, {"talkbox", 1}}}});
+    tempo(s, 148, 156, 166); feel(s, 0, 0, .14f, 4);
+    drumkit(s, {{"trap", 3}, {"electro", 2}, {"808", 1}});
+    cast(s, {{RBass, {{"bass_dirt", 3}, {"bass_808", 1}}},
+             {RComp, {{"organ", 5}, {"rhodes_dark", 1}}},
+             {RArp, {{"bell_dirt", 1}}},
+             {RPad, {{"choir", 3}, {"strings", 1}, {"pad_dark", 1}}},
+             {RLead, {{"bell_dirt", 1}}},
+             {RStab, {{"talkbox", 2}, {"vocal_cut", 1}}}});
     s.reply.clear();
     charts(s, {"minor i i i i", "phrygian i i bII i", "minor i i bVI bVII", "phrygian i bII i bvii", "harmonic i i bVI V", "minor i7 i7 iv7 i7", "minor i bVI i v"});
     plan(s, {"i8 d16 a8 u4 d16 k8 u4 d16 o8", "i4 a8 u4 d16 k8 a8 u4 d16 o4", "i8 a8 d16 k8 d16 a8 d8 o4"});
-    mix(s, .16f, 1.2f, .06f, .3f, .5f, .6f, .75f, .8f);
-    s.vinyl = .7f; s.kind = LeadKind::Riff; s.tape = .4f; s.old = .2f; s.loop = .8f;
+    mix(s, .16f, 1.2f, .06f, .65f, .5f, .6f, .75f, .8f);
+    s.vinyl = .7f; s.kind = LeadKind::Riff; s.tape = .7f; s.old = .2f; s.loop = .8f;
 }
 void phonk(Stage& s) {
     if (closing(s)) return;

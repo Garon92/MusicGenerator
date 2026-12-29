@@ -280,12 +280,13 @@ void videogamemusic(Stage& s) {
 // ---------------------------------------------------------------- big beat
 void bigbeatBand(Style& s) {
     loop(s);
-    tempo(s, 108, 120, 134); feel(s, 0, .53f, .1f, 0);
-    drumkit(s, {{"kit_loud", 3}, {"breaks", 2}});
-    cast(s, {{RBass, {{"bass_acid", 2}, {"bass_dirt", 1}, {"bass_moog", 1}, {"bass_grit", 2}}}, {RComp, {{"gtr_fuzz", 2}, {"organ", 1}, {"gtr_funk", 1}}}, {RComp2, {{"organ_stab", 1}, {"piano_bright", 1}}}, {RArp, {{"arp_saw", 2}, {"arp_square", 1}}},
-             {RPad, {{"strings_synth", 1}, {"pad_dark", 1}}}, {RLead, {{"vocal_cut", 4}, {"lead_square", 1}, {"gtr_twang", 1}}}, {RStab, {{"brass_stab", 2}, {"organ_stab", 1}}}});
+    tempo(s, 110, 122, 130); feel(s, 0, .53f, .1f, 0);
+    // The drummer comes off a dusty record.
+    drumkit(s, {{"lofi", 5}, {"breaks", 1}});
+    cast(s, {{RBass, {{"bass_break", 3}, {"bass_acid", 2}}}, {RComp, {{"gtr_fuzz", 2}, {"organ", 2}, {"gtr_funk", 2}, {"clav", 1}}}, {RComp2, {{"organ_stab", 2}, {"piano_bright", 1}}}, {RArp, {{"arp_saw", 2}, {"clav", 1}, {"gtr_funk", 1}}},
+             {RPad, {{"strings_synth", 1}, {"pad_dark", 1}}}, {RLead, {{"vocal_cut", 4}, {"gtr_twang", 2}}}, {RStab, {{"brass_stab", 2}, {"organ_stab", 1}}}});
     s.reply.clear();
-    charts(s, {"dorian i i i i", "minor i i bVII i", "blues I I I I", "minor i i bIII IV", "phrygian i i bII i", "mixolydian I I bVII I", "blues b: I I bIII IV", "minor b: i bVII bVI bVII", "dorian b: i i IV IV"});
+    charts(s, {"dorian i i i i", "minor i i bVII i", "blues I I I I", "minor i i bIII IV", "minor i i i bVII", "mixolydian I I bVII I", "blues b: I I bIII IV", "minor b: i bVII bVI bVII", "dorian b: i i IV IV"});
     plan(s, {"i16 b16 a16 k8 u8 b16 a8 b16 o8", "i8 a16 b16 k8 u8 b16 s8 b16 o8", "i16 a16 u4 b16 a16 k8 u8 b16 o8"});
     mix(s, .16f, 1.f, .14f, .08f, .62f, .8f, .75f, .5f);
     s.kind = LeadKind::Riff; s.overheads = 600;
@@ -295,7 +296,7 @@ void bigbeat(Stage& s) {
     const char l = s.l;
     const bool full = s.peak || l == 'o', bare = l == 'k', build = l == 'u', start = l == 'i' && s.bar < s.bars / 2;
     // One break, squashed until it breathes. It is louder than everything else.
-    const char* kick = s.any({"9.9...9..99.....|9.9...9..99...9.", "9.....9.9.9.....|9..9..9...9.....", "9..9..9...9..9..|9..9....9.9.....", "9.9....9.99.....|9.9....9.99....."}, 1);
+    const char* kick = s.any({"9.9...9..99.....|9.9...9..99...9.", "9.....9.9.9.....|9..9..9...9.....", "9.9....9.99.....|9.9....9..9..9..", "9.9....9.99.....|9.9....9.99....."}, 1);
     const char* snare = s.any({"....9..3.3..9..3|....9..3.3..9.39", "....9.......9...|....9..5....9..7", "....9..7.5..9..5"}, 2);
     if (build) { s.kit(Snare, s.last ? "8888888899999999" : s.bar >= s.bars / 2 ? "8.8.8.8.8.8.8.8." : "8...8...8...8...", .5f + .45f * s.x()); s.kit(Kick, "9...9...9...9...", .8f); }
     else if (!bare) { s.kit(Kick, kick, 1.05f); s.kit(Snare, snare, 1.05f); s.kit(full ? Open : Hat, full ? "8...7...8...7..." : "8.6.8.6.8.6.8.6.", full ? .7f : .85f); if (full) { s.kit(Hat, "..7...7...7...7.", .8f); s.hand(Tamb, "8.6.8.6.8.6.8.6.", .7f); } if (s.bar % 8 == 0 && full) s.hit(Crash, 0, .95f); if (s.in8 == 7) tumble(s, 3, {Snare, Snare, Floor, Floor}, .9f); }

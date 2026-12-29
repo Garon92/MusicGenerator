@@ -396,14 +396,15 @@ void irishfolk(Stage& s) {
 
 // ---------------------------------------------------------------- folk
 void folkBand(Style& s) {
-    tempo(s, 96, 108, 118); feel(s, 0, 0, .34f, 4);
+    tempo(s, 100, 108, 116); feel(s, 0, 0, .34f, 4);
     s.metres = {{4, 4}, {3, 1}};
     drumkit(s, {{"kit_brush", 1}}, false);
-    cast(s, {{RBass, {{"bass_flat", 2}, {"contrabass", 1}, {"bass_upright", 1}}}, {RComp, {{"gtr_steel", 1}}}, {RComp2, {{"gtr_steel", 2}, {"gtr_nylon", 1}}}, {RArp, {{"banjo", 1}, {"guitarra_pt", 1}}}, {RLead, {{"harmonica", 4}, {"violin", 1}, {"flute", 1}, {"clarinet", 1}}}, {RPad, {{"harmonium", 2}, {"cello", 1}}}});
+    cast(s, {{RBass, {{"bass_flat", 2}, {"contrabass", 2}}}, {RComp, {{"gtr_steel", 1}}}, {RComp2, {{"gtr_steel", 1}, {"gtr_nylon", 1}}}, {RArp, {{"banjo", 1}, {"guitarra_pt", 1}}}, {RLead, {{"harmonica", 3}, {"violin", 2}, {"flute", 2}, {"clarinet", 1}}}, {RPad, {{"harmonium", 4}, {"cello", 1}}}});
     reply(s, {{"violin", 1}, {"voice_ooh", 1}, {"harmonica", 1}});
     charts(s, {"major I IV I V", "major I V vi IV", "major I I/3 IV I", "major I I V V", "major I IV V I", "major I vi IV V", "minor i bVII bVI bVII", "major I iii IV V", "mixolydian I bVII IV I", "mixolydian I I bVII I", "dorian i IV i bVII", "major b: IV I V vi", "major b: vi IV I V", "major b: IV IV I V", "minor b: bIII bVII iv i"});
     plan(s, {"i8 a16 b8 a16 s8 b8 a8 e4", "i4 a16 a8 b8 a8 s8 a8 b8 e4", "i8 a8 b8 a16 b8 s8 b8 e4"});
     mix(s, .2f, 1.2f, 0, 0, .56f, .6f, .2f, .04f);
+    s.tape = .5f;                                  // every one of those records was cut on tape
 }
 void folk(Stage& s) {
     if (closing(s, Voicing::Guitar, 0)) return;

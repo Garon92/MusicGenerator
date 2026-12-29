@@ -1,29 +1,29 @@
 {
-  "engine": "391aa427103591b25f0674b55b6b99438efeadd46ebb79e7777e42fcb704a068",
-  "table": "58630cd6332b42251c08b60a422f6cda822f3c7a2c8dd363cd3f494b3ce464a2",
+  "engine": "f289f55f433ce070f072bd9ffa3fea35202464b1b3731f8b92cb180d07781cff",
+  "table": "1bab7d0fe7090fc79e7451004e54eff1b6ddc321d797029aec756de06e1267f5",
   "results": {
     "genres": 150,
     "written": 92,
     "before": {
-      "median": 12.5,
-      "mean": 29.29,
-      "first": 29,
-      "top3": 49,
-      "top10": 71,
-      "beyond40": 35,
-      "spectrum": 2.305
+      "median": 13.0,
+      "mean": 27.89,
+      "first": 28,
+      "top3": 50,
+      "top10": 68,
+      "beyond40": 33,
+      "spectrum": 2.251
     },
     "after": {
       "median": 1.0,
-      "mean": 2.5,
-      "first": 87,
-      "top3": 124,
-      "top10": 146,
+      "mean": 2.12,
+      "first": 94,
+      "top3": 128,
+      "top10": 149,
       "beyond40": 0,
-      "spectrum": 1.801
+      "spectrum": 1.906
     },
-    "closer": 114,
-    "same": 29,
-    "further": 7
+    "closer": 115,
+    "same": 31,
+    "further": 4
   }
 }

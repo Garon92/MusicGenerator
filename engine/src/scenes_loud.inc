@@ -446,14 +446,14 @@ void psychrock(Stage& s) {
 
 // ---------------------------------------------------------------- folk rock
 void folkrockBand(Style& s) {
-    tempo(s, 104, 132, 148); feel(s, 0, 0, .3f, 3);
-    drumkit(s, {{"kit_jazz", 1}, {"kit_brush", 1}});
-    cast(s, {{RBass, {{"bass_flat", 2}, {"bass_upright", 1}}}, {RComp, {{"gtr_steel", 3}, {"gtr_nylon", 1}}}, {RComp2, {{"organ_soft", 2}, {"piano", 1}, {"gtr_twang", 1}}}, {RArp, {{"gtr_jangle", 3}, {"banjo", 1}}}, {RPad, {{"organ_soft", 1}}}, {RLead, {{"harmonica", 3}, {"gtr_twang", 2}, {"violin", 1}, {"flute", 1}}}});
+    tempo(s, 122, 136, 146); feel(s, 0, 0, .3f, 3);
+    drumkit(s, {{"breaks", 4}, {"kit_jazz", 1}});
+    cast(s, {{RBass, {{"bass_flat", 2}, {"bass_upright", 1}}}, {RComp, {{"gtr_steel", 3}, {"gtr_nylon", 1}}}, {RComp2, {{"organ_soft", 3}, {"gtr_twang", 1}}}, {RArp, {{"gtr_jangle", 3}, {"banjo", 1}}}, {RPad, {{"organ_soft", 1}}}, {RLead, {{"harmonica", 2}, {"gtr_twang", 3}}}});
     reply(s, {{"gtr_twang", 1}, {"violin", 1}});
-    charts(s, {"major I IV I V", "mixolydian I bVII IV I", "major I iii IV V", "major I V/7 vi IV", "major vi IV I V", "dorian i IV i bVII", "major b: IV V I vi", "major b: IV I ii V", "mixolydian b: IV I bVII I", "major c: vi iii IV V"});
+    charts(s, {"major I IV I V", "mixolydian I bVII IV I", "major I iii IV V", "major I V/7 vi IV", "major vi IV I V", "mixolydian I I bVII IV", "major b: IV V I vi", "major b: IV I ii V", "mixolydian b: IV I bVII I", "major c: vi iii IV V"});
     plan(s, {"i4 a16 b8 a16 b8 s8 a8 b16 e4", "i8 a16 b16 s8 a16 b8 c8 b16 e4", "a16 b8 a16 b16 c8 s8 b16 e4"});
     mix(s, .22f, 1.2f, .03f, 0, .58f, .8f, .35f, .2f);
-    s.overheads = 600; s.tape = .3f; s.old = .35f;
+    s.overheads = 600; s.tape = .5f; s.old = .35f;
 }
 void folkrock(Stage& s) {
     if (closing(s, Voicing::Guitar)) return;
@@ -466,7 +466,7 @@ void folkrock(Stage& s) {
     s.comp(CComp, s.any({"D-..d.u-..u.d.u.", "D-d.d-u-.ud-d.u.", "D---d-u-d-u-d-u-"}, 2), Voicing::Guitar, 5, 43, 71, .78f, 11);
     const std::string bell = s.pick(2, 9) ? s.riff({"x.x.x.x.x.x.x.x.", "x.x.x...x.x.x.x.", "x.x.x.x.x.x...x."}, "1' 5 2' 3' 5 1' 6", 3) : s.any({"1 5 1' 2' 3' 2' 1' 5|1 5 1' 3' 5' 3' 2' 1'", "3' 1' 5 1' 3' 1' 5 1'|2' 1' 5 1' 2' 1' 6 5", "1' 5 3' 5 2' 5 1' 5|1' 5 3' 5 4' 3' 2' 5", "5 1' 3' 5 . 1' 3' 5|5 1' 4' 5 . 1' 3' 2'"}, 3);
     if (!soft || l == 'c') { s.line(CArp, bell, 62, {.onChord = true, .v = hook || solo ? .8f : .62f, .gate = 1.5f}); if (hook || l == 'i') s.line(CArp, bell, 74, {.onChord = true, .v = .45f, .gate = 1.2f}); }
-    s.low(s.any({"1---..5-1---a-..", "1-----5-1---5-a-", "1-..1-5-6-5-3-a-"}, 4), 31, .86f, .92f);
+    s.low(s.any({"1---..5-1---a-..", "1-----5-1---5-a-", "1-----5-1-5---a-|1-----5-1---5-a-"}, 4), 31, .86f, .92f);
     if (hook || l == 'c') s.bed(CComp2, Voicing::Triad, 3, 55, 76, .55f, .2f); else if (s.turn > 0) s.comp(CComp2, "....x-......x-..", Voicing::Triad, 3, 57, 76, .5f);
     if (l == 'a') s.sing(CLead, {.cells = {"..x-x-x-X---x-..", "x-x-X---x-x-....", "..X---x-x-x-X---"}, .lo = 57, .hi = 79, .centre = 67, .v = .78f, .gate = .98f, .leap = 3, .grace = .4f, .salt = 1});
     if (hook) s.sing(CLead, {.cells = {"X---x---x-x-X---", "X-----x-X-------", "x-x-X---X---x---"}, .lo = 60, .hi = 83, .centre = 71, .v = .88f, .gate = 1.f, .leap = 3, .under = -2, .second = CCounter, .salt = 2});

@@ -152,6 +152,7 @@ static const std::vector<Patch> kPatches = {
     {.id="bass_dirt", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=26, .hi=47, .a=.001f, .d=1.3f, .s=.12f, .r=.07f, .dyn=5, .cut=1500, .cutEnv=1.2f, .fd=.06f, .res=.12f, .wave=3, .wave2=2, .det2=0, .mix2=.3f, .glide=.06f, .drive=1.7f, .mono=true, .hp=26, .midHz=700, .midDb=2.5f, .sat=1.05f, .comp=.3f, .poly=2},
     // The two squares of a drum machine's cowbell, a flat fifth apart, played on a keyboard.
     {.id="bell_808", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=58, .hi=88, .a=.001f, .d=.30f, .s=.05f, .r=.10f, .dyn=8, .cut=3600, .cutVel=.6f, .cutEnv=1.1f, .fd=.05f, .res=.30f, .wave=1, .wave2=1, .det2=6.95f, .mix2=.85f, .hp=420, .midHz=1500, .midDb=4.5f, .highDb=1.5f, .sat=.8f, .rev=.08f, .dly=.05f, .poly=4},
+    {.id="bell_dirt", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=58, .hi=88, .a=.001f, .d=.5f, .s=.1f, .r=.2f, .dyn=8, .cut=2200, .cutVel=.6f, .cutEnv=1, .fd=.08f, .res=.2f, .wave=1, .wave2=1, .det2=6.95f, .mix2=.7f, .drive=2, .hp=300, .midHz=1200, .midDb=2, .highDb=-2, .sat=1.6f, .rev=.16f, .dly=.06f, .poly=4},
     {.id="tuba", .fam="brass", .bank="brass", .lo=29, .hi=55, .a=.016f, .r=.07f, .dyn=11, .mono=true, .hp=34, .lowDb=3, .midHz=520, .midDb=1.5f, .highDb=-3, .comp=.45f, .rev=.05f, .poly=3},
     {.id="trombone", .fam="brass", .bank="brass", .lo=43, .hi=74, .a=.014f, .r=.08f, .dyn=12, .vib=.05f, .mono=true, .hp=110, .midHz=900, .midDb=1.5f, .rev=.10f, .poly=3},
     {.id="charchetas", .fam="brass", .bank="horns", .lo=50, .hi=76, .a=.012f, .r=.05f, .dyn=11, .voicing=Voicing::Triad, .size=3, .hp=170, .midHz=1300, .midDb=2, .highDb=1.5f, .rev=.07f, .poly=8},
@@ -193,6 +194,7 @@ static const std::vector<Patch> kPatches = {
     {.id="gtr_jangle", .fam="guitar", .bank="gtr_di", .acoustic=.85f, .lo=48, .hi=91, .r=.30f, .dyn=10, .strum=true, .voicing=Voicing::Guitar, .size=4, .hp=210, .midHz=2700, .midDb=3, .highDb=6, .chorus=.62f, .comp=.85f, .rev=.08f, .poly=16},
     {.id="gtr_drive", .fam="guitar", .bank="gtr_di", .acoustic=.6f, .lo=38, .hi=69, .r=.045f, .dyn=8, .strum=true, .voicing=Voicing::Power, .size=3, .hp=60, .lowDb=4.6f, .midHz=1180, .midDb=2.1f, .highDb=-5.5f, .cab=4700, .amp=.56f},
     {.id="bass_grit", .fam="bass", .bank="bass_finger", .lo=26, .hi=50, .r=.05f, .dyn=7, .mono=true, .hp=34, .lowDb=2, .midHz=1100, .midDb=5, .highDb=4, .sat=1.2f, .comp=.85f, .poly=3},
+    {.id="bass_break", .fam="bass", .bank="bass_finger", .lo=26, .hi=50, .r=.05f, .dyn=7, .mono=true, .hp=28, .lowDb=12, .midHz=1100, .midDb=4, .highDb=3, .sat=1.2f, .comp=.85f, .poly=3},
 };
 // clang-format on
 

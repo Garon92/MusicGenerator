@@ -1,10 +1,12 @@
-# Music Generator 1.24.1
+# Music Generator 1.25.1
 
 [Tabulka 150 žánrů](genres.tsv) · [Předchozí měření](../123/README.md) · [Kontrola vydání](release.json)
 
 Ve verzi 1.23 zněla řada žánrů podobně. Často je hrály stejné nástroje se stejnou souhrou a lišil se hlavně název. Nejhůř na tom byly žánry, ke kterým tehdy chyběly nahrávky pro srovnání. Ve verzi 1.24 má **92 žánrů** partituru napsanou přímo pro ně a zvuk všech 150 je vyvážený podle vydaných nahrávek.
 
-Verze **1.24.1** upravila dalších devatenáct žánrů: pop punk, black metal, electro, dixieland, phonk, city pop, psychedelický rock, folk, folk rock, operu, orchestr, gospel, metalcore, bollywoodskou filmovou hudbu, disco, metal, reggaeton, big beat a sambu. Tabulka i všechna čísla níže patří k ní.
+Verze **1.24.1** upravila dalších devatenáct žánrů: pop punk, black metal, electro, dixieland, phonk, city pop, psychedelický rock, folk, folk rock, operu, orchestr, gospel, metalcore, bollywoodskou filmovou hudbu, disco, metal, reggaeton, big beat a sambu.
+
+Verze **1.25.1** přepracovala čtyři žánry, které pořád zůstávaly nejdál: phonk, big beat, folk rock a folk. Tabulka i čísla ve srovnání s nahrávkami patří k ní.
 
 ## Co se změnilo
 
@@ -21,30 +23,39 @@ Verze **1.24.1** upravila dalších devatenáct žánrů: pop punk, black metal,
 
 Číslo říká, na kolikátém místě ze 150 žánrů skončí ten správný, když rozpoznávač poslouchá čtyři naše skladby. Jednička znamená, že žánr poznal napoprvé. Všechny skladby jsou nové, při ladění se nepoužily.
 
-| | 1.23 | 1.24.1 |
+| | 1.23 | 1.25.1 |
 |---|---:|---:|
-| Medián pořadí | 12,5 | **1** |
-| Průměrné pořadí | 29,3 | **2,5** |
-| Správný žánr na prvním místě | 29 | **87** |
-| V první trojce | 49 | **124** |
-| V první desítce | 71 | **146** |
-| Dál než na 40. místě | 35 | **0** |
-| Průměrná odchylka zvukového spektra | 2,3 dB | **1,8 dB** |
-| Jednotlivé skladby v první trojce | 30 % | **73 %** |
+| Medián pořadí | 13 | **1** |
+| Průměrné pořadí | 27,9 | **2,1** |
+| Správný žánr na prvním místě | 28 | **94** |
+| V první trojce | 50 | **128** |
+| V první desítce | 68 | **149** |
+| Dál než na 40. místě | 33 | **0** |
+| Průměrná odchylka zvukového spektra | 2,3 dB | **1,9 dB** |
+| Jednotlivé skladby v první trojce | 32 % | **75 %** |
 
-Ke svému žánru se přiblížilo 114 žánrů a 29 zůstalo na stejném místě. Sedm se o jedno nebo dvě místa vzdálilo: bedroom pop (1 → 3), písničkářská tvorba (2 → 3), electro house (2 → 3), filmová hudba, minimalismus, jungle a big room (1 → 2).
+Ke svému žánru se přiblížilo 115 žánrů a 31 zůstalo na stejném místě. Čtyři se vzdálily: písničkářská tvorba (3 → 6), filmová hudba (1 → 4), mandopop (1 → 3) a bedroom pop (4 → 6).
 
-**Pořád zaostávají** čtyři žánry, které skončily za desátým místem: big beat (24), folk rock (23), folk (19) a phonk (11). Nahrávky folku a folk rocku mají většinou zpěv, který aplikace nehraje. Jak velkou část rozdílu to dělá, jsme neměřili.
+Za desátým místem skončil jen **metal** (18). Na dalších 24 metalových skladbách byl medián pořadí 2, takže čtyři skladby v tabulce spíš nevyšly.
 
-### Co přinesla verze 1.24.1
+### Co přinesla verze 1.25.1
 
-Upravené žánry jsme pustili ve verzi 1.24.0 i 1.24.1 se stejnými počátečními čísly. Dvanáct se jich k nahrávkám přiblížilo: phonk (34 → 11), orchestr (20 → 7), Bollywood (12 → 4), folk rock (30 → 23), pop punk (14 → 8), big beat (29 → 24), opera (10 → 6), metalcore (5 → 2), gospel (3 → 1), reggaeton (6 → 4), psychedelický rock (11 → 10) a metal (9 → 8). Folk (16 → 19) a dixieland (1 → 2) si pohoršily, ostatní zůstaly na svém místě. Čtyři skladby na žánr jsou malý vzorek, takže rozdíl jednoho nebo dvou míst nic neznamená.
+Nahrávky těch čtyř žánrů jsme rozdělili na bicí, basu a zbytek kapely a sílu každé části porovnali v devíti pásmech s našimi skladbami. Nejvíc se lišil phonk. Všechno kromě bicích a basy v něm bylo mezi 500 Hz a 8 kHz o 9 až 22 dB silnější než v nahrávkách, hlavně kvůli čistému a hlasitému cowbellu. Base chyběly zkreslené středy. V big beatu hrála basa pod 120 Hz o 6 až 10 dB slaběji.
+
+| Žánr | Co se změnilo | 1.25.0 | 1.25.1 |
+|---|---|---:|---:|
+| Phonk | Silnější kopák, který ostatní přitlumí, zkreslená basa, tmavší a tišší cowbell s delším dozvukem | 7 | **2** |
+| Big beat | Zaprášená sada bicích jako ze samplu, basa se spodkem | 6 | **1** |
+| Folk rock | Rychlejší tempo, zřetelné bubny, mírné kolísání staré pásky | 8 | **2** |
+| Folk | Zvuk staré pásky, méně výšek | 6 | **1** |
+
+Čísla jsou mediány pořadí jednotlivých skladeb. Každá verze hrála 24 skladeb se stejnými počátečními čísly 669 až 692, které se při ladění nepoužily.
 
 ## Rozmanitost
 
 Vzdálenost mezi dvěma našimi skladbami téhož žánru porovnáváme se vzdáleností mezi nahrávkami dvou různých interpretů. Ve verzi 1.23 to bylo v průměru **29 %**, nově **47 %**. Dvě skladby jednoho skutečného interpreta mají kolem 67 %. Skladby se tedy liší víc než dřív, pestrosti skutečných nahrávek ale nedosahují. Nejméně se od sebe liší garage, dubstep, dixieland, industrial a drum & bass.
 
-Rozmanitost jsme měřili na třech skladbách každého žánru ještě před posledním doladěním temp a hlasitostí u třinácti žánrů a před úpravami ve verzi 1.24.1. Ta přidala pop punku a black metalu víc začátků, doprovodů a akordů, protože za tři hodiny hraní u nich 18 a 9 skladeb začalo stejně jako některá předchozí. Dixieland teď víc střídá nástroje. Při kontrole tří hodin od každého žánru už se nezopakovala žádná.
+Rozmanitost jsme měřili na třech skladbách každého žánru ještě před posledním doladěním temp a hlasitostí u třinácti žánrů a před úpravami ve verzích 1.24.1 a 1.25.1. Verze 1.24.1 přidala pop punku a black metalu víc začátků, doprovodů a akordů, protože za tři hodiny hraní u nich 18 a 9 skladeb začalo stejně jako některá předchozí. Dixieland teď víc střídá nástroje. Při kontrole tří hodin od každého žánru už se nezopakovala žádná.
 
 ## Jak číst výsledky
 
@@ -56,6 +67,6 @@ Rozmanitost jsme měřili na třech skladbách každého žánru ještě před p
 
 ## Ověření
 
-Z kořene projektu spustí `python3 tools/fidelity/release124.py` stejnou kontrolu jako sestavení APK. Ověří, že tabulka patří k současnému enginu a zvukové bance, znovu spočítá souhrn a odmítne verzi, která by se od nahrávek vzdálila. Sloupce `before` a `after` jsou pořadí ve verzích 1.23 a 1.24.1, `heard` je žánr na prvním místě. `spectrum_before` a `spectrum_after` udávají průměrnou odchylku sedmi zvukových pásem od nahrávek v decibelech. `written` označuje žánr s vlastní partiturou.
+Z kořene projektu spustí `python3 tools/fidelity/release124.py` stejnou kontrolu jako sestavení APK. Ověří, že tabulka patří k současnému enginu a zvukové bance, znovu spočítá souhrn a odmítne verzi, která by se od nahrávek vzdálila. Sloupce `before` a `after` jsou pořadí ve verzích 1.23 a 1.25.1, `heard` je žánr na prvním místě. `spectrum_before` a `spectrum_after` udávají průměrnou odchylku sedmi zvukových pásem od nahrávek v decibelech. `written` označuje žánr s vlastní partiturou.
 
-Skladby mají počáteční čísla 301 až 304. Rozpoznávač slyší prvních padesát sekund, spektrum se počítá od osmé sekundy.
+Skladby v tabulce mají počáteční čísla 641 až 644. Rozpoznávač slyší prvních padesát sekund, spektrum se počítá od osmé sekundy.
