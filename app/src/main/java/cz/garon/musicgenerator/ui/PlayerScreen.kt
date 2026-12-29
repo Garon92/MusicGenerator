@@ -174,8 +174,12 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
     val wanted = query.text.toString()
     val offer = remember(shelves, open, own, ready, wanted) { Offer(catalog, shelves, open, own, ready, wanted) { res.getString(it) } }
 
+    // The keyboard would cover what has just been chosen.
+    val focus = LocalFocusManager.current
+
     /** Lights a genre or puts it out. Every change can be taken back or turned into the genre alone. */
     fun toggle(style: Style) {
+        focus.clearFocus()
         val before = library.tuning.value
         val back = playback.returning()
         val name = res.getString(style.title)
@@ -207,6 +211,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
     }
 
     fun start(mood: Mood) {
+        focus.clearFocus()
         val before = library.tuning.value
         if (mood.tuning == before) return playback.play()
         val back = playback.returning()

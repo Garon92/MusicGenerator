@@ -97,6 +97,8 @@ export function picker({toggle, play, forget}) {
   // The mix above may get taller. What was tapped stays under the finger.
   function hold(element, change) {
     const box = scroller();
+    // On a phone the keyboard would cover what has just been chosen.
+    if (!matchMedia('(hover: hover)').matches) $('query').blur();
     const before = element.getBoundingClientRect().top;
     change();
     if (box.scrollTop > 60) box.scrollTop += element.getBoundingClientRect().top - before;
