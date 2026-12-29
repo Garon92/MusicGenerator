@@ -134,7 +134,7 @@ void Composer::fitVoices(BarOut& o) {
             // muted low string breaks its unison with the bassist.
             // An open drone string can be played more quietly but can't
             // be retuned to a third to accommodate a passing solo note.
-            bool fixedDrone = !spec.blend && std::string_view(patch.id) == "tanpura";
+            bool fixedDrone = !spec.blend && std::string_view(patch.id).starts_with("tanpura");
             // An unamplified, individually picked treble note is free
             // to move to a nearby chord tone. The hand position is
             // computed later in picking.cpp. Never displace the thumb,

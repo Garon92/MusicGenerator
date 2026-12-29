@@ -45,7 +45,7 @@ static void testPulseReturn() {
     for (const char* id : {"techhouse", "rap", "jungle"}) {
         int breaks = 0, clock = 0, bass = 0, exposed = 0;
         for (int seed : {37, 83, 721, 1061, 2374, 9103}) {
-            Composer player(seed);
+            Composer player(seed, bandOf(id));
             player.set(mixOf({{id, 1}}));
             for (auto bar = player.next(); bar.info.piece == 0; bar = player.next()) {
                 if (bar.info.section != 'k') continue;
@@ -69,7 +69,7 @@ static void testDirection() {
     for (const char* genre : {"hardstyle", "psytrance", "jungle", "metalcore", "techno"}) {
         std::string_view id = genre;
         for (int seed = 1; seed <= 6; ++seed) {
-            Composer composer(seed);
+            Composer composer(seed, bandOf(genre));
             auto settings = mixOf({{genre, 1}});
             settings.key = (seed-1)*11/5; // include both edges of the octave
             composer.set(settings);

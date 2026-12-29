@@ -428,6 +428,9 @@ void playStrings(Performance& music) {
     for (auto& player : music.part) {
         if (!player.patch || player.notes.empty() || player.patch->kind != Kind::Sample) continue;
         std::string_view family = player.patch->fam, id = player.patch->id;
+        if (id == "sitar_live") id = "sitar";
+        if (id == "tanpura_live") id = "tanpura";
+        if (id == "saz") id = "oud";
         bool bass = id == "bass_pick" || id == "bass_finger" || id == "bass_flat" || id == "bass_upright";
         if (id == "sitar" || id == "tanpura" || id == "oud" || id == "guitarra_pt" || id == "cavaquinho")
             regionalStrings(music, player, id);

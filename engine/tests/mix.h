@@ -27,7 +27,7 @@ static void testMix() {
     int backbeats = 0, pushes = 0;
     for (float weight : {0.25f, 0.49f, 0.5f, 0.51f, 0.75f, 1.f}) for (int seed = 1; seed <= 16; ++seed) {
         Settings s = mixOf({{"pop", 1 - weight}, {"piano", weight}});
-        Composer c(seed);
+        Composer c(seed, weight == 1 ? bandOf("piano") : CurrentGeneration);
         c.set(s);
         auto banks = Composer::banks(s, c.seedOf(0));
         CHECK(std::count(banks.begin(), banks.end(), "piano") && (weight < 0.5f || banks.size() == 1),

@@ -41,7 +41,7 @@ jobs:
         with:
           fetch-depth: 0 # versionCode = number of commits; notes list commits since the last release
 
-      - name: Verify paired scores, reference correlations and matched genre rankings
+      - name: Verify the published measurements and that they belong to this engine
         run: |
           python3 tools/fidelity/report_test.py
           python3 tools/fidelity/panel/evaluate_test.py
@@ -49,11 +49,13 @@ jobs:
           python3 tools/fidelity/verify122_test.py
           python3 tools/fidelity/release122_test.py
           python3 tools/fidelity/release123_test.py
-          python3 tools/fidelity/release123.py
+          python3 tools/fidelity/release124_test.py
+          python3 tools/fidelity/release124.py
           cmake -S engine -B build-engine -DCMAKE_BUILD_TYPE=Release
           cmake --build build-engine --target mgtest --parallel
           build-engine/mgtest app/src/main/assets/bank data
           build-engine/mgtest app/src/main/assets/bank blends
+          build-engine/mgtest app/src/main/assets/bank scenes
           build-engine/mgtest app/src/main/assets/bank atomicSkip
 
       - uses: actions/setup-java@v6

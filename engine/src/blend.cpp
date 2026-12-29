@@ -190,10 +190,12 @@ static const Style& ensemblePart(const Style& player, bool blend) {
 }
 
 Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t seed, int generation, bool plain) {
-    auto& st = generation >= GenreGeneration ? genres() : generation >= StyleGeneration ? idioms() : styles();
+    auto& st = generation >= SceneGeneration ? mg::scenes() : generation >= GenreGeneration ? genres() :
+               generation >= StyleGeneration ? idioms() : styles();
     Spec o;
     o.currentBook = generation >= StyleGeneration;
     o.produced = generation >= GenreGeneration;
+    o.scenes = generation >= SceneGeneration;
     float sum = 0;
     for (size_t i = 0; i < w.size(); i++) { sum += w[i]; if (w[i] > w[(size_t)o.lead]) o.lead = (int)i; }
     if (sum <= 0) sum = 1;
@@ -356,13 +358,18 @@ int Composer::choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t se
         lot.add(combine(hashStr(p.id), salt), w);
     };
     if (sp.src[r] >= 0) {
-        const auto& source = (sp.produced ? genres() : sp.currentBook ? idioms() : styles())[sp.src[r]];
+        const auto& source = (sp.scenes ? mg::scenes() : sp.produced ? genres() : sp.currentBook ? idioms() : styles())[sp.src[r]];
         const bool solo = sp.produced && !sp.blend && !s.families && s.rhythm==RhythmAuto &&
             std::none_of(std::begin(sp.locked), std::end(sp.locked), [](bool x){return x;});
-        const auto& options = solo ? soloPatches(sp.src[r],r)
+        const auto& options = sp.scenes && source.scene ? source.part[r].patches :
+                              solo ? soloPatches(sp.src[r],r)
                                    : ensemblePart(source,sp.produced && sp.blend).part[r].patches;
+        const bool alone = solo && sp.scenes;
+        const auto worth = [&](int patch) { return alone ? source.worthOf(P[(size_t)patch].id) : 1.f; };
         for (const auto& x : options)
-            add(x.patch, x.w, (uint64_t)sp.src[r]);
+            add(x.patch, x.w * worth(x.patch), (uint64_t)sp.src[r]);
+        if (alone && kVisitors) for (const auto& x : source.guests[r])
+            add(x.patch, x.w * worth(x.patch), (uint64_t)sp.src[r]);
     }
     // When the user asks for other instruments than the style knows, these stand in.
     struct Alt { Role r; const char* ids; };
@@ -380,11 +387,17 @@ int Composer::choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t se
     }
     if (lot.winner < 0) return -1;
     int p = ids[(size_t)lot.winner];
+    if (kVisitors && sp.scenes && !sp.blend && sp.src[r] >= 0) if (const auto& swaps = mg::scenes()[(size_t)sp.src[r]].swaps; !swaps.empty()) {
+        Lottery own(combine(seed, hashStr("own instrument")));
+        own.add(1, 1);
+        for (auto& x : swaps) own.add(hashStr(P[(size_t)x.to].id), x.w);
+        if (own.winner > 0 && swaps[(size_t)own.winner - 1].from == p) p = swaps[(size_t)own.winner - 1].to;
+    }
     if (bank) *bank = P[(size_t)p].bank ? P[(size_t)p].bank : "";
     return p;
 }
 
-static std::string chooseKit(const Settings& s, const Style& style, uint64_t seed, const char* salt) {
+static std::string chooseKit(const Settings& s, const Style& style, uint64_t seed, const char* salt, bool spare) {
     Lottery lot(combine(seed, hashStr(salt)));
     std::vector<std::string> ids;
     auto add = [&](const std::string& id, float w) {
@@ -393,7 +406,8 @@ static std::string chooseKit(const Settings& s, const Style& style, uint64_t see
         ids.push_back(id);
         lot.add(hashStr(id), w);
     };
-    for (auto& k : style.kits) add(k.id, k.w);
+    for (auto& k : style.kits) add(k.id, spare ? k.w * style.worthOf(k.id) : k.w);
+    if (spare && kVisitors) for (auto& k : style.spareKits) add(k.id, k.w * style.worthOf(k.id));
     if (s.traits[Acoustic] >= 0) { add("kit_rock", 0.05f); add("909", 0.05f); }
     std::string id = lot.winner < 0 ? "kit_rock" : ids[(size_t)lot.winner];
     // Specialise after the lottery so a shared palette keeps its original
@@ -521,8 +535,13 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     // The production can rebalance the setup after the instruments are
     // chosen. A solo style and its blends can share a patch but differ
     // by several dB. Reopen it once when that profile changes.
+    if (spec.scenes)
+        if (int who = producerOf(chan); who >= 0) gainDb += book()[who].fader[chan] + book()[who].seat[chan] + book()[who].levelOf(chan, chan <= CCym ? kitName(bank) : patch >= 0 ? patches()[(size_t)patch].id : "");
     const int profile = !spec.produced ? -1 : spec.blend ? -3 - producerOf(chan) : spec.lead;
-    if (patch >= 0 && s.on && s.patch == patch && s.bank == bank && s.profile == profile) {
+    const int owner = chan == CKick ? spec.src[RKick] : chan == CSnare ? spec.src[RSnare] : chan == CHats ? spec.src[RHats] : -1;
+    const int strokes = spec.scenes && patch >= 0 && owner >= 0 ? strokesFor(book()[owner].id, bank) : -1;
+    if (spec.scenes) gainDb += session.fader[chan];
+    if (patch >= 0 && s.on && s.patch == patch && s.bank == bank && s.profile == profile && s.strokes == strokes && s.session == session.seed) {
         if (std::fabs(gainDb - s.gain) > 0.6f) { s.gain = gainDb; o.autos.push_back({0, chan, AutoKind::Gain, gainDb, 4}); }
         return;
     }
@@ -533,6 +552,8 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     if (!s.on) { s.patch = -1; s.bank.clear(); return; }       // a previous kit must not affect clap routing
     s.side ^= 1;
     s.profile = profile;
+    s.strokes = strokes;
+    s.session = session.seed;
     s.gain = gainDb;
     s.patch = patch;
     s.bank = bank;
@@ -540,6 +561,14 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     static const float pan[ChanCount] = {0, 0, 0.22f, -0.2f, 0.42f, 0, -0.34f, 0.5f, 0, 0.42f, 0.04f, -0.45f, 0.25f, 0, 0, 0, -0.15f};
     static const float room[ChanCount] = {0.01f, 0.10f, 0.04f, 0.10f, 0.14f, 0, 0.10f, 0.12f, 0.12f, 0.14f, 0.14f, 0.2f, 0.12f, 0, 0.1f, 0.2f, 0.2f};
     ChannelSet c{chan * 2 + s.side, patch, bank, gainDb, pan[chan] * spec.mix[MWide] * 1.25f, p.rev + room[chan], p.dly};
+    if (spec.scenes)
+        if (int who = producerOf(chan); who >= 0) {
+            c.low = book()[who].weight[chan] + session.weight[chan];
+            c.high = book()[who].shine[chan] + session.shine[chan];
+            c.tune = session.tune[chan];
+            if (chan == CBass && c.high != 0) c.corner = 300;
+        }
+    c.strokes = strokes;
     if (chan == CPad && bank == "strings") c.pan = 0;
     if (spec.pianoShare > 0 && bank == "piano") c.pan = chan == CComp ? -0.07f : 0.07f;
     if (spec.currentBook && bank == "piano") {
@@ -550,17 +579,40 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
     lastVoicing[chan].clear();
 }
 
+float kSession = 1;
+bool kVisitors = true;
+Session Session::of(uint64_t seed) {
+    Rng r(combine(seed, hashStr("session")));
+    // Two dice make a hill: small departures are common, large ones rare, none leaves the genre.
+    const auto off = [&](float most) { return kSession * most * (r.f() + r.f() - 1); };
+    Session s;
+    s.seed = seed;
+    s.low = off(3.2f), s.presence = off(2.6f), s.air = off(4.2f), s.spread = off(.4f);
+    s.room = off(.13f), s.glue = off(.2f), s.warm = 1 + off(.6f);
+    const float kit = off(2.2f), band = off(2), shine = off(4.4f), weight = off(3.4f), top = off(4);
+    const float shell = off(2.6f), brass = off(1.6f);
+    for (int c = 0; c < ChanCount; ++c) {
+        const bool drums = c <= CPerc || c >= CRiser, tune = c == CLead || c == CCounter;
+        s.fader[c] = drums ? .6f * kit + off(2.4f) : c == CBass ? off(2.6f) : tune ? off(2.2f) : band + off(3);
+        s.shine[c] = drums ? shine : c == CBass ? 0 : tune ? .6f * top : top;
+        s.weight[c] = drums ? weight : 0;
+        s.tune[c] = c == CKick ? .6f * shell + off(.8f) : c == CSnare ? shell + off(1) : c == CHats || c == CCym ? brass : c == CPerc ? off(1.2f) : 0;
+    }
+    return s;
+}
+
 // Loudness of the parts against each other; the instruments themselves are levelled by their trim.
 float kTweak[ChanCount]{};                                   // tools only: tries another balance
 static const float kLevel[ChanCount] = {-3.0f, -4.5f, -12.5f, -12.0f, -12.0f, -7.0f, -7.5f, -11.0f, -13.0f, -12.0f, -5.0f, -13.0f, -9.0f, -30.0f, -13.0f, -9.0f, -9.0f};
 
 void Composer::pickInstruments(BarOut& o, bool all) {
     (void)all;
+    if (const uint64_t day = generation >= SceneGeneration ? pieceSeed | 1 : 0; session.seed != day) session = day ? Session::of(day) : Session{};
     auto& P = patches();
     auto kitFor = [&](Role r, const char* salt) {
         if (spec.src[r] < 0) return std::string();
         if (spec.pianoPop && !spec.locked[BandDrums]) return std::string("kit_rock");
-        return chooseKit(have, ensemblePart(book()[spec.src[r]], spec.produced && spec.blend), pieceSeed, salt);
+        return chooseKit(have, ensemblePart(book()[spec.src[r]], spec.produced && spec.blend), pieceSeed, salt, spec.scenes && !spec.blend);
     };
     int drumsPatch = patchIndex("drums"), percPatch = patchIndex("perc");
     std::string k = kitFor(RKick, "kit"), sn = kitFor(RSnare, spec.src[RSnare] == spec.src[RKick] ? "kit" : "snare"), h = kitFor(RHats, spec.src[RHats] == spec.src[RKick] ? "kit" : "hats");
@@ -594,7 +646,17 @@ void Composer::pickInstruments(BarOut& o, bool all) {
         // Leave the space open in riff driven or electronic music.
         const auto& style = book()[spec.lead];
         int p = -1;
-        if (style.family != "electronic" && style.family != "rock" && style.family != "pop" &&
+        if (style.scene) {
+            // Two trumpets, two guitars or a pair of accordions share a
+            // tune. The second one is chosen for the piece like the first.
+            Lottery lot(combine(pieceSeed, 1000 + CCounter));
+            for (auto& x : style.reply) lot.add(hashStr(P[(size_t)x.patch].id), x.w);
+            if (lot.winner >= 0) {
+                p = style.reply[(size_t)lot.winner].patch;
+                b = P[(size_t)p].bank ? P[(size_t)p].bank : "";
+            }
+        }
+        else if (style.family != "electronic" && style.family != "rock" && style.family != "pop" &&
             style.id != "trap" && style.id != "hiphop" && style.kind != LeadKind::Riff &&
             style.part[RLead].patches.size() > 1) {
             p = choosePatch(have, spec, RLead, combine(pieceSeed, 555), slots[CLead].patch, &b);

@@ -51,7 +51,9 @@ void Composer::set(const Settings& s) {
     from = now;
     have = want;
     double barSec = beats * 60.0 / std::max(40.0, bpm);
-    morphTotal = s.morphBars > 0 ? s.morphBars : (int)clampf((float)std::lround(11.0 / barSec / 2) * 2.f, 4, 12);
+    // Pieces saved before the quick change keep the length they were played with.
+    morphTotal = s.morphBars > 0 ? s.morphBars : generation >= SceneGeneration ? (barSec < 1.6 ? 2 : 1) :
+        (int)clampf((float)std::lround(11.0 / barSec / 2) * 2.f, 4, 12);
     morphLeft = morphTotal;
 }
 
@@ -87,7 +89,7 @@ void Composer::legacyForm(const Style& fs, Rng& r) {
 
 void Composer::newPiece() {
     bool first = !started, again = forced != 0;
-    const int nextGeneration = again ? forcedGeneration : CurrentGeneration;
+    const int nextGeneration = again ? forcedGeneration : newest;
     // Reopen the two piano channels when switching between the old and
     // new room settings, even if the sample itself hasn't changed.
     if ((generation >= StyleGeneration) != (nextGeneration >= StyleGeneration))
@@ -226,7 +228,9 @@ void Composer::newPiece() {
     else if (first || again) bpm = spec.bpm; // v1 favourites had no saved start tempo. Match a fresh export.
     else {
         double ratio = spec.bpm / bpm;
-        if (ringing || ratio > 1.3 || ratio < 0.77) bpm = spec.bpm;          // after a real ending, or too far to glide
+        // After a real ending, or too far to glide. A listener who has just
+        // picked a genre wants to hear its own tempo at once.
+        if (ringing || ratio > 1.3 || ratio < 0.77 || (generation >= SceneGeneration && startMode == SkippedIntro)) bpm = spec.bpm;
     }
     startBpm = bpm;
     motif.clear();
@@ -318,6 +322,7 @@ void Composer::planHarmony(Material& m, char letter) {
         float w = 1;
         if (p.section) w = p.section == letter ? 3.f : (letter == 'p' && p.section == 'b' ? 0.5f : 0.05f);
         else if (letter == 'c') w = 0.6f;
+        if (spec.scenes && !spec.blend) w *= s.worthOf(modeName(p.mode));
         add(p, w);
     }
     if (have.mode >= 0 || (!spec.produced && best < 0.25f)) for (auto& p : commonProgressions()) add(p, 0.35f);
@@ -443,8 +448,9 @@ void Composer::planHarmony(Material& m, char letter) {
         const char* approach = m.mode == Phrygian || m.mode == PhrygianDominant ? "bII" :
                                m.mode == Mixolydian || m.mode == Dorian ? "bVII" : ha > 0.3f ? "V7" : "V";
         const char* home = blues ? "I7" : isMinor(m.mode) ? "i" : "I";
-        out[length - 3] = {{0, transpose(parseRoman(approach), m.key)}};
-        out[length - 2] = out[length - 1] = {{0, transpose(parseRoman(home), m.key)}};
+        // A two-bar ending is the final chord alone, approached from the section before it.
+        if (length > 2) out[length - 3] = {{0, transpose(parseRoman(approach), m.key)}};
+        for (int i = std::max(0, length - 2); i < length; ++i) out[i] = {{0, transpose(parseRoman(home), m.key)}};
     }
     m.chords = out;
 }
@@ -692,11 +698,12 @@ BarOut Composer::next() {
                 e = heard();
             }
             if (generation >= GenreGeneration) {
-                if (spec.blend) combineParts(o);
+                if (spec.blend || (generation >= SceneGeneration && spec.pinned())) combineParts(o);
                 else productionFor(o, spec.lead);
                 // The genre players may have written a new riff or
                 // replaced the tune after reading the shared score.
                 fitVoices(o);
+                if (generation >= SceneGeneration) holdBass(o), cutLows(o);
                 e = heard();
             }
             sounding = std::max(sounding - beats, e - beats);

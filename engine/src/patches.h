@@ -27,6 +27,7 @@ struct Patch {
     Voicing voicing = Voicing::Triad;
     int size = 4;                 // notes in a chord
     float hp = 0, lowDb = 0, midHz = 900, midDb = 0, highDb = 0;
+    float cab = 0;                // Hz, how far up the loudspeaker of a guitar amplifier reaches; 0: the first cabinet
     float amp = 0, chorus = 0, trem = 0, tremHz = 5, leslie = 0, sat = 0, comp = 0;
     float rev = 0, dly = 0, width = 1;
     int poly = 14;

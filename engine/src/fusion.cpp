@@ -184,6 +184,7 @@ void Composer::foreground(BarOut& out, int owner) {
 #include "exchanges.inc"
 
 void Composer::productionFor(BarOut& o, int owner) {
+  if (!(generation >= SceneGeneration && scene(o, owner))) {
     electronic(o, owner);
     song(o, owner);
     band(o, owner);
@@ -207,6 +208,7 @@ void Composer::productionFor(BarOut& o, int owner) {
             exchanges(o,owner);
     }
     foreground(o, owner);
+  }
     // Rewritten breaks can add or silence the kick after stageLayers.
     // Drive the sidechain and source indicators from the performed bar.
     // combineParts already does this after assembling all the guests.
@@ -223,8 +225,7 @@ void Composer::productionFor(BarOut& o, int owner) {
 // pickups and chord changes). Only the assigned parts, with their own
 // performance and automation, make it back into the ensemble.
 void Composer::combineParts(BarOut& o) {
-    if (have.families || spec.pianoPop ||
-        std::any_of(std::begin(spec.locked), std::end(spec.locked), [](bool lock){ return lock; })) return;
+    if (have.families || spec.pianoPop || (generation < SceneGeneration && spec.pinned())) return;
     const auto& st = book();
     int owners[ChanCount];
     int distinct[RoleCount], count = 0;

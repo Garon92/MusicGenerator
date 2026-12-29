@@ -36,6 +36,7 @@ struct Biquad {
         z1[ch] = std::fabs(s1) < 1e-15f ? 0 : s1;
         z2[ch] = std::fabs(s2) < 1e-15f ? 0 : s2;
     }
+    void rest() { z1[0] = z1[1] = z2[0] = z2[1] = 0; }
     bool atRest() const {
         return !on || (z1[0] == 0 && z1[1] == 0 && z2[0] == 0 && z2[1] == 0);
     }
@@ -70,6 +71,64 @@ struct Svf {
     float low(float v0) { float v3 = v0 - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; return v2; }
     float high(float v0) { float v3 = v0 - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; return v0 - k * v1 - v2; }
     float band(float v0) { float v3 = v0 - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; return v1; }
+};
+
+// A drum carries a different weight in every kind of music. Split a stroke into six bands and move each one in
+// time: how hard the beater hits, how long the skin rings, how soon the wires fall silent.
+struct Mould {
+    static constexpr int Edges = 5;
+    const Contour* shape = nullptr;
+    bool steady = false;           // an open cymbal keeps ringing: only its colour changes
+    float a1[Edges]{}, a2[Edges]{}, a3[Edges]{}, z[2][Edges][6]{}, g[Edges + 1]{};
+    void start(const Contour* contour, bool still, float sr) {
+        shape = contour;
+        steady = still;
+        if (!shape) return;
+        static constexpr float edge[Edges] = {110, 250, 700, 2000, 5000};
+        for (int e = 0; e < Edges; ++e) {
+            const float w = std::tan(kPi * edge[e] / sr);
+            a1[e] = 1.f / (1.f + w * (w + 1.4142136f)); a2[e] = w * a1[e]; a3[e] = w * a2[e];
+        }
+        std::memset(z, 0, sizeof z);
+        for (int b = 0; b <= Edges; ++b) g[b] = at(b, 0);
+    }
+    float at(int band, float t) const {
+        static constexpr float when[5] = {.005f, .025f, .060f, .110f, .190f};
+        const Contour& c = *shape;
+        if (steady) return dbToGain(c[1][band]);
+        if (t <= when[0]) return dbToGain(c[0][band]);
+        for (int i = 1; i < 5; ++i)
+            if (t < when[i]) return dbToGain(lerp(c[i - 1][band], c[i][band], (t - when[i - 1]) / (when[i] - when[i - 1])));
+        return dbToGain(c[4][band]);
+    }
+    void run(float* left, float* right, int n, float until) {
+        float step[Edges + 1];
+        for (int b = 0; b <= Edges; ++b) step[b] = (at(b, until) - g[b]) / (float)n;
+        for (int side = 0; side < (right ? 2 : 1); ++side) {
+            float* y = side ? right : left;
+            float gain[Edges + 1];
+            std::memcpy(gain, g, sizeof gain);
+            for (int i = 0; i < n; ++i) {
+                float x = y[i], sum = 0;
+                for (int e = 0; e < Edges; ++e) {
+                    float* s = z[side][e];
+                    auto split = [&](float in, float* m, float& high) {
+                        const float v3 = in - m[1], v1 = a1[e] * m[0] + a2[e] * v3, v2 = m[1] + a2[e] * m[0] + a3[e] * v3;
+                        m[0] = 2 * v1 - m[0]; m[1] = 2 * v2 - m[1];
+                        high = in - 1.4142136f * v1 - v2;
+                        return v2;
+                    };
+                    float high, rest;
+                    const float low = split(x, s, high);
+                    sum += gain[e] * split(low, s + 2, rest);
+                    split(high, s + 4, x);
+                }
+                y[i] = sum + gain[Edges] * x;
+                for (int b = 0; b <= Edges; ++b) gain[b] += step[b];
+            }
+        }
+        for (int b = 0; b <= Edges; ++b) g[b] += step[b] * (float)n;
+    }
 };
 
 struct Smooth {  // a gain that glides
@@ -130,6 +189,217 @@ struct EarlyReflections {
     }
 };
 
+// A guitar or a pad caught by one close pair of microphones stays a strip in
+// the middle, where a record has a player on either side. Three short
+// all-passes turn the centre of the backing into a side signal of its own:
+// equally loud, unrelated in phase, and gone again on a mono speaker.
+struct Spread {
+    DelayLine line[3];
+    int gap[3]{};
+    Biquad cut;
+    void init(float rate) {
+        constexpr float ms[]{2.3f, 5.1f, 9.7f};
+        for (int i = 0; i < 3; ++i) { gap[i] = (int)std::lround(ms[i] * rate * 0.001f); line[i].init(gap[i]); }
+        cut.highpass(rate, 240.f);
+    }
+    void run(float* x, int n) {
+        cut.run(x, n, 0);
+        for (int i = 0; i < n; ++i) {
+            float v = x[i];
+            for (int k = 0; k < 3; ++k) {
+                const float old = line[k].at(gap[k] - 1), in = v + 0.62f * old;
+                line[k].push(in);
+                v = old - 0.62f * in;
+            }
+            x[i] = v;
+        }
+    }
+};
+
+// A worn tape. The capstan drags and catches up twice in four seconds, the reels tremble a little faster.
+// The pitch bends with them, by a third of a semitone at the most.
+struct Tape {
+    DelayLine l, r;
+    float sr = 48000, amount = 0, drag = 0, reel = 0, shake = 0;
+    void init(float rate) { sr = rate; l.init((int)(rate * 0.03f)); r.init((int)(rate * 0.03f)); }
+    void run(float* left, float* right, int n, float want) {
+        if (want <= 1e-4f && amount <= 1e-4f) { amount = 0; return; }
+        const float step = (want - amount) / (float)n, long1 = 0.0039f * sr, long2 = 0.0029f * sr, brief = 0.00006f * sr;
+        for (int i = 0; i < n; ++i) {
+            amount += step;
+            drag += 0.52f / sr; if (drag >= 1) drag -= 1;
+            reel += 0.19f / sr; if (reel >= 1) reel -= 1;
+            shake += 6.1f / sr; if (shake >= 1) shake -= 1;
+            const float path = amount * (long1 * (1 + std::sin(2 * kPi * drag)) + long2 * (1 + std::sin(2 * kPi * reel)) + brief * (1 + std::sin(2 * kPi * shake)));
+            l.push(left[i]); r.push(right[i]);
+            left[i] = l.atf(path); right[i] = r.atf(path);
+        }
+    }
+};
+
+// How evenly a record is filled. Three bands are pulled towards their own running average: the wall of a loud record
+// rises between the strokes and the strokes give way to it. Below zero a band opens up instead. All zeros leave
+// the sound untouched.
+struct Press {
+    static constexpr int Bands = 3;
+    float sr = 48000, blend = 0, age = 0;
+    float a1[2]{}, a2[2]{}, a3[2]{}, z[2][3][6]{};
+    float quick[Bands]{}, slow[Bands]{}, after[Bands]{}, gain[Bands]{1, 1, 1};
+    void init(float rate) {
+        sr = rate;
+        for (int e = 0; e < 2; ++e) {
+            const float w = std::tan(kPi * (e ? 2000.f : 160.f) / sr);
+            a1[e] = 1.f / (1.f + w * (w + 1.4142136f)); a2[e] = w * a1[e]; a3[e] = w * a2[e];
+        }
+    }
+    // A fourth-order split: the two halves add up to the input with its phase turned.
+    void split(float* s, int e, float in, float& low, float& high) const {
+        auto step = [&](float x, float* m, float& up) {
+            const float v3 = x - m[1], v1 = a1[e] * m[0] + a2[e] * v3, v2 = m[1] + a2[e] * m[0] + a3[e] * v3;
+            m[0] = 2 * v1 - m[0]; m[1] = 2 * v2 - m[1];
+            up = x - 1.4142136f * v1 - v2;
+            return v2;
+        };
+        float up, rest;
+        const float down = step(in, s, up);
+        low = step(down, s + 2, rest);
+        step(up, s + 4, high);
+    }
+    void run(float* left, float* right, int n, const float* want) {
+        float most = 0;
+        for (int b = 0; b < Bands; ++b) most = std::max(most, std::fabs(want[b]));
+        const float to = std::min(1.f, 6 * most);
+        if (to <= 1e-3f && blend <= 1e-3f) {
+            if (blend > 0) { const float rate = sr; *this = {}; init(rate); }
+            return;
+        }
+        alignas(16) float part[2][Bands][kBlock];
+        float power[Bands]{};
+        for (int c = 0; c < 2; ++c) {
+            const float* in = c ? right : left;
+            for (int i = 0; i < n; ++i) {
+                float low, rest, a, b, mid, high;
+                split(z[c][0], 0, in[i], low, rest);
+                split(z[c][1], 1, rest, mid, high);
+                split(z[c][2], 1, low, a, b);          // the lows turn their phase like the other two
+                part[c][0][i] = a + b; part[c][1][i] = mid; part[c][2][i] = high;
+            }
+            for (int b = 0; b < Bands; ++b) for (int i = 0; i < n; ++i) power[b] += part[c][b][i] * part[c][b][i];
+        }
+        const float t = (float)n / sr, up = 1 - std::exp(-t / .003f), down = 1 - std::exp(-t / .055f);
+        // The average starts with the first sound and hurries after an entrance that follows a silence.
+        if (age > 0 || power[0] + power[1] + power[2] > 1e-6f * (float)n) age += t;
+        const float young = age > 0 ? t / age : 1.f, rush = 1 - std::exp(-t / .1f);
+        const float soon = std::max(young, 1 - std::exp(-t / .7f)), later = std::max(young, 1 - std::exp(-t / 3.5f));
+        const float step = (to - blend) / (float)n;
+        for (int b = 0; b < Bands; ++b) {
+            const float p = power[b] / (float)(2 * n) + 1e-12f;
+            quick[b] += (p > quick[b] ? up : down) * (p - quick[b]);
+            const float chase = quick[b] > 30 * slow[b] ? std::max(rush, soon) : soon;
+            slow[b] += (p > slow[b] ? chase : later) * (p - slow[b]);
+            const float apart = 10 * std::log10((quick[b] + 1e-12f) / (slow[b] + 1e-12f));
+            float db = clampf(-want[b] * apart, -12, 11);
+            if (apart < 0) db *= clampf((apart + 42) / 14, 0, 1);      // silence stays silent
+            const float lost = clampf(10 * std::log10((slow[b] + 1e-12f) / (after[b] + 1e-12f)), -5, 5);
+            const float next = dbToGain(db + lost), turn = (next - gain[b]) / (float)n;
+            float g = gain[b];
+            for (int i = 0; i < n; ++i) { g += turn; part[0][b][i] *= g; part[1][b][i] *= g; }
+            gain[b] = next;
+            const float q = p * dbToGain(2 * db);
+            after[b] += (q > after[b] ? chase : later) * (q - after[b]);
+        }
+        for (int i = 0; i < n; ++i) {
+            blend += step;
+            left[i] = lerp(left[i], part[0][0][i] + part[0][1][i] + part[0][2][i], blend);
+            right[i] = lerp(right[i], part[1][0][i] + part[1][1][i] + part[1][2][i], blend);
+        }
+        blend = to;
+    }
+};
+
+// The last amplifier of the chain. The players share its curve, so a stroke of the drum leans on the guitars and the
+// chords grow notes between them. The top of the spectrum goes around it: folded overtones would hiss. And it cannot
+// put a rumble under a guitar that played no such note: the lows stay as strong as they came.
+struct Warmth {
+    float sr = 48000, z[2][2]{}, a1 = 0, a2 = 0, a3 = 0;
+    float under[2][2][4]{}, b1 = 0, b2 = 0, b3 = 0, came = 0, went = 0, keep = 1;
+    void init(float rate) {
+        sr = rate;
+        const auto shape = [&](float hz, float& x, float& y, float& q) { const float w = std::tan(kPi * hz / sr); x = 1.f / (1.f + w * (w + 1.4142136f)); y = w * x; q = w * y; };
+        shape(6500, a1, a2, a3);
+        shape(50, b1, b2, b3);
+    }
+    void run(float* left, float* right, int n, float amount) {
+        if (amount <= 1e-3f) return;
+        alignas(16) float deep[2][kBlock];
+        float in = 0, out = 0;
+        const auto lows = [&](float* s, float x) {
+            for (int stage = 0; stage < 2; ++stage, s += 2) {
+                const float v3 = x - s[1], v1 = b1 * s[0] + b2 * v3, v2 = s[1] + b2 * s[0] + b3 * v3;
+                s[0] = 2 * v1 - s[0]; s[1] = 2 * v2 - s[1];
+                x = v2;
+            }
+            return x;
+        };
+        // The programme arrives at a known loudness, so the bend sits at a fixed distance above its average.
+        const float bend = 0.5f / amount, lean = amount / 3.2f, lift = std::sqrt(1 + 1.3f * lean * lean);
+        for (int c = 0; c < 2; ++c) {
+            float* y = c ? right : left;
+            float* m = z[c];
+            for (int i = 0; i < n; ++i) {
+                const float v3 = y[i] - m[1], v1 = a1 * m[0] + a2 * v3, v2 = m[1] + a2 * m[0] + a3 * v3;
+                m[0] = 2 * v1 - m[0]; m[1] = 2 * v2 - m[1];
+                const float top = y[i] - v2, bent = lift * bend * fastTanh(v2 / bend), was = lows(under[c][0], v2);
+                deep[c][i] = lows(under[c][1], bent);
+                in += was * was; out += deep[c][i] * deep[c][i];
+                y[i] = bent + top;
+            }
+        }
+        const float pace = 1 - std::exp(-(float)n / (0.06f * sr));
+        came += pace * (in - came); went += pace * (out - went);
+        const float want = std::min(1.f, 1.1f * lift * std::sqrt((came + 1e-9f) / (went + 1e-9f))), step = (want - keep) / (float)n;
+        for (int i = 0; i < n; ++i) {
+            keep += step;
+            left[i] -= (1 - keep) * deep[0][i]; right[i] -= (1 - keep) * deep[1][i];
+        }
+    }
+};
+
+// A loop lifted off an old record. The band goes through a sampler: nearly mono, a narrow band, a coarse clock and
+// a hot input that rounds it off. The drums and the bass stay outside and stand all the closer.
+struct Sampler {
+    Biquad low, top, dull;
+    float sr = 48000, power = 0, clock = 1, shaped = -1, held[2]{};
+    void init(float rate) { sr = rate; }
+    void set(float amount) {
+        shaped = amount;
+        low.highpass(sr, lerp(24, 175, amount), 0.68f);
+        top.lowpass(sr, lerp(15000, 4900, amount), 0.62f);
+        dull.lowpass(sr, lerp(17000, 7600, amount), 0.9f);
+    }
+    void run(float* left, float* right, int n, float amount) {
+        if (std::fabs(amount - shaped) > 0.004f) set(amount);
+        const float narrow = 0.5f * (1 - 0.85f * amount), blend = std::min(1.f, 5 * amount), step = 26040.f / sr;
+        float sum = 0;
+        for (int i = 0; i < n; ++i) sum += left[i] * left[i] + right[i] * right[i];
+        const float now = sum / (float)(2 * n), t = (float)n / sr;
+        power += (1 - std::exp(-t / (now > power ? 0.12f : 1.8f))) * (now - power);
+        const float bend = lerp(8, 1.7f, amount) * std::sqrt(power + 1e-8f), lift = 1 + 0.42f * amount;
+        alignas(16) float a[2][kBlock];
+        for (int i = 0; i < n; ++i) {
+            const float m = 0.5f * (left[i] + right[i]), s = narrow * (left[i] - right[i]);
+            clock += step;
+            if (clock >= 1) { clock -= 1; held[0] = m + s; held[1] = m - s; }
+            a[0][i] = held[0]; a[1][i] = held[1];
+        }
+        for (auto& side : a) for (int i = 0; i < n; ++i) side[i] = lift * bend * fastTanh(side[i] / bend);
+        low.run(a[0], a[1], n);
+        top.run(a[0], a[1], n);
+        dull.run(a[0], a[1], n);
+        for (int i = 0; i < n; ++i) { left[i] = lerp(left[i], a[0][i], blend); right[i] = lerp(right[i], a[1][i], blend); }
+    }
+};
+
 struct Chorus {
     DelayLine l, r;
     float ph = 0, sr = 48000;
@@ -158,7 +428,7 @@ struct Amp {
     float attack = 0, release = 0;
     bool rhythm = false;
     Biquad tight, mid, down1, down2, scoop, bite, cab1, cab2, thump, low, cone, notch;
-    void init(float s, float d, bool rhythmGuitar) {
+    void init(float s, float d, bool rhythmGuitar, float top = 0) {
         sr = s; drive = d;
         rhythm = rhythmGuitar;
         // On a high-gain rhythm channel keep the wound string's
@@ -182,6 +452,16 @@ struct Amp {
             notch.peak(sr, 3390, -5.2f, 3.2f);
             attack = 1.f - std::exp(-1.f / (0.0015f * sr));
             release = 1.f - std::exp(-1.f / (0.021f * sr));
+        }
+        if (top > 0) {
+            // A twelve-inch speaker under a close microphone, measured on separated recordings: level from
+            // 1 to 4 kHz, then a cliff.
+            scoop.peak(sr, 480, -2.6f, 0.8f);
+            bite.peak(sr, 0.60f * top, 5.f, 0.75f);
+            cone.peak(sr, 1900, 1.2f, 1.6f);
+            notch.peak(sr, 0.52f * top, 1.f, 1.8f);
+            cab1.lowpass(sr, top, 1.25f);
+            cab2.lowpass(sr, 1.06f * top, 0.60f);
         }
     }
     void run(float* L, float* R, int n) {

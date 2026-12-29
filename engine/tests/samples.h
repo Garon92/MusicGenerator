@@ -259,7 +259,7 @@ static void testSamples() {
             CHECK(different >= 5, "%s %d Hz, jen %d tónů střídá nahrávky", name, sr, different);
         }
     }
-    for (const char* name : {"kit_rock", "kit_jazz", "kit_brush", "piano", "accordion", "gtr_steel"}) {
+    for (const char* name : {"kit_rock", "kit_jazz", "kit_brush", "kit_loud", "kit_studio", "piano", "accordion", "gtr_steel"}) {
         auto bank = decodeBank(name, reader()(std::string(name) + ".mgi"));
         CHECK(bank, "chybí nahrávky pro test %s", name);
         if (!bank) continue;

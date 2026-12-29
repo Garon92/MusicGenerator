@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest import mock
 
 from verify122 import FIELDS, ROOT, WEIGHTS, evidence, group_result, index, verify
 from evaluate import summarize, verdict
@@ -47,9 +48,13 @@ class ListeningRelease(unittest.TestCase):
         self.assertEqual(verdict(top, top, partial), 'incomplete_ratings')
 
     def test_offline_verifier(self):
-        # Exercise the actual scoring code and current comparison, without reading
+        # Exercise the actual scoring code and the archived comparison, without reading
         # any private files or writing fixtures into the release measurements.
         data = ROOT / 'docs/fidelity/123'
+        engine = json.loads((data/'calibration.json').read_text())['artifacts']['engine']
+        measured = mock.patch('verify122.digest', return_value=engine)   # the engine has moved on since
+        measured.start()
+        self.addCleanup(measured.stop)
         with TemporaryDirectory() as tmp:
             out = Path(tmp)
             (out/'legacy17').mkdir()

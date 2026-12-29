@@ -4,7 +4,7 @@ static void testBand() {
     {
         auto soul = mixOf({{"soul", 1}});
         soul.metre = 6;
-        Composer c(3141);
+        Composer c(3141, bandOf("soul"));
         c.set(soul);
         // The default soul feel delays the offbeat by 0.18 / 6.
         int pulse = 0, paired = 0;
@@ -32,7 +32,7 @@ static void testBand() {
         std::set<std::vector<int>> bassLines;
         auto settings = mixOf({{genre, 1}});
         for (int seed : {13, 87}) {
-            Composer player(seed);
+            Composer player(seed, bandOf(genre));
             player.set(settings);
             for (int i = 0; i < 56; ++i) {
                 auto b = player.next();
@@ -173,7 +173,7 @@ static void testBand() {
         if (id == "soul") CHECK(claps >= 6, "soul: chybí tlesknutí za tamburínou na druhé a čtvrté době");
         if (id == "soul") CHECK(brassTies > 0, "soul: žestě nedrží společný tón přes takt");
         for (int metre : {3, 6, 7}) {
-            Composer custom(303);
+            Composer custom(303, bandOf(id));
             settings.metre = metre;
             custom.set(settings);
             for (int bar = 0; bar < 12; ++bar) {

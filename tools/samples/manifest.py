@@ -175,6 +175,24 @@ KITS = {
         rusty("ride", "ride_22/rd", "rd", [[3], [6], [9]], 3, 2.7),
         rusty("bell", "ride_22/bl", "rd_bl", [[2], [4]], 2, 2.4),
     ]),
+    # The same two drum sets as they sound on a finished record, see studio.py.
+    "kit_loud": dict(stereo=True, q=0.5, parts=[
+        rusty("kick", "kick_24/kick", "k", [[3], [6], [8], [11], [13]], 4, 0.5, {"kick": 1.0, "sn": 0.1, "oh": 0.3}),
+        rusty("snare", "snare_14/center", "sn_center", [[1], [3], [5], [6], [8], [10]], 4, 0.7, {"top": 1.0, "btm": 0.25, "oh": 0.55}),
+        rusty("rim", "snare_14/rimshot", "sn_rims", [[2], [4], [6]], 3, 0.75, {"top": 1.0, "btm": 0.28, "oh": 0.6}),
+        rusty("stick", "snare_14/sidestick", "sn_ss", [[2], [4]], 3, 0.5, {"top": 0.9, "oh": 0.56}),
+        rusty("hat", "hihat_14/tc", "ht_tc", [[1], [3], [4], [6], [8]], 4, 0.42),
+        rusty("pedal", "hihat_14/chik", "ht_chik", [[2], [4]], 3, 0.4),
+        rusty("half", "hihat_14/ho", "ht_ho", [[2], [4]], 3, 1.1),
+        rusty("open", "hihat_14/open", "ht_open", [[2], [4], [6]], 2, 1.6),
+        rusty("tom1", "tom_14/center", "t14", [[2], [4], [6]], 2, 1.0, {"cl": 1.0, "oh": 0.4}),
+        rusty("tom2", "tom_15/center", "t15", [[2], [4], [7]], 2, 1.1, {"cl": 1.0, "oh": 0.4}),
+        rusty("tom3", "tom_18/center", "t18", [[2], [4], [6]], 2, 1.3, {"cl": 1.0, "oh": 0.4}),
+        rusty("crash", "crash_17/cr", "cr", [[3], [5]], 2, 2.8),
+        rusty("crash2", "china_18/cn", "cn", [[3], [5]], 2, 2.2),
+        rusty("ride", "ride_22/rd", "rd", [[3], [6], [9]], 3, 2.0),
+        rusty("bell", "ride_22/bl", "rd_bl", [[2], [4]], 2, 1.8),
+    ]),
     # Brushes. The complementary cross-stick and bell are quiet takes
     # from Big Rusty, since Swirly has neither articulation.
     "kit_brush": dict(stereo=False, q=0.56, parts=[
@@ -217,3 +235,4 @@ KITS = {
         ("snare", "vcsl", r"Legacy Snares/.*snare1_(?P<vel>mp|f|fff)_rr(?P<rr>[12])\.", 0.9),
     ]),
 }
+KITS["kit_studio"] = dict(KITS["kit_rock"], q=0.5)

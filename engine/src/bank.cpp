@@ -23,7 +23,7 @@ static float kitGain(const std::string& kit, int key) {
     struct G { int key; float rock, jazz, brush; };
     static const G t[] = {{35, 8, 3, 6}, {36, 8, 3, 6}, {37, 2, 6, 0}, {38, 7, 8, 4}, {39, 0, 0, -3}, {40, 9, 8, 4}, {42, 5, 7, -4}, {44, -5, -2, -4}, {46, 4, 4, -1}, {47, 4, 4, -1},
                           {41, 5, 2, 4}, {43, 5, 2, 4}, {45, 5, 2, 4}, {48, 5, 3, 4}, {50, 6, 3, 4}, {49, 6, -2, 0}, {57, 6, -2, 0}, {51, 5, 6, -2}, {53, 3, 3, -2}, {59, 5, 5, -2}};
-    int c = kit == "kit_rock" ? 0 : (kit == "kit_jazz" ? 1 : (kit == "kit_brush" ? 2 : -1));
+    int c = kit == "kit_rock" || kit == "kit_loud" || kit == "kit_studio" ? 0 : (kit == "kit_jazz" ? 1 : (kit == "kit_brush" ? 2 : -1));
     if (c >= 0) for (auto& g : t) if (g.key == key) return c == 0 ? g.rock : (c == 1 ? g.jazz : g.brush);
     return 0;
 }

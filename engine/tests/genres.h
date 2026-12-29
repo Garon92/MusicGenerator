@@ -13,9 +13,24 @@ static void testGenres() {
             CHECK(choice.patch >= 0 && choice.patch < (int)patches().size(), "%s: neznámý nástroj", id);
             palette.insert(choice.patch);
         }
+        // A genre with a written score plays from it now. Its figures checked below belong to the generic band of older pieces.
+        const auto& score = scenes()[i];
+        for (int generation : {GenreGeneration, CurrentGeneration}) {
+        const bool written = generation >= SceneGeneration && score.scene;
+        if (generation == GenreGeneration && !score.scene) continue;
+        if (written) {
+            palette.clear();
+            for (const auto& part : score.part) for (const auto& choice : part.patches) palette.insert(choice.patch);
+            for (const auto& choice : score.reply) palette.insert(choice.patch);
+        }
+        // Those who sit in for a piece belong to the present band only.
+        if (generation >= SceneGeneration) {
+            for (const auto& part : score.guests) for (const auto& choice : part) palette.insert(choice.patch);
+            for (const auto& swap : score.swaps) palette.insert(swap.to);
+        }
         int bars = 0, rolls = 0;
         for (int seed : {3, 7, 28, 87}) {
-            Composer player(seed);
+            Composer player(seed, generation);
             player.set(mixOf({{id, 1}}));
             std::set<std::vector<int>> bassEndings;
             int shortPickups = 0, bassPhrases = 0, sustained = 0, sparseKicks = 0;
@@ -33,6 +48,7 @@ static void testGenres() {
                         CHECK(n.key >= p.lo && n.key <= p.hi, "%s takt %d mimo rozsah %s %.0f", id, info.pieceBar, p.id, n.key);
                     }
                 }
+                if (written) continue;
                 if (style.id == "downtempo" || style.id == "house" || style.id == "garage" || style.id == "pop") {
                     CHECK((info.source[RKick] >= 0) == (info.patch[CKick] >= 0), "%s nesprávná stopa kopáku", id);
                 }
@@ -121,10 +137,11 @@ static void testGenres() {
             if (style.id == "garage")
                 CHECK(sparseKicks && sustained && shortPickups && shortPickups < bassPhrases,
                       "garage postrádá střídání krátké a tažené basy nebo dvou kopáků");
-            if (style.id == "garage" || style.id == "electro")
+            if (!written && (style.id == "garage" || style.id == "electro"))
                 CHECK(bassEndings.size() >= 3, "%s neobměňuje rytmus závěru basové fráze", id);
         }
-        if (style.id == "trap" || style.id == "futurebass")
+        if (!written && (style.id == "trap" || style.id == "futurebass"))
             CHECK(bars > 0 && rolls >= bars / 2, "%s: chybí pohyb uvnitř taktu", id);
+        }
     }
 }

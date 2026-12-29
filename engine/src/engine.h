@@ -60,6 +60,7 @@ public:
 
     // Render thread only.
     void render(float* interleaved, int frames);
+    void startOver();                                    // nobody heard the rest of the old piece and nobody will
     int64_t position() const { return pos; }
     int rate() const { return sr; }
     std::function<double()> slack;                       // seconds of sound still waiting in the output buffer; empty = no hurry
@@ -83,6 +84,8 @@ private:
         float level = 0;
         int quiet = 1 << 20;
         bool old = false;                                // its part already plays on the other slot
+        int strokes = -1;
+        float tune = 0;                                  // semitones, how the drums were tuned for this piece
         std::array<uint32_t, 128> takes{};
         std::string bank;
         std::shared_ptr<Bank> data;
@@ -90,6 +93,7 @@ private:
     struct Pending { int64_t frame; uint64_t order; Note n; uint32_t take; bool operator<(const Pending& o) const { return frame != o.frame ? frame > o.frame : order > o.order; } };
     struct Change { int64_t frame; int chan; AutoKind kind; float value; float frames; };
 
+    void setUp();
     void compose(bool early = false);
     void block();
     void releaseOld(int64_t at);
@@ -105,6 +109,7 @@ private:
     // The render thread tests this once per refill. The command itself
     // and its bank list are read only under m.
     std::atomic<bool> promptSwitch{false};
+    double promptAt = 0;                                       // the frame at which it was asked for
     std::vector<std::string> switchBanks;
     uint64_t wantReplay = 0;
     int replayKey = -1, replayMode = FullIntro;
@@ -163,7 +168,7 @@ private:
     double beatFrames = 24000, barStart = 0;
     MixState mix;
     float mixNow[MixCount]{};
-    float lowDb = 0, presenceDb = 0, airDb = 0;
+    float lowDb = 0, presenceDb = 0, airDb = 0, spreadNow = 0;
     Channel ch[ChanCount * 2];
     std::vector<Voice> voices;
     uint64_t age = 0;
@@ -172,6 +177,13 @@ private:
     float duck = 1, duckT = 10, duckLen = 0.3f;
     Reverb hall, room;
     EarlyReflections walls;
+    Spread spread;
+    Tape tape;
+    Press press;
+    Warmth warmth;
+    Sampler sampler;
+    Biquad ageTop, ageLow;   // the upper and lower end of an old recording
+    float tapeNow = 0, oldNow = 0, pressNow[3]{}, warmNow = 0, aroundNow = 0, loopNow = 0, levelNow = 0;
     EchoDelay echo;
     Biquad tiltLow, tiltHigh, busBody, kLow, kHigh;
     Biquad hallCut, roomCut, echoCut, backingEq;
@@ -181,7 +193,7 @@ private:
     Limiter limiter;
     double kSum = 0, beforeFaders = 0, afterFaders = 0;
     int kCount = 0;
-    float agcDb = 0, agcMeasured = -20, expressionDb = 0;
+    float agcDb = 0, agcMeasured = -20, agcShort = -30, expressionDb = 0;
     float buf[2][kBlock]{};
     float out[2 * kBlock]{};
     int have = 0, used = 0;

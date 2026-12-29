@@ -206,6 +206,7 @@ int main(int argc, char** argv) {
         if (verbose && (b.info.piece != lastPiece || b.info.section != lastSec)) {
             if (b.info.piece != lastPiece) {
                 fprintf(stderr, "== %.1fs  %s  %s %s  %.0f BPM  %d/4  %d bars |", (double)at / sr, b.info.title.c_str(), noteName(b.info.key), modeName((Mode)b.info.mode), b.bpm, b.info.metre, b.info.pieceBars);
+                for (auto& s : b.sets) if (s.ch / 2 == CKick) fprintf(stderr, " kit=%s", s.bank.c_str());
                 static const char* R[] = {"kick", "snare", "hats", "perc", "bass", "comp", "comp2", "pad", "arp", "lead", "stab", "tex", "harm", "form"};
                 for (int k = 0; k < RoleCount; k++) if (b.info.source[k] >= 0) fprintf(stderr, " %s=%s", R[k], styles()[(size_t)b.info.source[k]].id.c_str());
                 fprintf(stderr, "\n");

@@ -7,7 +7,7 @@ static void testBass() {
         s.metre = 4;
         s.swing = 0;
         for (int seed = 1; seed <= 12; ++seed) {
-            Composer c(seed);
+            Composer c(seed, bandOf(style));
             s.key = seed - 1;
             c.set(s);
             auto b = c.next();

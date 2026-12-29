@@ -65,4 +65,8 @@ struct Lottery {
     }
 };
 
+// The course of a drum stroke: gain in dB at 5, 25, 60, 110 and 190 ms, for the bands below 110, 250, 700, 2000 and
+// 5000 Hz and the one above.
+using Contour = int8_t[5][6];
+
 }  // namespace mg

@@ -6,7 +6,7 @@ static void testHands122() {
         int attacks = 0, cupped = 0, answers = 0, tremolos = 0, stops = 0;
         int bare = 0, down = 0, up = 0, fans = 0, resolution = 0;
         for (int seed = 0; seed < 8; ++seed) {
-            Composer player(975731 + 7919 * seed);
+            Composer player(975731 + 7919 * seed, bandOf(genre));
             player.set(mixOf({{genre, 1}}));
             for (auto bar = player.next(); bar.info.piece == 0; bar = player.next()) {
                 const auto& i = bar.info;

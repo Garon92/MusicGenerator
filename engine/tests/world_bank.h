@@ -59,8 +59,8 @@ static void testWorldBank() {
                     if (patch < 0) continue;
                     std::string_view instrument = patches()[patch].id;
                     heard.insert(instrument);
-                    if (instrument == "sitar" && note.slide < 0 && note.legato > .8f) ++slides;
-                    if (indian && instrument == "tanpura") {
+                    if (instrument.starts_with("sitar") && note.slide < 0 && note.legato > .8f) ++slides;
+                    if (indian && instrument.starts_with("tanpura")) {
                         int offset = mod(key - bar.info.home, 12);
                         CHECK(offset == 0 || offset == 7, "tanpúra změnila ladění v taktu %d", bar.info.pieceBar);
                     }
@@ -70,17 +70,22 @@ static void testWorldBank() {
                         CHECK(mod(key-94+9, 12) == bar.info.home, "%s neladí s tablou", style);
                     if (indian) {
                         CHECK(bar.info.section != 'i', "tabla nastoupila už v úvodu");
-                        CHECK(bar.info.bar%4 != 2 || key > 92, "basový buben tabla hraje přes khálí");
+                        // Sixteen beats fill four bars of the first composition, two bars of the fast ones. The three times
+                        // repeated phrase in front of a new cycle may cross the empty quarter.
+                        const auto& at = bar.info;
+                        const bool closing = at.bar%8 == 7 || at.bar + 1 >= at.bars || at.section == 'e';
+                        const bool khali = at.section == 'a' ? at.bar%4 == 2 : at.bar%2 == 1 && note.beat < 1.9f;
+                        CHECK(!khali || closing || key > 92, "basový buben tabla hraje přes khálí");
                     }
                 }
             }
         }
         if (indian || id == "filmi") {
-            CHECK(heard.count("sitar") && slides && keys.count(90) && keys.count(91) && keys.count(93),
+            CHECK((heard.count("sitar") || heard.count("sitar_live")) && slides && keys.count(90) && keys.count(91) && keys.count(93),
                   "%s chybí vytažení struny nebo změna úderu tabla", style);
-            if (indian) CHECK(heard.count("tanpura"), "chybí držená tónika tanpúry");
+            if (indian) CHECK(heard.count("tanpura_live"), "chybí držená tónika tanpúry");
         } else if (id == "arabpop" || id == "turkishpop") {
-            CHECK(heard.count("oud") && keys.count(65) && keys.count(66), "%s chybí loutna a darbuka", style);
+            CHECK((heard.count("oud") || heard.count("saz")) && keys.count(65) && keys.count(66), "%s chybí loutna a darbuka", style);
         } else if (id == "pagode") CHECK(heard.count("cavaquinho"), "pagode bez cavaquinha");
         else if (id == "fado") CHECK(heard.count("guitarra_pt") && keys.empty(), "fado bez portugalské kytary nebo s bicími");
         else CHECK(keys.count(33) && keys.count(34), "chybí obě polohy úhozu cajónu");

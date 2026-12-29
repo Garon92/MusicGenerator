@@ -17,7 +17,7 @@ static void testRoots() {
         int handoffs = 0, rings = 0, split = 0;
         auto settings = mixOf({{genre, 1}});
         for (int seed : {13, 87}) {
-            Composer player(seed);
+            Composer player(seed, bandOf(genre));
             player.set(settings);
             for (int i = 0; i < 52; ++i) {
                 auto b = player.next();

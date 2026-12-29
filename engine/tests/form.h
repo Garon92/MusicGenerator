@@ -48,7 +48,7 @@ static void testForm() {
     pop.traits[Melody] = 1;
     int hooks = 0;
     for (int seed = 1701; seed <= 1780; ++seed) {
-        Composer c(seed);
+        Composer c(seed, bandOf("pop"));
         c.set(pop);
         int bars = 1, choruses = 0;
         bool lead = false, bass = false, full = false, hook = false;

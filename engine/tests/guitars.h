@@ -11,7 +11,7 @@ static void testGuitars() {
             Settings s = mixOf({{style, 1}});
             s.metre = metre;
             for (int seed : {7, 28}) {
-                Composer c(seed);
+                Composer c(seed, bandOf(style));
                 c.set(s);
                 for (int bar = 0; bar < 80; ++bar) {
                     auto o = c.next();

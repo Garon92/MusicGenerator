@@ -18,7 +18,9 @@ struct Note {
     float pan = 0;
     float mute = 0;         // the palm on the strings: darker and short
     float bend = 0;         // semitones, detunes the second take of a doubled guitar
-    float legato = 0, arc = 0, nail = 0;
+    float legato = 0, arc = 0, nail = 0, thin = 0, rise = 0;
+    const Contour* shape = nullptr;  // the weight of a drum in this kind of music
+    bool steady = false;
     bool outgoing = false;  // queued before a manual jump
 };
 
@@ -78,6 +80,8 @@ private:
     float env = 0, envStep = 0, relK = 0, fenv = 1;
     float ph[8]{}, ph2[8]{}, pan[8]{}, det[8]{}, sph = 0, vph = 0;
     Svf f1[2], f2[2], fm3[3][2];
+    Biquad lowCut;
+    Mould mould;
     std::vector<float> ks;
     int ksW = 0;
     float ksLp = 0, ksDc = 0, ksDcx = 0;

@@ -7,7 +7,7 @@ static void testRecital() {
             s.metre = metre;
             s.swing = 0;
             for (int seed : {7, 28}) {
-                Composer c(seed);
+                Composer c(seed, bandOf(style));
                 c.set(s);
                 float carry = 0;
                 for (int bar = 0; bar < 70; ++bar) {

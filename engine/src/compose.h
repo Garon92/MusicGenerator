@@ -41,12 +41,33 @@ struct NoteOut {
     float legato = 0, arc = 0;   // connected attack and a swell within one bow or breath
     float nail = 0;              // nail contact on a plucked string
     float scatter = 0;           // independent velocity noise in the original written part
+    float thin = 0;              // Hz, the low cut of the microphone over a cymbal
+    float rise = 0;              // s, how softly the note begins
 };
-struct ChannelSet { int ch; int patch; std::string bank; float gain, pan, rev, dly; };
+struct ChannelSet { int ch; int patch; std::string bank; float gain, pan, rev, dly, low = 0, high = 0, corner = 5000; int strokes = -1; float tune = 0; };
+// How the drums of a given kit begin and die away in one genre, against the bare recording.
+struct Strokes { const char *style, *kit; Contour kick, snare, hats; };
+const Strokes& strokesAt(int index);
+std::string_view kitName(std::string_view bank);                // "syn:909:12" is a 909
+int strokesFor(std::string_view style, std::string_view bank);  // -1 when the kit stays as it is
+// The day a piece was recorded. The desk of a genre is the middle of many records and no two of them sound the same,
+// so every piece departs from it a little: its tone, its levels, the size of its room and how the drums were tuned.
+struct Session {
+    uint64_t seed = 0;
+    float low = 0, presence = 0, air = 0, spread = 0, room = 0, glue = 0, warm = 1;
+    float fader[ChanCount]{}, weight[ChanCount]{}, shine[ChanCount]{}, tune[ChanCount]{};
+    static Session of(uint64_t seed);
+};
 enum class AutoKind : uint8_t { Cut, Gain, Wobble };
 struct Auto { float beat; int chan; AutoKind kind; float value, beats; };   // chan = part, both slots follow
 struct MixState {
-    float lowDb = 0, presenceDb = 0, airDb = 0;
+    float lowDb = 0, presenceDb = 0, airDb = 0, spread = 0;
+    float tape = 0, old = 0;     // how much the pitch wavers, and how old the recording sounds
+    float press[3]{};            // how evenly the lows, the middle and the top are filled
+    float warm = 0, around = 0;  // the whole band through one amplifier, and in one small room
+    float loop = 0;              // the band cut from an old record, the drums and the bass on top
+    float level = 0;             // dB from this genre's own level to full loudness, known before its first note
+    bool levelled = false;       // the matcher only has to finish what the level above began
     float drumAttack = 12, drumRelease = .25f, duckBeats = .72f;
     float drumColour = 0, drumRoom = 1;
     float echoSend[ChanCount]{}; // additive throws on individual instruments, scoped to this bar
@@ -63,7 +84,8 @@ inline constexpr int MixGeneration = 8;
 inline constexpr int StyleGeneration = 9;
 inline constexpr int PlayerGeneration = 10;
 inline constexpr int GenreGeneration = 11;
-inline constexpr int CurrentGeneration = GenreGeneration;
+inline constexpr int SceneGeneration = 12;
+inline constexpr int CurrentGeneration = SceneGeneration;
 
 struct ChordChange {
     float phase;                     // position within the sounding bar, including swing
@@ -114,19 +136,23 @@ struct Spec {   // the settings with everything automatic filled in
     float stretch[RoleCount]{};
     bool blend = false, pianoPop = false;
     float pianoShare = 0;
-    bool currentBook = false, produced = false;
+    bool currentBook = false, produced = false, scenes = false;
     int tune = -1;                          // phrasing can belong to a different style than the performer
     int colour = -1;                        // a smaller influence, expressed as phrasing or articulation
     float colourWeight = 0, rhythmLevel = 1;
     float share[RoleCount]{};
     int lead = 0;                                              // heaviest style
+    bool pinned() const { return std::any_of(std::begin(locked), std::end(locked), [](bool x) { return x; }); }   // somebody chose a player by hand
 };
 
+extern float kSession;               // tools only: 0 records every piece on the same day
+extern bool kVisitors;               // tests only: false leaves the regular band of a genre on its own
 extern float kTweak[ChanCount];
 
+struct Stage;
 class Composer {
 public:
-    explicit Composer(uint64_t seed) : root(seed) {}
+    explicit Composer(uint64_t seed, int generation = CurrentGeneration) : root(seed), newest(generation) {}
     void set(const Settings& s);                               // music turns into it from the next bar on
     const Settings& settings() const { return want; }
     BarOut next();
@@ -170,7 +196,8 @@ private:
         int side = 0;
         bool on = false;
         float gain = 0;
-        int profile = -1;
+        int profile = -1, strokes = -1;
+        uint64_t session = 0;
     };
     struct Unit { std::vector<Mel> n; };
     struct MotifNote { float pos, dur; int steps; bool accent = false; };
@@ -199,6 +226,8 @@ private:
     void stagePiano();
     void perform(BarOut& o);
     int producerOf(int channel) const;
+    void holdBass(BarOut& o) const;
+    void cutLows(BarOut& o) const;
     void productionFor(BarOut& o, int owner);
     void islands123(BarOut& out, int owner);
     void rap123(BarOut& out, int owner);
@@ -215,10 +244,18 @@ private:
     void recital(BarOut& o, int owner);
     void roots(BarOut& o, int owner);
     void guitars(BarOut& o, int owner);
+    friend struct Stage;
+    bool scene(BarOut& o, int owner);
+    struct Lent { int piece = -1; size_t sec = 0; char letter = 'a'; };
+    std::map<int, Lent> lent;                                 // the section of its own score a guest plays from
+    char lentSection(int owner, void (*play)(Stage&));
     void interpret(BarOut& o);
     struct LastTouch { NoteOut note{}; int patch = -1; };
     LastTouch lastTouch[ChanCount];
-    const std::vector<Style>& book() const { return generation >= GenreGeneration ? genres() : generation >= StyleGeneration ? idioms() : styles(); }
+    const std::vector<Style>& book() const {
+        return generation >= SceneGeneration ? mg::scenes() : generation >= GenreGeneration ? genres() :
+               generation >= StyleGeneration ? idioms() : styles();
+    }
     int recallMotif(Material& m, const Style& style, const Patch& patch, int first, int previous);
     void fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch& patch, int start, int previous, int shift, bool cadence, int head);
 
@@ -246,6 +283,7 @@ private:
     uint16_t keyMask(Mode m) const { return scaleMask(tonic, parentMode(m)); }
 
     uint64_t root;
+    int newest;                                                 // the arranger of new pieces, an older one only in tests
     uint64_t forced = 0;
     int forcedKey = -1;
     int forcedMode = FullIntro, startMode = FullIntro;
@@ -258,6 +296,7 @@ private:
     bool wantSkip = false, started = false;
     int pieceNo = -1;
     uint64_t pieceSeed = 0;
+    Session session;                                            // of this piece; empty in pieces from before the scores
     int key = 0, tonic = 0, prevKey = -1, metre = 4;            // the key of the piece and of the section that plays
     float beats = 4;
     std::string title;

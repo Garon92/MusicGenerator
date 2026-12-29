@@ -50,6 +50,40 @@ struct Style {
     std::vector<SongForm> alternatives;
     SongForm arrange(uint64_t seed, float variety, float barsPerMinute) const;
     std::vector<std::pair<int, float>> metres;
+    // Written out bar by bar in scenes.cpp. The faders (dB, one per mixer
+    // channel), its low and high shelf and the tone of the whole (low shelf,
+    // presence, air, width) belong to that score.
+    bool scene = false;
+    std::vector<PatchWeight> reply;        // who takes the second voice
+    // Players who sit in for a whole piece. Each was auditioned on its own against released recordings of the genre.
+    struct Swap { int from, to; float w; };
+    std::vector<PatchWeight> guests[RoleCount];
+    std::vector<Kit> spareKits;
+    std::vector<Swap> swaps;               // a soloist who owns another instrument of the same kind and plays the whole piece on it
+    // dB that bring everybody who may take a seat to one loudness, so that the balance of the band survives a change of players.
+    struct Level { int chan; std::string who; float db; };
+    std::vector<Level> levels;
+    // How much more or less often than written a player, a kit or a mode is drawn. Learned from many measured songs of the genre.
+    struct Worth { std::string who; float factor; };
+    std::vector<Worth> worth;
+    float worthOf(std::string_view who) const {
+        for (auto& x : worth) if (x.who == who) return x.factor;
+        return 1;
+    }
+    float levelOf(int chan, std::string_view who) const {
+        for (auto& x : levels) if (x.chan == chan && x.who == who) return x.db;
+        return 0;
+    }
+    float fader[17]{}, weight[17]{}, shine[17]{}, tone[4]{};
+    float seat[17]{};                 // dB, a part that sits closer than its kind usually does: reeds with the tune, a second soloist
+    float tape = 0, old = 0;          // wow and flutter of a worn tape; one microphone and a narrow band, 0 to 1
+    float press[3]{};                 // lows, middle and top squeezed towards their average like on a loud record; below 0 they open up
+    float warm = 0, around = 0;       // how hard the whole mix leans on its amplifier (0 to 3), and how much of one shared room is heard (0 to 1)
+    float loop = 0;                   // how much the band sounds like a loop cut from an old record, 0 to 1
+    float level = 0;                  // dB, measured: what brings the full band to the loudness of all the others
+    float body = .6f, lively = 0;     // how strongly the left hand fills the octave above the bass, and how often a chord is regrouped or a voice inside it moves
+    float hold = 0, soft = 0;         // how far a bass note rings towards the next one (1 = all the way), and how softly it begins (s)
+    float overheads = 420;            // Hz, where the microphones above a recorded kit are cut in a written arrangement
     bool has(Role r) const;
 };
 

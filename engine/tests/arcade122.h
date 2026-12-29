@@ -5,7 +5,7 @@ static void testArcade122() {
         int calls = 0, replies = 0, flashes = 0, relief = 0, exchanges = 0;
         int verseTunes = 0, verseRuns = 0;
         for (int i = 0; i < 10; ++i) {
-            Composer player(975731 + 7919 * i);
+            Composer player(975731 + 7919 * i, bandOf(genre));
             auto settings = mixOf({{genre, 1}});
             settings.metre = 4;
             player.set(settings);

@@ -4,7 +4,7 @@ static void testIslands123() {
         int bars=0, pulse=0, throws=0, answers=0, gaps=0;
         std::set<int> feet, hooks;
         for (int seed=1500; seed<1512; ++seed) {
-            Composer player(seed);
+            Composer player(seed, bandOf(genre));
             player.set(mixOf({{genre,1.f}}));
             for (auto b=player.next(); !b.info.piece; b=player.next()) {
                 if (b.info.section!='a' && b.info.section!='b') continue;

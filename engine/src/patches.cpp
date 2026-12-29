@@ -145,6 +145,54 @@ static const std::vector<Patch> kPatches = {
     // the root under the glide even when the phrase opens the FM depth.
     {.id="bass_skip", .fam="bass", .kind=Kind::Fm, .acoustic=.1f, .lo=28, .hi=49, .a=.003f, .d=.53f, .s=.54f, .r=.052f, .dyn=9, .glide=.043f, .r1=1, .i1=.38f, .d1=.087f, .r2=4, .i2=1.05f, .d2=.047f, .mono=true, .hp=27, .midHz=330, .midDb=-2.3f, .comp=.41f, .poly=2},
     {.id="vocal_cut", .fam="voice", .kind=Kind::Chop, .acoustic=.26f, .lo=55, .hi=78, .a=.005f, .d=.21f, .s=.73f, .r=.038f, .dyn=9, .vib=.09f, .vibHz=5.1f, .vibDelay=.12f, .mono=true, .hp=240, .midHz=1920, .midDb=1.4f, .comp=.15f, .rev=.07f, .dly=.04f, .poly=2},
+    // The written arrangements in scenes.cpp. A log drum is a wooden knock on
+    // a sine that falls into pitch; the score supplies the fall as a slide.
+    {.id="bass_log", .fam="bass", .kind=Kind::Fm, .acoustic=.1f, .lo=28, .hi=55, .a=.001f, .d=.56f, .s=.10f, .r=.085f, .dyn=10, .glide=.02f, .r1=1, .i1=1.7f, .d1=.12f, .r2=2, .i2=1.2f, .d2=.045f, .mono=true, .hp=30, .lowDb=2, .midHz=360, .midDb=3, .sat=.55f, .comp=.45f, .poly=2},
+    // Hard clipped 808: the harmonics carry the note on a phone.
+    {.id="bass_dirt", .fam="bass", .kind=Kind::Analog, .acoustic=0, .lo=26, .hi=47, .a=.001f, .d=1.3f, .s=.12f, .r=.07f, .dyn=5, .cut=1500, .cutEnv=1.2f, .fd=.06f, .res=.12f, .wave=3, .wave2=2, .det2=0, .mix2=.3f, .glide=.06f, .drive=1.7f, .mono=true, .hp=26, .midHz=700, .midDb=2.5f, .sat=1.05f, .comp=.3f, .poly=2},
+    // The two squares of a drum machine's cowbell, a flat fifth apart, played on a keyboard.
+    {.id="bell_808", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=58, .hi=88, .a=.001f, .d=.30f, .s=.05f, .r=.10f, .dyn=8, .cut=3600, .cutVel=.6f, .cutEnv=1.1f, .fd=.05f, .res=.30f, .wave=1, .wave2=1, .det2=6.95f, .mix2=.85f, .hp=420, .midHz=1500, .midDb=4.5f, .highDb=1.5f, .sat=.8f, .rev=.08f, .dly=.05f, .poly=4},
+    {.id="tuba", .fam="brass", .bank="brass", .lo=29, .hi=55, .a=.016f, .r=.07f, .dyn=11, .mono=true, .hp=34, .lowDb=3, .midHz=520, .midDb=1.5f, .highDb=-3, .comp=.45f, .rev=.05f, .poly=3},
+    {.id="trombone", .fam="brass", .bank="brass", .lo=43, .hi=74, .a=.014f, .r=.08f, .dyn=12, .vib=.05f, .mono=true, .hp=110, .midHz=900, .midDb=1.5f, .rev=.10f, .poly=3},
+    {.id="charchetas", .fam="brass", .bank="horns", .lo=50, .hi=76, .a=.012f, .r=.05f, .dyn=11, .voicing=Voicing::Triad, .size=3, .hp=170, .midHz=1300, .midDb=2, .highDb=1.5f, .rev=.07f, .poly=8},
+    // Steel strings through a small amplifier: the lead guitar of a bachata, and a bajo sexto's double courses.
+    {.id="requinto", .fam="guitar", .bank="gtr_steel", .acoustic=.9f, .lo=55, .hi=88, .r=.13f, .dyn=12, .hp=190, .midHz=2600, .midDb=2.5f, .highDb=3.5f, .chorus=.42f, .comp=.6f, .rev=.09f, .dly=.07f, .poly=8},
+    {.id="segunda", .fam="guitar", .bank="gtr_steel", .acoustic=.9f, .lo=48, .hi=79, .r=.05f, .dyn=12, .strum=true, .voicing=Voicing::Triad, .size=4, .hp=210, .midHz=1800, .midDb=1.5f, .highDb=2.5f, .chorus=.2f, .comp=.6f, .rev=.04f, .poly=12},
+    {.id="bajosexto", .fam="guitar", .bank="gtr_steel", .lo=40, .hi=74, .r=.06f, .dyn=11, .strum=true, .voicing=Voicing::Guitar, .size=5, .hp=120, .midHz=1400, .midDb=2, .highDb=3, .chorus=.34f, .comp=.55f, .rev=.03f, .poly=16},
+    {.id="gtr_low7", .fam="guitar", .bank="gtr_nylon", .lo=33, .hi=64, .r=.08f, .dyn=13, .mono=true, .hp=60, .lowDb=1, .midHz=1700, .midDb=2, .rev=.05f, .poly=3},
+    {.id="vihuela", .fam="guitar", .bank="gtr_nylon", .lo=52, .hi=81, .r=.045f, .dyn=11, .strum=true, .voicing=Voicing::Triad, .size=4, .hp=230, .midHz=2300, .midDb=2.5f, .highDb=3, .rev=.05f, .poly=14},
+    {.id="guitarron", .fam="bass", .bank="gtr_nylon", .lo=33, .hi=55, .r=.10f, .dyn=11, .mono=true, .hp=38, .lowDb=4, .midHz=700, .midDb=-1, .highDb=-4, .comp=.5f, .rev=.03f, .poly=3},
+    // Festival synths: a hollow, detuned pluck and a wide chord with a hard front.
+    {.id="lead_room", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=52, .hi=86, .a=.001f, .d=.17f, .s=.10f, .r=.09f, .dyn=6, .cut=2300, .cutVel=.6f, .cutEnv=2.2f, .fd=.075f, .res=.22f, .wave=1, .wave2=0, .det2=.13f, .mix2=.85f, .uni=3, .spread=.13f, .drive=.55f, .mono=true, .hp=170, .midHz=1100, .midDb=2, .sat=.35f, .comp=.3f, .rev=.20f, .dly=.10f, .poly=3},
+    {.id="saw_wall", .fam="synth", .kind=Kind::Analog, .acoustic=0, .lo=48, .hi=88, .a=.002f, .d=.6f, .s=.82f, .r=.13f, .dyn=6, .cut=8200, .cutVel=.4f, .cutEnv=.7f, .fd=.25f, .fs=.4f, .wave=0, .uni=7, .spread=.38f, .drive=.35f, .voicing=Voicing::Triad, .size=4, .hp=190, .highDb=2.5f, .sat=.3f, .comp=.35f, .rev=.14f, .dly=.05f, .width=1.2f, .poly=14},
+    // A plugged-in saz: the oud's strokes with a wire edge.
+    {.id="saz", .fam="folk", .bank="oud", .lo=50, .hi=82, .a=.001f, .r=.10f, .dyn=13, .vib=.05f, .vibHz=5.6f, .vibDelay=.2f, .hp=190, .midHz=2700, .midDb=4.5f, .highDb=5, .chorus=.22f, .sat=.22f, .comp=.55f, .rev=.08f, .dly=.05f, .poly=6},
+    // A reed organ on the floor: the accordion's bank an octave closer to the voice, without its tremolo stops.
+    {.id="harmonium", .fam="folk", .bank="accordion", .lo=48, .hi=79, .a=.05f, .r=.12f, .dyn=8, .cut=2600, .cutVel=.5f, .voicing=Voicing::Triad, .size=3, .hp=140, .midHz=900, .midDb=2, .rev=.09f, .poly=10},
+    // The button accordion of a norteño: two dry reeds, all edge. Sections of a village band: several players, never quite together.
+    {.id="acordeon", .fam="folk", .bank="accordion", .lo=53, .hi=88, .a=.008f, .r=.045f, .dyn=9, .voicing=Voicing::Triad, .size=3, .hp=230, .midHz=2700, .midDb=3, .highDb=2.5f, .chorus=.16f, .comp=.55f, .rev=.045f, .poly=8},
+    {.id="clarinets", .fam="wind", .bank="clarinet", .lo=52, .hi=88, .a=.012f, .r=.07f, .dyn=9, .vib=.05f, .mono=true, .hp=190, .midHz=2100, .midDb=2, .highDb=2.5f, .chorus=.55f, .comp=.45f, .rev=.10f, .poly=4},
+    {.id="trumpets", .fam="brass", .bank="trumpet", .lo=55, .hi=84, .a=.008f, .r=.07f, .dyn=9, .vib=.05f, .mono=true, .hp=200, .midHz=2300, .midDb=1.5f, .highDb=1.5f, .chorus=.42f, .comp=.45f, .rev=.10f, .poly=4},
+    // Two saxes of a dance band on one line, close to the microphone.
+    {.id="saxes", .fam="sax", .bank="sax_alto", .lo=52, .hi=82, .a=.010f, .r=.05f, .dyn=9, .vib=.05f, .mono=true, .hp=170, .midHz=1700, .midDb=2, .highDb=2, .chorus=.42f, .comp=.5f, .rev=.06f, .poly=4},
+    // The guitars of a mariachi let their chords ring, the guitarrón too. A sitar in the room, its wire edge in front, over a tanpura that never starts a note.
+    {.id="guitarron_ring", .fam="bass", .bank="gtr_nylon", .lo=33, .hi=55, .r=.50f, .dyn=11, .mono=true, .hp=38, .lowDb=4, .midHz=700, .midDb=-1, .highDb=-4, .comp=.5f, .rev=.03f, .poly=3},
+    {.id="gtr_ring", .fam="guitar", .bank="gtr_nylon", .lo=40, .hi=79, .r=.80f, .dyn=14, .strum=true, .voicing=Voicing::Guitar, .size=5, .hp=80, .midHz=280, .midDb=-1.5f, .highDb=2, .rev=.08f, .poly=14},
+    {.id="sitar_live", .fam="folk", .bank="sitar", .lo=48, .hi=88, .a=.001f, .r=.45f, .dyn=13, .vib=.074f, .vibHz=4.5f, .vibDelay=.28f, .mono=true, .hp=92, .midDb=4, .highDb=2, .sat=.35f, .rev=.09f, .poly=6},
+    {.id="tanpura_live", .fam="folk", .bank="tanpura", .lo=35, .hi=72, .a=.030f, .r=1.2f, .dyn=12, .voicing=Voicing::Open, .size=2, .hp=62, .chorus=.5f, .rev=.12f, .poly=10},
+    // One guitar in a hall. The left hand holds a shape and every string rings until it is played again.
+    {.id="gtr_concert", .fam="guitar", .bank="gtr_nylon", .lo=40, .hi=83, .r=1.4f, .dyn=15, .voicing=Voicing::Guitar, .size=5, .hp=75, .midHz=280, .midDb=-1.5f, .highDb=1, .rev=.16f, .poly=9},
+    {.id="gtr_thumb", .fam="guitar", .bank="gtr_nylon", .lo=33, .hi=64, .r=1.1f, .dyn=13, .hp=60, .lowDb=1, .midHz=1700, .midDb=1, .rev=.14f, .poly=3},
+    // More rigs for the same guitar: a wall tuned far down, a stack that still tells the strings apart, a sludge of a cheap pedal,
+    // the thin frost of a black metal cellar, one fuzz lead and the jangle of a compressed twelve-string. And a bass that keeps up with them.
+    {.id="gtr_wall", .fam="guitar", .bank="gtr_di", .acoustic=.6f, .lo=31, .hi=64, .r=.05f, .dyn=6, .strum=true, .voicing=Voicing::Power, .size=3, .hp=60, .lowDb=2.5f, .midHz=377, .midDb=-2.9f, .highDb=-1.6f, .cab=4500, .amp=.75f},
+    {.id="gtr_stack", .fam="guitar", .bank="gtr_di", .acoustic=.7f, .lo=38, .hi=72, .r=.07f, .dyn=9, .strum=true, .voicing=Voicing::Guitar, .size=4, .hp=46, .lowDb=4.6f, .midHz=447, .midDb=.6f, .cab=4500, .amp=.24f, .rev=.04f},
+    {.id="gtr_sludge", .fam="guitar", .bank="gtr_di", .acoustic=.7f, .lo=34, .hi=67, .r=.09f, .dyn=6, .cut=3600, .strum=true, .voicing=Voicing::Power, .size=3, .hp=62, .lowDb=6, .midHz=523, .midDb=-1.9f, .highDb=-2, .cab=5000, .amp=.94f, .rev=.04f},
+    {.id="gtr_frost", .fam="guitar", .bank="gtr_di", .acoustic=.6f, .lo=40, .hi=84, .r=.08f, .dyn=6, .strum=true, .voicing=Voicing::Triad, .size=3, .hp=105, .lowDb=2, .midHz=2600, .midDb=4, .highDb=-1, .cab=6100, .amp=.71f, .rev=.24f, .poly=16},
+    {.id="gtr_fuzz", .fam="guitar", .bank="gtr_di", .acoustic=.7f, .lo=48, .hi=88, .r=.12f, .dyn=6, .vib=.24f, .vibHz=5.2f, .vibDelay=.22f, .mono=true, .hp=130, .midHz=760, .midDb=3, .highDb=-1, .amp=.93f, .sat=.4f, .rev=.12f, .dly=.12f, .poly=3},
+    {.id="gtr_jangle", .fam="guitar", .bank="gtr_di", .acoustic=.85f, .lo=48, .hi=91, .r=.30f, .dyn=10, .strum=true, .voicing=Voicing::Guitar, .size=4, .hp=210, .midHz=2700, .midDb=3, .highDb=6, .chorus=.62f, .comp=.85f, .rev=.08f, .poly=16},
+    {.id="gtr_drive", .fam="guitar", .bank="gtr_di", .acoustic=.6f, .lo=38, .hi=69, .r=.045f, .dyn=8, .strum=true, .voicing=Voicing::Power, .size=3, .hp=60, .lowDb=4.6f, .midHz=1180, .midDb=2.1f, .highDb=-5.5f, .cab=4700, .amp=.56f},
+    {.id="bass_grit", .fam="bass", .bank="bass_finger", .lo=26, .hi=50, .r=.05f, .dyn=7, .mono=true, .hp=34, .lowDb=2, .midHz=1100, .midDb=5, .highDb=4, .sat=1.2f, .comp=.85f, .poly=3},
 };
 // clang-format on
 

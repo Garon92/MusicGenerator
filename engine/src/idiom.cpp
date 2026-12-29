@@ -34,4 +34,15 @@ const std::vector<Style>& genres() {
     return book;
 }
 
+// The same players with a new score. Recordings made before it keep the
+// instruments, tempos and progressions of the book above.
+const std::vector<Style>& scenes() {
+    static const std::vector<Style> book = [] {
+        auto result = genres();
+        sceneBook(result);
+        return result;
+    }();
+    return book;
+}
+
 }  // namespace mg

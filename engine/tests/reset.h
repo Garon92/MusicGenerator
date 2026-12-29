@@ -1,7 +1,7 @@
 static void testReset() {
     // Reusing an instrument in another production must give it the
     // same balance as starting that score in an empty player.
-    auto compare = [](const Settings& a, const Settings& b, int seed, int part, bool live) {
+    auto pass = [](const Settings& a, const Settings& b, int seed, int part, bool live) {
         auto channel = [&](const BarOut& bar) {
             for (auto& s : bar.sets) if (s.ch / 2 == part) return s;
             return ChannelSet{-1, -1};
@@ -13,23 +13,28 @@ static void testReset() {
         fresh.set(b);
         fresh.replay(seed);
         auto expected = channel(fresh.next());
-        CHECK(before.patch >= 0 && before.patch == expected.patch && before.bank == expected.bank &&
-              before.gain != expected.gain,
-              "test přechodu %d potřebuje stejný nástroj s rozdílnou hlasitostí", seed);
+        if (before.patch < 0 || before.patch != expected.patch || before.bank != expected.bank || before.gain == expected.gain) return false;
         player.set(b);
         if (!live) player.replay(seed);
         auto actual = channel(player.next());
         CHECK(actual.patch == expected.patch && actual.bank == expected.bank &&
               std::fabs(actual.gain - expected.gain) < 0.01f,
               "přechod %d neobnovil nastavení kanálu %d na %.2f dB", seed, part, expected.gain);
+        return true;
+    };
+    // Takes the first songs that hand the same instrument over at another level.
+    auto compare = [&](const Settings& a, const Settings& b, int part, bool live) {
+        int found = 0;
+        for (int seed = 1; seed <= 60 && found < 3; ++seed) found += pass(a, b, seed, part, live);
+        CHECK(found == 3, "test přechodu potřebuje stejný nástroj s rozdílnou hlasitostí (kanál %d)", part);
     };
     auto metal = mixOf({{"metal", 1}});
     auto mixed = mixOf({{"metal", 99}, {"rock", 1}});
     mixed.morphBars = metal.morphBars = 1;
-    compare(mixOf({{"minimal", 1}}), mixOf({{"classical", 1}}), 3, CLead, false);
-    compare(metal, mixOf({{"rock", 1}}), 6, CComp, false);
-    compare(metal, mixed, 1, CKick, true);
-    compare(mixed, metal, 1, CKick, true);
+    compare(mixOf({{"minimal", 1}}), mixOf({{"classical", 1}}), CLead, false);
+    compare(metal, mixOf({{"alternativemetal", 1}}), CComp, false);
+    compare(metal, mixed, CKick, true);
+    compare(mixed, metal, CKick, true);
 
     Composer synth(71);
     synth.set(mixOf({{"futurebass", 1}}));

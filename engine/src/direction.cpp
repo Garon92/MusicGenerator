@@ -97,15 +97,31 @@ bool completeDirections() {
 }
 
 void Composer::balance(MixState& mix) const {
+    mix.levelled = generation >= SceneGeneration;
+    if (session.seed) {
+        mix.lowDb += session.low, mix.presenceDb += session.presence, mix.airDb += session.air, mix.spread += session.spread;
+        mix.v[MRev] = std::max(0.f, mix.v[MRev] * (1 + 2 * session.room) + .4f * session.room);
+        mix.v[MGlue] = clamp01(mix.v[MGlue] + session.glue);
+    }
     // Use the sounding proportions, not the next slider position. Changing the
     // selected drummer must not abruptly flip the colour of the entire ensemble.
     for (size_t i=0; i<now.size(); ++i) if (now[i] > 0) {
         const auto& p = direction::forStyle((int)i);
         const auto& eq = direction::adjustment((int)i);
         const auto r = direction::room(p);
-        mix.lowDb += now[i]*(p.low + eq.low);
-        mix.presenceDb += now[i]*(p.mid + eq.mid);
-        mix.airDb += now[i]*(p.air + eq.air);
+        const auto& style = book()[i];
+        // A written score has no other tone than the one of its desk.
+        mix.lowDb += now[i]*(style.tone[0] + (style.scene ? 0 : p.low + eq.low));
+        mix.presenceDb += now[i]*(style.tone[1] + (style.scene ? 0 : p.mid + eq.mid));
+        mix.airDb += now[i]*(style.tone[2] + (style.scene ? 0 : p.air + eq.air));
+        mix.spread += now[i]*style.tone[3];
+        mix.tape += now[i]*style.tape;
+        mix.old += now[i]*style.old;
+        for (int band=0; band<3; ++band) mix.press[band] += now[i]*style.press[band];
+        mix.warm += now[i]*style.warm*session.warm;
+        mix.around += now[i]*style.around;
+        mix.loop += now[i]*style.loop;
+        mix.level += now[i]*style.level;
         mix.drumAttack += now[i]*(r.attack - 12);
         mix.drumRelease += now[i]*(r.release - .25f);
         mix.duckBeats += now[i]*(r.duck - .72f);

@@ -11,11 +11,13 @@ using namespace mg;
 static std::string gBank;
 static int gFails = 0;
 static std::mutex gPrint;
-#define CHECK(c, ...) do { if (!(c)) { std::lock_guard l_(gPrint); gFails++; printf("  CHYBA řádek %d  ", __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
+#define CHECK(c, ...) do { if (!(c)) { std::lock_guard l_(gPrint); gFails++; printf("  CHYBA %s:%d  ", __FILE_NAME__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 
 static std::vector<uint8_t> readAll(const std::string& p) { std::ifstream f(p, std::ios::binary); return {std::istreambuf_iterator<char>(f), {}}; }
 static ReadFile reader() { return [](const std::string& n) { return readAll(gBank + "/" + n); }; }
 static Settings mixOf(std::initializer_list<std::pair<const char*, float>> v) { Settings s; for (auto& [n, w] : v) s.styles.push_back({styleIndex(n), w}); return s; }
+// Several checks describe the generic band. A genre that got a written score (see scenes.h) keeps to them in its older pieces.
+static int bandOf(std::string_view id) { return scenes()[(size_t)styleIndex(id)].scene ? GenreGeneration : CurrentGeneration; }
 template <class F> static void spread(int n, F f) {        // runs f(0..n-1) on all cores
     std::atomic<int> next{0};
     std::vector<std::thread> t;
@@ -74,6 +76,7 @@ static Settings randomSettings(Rng& r) {
 #include "islands123.h"
 #include "guitar123.h"
 #include "rap123.h"
+#include "scenes.h"
 #include "exchanges.h"
 #include "answers122.h"
 #include "guestcalls122.h"
@@ -84,7 +87,7 @@ static void data() {
     CHECK(styles().size() >= 45, "málo stylů: %zu", styles().size());
     std::set<std::string> files;
     for (auto& p : patches()) if (p.bank) files.insert(p.bank);
-    for (const char* k : {"kit_rock", "kit_jazz", "kit_brush", "perc"}) files.insert(k);
+    for (const char* k : {"kit_rock", "kit_jazz", "kit_brush", "kit_loud", "kit_studio", "perc", "orch_perc"}) files.insert(k);
     std::vector<std::string> v(files.begin(), files.end());
     spread((int)v.size(), [&](int i) {
         auto raw = readAll(gBank + "/" + v[(size_t)i] + ".mgi");
@@ -96,6 +99,7 @@ static void data() {
         CHECK(!decodeBank(v[(size_t)i], raw), "půlka souboru %s prošla jako celá", v[(size_t)i].c_str());
         CHECK(!decodeBank("x", {}), "prázdný soubor prošel");
     });
+    kVisitors = false;               // what the regular band of each genre does; scenes.h looks after those who sit in
     testSamples();
     testBank122();
     testDrummer();
@@ -113,7 +117,9 @@ static void data() {
     testArcade122();
     testFactory();
     testReset();
+    kVisitors = true;
     testGenres();
+    kVisitors = false;
     testGuitars();
     testRoots();
     testRecital();
@@ -127,6 +133,7 @@ static void data() {
     testAnswers122();
     testGuestCalls122();
     testRegister122();
+    kVisitors = true;
 }
 
 static void repeatable() {
@@ -231,7 +238,7 @@ static void phrases() {
         }
         auto b = withIntro.next();
         while (b.info.section == 'i') b = withIntro.next();
-        CHECK(b.info.bars == 12 && b.info.section == 'b', "chybí dvanáctitaktové blues");
+        CHECK(b.info.bars == 12 && std::strchr("ab", b.info.section), "chybí dvanáctitaktové blues");
         for (int k = 0; k < 12; k++) {
             if (k) b = withIntro.next();
             CHECK(leadLine(b) == leadLine(withoutIntro.next()), "intro změnilo blues %d, takt %d", seed, k);
@@ -399,7 +406,7 @@ static void variety() {
             if (id=="flamenco") CHECK(soloists.size()==1, "flamenco: nylonová kytara ztratila hlavní hlas");
             printf("  %s: %zu rytmických odpovědí, %zu obsazení, %zu skladeb\n",id.c_str(),patterns.size(),sounds.size(),n);
         } else if (id=="hindustaniclassical") {
-            CHECK(soloists.size()==3 && sounds.size()>=3, "nestřídají se sólisté nad tanpúrou");
+            CHECK(soloists.size()>=3 && sounds.size()>=3, "nestřídají se sólisté nad tanpúrou");
         } else CHECK(few || sounds.size() >= std::min<size_t>(n / 4, 12), "%s: jen %zu různých obsazení z %zu skladeb", styles()[(size_t)i].id.c_str(), sounds.size(), n);
         CHECK(tempi.size() >= 4, "%s: jen %zu temp", styles()[(size_t)i].id.c_str(), tempi.size());
     });
@@ -434,7 +441,7 @@ static void bandParts() {
     Composer plain(39), ignored(39), band(39);
     plain.set(base); ignored.set(invalid); band.set(pinned);
     auto banks = Composer::banks(pinned, band.seedOf(0));
-    for (auto name : {"kit_rock", "bass_upright", "piano"}) CHECK(std::find(banks.begin(), banks.end(), name) != banks.end(), "chybí nástroj hosta %s", name);
+    for (auto name : {"kit_loud", "bass_upright", "piano"}) CHECK(std::find(banks.begin(), banks.end(), name) != banks.end(), "chybí nástroj hosta %s", name);
     CHECK(std::find(banks.begin(), banks.end(), "timpani") == banks.end(), "po výměně bicích zůstaly tympány");
     bool kick = false, bass = false, backing = false, lead = false, harmony = false, resting = false;
     for (int k = 0; k < 64; k++) {
@@ -453,7 +460,7 @@ static void bandParts() {
             CHECK(ch != CComp2 && ch != CPad && ch != CStab && ch != CTimp, "cizí nástroj v zamčeném partu %d", ch);
         }
     }
-    CHECK(kick && bass && backing && lead && harmony && resting, "některý z hostů se neprojevil nebo chybí při pauze");
+    CHECK(kick && bass && backing && lead && harmony && resting, "některý z hostů se neprojevil nebo chybí při pauze: %d%d%d%d%d%d", kick, bass, backing, lead, harmony, resting);
 
     // Switch live to percussion only. The drum kit changes together, including its missing roles.
     pinned.band[BandDrums] = celtic;
@@ -533,8 +540,11 @@ static void blends() {
                   "formu neurčuje harmonie ani rytmická sekce");
             for (auto& note : o.notes) {
                 int ch = note.ch / 2;
-                if (ch != CLead && ch != CComp && ch != CBass && ch != CKick && ch != CSnare && ch != CHats) continue;
-                int player = ch == CLead ? src[RLead] : ch == CComp ? src[RComp] : ch == CBass ? src[RBass] : src[ch == CKick ? RKick : ch == CSnare ? RSnare : RHats];
+                // The hook of a written score may sit on its arpeggio or its stabs.
+                if (ch == CPerc || ch == CCym || ch > CStab) continue;
+                int player = ch == CLead || ch == CCounter ? src[RLead] : ch == CComp ? src[RComp] : ch == CComp2 ? src[RComp2] : ch == CPad ? src[RPad] : ch == CArp ? src[RArp] :
+                             ch == CStab ? src[RStab] : ch == CBass ? src[RBass] : src[ch == CKick ? RKick : ch == CSnare ? RSnare : RHats];
+                if (player < 0) continue;
                 ha |= player == a;
                 hb |= player == b;
                 // The pianist performs the pop lead and changes with two hands.
@@ -548,6 +558,12 @@ static void blends() {
         CHECK(ha && hb, "%s + %s: hraje jen jeden z nich", styles()[(size_t)a].id.c_str(), styles()[(size_t)b].id.c_str());
     });
     printf("  %zu dvojic, oba styly slyšet v %d\n", pairs.size(), both.load());
+}
+
+static std::string names(const Settings& s) {
+    std::string text;
+    for (auto& [i, x] : s.styles) text += (text.empty() ? "" : " ") + styles()[(size_t)i].id;
+    return text;
 }
 
 static void anySettings() {
@@ -565,7 +581,7 @@ static void anySettings() {
             bool ok = std::isfinite(o.bpm) && o.bpm > 25 && o.bpm < 300 && (ring > 0.4f * o.beats || (o.info.section == 'e' && o.info.bar == o.info.bars - 1));
             ring -= o.beats;
             for (auto& n : o.notes) ok &= std::isfinite(n.beat) && std::isfinite(n.dur) && std::isfinite(n.vel) && std::isfinite(n.key) && n.key > 10 && n.key < 125 && n.ch >= 0 && n.ch < ChanCount * 2;
-            CHECK(ok, "náhodné nastavení %d, takt %d (%c %d/%d): tempo %.1f, %zu not, zní %.1f", i, k, o.info.section, o.info.bar, o.info.bars, o.bpm, o.notes.size(), ring + o.beats);
+            CHECK(ok, "náhodné nastavení %d (%s), takt %d (%c %d/%d): tempo %.1f, %zu not, zní %.1f", i, names(c.settings()).c_str(), k, o.info.section, o.info.bar, o.info.bars, o.bpm, o.notes.size(), ring + o.beats);
             if (!ok) break;
         }
     });
@@ -811,6 +827,8 @@ static void testSwitches() {
     testAtomicSkip();
     testPriority();
     testPromptSwitch();
+    testFreshStart();
+    testSwitchLevels();
 }
 
 // A saved rock piece from 1.5 and 1.6. Bar 16 has two distinct melodic
@@ -976,7 +994,7 @@ static void little() {
 int main(int argc, char** argv) {
     gBank = argc > 1 ? argv[1] : "app/src/main/assets/bank";
     std::string only = argc > 2 ? argv[2] : "";
-    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testSwitches}, {"live", live}, {"little", little}};
+    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testSwitches}, {"live", live}, {"little", little}, {"scenes", testScenes}};
     bool ran = false;
     for (auto& [name, f] : all) {
         if (!only.empty() && only != name) continue;

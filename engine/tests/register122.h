@@ -1,7 +1,7 @@
 static void testRegister122() {
     int colour=0, thumb=0, changes=0, stale=0, accents=0;
     for (int k=0;k<4;++k) {
-        Composer arp(210170501+3623*k), riff(210170501+3623*k);
+        Composer arp(210170501+3623*k, GenreGeneration), riff(210170501+3623*k);
         arp.set(mixOf({{"futurebass",.5f},{"flamenco",.5f}}));
         riff.set(mixOf({{"deephouse",.5f},{"punk",.5f}}));
         for (auto bar=arp.next(); bar.info.piece==0; bar=arp.next()) {

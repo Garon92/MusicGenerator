@@ -9,7 +9,7 @@ static void testRap123() {
         double versePitch=0, hookPitch=0;
         std::set<int> kicks;
         for (int seed : {3,7,28,87}) {
-            Composer player(seed);
+            Composer player(seed, bandOf(genre));
             player.set(mixOf({{genre,1.f}}));
             for (auto b=player.next(); !b.info.piece; b=player.next()) {
                 const bool verse=b.info.section=='a';

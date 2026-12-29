@@ -3,7 +3,7 @@
 static void testGuestCalls122() {
     int calls=0, replies=0, crowded=0;
     for (int seed=82001;seed<=82012;++seed) {
-        Composer c(seed);
+        Composer c(seed, GenreGeneration);
         c.set(mixOf({{"lofi",.5f},{"amapiano",.5f}}));
         int bars=0, active=0;
         for (auto bar=c.next();bar.info.piece==0;bar=c.next()) {

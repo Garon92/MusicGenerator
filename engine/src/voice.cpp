@@ -82,8 +82,9 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
     wait = delay;
     stage = 0;
     t = 0;
-    env = p->a <= 0.0015f ? 1.f : 0.f;
-    envStep = p->a <= 0.0015f ? 0.f : (float)kStep / (p->a * sr);
+    const float rise = std::max(p->a, n.rise);
+    env = rise <= 0.0015f ? 1.f : 0.f;
+    envStep = rise <= 0.0015f ? 0.f : (float)kStep / (rise * sr);
     relK = std::exp(-(float)kStep / (std::max(0.004f, p->r) * 0.32f * sr));
     fenv = 1;
     vph = rng.f();
@@ -92,6 +93,9 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
     panR = std::sin(a) * 1.4142f;
     for (auto& f : f1) f = Svf();
     for (auto& f : f2) f = Svf();
+    lowCut = Biquad();
+    if (n.thin > 0) lowCut.highpass(sr, n.thin, 0.62f);
+    mould.start(n.shape, n.steady, sr);
     for (auto& q : fm3) for (auto& f : q) f = Svf();
     n1 = n2 = 0;
     level = amp;
@@ -312,6 +316,7 @@ void Voice::startSample(uint32_t turn, float nail) {
                 if (open >= 1.f) colourHz = 0;
             }
             float ring = 0;
+            if (key == 36 && (bank->name == "kit_loud" || bank->name == "kit_studio")) ring = .19f;
             switch (key) {
             case 49: case 57: ring = 3.f; break;
             case 51: case 53: case 59: ring = 1.8f; break;
@@ -496,7 +501,9 @@ void Voice::sample(float* L, float* R, int n) {
     main.read(*bank, left, right, n, hz);
     colour.read(*bank, left, right, n, hz);
     resonance.read(*bank, left, right, n, hz);
+    lowCut.run(left, right, n);
     const bool stereo = bank->channels == 2;
+    if (mould.shape) mould.run(left, stereo ? right : nullptr, n, t + (float)n / sr);
     if (contact != 0 && t < contactTime) {
         const float x = 1.f - t / contactTime;
         for (int c = 0; c < bank->channels; ++c) {

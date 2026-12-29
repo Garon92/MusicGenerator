@@ -3,7 +3,7 @@ static void testSongwriting() {
     for (const char* id : {"trap", "hiphop"}) {
         int bridges = 0, withBeat = 0, withBass = 0, withLead = 0;
         for (int seed = 0; seed < 16; ++seed) {
-            Composer c(553+seed);
+            Composer c(553+seed, bandOf(id));
             c.set(mixOf({{id, 1}}));
             int bars = 1;
             for (int i = 0; i < bars; ++i) {

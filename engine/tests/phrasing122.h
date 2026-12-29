@@ -7,7 +7,7 @@ static void testPhrasing122() {
         const std::string_view id = genre;
         int bars = 0, arrivals = 0, pedals = 0, open = 0, locked = 0, muted = 0, exposed = 0;
         for (int seed = 1209; seed < 1217; ++seed) {
-            Composer player(seed);
+            Composer player(seed, bandOf(id));
             auto settings = mixOf({{genre, 1}});
             settings.metre = 4;
             player.set(settings);

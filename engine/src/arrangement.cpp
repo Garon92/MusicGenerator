@@ -5,7 +5,7 @@
 namespace mg {
 
 void Composer::arrangeStyles(Spec& o, const std::vector<float>& w, float sum) {
-    const auto& st = o.produced ? genres() : idioms();
+    const auto& st = o.scenes ? mg::scenes() : o.produced ? genres() : idioms();
     const int piano = styleIndex("piano"), pop = styleIndex("pop");
     auto amount = [&](int i) { return i < 0 ? 0.f : w[i] / sum; };
     auto put = [&](Role r, int i) {

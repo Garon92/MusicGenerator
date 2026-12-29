@@ -5,7 +5,7 @@ static void testExchanges() {
         const auto id=std::string_view(genre);
         int figures=0, replies=0;
         for (int seed=1512; seed<1524; ++seed) {
-            Composer player(seed);
+            Composer player(seed, bandOf(genre));
             player.set(mixOf({{genre,1.f}}));
             for (auto b=player.next(); !b.info.piece; b=player.next()) {
                 if (b.info.section!='a' && b.info.section!='b') continue;

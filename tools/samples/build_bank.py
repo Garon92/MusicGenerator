@@ -17,6 +17,7 @@ import soxr
 from scipy.signal import butter, sosfilt, fftconvolve
 
 import manifest as M
+import studio
 import world
 
 NOTE = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
@@ -643,6 +644,7 @@ def kit(name, cache, out):
                     # Cue a foot chick on contact, after the pedal noise.
                     head = -15 if p["voice"] == "pedal" else -30
                     x = trim(highpass(mix, sr, 28), sr, p["len"], tail_db=-60, head_db=head, fade=fade)
+                    x = studio.shape(name, p["voice"], x, sr, len(done) * 16 + len(xs))
                     if p["voice"] == "stir":
                         # The source is a continuous circular sweep. Ease
                         # into the next stroke as the previous one fades.

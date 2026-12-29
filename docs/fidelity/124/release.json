@@ -1,0 +1,29 @@
+{
+  "engine": "72adaf4a9a4adc3858015d53a126d9745aa88bac62c1e55ad09f60be555467cd",
+  "table": "6c0a3633c9124f416694778692fea88ff73c4263c9c2e8481f921f40d56d016b",
+  "results": {
+    "genres": 150,
+    "written": 92,
+    "before": {
+      "median": 11.0,
+      "mean": 29.04,
+      "first": 29,
+      "top3": 50,
+      "top10": 72,
+      "beyond40": 36,
+      "spectrum": 2.235
+    },
+    "after": {
+      "median": 1.0,
+      "mean": 2.98,
+      "first": 82,
+      "top3": 122,
+      "top10": 141,
+      "beyond40": 0,
+      "spectrum": 1.796
+    },
+    "closer": 111,
+    "same": 34,
+    "further": 5
+  }
+}

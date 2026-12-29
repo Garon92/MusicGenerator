@@ -4,7 +4,7 @@ static void testGuitar123() {
         const std::string_view id=genre;
         int verses=0, choruses=0, bare=0, reply=0, doubled=0, pickup=0, hammer=0;
         for (int seed=2711; seed<2723; ++seed) {
-            Composer player(seed);
+            Composer player(seed, bandOf(genre));
             player.set(mixOf({{genre,1.f}}));
             for (auto bar=player.next(); !bar.info.piece; bar=player.next()) {
                 const auto& i=bar.info;

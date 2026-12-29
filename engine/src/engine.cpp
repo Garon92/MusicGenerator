@@ -17,11 +17,28 @@ float patchTrim(int patch) {
 }
 
 Engine::Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders, size_t budget) : store(std::move(read), loaders, budget), sr(sampleRate), composer(seed) {
-    voices.resize(88);
+    meters.resize(4096);
+    setUp();
+    composer.ready = [this](const std::string& name) {
+        if (store.get(name)) return true;
+        // A live player must never sleep under the command lock. A missing bank
+        // is retried at the next attack in Engine::start.
+        return !slack && store.wait(name) != nullptr;
+    };
+}
+
+// Every voice, filter, echo and room at rest.
+void Engine::setUp() {
+    voices.assign(88, {});
     float s = (float)sr;
     hall.init(s, 1.35f, 2.2f, 5200, 22);
     room.init(s, 0.42f, 0.7f, 6800, 6);
     walls.init(s);
+    spread.init(s);
+    tape.init(s);
+    press.init(s);
+    warmth.init(s);
+    sampler.init(s);
     echo.init(s);
     limiter.init(s, -1.0f);
     glue.set(s, -16, 2.0f, 18, 180, 0);
@@ -32,14 +49,28 @@ Engine::Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders, size_t
     roomCut.highpass(s, 95);
     echoCut.highpass(s, 165);
     backingEq.peak(s, 1850, -2.2f, 0.69f);
-    meters.resize(4096);
     for (auto& c : ch) { c.chorus.init(s); c.gain.jump(0); c.cut.jump(1); }
-    composer.ready = [this](const std::string& name) {
-        if (store.get(name)) return true;
-        // A live player must never sleep under the command lock. A missing bank
-        // is retried at the next attack in Engine::start.
-        return !slack && store.wait(name) != nullptr;
-    };
+}
+
+// The old piece ended in silence, before its last written bar. Leave out the
+// rest of it: the notes, their tails and echoes. The coming piece starts at
+// once, as the very first one does.
+void Engine::startOver() {
+    queue = {};
+    changes.clear();
+    mixes.clear();
+    tempi.clear();
+    for (auto& c : ch) c = {};
+    hall = {}; room = {}; walls = {}; spread = {}; tape = {}; press = {}; warmth = {}; sampler = {}; echo = {}; limiter = {};
+    for (auto* f : {&tiltLow, &tiltHigh, &busBody, &kLow, &kHigh, &hallCut, &roomCut, &echoCut, &backingEq, &ageTop, &ageLow}) f->rest();
+    setUp();
+    releaseAt = -1;
+    duck = 1; duckT = 10; decayNow = -1; leadFocus = 0;
+    have = used = 0;
+    nextBar = barStart = (double)pos;
+    composed = false;
+    std::lock_guard l(mm);
+    marks.clear();
 }
 
 void Engine::setLevels(int drums, int bass, int backing, int lead) {
@@ -143,6 +174,7 @@ void Engine::setAndSkip(const Settings& s, int id, bool prompt) {
     setLocked(s, id);
     skipLocked();
     promptSwitch = prompt && bool(slack);
+    promptAt = double(pos.load());
     ask();
 }
 void Engine::skip() {
@@ -239,6 +271,8 @@ void Engine::configure(Channel& c, const ChannelSet& s) {
     const Patch& p = patches()[(size_t)s.patch];
     c.p = &p;
     c.takes.fill(0);
+    c.strokes = s.strokes;
+    c.tune = s.tune;
     c.bank = s.bank;
     // An intermediate voice in a transition may already have left the
     // lookahead set. Offline, attach it before scheduling early attacks.
@@ -246,10 +280,10 @@ void Engine::configure(Channel& c, const ChannelSet& s) {
     c.data = s.bank.empty() ? nullptr : slack ? store.get(s.bank) : store.wait(s.bank);
     c.hp = c.lowS = c.midP = c.highS = Biquad();
     if (p.hp > 0) c.hp.highpass(f, p.hp, 0.65f);
-    if (p.lowDb != 0) c.lowS.shelf(f, 110, p.lowDb, false);
+    if (const float low = p.lowDb + s.low; low != 0) c.lowS.shelf(f, 110, low, false);
     if (p.midDb != 0) c.midP.peak(f, p.midHz, p.midDb, 0.8f);
-    if (p.highDb != 0) c.highS.shelf(f, 5000, p.highDb, true);
-    if (p.amp > 0) { c.amp = Amp(); c.amp.init(f, p.amp, !p.mono); }
+    if (const float high = p.highDb + s.high; high != 0) c.highS.shelf(f, s.corner, high, true);
+    if (p.amp > 0) { c.amp = Amp(); c.amp.init(f, p.amp, !p.mono, p.cab); }
     c.chorus.mix = p.chorus;
     c.chorus.depth = 0.6f + 0.5f * p.chorus;
     c.chorus.rate = 0.45f + 0.3f * p.chorus;
@@ -283,13 +317,22 @@ void Engine::compose(bool early) {
             }
             if (early) {
                 if (!all) return;
-                // There is no queued downbeat (see render). The old bar
-                // may still have several seconds of attacks and gain
-                // automation scheduled. Keep sounding voices for the
-                // normal handoff and allow the incoming samples a pickup.
-                while (!queue.empty()) queue.pop();
-                changes.clear();
-                nextBar = double(pos.load()) + .12 * sr;
+                // There is no queued downbeat (see render). Cut in on the
+                // next beat, or on the half of a slow one, so that the new
+                // piece takes over the pulse. The old bar keeps playing up
+                // to there. Leave the incoming samples room for a pickup.
+                // Somebody who just missed a beat gets a finer grid, unless
+                // the instruments were late anyway.
+                double grid = beatFrames;
+                while (grid > .75 * sr) grid *= .5;
+                const double soon = double(pos.load()) + .10 * sr - barStart;
+                auto landing = [&](double g) { return barStart + std::ceil(soon / g) * g; };
+                for (double g = grid; g > .2 * sr; g *= .5) if (landing(g) <= promptAt + .65 * sr) { grid = g; break; }
+                nextBar = std::min(nextBar, landing(grid));
+                std::vector<Pending> stays;
+                for (; !queue.empty(); queue.pop()) if ((double)queue.top().frame < nextBar - 1) stays.push_back(queue.top());
+                for (auto& p : stays) queue.push(p);
+                std::erase_if(changes, [&](const Change& c) { return (double)c.frame >= nextBar - 1; });
             }
             if (!slack && jump) for (auto& change : jump->first.sets) if (!change.bank.empty()) store.wait(change.bank);
             if (all || (!promptSwitch && waited > 2)) {
@@ -405,7 +448,7 @@ void Engine::compose(bool early) {
         const auto end = f + static_cast<int64_t>(n.dur * bf + advance * sr);
         v.gate = std::max<int64_t>(end - v.start, 200);
         v.channel = n.ch; v.key = n.key; v.vel = n.vel; v.slide = n.slide; v.slideTime = n.slideTime; v.swell = n.swell; v.pan = n.pan; v.mute = n.mute;
-        v.legato = n.legato; v.arc = n.arc; v.nail = n.nail;
+        v.legato = n.legato; v.arc = n.arc; v.nail = n.nail; v.thin = n.thin; v.rise = n.rise;
         // Alternate the takes of each string, key or drum independently.
         // A four-note chord must not use the same four recordings forever.
         int key = std::clamp((int)std::lround(v.key), 0, 127);
@@ -427,6 +470,12 @@ void Engine::start(const Note& n, int delay, uint32_t take) {
     const Patch& p = *c.p;
     Note v = n;
     int part = n.channel / 2;
+    v.bend += c.tune;
+    if (const int k = (int)std::lround(n.key); c.strokes >= 0) {
+        if (part == CKick && (k == 35 || k == 36)) v.shape = &strokesAt(c.strokes).kick;
+        if (part == CSnare && k >= 38 && k <= 40) v.shape = &strokesAt(c.strokes).snare;
+        if (part == CHats && (k == 42 || k == 44 || k == 46 || k == 47)) { v.shape = &strokesAt(c.strokes).hats; v.steady = k > 44; }
+    }
     if (part == CKick) { duckT = -(float)delay / (float)sr; duckLen = clampf((float)(beatFrames / sr) * mix.duckBeats, 0.10f, 0.42f); }
     int count = 0;
     Voice* free = nullptr;
@@ -511,6 +560,16 @@ void Engine::block() {
     lowDb += follow * (mix.lowDb - lowDb);
     presenceDb += follow * (mix.presenceDb - presenceDb);
     airDb += follow * (mix.airDb - airDb);
+    spreadNow += follow * (mix.spread - spreadNow);
+    tapeNow += follow * (mix.tape - tapeNow);
+    oldNow += follow * (mix.old - oldNow);
+    for (int b = 0; b < 3; b++) pressNow[b] += follow * (mix.press[b] - pressNow[b]);
+    warmNow += follow * (mix.warm - warmNow);
+    aroundNow += follow * (mix.around - aroundNow);
+    loopNow += follow * (mix.loop - loopNow);
+    // A new genre comes in as loud as the last one was, from its very first beat.
+    levelNow += (decayNow < 0 ? 1.f : 1 - std::exp(-(float)kBlock / (0.03f * f))) * (mix.level - levelNow);
+    if (decayNow < 0 && mix.levelled) agcMeasured = -14.5f;
     drumAttack += follow * (mix.drumAttack - drumAttack);
     drumRelease += follow * (mix.drumRelease - drumRelease);
     drumColour += follow * (mix.drumColour - drumColour);
@@ -530,6 +589,7 @@ void Engine::block() {
         tiltHigh.shelf(f, 4200, (b - 0.5f) * 9.f + airDb, true);
         tiltLow.shelf(f, 165, (0.5f - b) * 1.5f + lowDb, false);
         busBody.peak(f, 1580, presenceDb, 0.62f);
+        if (oldNow > 1e-4f) { ageTop.lowpass(f, lerp(16500, 4700, oldNow), 0.72f); ageLow.highpass(f, lerp(20, 130, oldNow), 0.62f); }
         glue.set(f, -15.f - 4.f * mixNow[MGlue], 1.4f + 1.2f * mixNow[MGlue], 22, 190, 0.8f + 1.4f * mixNow[MGlue]);
     }
 
@@ -618,6 +678,7 @@ void Engine::block() {
         float (*bus)[kBlock] = part <= CPerc || part == CTimp ? drum : (part == CBass ? bassB : (part == CLead || part == CRiser || part == CImpact || part == CTex ? solo : body));
         float rv = c.rev * (0.35f + 1.3f * mixNow[MRev]), rm = part <= CPerc ? 0.16f * drumRoom : 0.06f, dl = c.dly * (0.3f + 1.5f * mixNow[MDly]) + mix.echoSend[part];
         if (part == CKick || part == CBass) rm = 0.01f;
+        rm += aroundNow * (part == CBass ? 0.12f : 0.36f);
         const bool recorded = p.kind == Kind::Sample && !c.bank.starts_with("syn:");
         const bool orchestral = p.fam == std::string_view("strings") || p.fam == std::string_view("wind") ||
                                 p.fam == std::string_view("brass") || p.fam == std::string_view("sax");
@@ -689,18 +750,48 @@ void Engine::block() {
         wetD[c][k] *= tail[k];
     }
     float wide = 0.95f + 0.75f * mixNow[MWide], drive = mixNow[MDrive];
-    float lo = 0, mi = 0;
+    float around[kBlock]{};
+    if (spreadNow > 1e-4f) {
+        for (int k = 0; k < kBlock; k++) around[k] = 0.5f * (body[0][k] + body[1][k]);
+        spread.run(around, kBlock);
+    }
+    float lo = 0, mi = 0, record[2][kBlock];
+    const bool sampled = loopNow > 1e-4f;
     for (int k = 0; k < kBlock; k++) {
         float d = lerp(d0, duck, (float)(k + 1) / kBlock), db = 1 - (1 - d) * 0.8f, ds = 1 - (1 - d) * 0.35f, dw = 1 - (1 - d) * 0.7f;
         float mL = body[0][k] * d + (wet[0][k] + wetD[0][k]) * dw, mR = body[1][k] * d + (wet[1][k] + wetD[1][k]) * dw;
-        float mid = 0.5f * (mL + mR), side = 0.5f * (mL - mR) * wide;
+        float mid = 0.5f * (mL + mR), side = 0.5f * (mL - mR) * wide + spreadNow * d * around[k];
         float bs = 0.5f * (bassB[0][k] + bassB[1][k]) * db;
-        buf[0][k] = mid + side + growl[k] * db + solo[0][k] * ds + bs + drum[0][k];
-        buf[1][k] = mid - side - growl[k] * db + solo[1][k] * ds + bs + drum[1][k];
+        if (sampled) {
+            record[0][k] = mid + side + solo[0][k] * ds;
+            record[1][k] = mid - side + solo[1][k] * ds;
+            buf[0][k] = growl[k] * db + bs + drum[0][k];
+            buf[1][k] = -growl[k] * db + bs + drum[1][k];
+        } else {
+            buf[0][k] = mid + side + growl[k] * db + solo[0][k] * ds + bs + drum[0][k];
+            buf[1][k] = mid - side - growl[k] * db + solo[1][k] * ds + bs + drum[1][k];
+        }
         lo = std::max(lo, std::fabs(bs) + std::fabs(drum[0][k]) * 0.5f);
         mi = std::max(mi, std::fabs(mid));
     }
+    if (sampled) {
+        sampler.run(record[0], record[1], kBlock, loopNow);
+        for (int c = 0; c < 2; ++c) for (int k = 0; k < kBlock; ++k) buf[c][k] += record[c][k];
+    }
     tiltLow.run(buf[0], buf[1], kBlock); busBody.run(buf[0], buf[1], kBlock); tiltHigh.run(buf[0], buf[1], kBlock);
+    if (oldNow > 1e-4f) {
+        // One microphone, one groove: the sides move in and both ends of the spectrum fall away.
+        float aged[2][kBlock];
+        const float side = 0.5f * (1 - 0.94f * oldNow), blend = std::min(1.f, 5 * oldNow);
+        for (int k = 0; k < kBlock; ++k) {
+            const float m = 0.5f * (buf[0][k] + buf[1][k]), s = side * (buf[0][k] - buf[1][k]);
+            aged[0][k] = buf[0][k] = m + s; aged[1][k] = buf[1][k] = m - s;
+        }
+        ageLow.run(aged[0], aged[1], kBlock); ageTop.run(aged[0], aged[1], kBlock);
+        for (int c = 0; c < 2; ++c) for (int k = 0; k < kBlock; ++k) buf[c][k] = lerp(buf[c][k], aged[c][k], blend);
+    }
+    tape.run(buf[0], buf[1], kBlock, tapeNow);
+    press.run(buf[0], buf[1], kBlock, pressNow);
 
     // Loudness: every style ends up equally loud, slowly enough that quiet parts stay quiet.
     float kb[2][kBlock];
@@ -715,7 +806,7 @@ void Engine::block() {
         // ringing over a nearly muted band cannot multiply the estimate.
         if (afterFaders > 0) kSum += (beforeFaders - afterFaders) * std::min(1.0, kSum / afterFaders);
         beforeFaders = afterFaders = 0;
-        float lufs = -0.691f + 10 * std::log10((float)(kSum / (kCount * kBlock)) + 1e-9f);
+        float lufs = -0.691f + 10 * std::log10((float)(kSum / (kCount * kBlock)) + 1e-9f) + levelNow;
         kSum = 0; kCount = 0;
         if (lufs > -55) {
             bool fresh = agcMeasured <= -19.99f && pos < 2 * sr;
@@ -724,20 +815,22 @@ void Engine::block() {
             if (!mix.breakdown || lufs > agcMeasured)
                 agcMeasured += (lufs > agcMeasured ? 0.10f : 0.022f) * (lufs - agcMeasured);
             if (fresh) agcMeasured = std::max(agcMeasured, lufs);
-            float wantDb = clampf(-14.5f - agcMeasured, -12, 9);
-            agcDb += clampf(wantDb - agcDb, -0.22f, mix.breakdown ? 0.f : 0.10f);
+            float wantDb = clampf(-14.5f - agcMeasured, -12, mix.levelled ? 5 : 9);
+            if (!solo_) agcDb += clampf(wantDb - agcDb, -0.22f, mix.breakdown ? 0.f : 0.10f);   // parts keep their proportions when a tool listens to them alone
+            // A drop after a quiet build may come in far above the band, but not twice as loud as the song.
+            agcShort += 0.35f * (lufs - agcShort);
+            if (mix.levelled && !solo_) agcDb -= clampf(agcShort + agcDb + 10.5f, 0, 0.8f);
         }
     }
     // Let written dynamics survive level matching. Smooth across the
     // downbeat and keep the result inside the master limiter.
     if (first) expressionDb = mix.expressionDb;
     else expressionDb += 5 * glide * (mix.expressionDb - expressionDb);
-    float g = dbToGain(agcDb + expressionDb), push = 1 + 1.6f * drive, back = 1.f / (1 + 0.9f * drive);
+    float g = dbToGain(agcDb + expressionDb + levelNow), push = 1 + 1.6f * drive, back = 1.f / (1 + 0.9f * drive);
     glue.run(buf[0], buf[1], kBlock);
-    for (int k = 0; k < kBlock; k++) for (int c = 0; c < 2; c++) {
-        float y = buf[c][k] * g;
-        buf[c][k] = lerp(y, 1.12f * fastTanh(y * push) * back, 0.25f + 0.6f * drive);
-    }
+    for (auto& side : buf) for (float& y : side) y *= g;
+    warmth.run(buf[0], buf[1], kBlock, warmNow);
+    for (auto& side : buf) for (float& y : side) y = lerp(y, 1.12f * fastTanh(y * push) * back, 0.25f + 0.6f * drive);
     limiter.run(buf[0], buf[1], kBlock);
     for (int k = 0; k < kBlock; k++) { out[2 * k] = buf[0][k]; out[2 * k + 1] = buf[1][k]; }
 
