@@ -292,11 +292,9 @@
     <string name="genres">Genres</string>
     <string name="preset_saved">You will find the mix among the moods.</string>
     <string name="coach_none">Tap a mood, or light up genres of your own.</string>
-    <string name="coach_one">Add another genre. In every piece one leads and the other one is its guest.</string>
-    <string name="coach_drag">Drag a divider to choose who leads more often.</string>
-    <string name="coach_shares">How often it leads: %1$s</string>
-    <string name="band">%1$s + %2$s</string>
-    <string name="most">Mostly %1$s now</string>
+    <string name="coach_one">Add another genre and they will play together.</string>
+    <string name="coach_drag">Drag a divider to choose what there is more of.</string>
+    <string name="coach_shares">Shares: %1$s</string>
     <string name="added">Added: %1$s</string>
     <string name="slot">Add a genre</string>
     <string name="slot_none">Your genres will be here</string>

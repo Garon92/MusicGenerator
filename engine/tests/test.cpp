@@ -599,7 +599,8 @@ static void anySettings() {
             if (r.chance(0.02f)) c.skip();
             BarOut o = c.next();
             for (auto& n : o.notes) ring = std::max(ring, n.beat + n.dur);
-            bool ok = std::isfinite(o.bpm) && o.bpm > 25 && o.bpm < 300 && (ring > 0.4f * o.beats || (o.info.section == 'e' && o.info.bar == o.info.bars - 1));
+            // A band that stops together before the next part has played a beat and a half by then.
+            bool ok = std::isfinite(o.bpm) && o.bpm > 25 && o.bpm < 300 && (ring > std::min(0.4f * o.beats, 1.45f) || (o.info.section == 'e' && o.info.bar == o.info.bars - 1));
             ring -= o.beats;
             for (auto& n : o.notes) ok &= std::isfinite(n.beat) && std::isfinite(n.dur) && std::isfinite(n.vel) && std::isfinite(n.key) && (n.ch / 2 == CVoice ? n.key >= 0 : n.key > 10) && n.key < 125 && n.ch >= 0 && n.ch < ChanCount * 2;
             CHECK(ok, "náhodné nastavení %d (%s), takt %d (%c %d/%d): tempo %.1f, %zu not, zní %.1f", i, names(c.settings()).c_str(), k, o.info.section, o.info.bar, o.info.bars, o.bpm, o.notes.size(), ring + o.beats);

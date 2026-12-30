@@ -73,15 +73,15 @@ NATIVE(jlong, create)(JNIEnv* env, jobject, jobject assets, jint sampleRate, jlo
 }
 NATIVE(void, destroy)(JNIEnv* env, jobject, jlong h) { jobject k = of(h)->keep; delete of(h); env->DeleteGlobalRef(k); }
 NATIVE(jboolean, set)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision) { return of(h)->engine->set(settingsOf(env, s, w, p), revision); }
-// Leader and guest, -1 = nobody.
-static jintArray pairOf(JNIEnv* env, const Cast& cast) {
-    const jint two[] = {cast.leader, cast.guest};
-    jintArray out = env->NewIntArray(2);
-    env->SetIntArrayRegion(out, 0, 2, two);
+// The genres of a piece, -1 = nobody.
+static jintArray companyOf(JNIEnv* env, const Cast& cast) {
+    const jint three[] = {cast.leader, cast.guest, cast.third};
+    jintArray out = env->NewIntArray(3);
+    env->SetIntArrayRegion(out, 0, 3, three);
     return out;
 }
-NATIVE(jintArray, coming)(JNIEnv* env, jobject, jlong h) { return pairOf(env, of(h)->engine->coming()); }
-NATIVE(jintArray, cast)(JNIEnv* env, jobject, jintArray s, jfloatArray w, jlong seed) { return pairOf(env, castOf(settingsOf(env, s, w, nullptr).styles, (uint64_t)seed)); }
+NATIVE(jintArray, coming)(JNIEnv* env, jobject, jlong h) { return companyOf(env, of(h)->engine->coming()); }
+NATIVE(jintArray, cast)(JNIEnv* env, jobject, jintArray s, jfloatArray w, jlong seed) { return companyOf(env, castOf(settingsOf(env, s, w, nullptr).styles, (uint64_t)seed)); }
 NATIVE(void, planRadio)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision, jint bars) {
     of(h)->engine->planRadio(settingsOf(env, s, w, p), revision, bars);
 }
@@ -123,9 +123,9 @@ NATIVE(void, replay)(JNIEnv* env, jobject, jlong h, jlong seed, jint key, jint m
 NATIVE(jdoubleArray, songMap)(JNIEnv* env, jobject, jlong seed, jint key, jint mode, jdouble tempo, jobjectArray rows, jint generation) {
     auto bars = Engine::map((uint64_t)seed, key, mode, tempo, readScore(env, rows), generation);
     std::vector<double> data;
-    data.reserve(10 * bars.size());
+    data.reserve(11 * bars.size());
     for (const auto& b : bars) data.insert(data.end(), {(double)b.section, (double)b.bar, b.seconds, b.energy, b.bpm, b.activity, (double)b.parts,
-                                                         (double)b.leader, (double)b.guest, (double)b.way});
+                                                         (double)b.leader, (double)b.guest, (double)b.third, (double)b.way});
     auto out = env->NewDoubleArray((jsize)data.size());
     if (!data.empty()) env->SetDoubleArrayRegion(out, 0, (jsize)data.size(), data.data());
     return out;
@@ -194,12 +194,12 @@ NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray ou
     v[n++] = (float)m.info.startMode; v[n++] = (float)m.startKey; v[n++] = (float)m.cue; v[n++] = (float)m.revision;
     for (int x : m.info.assigned) v[n++] = (float)x;
     v[n++] = (float)m.info.generation;
-    v[n++] = (float)m.info.leader; v[n++] = (float)m.info.guest;
+    v[n++] = (float)m.info.leader; v[n++] = (float)m.info.guest; v[n++] = (float)m.info.third;
     v[n++] = m.info.voiced;
     env->SetFloatArrayRegion(out, 0, std::min(n, (int)env->GetArrayLength(out)), v);
     return true;
 }
-// Notes that began between two frames, five numbers each: seconds since then, what it was, key, strength and whether the guest played it.
+// Notes that began between two frames, five numbers each: seconds since then, what it was, key, strength and which of the genres of the piece played it.
 NATIVE(jint, struck)(JNIEnv* env, jobject, jlong h, jlong after, jlong until, jfloatArray out) {
     Struck seen[64];
     float v[320];
@@ -207,7 +207,7 @@ NATIVE(jint, struck)(JNIEnv* env, jobject, jlong h, jlong after, jlong until, jf
     const float rate = (float)of(h)->engine->rate();
     for (int i = 0; i < count; ++i) {
         const Strike& s = seen[i].strike;
-        const float row[] = {(float)(until - seen[i].frame) / rate, (float)s.kind, (float)s.key, s.strength, s.guest ? 1.f : 0.f};
+        const float row[] = {(float)(until - seen[i].frame) / rate, (float)s.kind, (float)s.key, s.strength, (float)s.guest};
         std::copy(std::begin(row), std::end(row), v + 5 * i);
     }
     env->SetFloatArrayRegion(out, 0, 5 * count, v);

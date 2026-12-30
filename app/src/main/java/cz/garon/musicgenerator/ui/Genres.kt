@@ -346,13 +346,13 @@ internal fun Search(query: TextFieldState, hint: String, modifier: Modifier = Mo
     )
 }
 
-/** The signs of a piece, the leading one bigger. */
+/** The signs of a piece side by side, a third one below them. */
 @Composable
 internal fun Lights(styles: List<Style>, modifier: Modifier = Modifier) {
-    Column(modifier.width(42.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        styles.firstOrNull()?.let { Sign(it.id, it.color, Modifier.size(26.dp), lit = true) }
-        if (styles.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            for (style in styles.drop(1)) Sign(style.id, style.color, Modifier.size(19.dp), lit = true)
+    val one = if (styles.size == 1) 28.dp else 20.dp
+    Column(modifier.width(43.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        for (row in styles.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            for (style in row) Sign(style.id, style.color, Modifier.size(one), lit = true)
         }
     }
 }

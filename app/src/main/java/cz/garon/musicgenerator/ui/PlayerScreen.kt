@@ -153,7 +153,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
     val cast by playback.cast.collectAsStateWithLifecycle()
     // The time line and the tube go through the genres in the same order.
     val colors = remember(tuning) { tuning.mix.map { catalog.color(it.style) to it.weight } }
-    val lead by animateColorAsState(cast?.leader?.color ?: colors.maxByOrNull { it.second }?.first ?: Ink.unlit, label = "lead")
+    val lead by animateColorAsState(colors.maxByOrNull { it.second }?.first ?: Ink.unlit, label = "lead")
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     var open by rememberSaveable { mutableIntStateOf(0) }
     val query = rememberTextFieldState()
@@ -197,17 +197,15 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
         }
     }
 
-    // The way back to the shares from before a finger took them.
-    var shares by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var moved by remember { mutableStateOf(false) }
     fun shift(t: Tuning) {
-        if (shares == null) shares = playback.returning()
+        moved = true
         playback.drag(t)
     }
     fun settled() {
-        val back = shares ?: return
-        shares = null
-        library.learned()
-        playback.settle { leader -> notes.say(res.getString(R.string.most, res.getString(leader.title)), res.getString(R.string.undo), back) }
+        if (moved) library.learned()
+        moved = false
+        playback.settle()
     }
 
     fun start(mood: Mood) {
@@ -248,10 +246,11 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
             val low = maxHeight < 480.dp
             val rainbow = remember(shelves) { shelves.drop(1).map { it.color to 1f / (shelves.size - 1) } }
             val lit = remember(tuning) { tuning.mix.sortedByDescending { it.weight }.mapNotNull { share -> catalog.style(share.style)?.let { it to share.weight } } }
-            val ring: @Composable (Dp, (() -> Unit)?) -> Unit = { size, onClick -> Ring(lit, cast, rainbow, pulse, size, still || sheet != null, onClick) }
+            val crew = remember(tuning, cast) { cast?.takeIf { who -> who.players.all { tuning.has(it.id) } }?.let { Crew(it, tuning) } }
+            val ring: @Composable (Dp, (() -> Unit)?) -> Unit = { size, onClick -> Ring(lit, crew, rainbow, pulse, size, still || sheet != null, onClick) }
             val top: @Composable () -> Unit = { TopBar(playback) { sheet = it } }
             val headline: @Composable (Boolean) -> Unit = { centered -> Headline(piece, phase, tuning.empty, pulse, centered) }
-            val timeline: @Composable (Dp) -> Unit = { Timeline(playback, piece, place, colors, { i -> catalog.styles[i].color }, it, pulse.voiced) { sheet = Sheet.Map } }
+            val timeline: @Composable (Dp) -> Unit = { Timeline(playback, piece, place, colors, { places -> Crew(Cast(places.map(catalog.styles::get)), tuning).colors }, it, pulse.voiced) { sheet = Sheet.Map } }
             val transport: @Composable (Dp) -> Unit = { Transport(playback, phase, piece, tuning.empty, pulse.waiting && phase.wanted, die, it, ::roll) }
             if (wide) {
                 val largest = min(maxWidth * 0.42f, maxHeight * 0.5f)
@@ -532,13 +531,14 @@ private fun Caption(text: String, color: Color, modifier: Modifier = Modifier) =
 
 /** The ring with the chosen genres inside. Without any it goes through the colours of all the groups and slowly turns. */
 @Composable
-private fun Ring(lit: List<Pair<Style, Float>>, cast: Cast?, rainbow: List<Pair<Color, Float>>, pulse: Pulse, size: Dp, still: Boolean, onClick: (() -> Unit)?) {
+private fun Ring(lit: List<Pair<Style, Float>>, crew: Crew?, rainbow: List<Pair<Color, Float>>, pulse: Pulse, size: Dp, still: Boolean, onClick: (() -> Unit)?) {
     val ribbon = remember { Ribbon() }
-    // The leader's arc is on the left and the guest's on the right, like their signs.
-    val arcs = if (cast == null) lit else lit.sortedBy { (style) -> if (style == cast.guest) 0 else if (style == cast.leader) 2 else 1 }
-    val colors = if (arcs.isEmpty()) rainbow else arcs.map { (style, share) -> style.color to share }
     val styles = lit.map { it.first }
-    val two = cast?.takeIf { it.leader in styles && it.guest in styles }
+    val waiting = styles.filterNot { crew != null && it in crew }
+    val arcs = crew?.around(waiting) ?: styles.map { it to it.color }
+    val shares = lit.toMap()
+    val colors = if (arcs.isEmpty()) rainbow else arcs.map { (style, color) -> color to shares.getValue(style) }
+    val players = crew?.players?.map { player -> arcs.indexOfFirst { it.first == player } }.orEmpty()
     val label = stringResource(R.string.pick)
     var angle by remember { mutableFloatStateOf(0f) }
     if (lit.isEmpty() && !still) WhileResumedEffect {
@@ -556,10 +556,10 @@ private fun Ring(lit: List<Pair<Style, Float>>, cast: Cast?, rainbow: List<Pair<
         ) {
             Canvas(Modifier.matchParentSize().graphicsLayer { rotationZ = if (lit.isEmpty()) angle else 0f }.clearAndSetSemantics { }) {
                 pulse.frame
-                ribbon.mix(colors, if (two == null) -1 else colors.lastIndex, if (two == null) -1 else 0)
+                ribbon.mix(colors, players)
                 drawIntoCanvas { ribbon.draw(it.nativeCanvas, center.x, center.y, this.size.width, pulse.dance) }
             }
-            if (two == null) Names(styles, size) else Duo(two, styles - listOf(two.leader, two.guest), pulse, size)
+            if (crew == null) Names(styles, size) else Company(crew, waiting, pulse, size)
         }
     }
 }
@@ -579,22 +579,24 @@ private fun bright(color: Color) = lerp(color, Color.White, 0.38f)
 
 /** The genres that play together, as equals. Their signs move with their own notes. Those who wait for their piece are small below. */
 @Composable
-private fun Duo(cast: Cast, later: List<Style>, pulse: Pulse, ring: Dp) {
-    val both = listOf(cast.leader to cast.leader.color, cast.guest to apart(cast.leader.color, cast.guest.color))
+private fun Company(crew: Crew, later: List<Style>, pulse: Pulse, ring: Dp) {
     // In a small ring nobody could read the names. The signs are enough there.
     val small = ring < 157.dp
+    val three = crew.size > 2
+    val one = ring * if (small) (if (three) 0.19f else 0.25f) else (if (three) 0.165f else 0.21f)
     Column(Modifier.width(ring * 0.62f), Arrangement.spacedBy(ring * 0.012f), Alignment.CenterHorizontally) {
-        Row(horizontalArrangement = Arrangement.spacedBy(ring * 0.06f), verticalAlignment = Alignment.Bottom) {
-            both.forEachIndexed { i, (style, color) ->
-                Sign(style.id, color, Modifier.size(ring * if (small) 0.25f else 0.21f).graphicsLayer {
+        Row(horizontalArrangement = Arrangement.spacedBy(ring * if (three) 0.03f else 0.06f)) {
+            for ((style, color) in crew) {
+                val who = crew.players.indexOf(style)
+                Sign(style.id, color, Modifier.size(one).graphicsLayer {
                     pulse.frame
-                    scaleX = 1 + 0.16f * pulse.dance.flash[i]
+                    scaleX = 1 + 0.16f * pulse.dance.flash[who]
                     scaleY = scaleX
                 }, lit = true)
             }
         }
         if (!small) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            for ((style, color) in both) Label(stringResource(style.title), bright(color), ring * 0.058f, 1)
+            for ((style, color) in crew) Label(stringResource(style.title), bright(color), ring * 0.058f, 1)
         }
         if (!small && later.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(ring * 0.016f), verticalAlignment = Alignment.CenterVertically) {
             for (style in later) Sign(style.id, style.color, Modifier.size(ring * 0.08f).alpha(0.62f), lit = true)
@@ -602,7 +604,7 @@ private fun Duo(cast: Cast, later: List<Style>, pulse: Pulse, ring: Dp) {
     }
 }
 
-/** The chosen genres where nobody leads: a single one, or a piece from before there were guests. */
+/** The chosen genres where nobody can say who plays what: a single one, or a piece from before 1.26. */
 @Composable
 private fun Names(styles: List<Style>, ring: Dp) {
     val count = styles.size
@@ -683,12 +685,12 @@ private fun rememberPlace(playback: Playback, piece: Piece?, pulse: Pulse): Plac
 /** Scrub locally, and ask the composer to seek only when the touch ends. */
 @Composable
 private fun Timeline(
-    playback: Playback, piece: Piece?, place: Place, colors: List<Pair<Color, Float>>, genre: (Int) -> Color, tall: Dp, voiced: Boolean, openMap: () -> Unit,
+    playback: Playback, piece: Piece?, place: Place, colors: List<Pair<Color, Float>>, genres: (List<Int>) -> List<Color>, tall: Dp, voiced: Boolean, openMap: () -> Unit,
 ) {
     val elapsed by remember(place) { derivedStateOf { place.clock(place.value) } }
     val length = place.clock(1f)
     Column(Modifier.widthIn(max = 430.dp).padding(top = 6.dp)) {
-        Wave(place.map, { place.value }, stringResource(R.string.seek), "$elapsed / $length", colors, genre, tall, { place.wanted = it }, {
+        Wave(place.map, { place.value }, stringResource(R.string.seek), "$elapsed / $length", colors, genres, tall, { place.wanted = it }, {
             val map = place.map
             val target = place.wanted
             if (map != null && target != null && piece != null) playback.replay(piece, map.barAt((target * map.durationMs).toLong())) else place.wanted = null

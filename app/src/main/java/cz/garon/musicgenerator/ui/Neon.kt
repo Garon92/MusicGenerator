@@ -72,18 +72,29 @@ internal object Neon {
     }
 }
 
-/** The guest's colour next to the leader's. Two of one family could not be told apart, so the guest's one moves away. */
-internal fun apart(leader: Color, guest: Color): Color {
-    val a = leader.rgb()
-    val b = guest.rgb()
-    var far = 0f
-    for (i in 0..2) far += (a[i] - b[i]) * (a[i] - b[i])
-    val near = 1 - sqrt(far) / 150
-    if (near <= 0) return guest
-    val side = (hue(b) - hue(a) + 3).mod(6f) - 3
-    val moved = turn(b, (if (side < 0) -1 else 1) * (14 + 26 * near))
-    val pale = .04f + .34f * near
-    return Color(argb(1f, FloatArray(3) { moved[it] + (255 - moved[it]) * pale }))
+/**
+ * Colours of those who play together. Genres of one family could not be told apart, so everybody moves away from those
+ * before him, as little as it takes: a little round the circle, a little paler. The web does the same (docs/player/orbit.js).
+ */
+internal fun apart(colors: List<Color>): List<Color> {
+    val chosen = ArrayList<FloatArray>()
+    for (color in colors) {
+        val own = color.rgb()
+        var best = own
+        var most = Float.NEGATIVE_INFINITY
+        for (degrees in listOf(0f, 25f, -25f, 50f, -50f)) for (pale in listOf(0f, .22f, .44f)) {
+            val moved = turn(own, degrees)
+            val rgb = FloatArray(3) { moved[it] + (255 - moved[it]) * pale }
+            val far = chosen.minOfOrNull { other -> sqrt((0..2).fold(0f) { sum, i -> sum + (other[i] - rgb[i]) * (other[i] - rgb[i]) }) } ?: 150f
+            val worth = min(150f, far) - .5f * abs(degrees) - 50 * pale
+            if (worth > most) {
+                most = worth
+                best = rgb
+            }
+        }
+        chosen += best
+    }
+    return chosen.map { Color(argb(1f, it)) }
 }
 
 private fun Color.rgb() = floatArrayOf(red * 255, green * 255, blue * 255)
@@ -122,7 +133,7 @@ private fun turn(rgb: FloatArray, degrees: Float): FloatArray {
  * would keep the phone busy.
  */
 internal class Ribbon {
-    /** [who]: 0 the leader, 1 the guest, 2 nobody can say who plays what, -1 a genre that waits for its song. */
+    /** [who] of those who play, [ALL] = nobody can say who plays what, -1 = a genre that waits for its song. */
     private class Arc(val color: Color, val share: Float, val who: Int, wide: Float) {
         val rgb = color.rgb()
         val tints = arrayOf(turn(rgb, -wide), rgb, turn(rgb, wide))
@@ -140,7 +151,6 @@ internal class Ribbon {
 
     private var asked: Any? = null
     private var arcs = emptyList<Arc>()
-    private var pair = false
     private var settled = 0f
     private val places = FloatArray(STRANDS * POINTS * 6)
     private val tints = IntArray(places.size)      // Androids before 10 want as many colours as coordinates
@@ -153,16 +163,16 @@ internal class Ribbon {
     private val threads = Paint(Paint.ANTI_ALIAS_FLAG).apply { with(Neon) { add() } }
     private var sheet: Bitmap? = null
 
-    /** The genres with their shares from the top clockwise. [leader], [guest] = their places in the list, -1 = nobody can say who plays what. */
-    fun mix(mix: List<Pair<Color, Float>>, leader: Int = -1, guest: Int = -1) {
-        val wish = Triple(mix, leader, guest)
+    /**
+     * The genres with their shares from the top clockwise. [players] = where in the list those are who play, in the order of
+     * the numbers that the notes carry. Without them nobody can say who plays what, and every note goes round the whole ring.
+     */
+    fun mix(mix: List<Pair<Color, Float>>, players: List<Int> = emptyList()) {
+        val wish = mix to players
         if (wish == asked) return
         asked = wish
-        pair = leader >= 0 && guest >= 0
         val wide = if (mix.size == 1) 34f else 14f
-        arcs = mix.mapIndexed { i, (color, share) ->
-            Arc(if (pair && i == guest) apart(mix[leader].first, color) else color, share, if (!pair) 2 else if (i == leader) 0 else if (i == guest) 1 else -1, wide)
-        }
+        arcs = mix.mapIndexed { i, (color, share) -> Arc(color, share, if (players.isEmpty()) ALL else players.indexOf(i), wide) }
         settled = -1f
     }
 
@@ -175,8 +185,8 @@ internal class Ribbon {
         var from = 0f
         for (arc in arcs) {
             arc.size += (wish(arc, dance) / sum - arc.size) * ease
-            val warm = if (arc.who == 2) max(dance.heat[0], dance.heat[1]) else if (arc.who < 0) 0f else dance.heat[arc.who]
-            val lit = if (arc.who == 2) max(dance.flash[0], dance.flash[1]) else if (arc.who < 0) 0f else dance.flash[arc.who]
+            val warm = if (arc.who == ALL) dance.heat.max() else if (arc.who < 0) 0f else dance.heat[arc.who]
+            val lit = if (arc.who == ALL) dance.flash.max() else if (arc.who < 0) 0f else dance.flash[arc.who]
             arc.light = if (arc.who < 0) .16f else .3f + .22f * min(1f, warm) + .48f * lit
         }
         sum = 0f
@@ -189,10 +199,9 @@ internal class Ribbon {
     }
 
     private fun wish(arc: Arc, dance: Dance) = when (arc.who) {
-        2 -> arc.share
-        0 -> arc.share * .5f + .5f * (1 - dance.reign)
-        1 -> arc.share * .5f + .5f * dance.reign
-        else -> arc.share * .4f
+        ALL -> arc.share
+        -1 -> arc.share * .4f
+        else -> arc.share * .5f + .5f * dance.reign[arc.who]
     }
 
     /** Colours go round in the order of the mix, a little warmer at one end of every arc. */
@@ -277,7 +286,7 @@ internal class Ribbon {
         val grown = 1 + .055f * dance.jump
         val loose = .75f + .95f * dance.stir
         val sway = .8f + .5f * dance.stir
-        val bold = 1 + .7f * max(dance.flash[0], dance.flash[1])
+        val bold = 1 + .7f * dance.flash.max()
         for (layer in 0..1) {
             val t = if (layer == 0) dance.phase else 2 - dance.phase * .73f
             for (i in 0 until POINTS) {
@@ -320,12 +329,8 @@ internal class Ribbon {
     private fun paint(canvas: Canvas, x: Float, y: Float, size: Float, dance: Dance) = canvas.withTranslation(x, y) {
         scale(size / 400, size / 400)
         for (arc in arcs) {
-            val part = when (arc.who) {
-                2 -> 1f / arcs.size
-                0 -> .15f + .85f * (1 - dance.reign)
-                1 -> .15f + .85f * dance.reign
-                else -> continue
-            }
+            if (arc.who < 0) continue
+            val part = if (arc.who == ALL) 1f / arcs.size else .15f + .85f * dance.reign[arc.who]
             arc.halo.alpha = (255 * min(1f, arc.light * part)).toInt()
             drawCircle(0f, 0f, 200f, arc.halo)
         }
@@ -347,6 +352,7 @@ internal class Ribbon {
     }
 
     companion object {
+        private const val ALL = Dance.PLAYERS           // instead of a player: the whole ring
         private const val POINTS = 192
         private const val EACH = 6                      // strands on either side of the main one
         private const val STRANDS = 2 * (2 * EACH + 1)  // two layers

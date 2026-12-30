@@ -34,7 +34,7 @@ std::vector<BarInfo> Engine::map(uint64_t seed, int key, int mode, double tempo,
             if (n.vel > 0) parts |= 1u << levelPart(n.ch / 2);
         }
         out.push_back({b.info.section, b.info.bar, b.beats * 60.0 / b.bpm, b.info.energy, b.bpm, activity / b.beats, parts,
-                       b.info.leader, b.info.guest, b.info.way});
+                       b.info.leader, b.info.guest, b.info.third, b.info.way});
     });
     return out;
 }

@@ -37,14 +37,14 @@ internal class LibrarySearch(
         val terms = text.split(' ').distinct()
         return pieces.mapNotNull { p ->
             val name = title(p).searchable()
-            val two = cast(p)
-            val opening = if (two == null) describe(p.tuning) else describe(two)
+            val players = cast(p)
+            val opening = if (players == null) describe(p.tuning) else describe(players)
             val missing = terms.filterNot { it in name || it in opening }.toMutableList()
             if (missing.isEmpty()) return@mapNotNull LibraryHit(p)
 
             // Words can span the initial mix and several changes. Jump to the first relevant change.
             var first: TuningChange? = null
-            if (two == null) for (change in p.changes) {
+            if (players == null) for (change in p.changes) {
                 val words = describe(change.tuning)
                 if (missing.removeAll { it in words } && first == null) first = change
                 if (missing.isEmpty()) return@mapNotNull LibraryHit(p, first)

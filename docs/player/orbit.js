@@ -8,6 +8,7 @@ const points = Array.from({length: 192}, (_, i) => {
   return {a, x: Math.cos(a), y: Math.sin(a), center: 0, span: 0, bend: 0};
 });
 const circle = 2 * Math.PI, each = 6;     // strands on either side of the main one
+const all = 3;                            // instead of a player: the whole ring
 
 // What a note does to the string. push: how far, wide: in radians, life: seconds, run: radians a second along the string,
 // heat: how much of the ring it claims, flash: how bright its arc gets, from and to: where on the arc it falls for the
@@ -40,47 +41,51 @@ function turn(rgb, degrees) {
   return [at(5), at(3), at(1)];
 }
 
-/** The guest's colour next to the leader's. Two of one family could not be told apart, so the guest's one moves away. */
-export function apart(leader, guest) {
-  const [a, b] = [split(leader), split(guest)];
-  const far = Math.hypot(...a.map((x, i) => x - b[i]));
-  if (far >= 150) return guest;
-  const side = ((hueOf(b) - hueOf(a) + 9) % 6 + 6) % 6 - 3, near = 1 - far / 150;
-  return '#' + blend(turn(b, (side < 0 ? -1 : 1) * (14 + 26 * near)), white, .04 + .34 * near)
-    .map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
+/** Colours of those who play together. Genres of one family could not be told apart, so everybody moves away from those
+ * before him, as little as it takes: a little round the circle, a little paler. */
+export function apart(colors) {
+  const chosen = [];
+  for (const color of colors) {
+    let best, most = -Infinity;
+    for (const degrees of [0, 25, -25, 50, -50]) for (const pale of [0, .22, .44]) {
+      const rgb = blend(turn(split(color), degrees), white, pale);
+      const far = Math.min(150, ...chosen.map(other => Math.hypot(...other.map((x, i) => x - rgb[i]))));
+      const worth = far - .5 * Math.abs(degrees) - 50 * pale;
+      if (worth > most) most = worth, best = rgb;
+    }
+    chosen.push(best);
+  }
+  return chosen.map(rgb => '#' + rgb.map(x => Math.round(x).toString(16).padStart(2, '0')).join(''));
 }
 
 export function orbit(canvas) {
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let arcs = [], notes = [], heat = [0, 0], flash = [0, 0], reign = 0, jump = 0, stir = 0, phase = 0;
-  let signs = [], heard, bars = [], at = 0, last = null, drawn = 0, size, visible = true, running = 0;
+  let arcs = [], notes = [], heat = [0, 0, 0], flash = [0, 0, 0], reign = [1, 0, 0], jump = 0, stir = 0, phase = 0;
+  let signs = [], together = 0, heard, bars = [], at = 0, last = null, drawn = 0, size, visible = true, running = 0;
 
-  /** entries: {color, share} from the top clockwise. leader, guest: their places in the list, -1 = nobody can say who plays what. */
-  function mix(entries, leader = -1, guest = -1) {
-    const old = arcs;
+  /** entries: {color, share} from the top clockwise. players: where in the list those are who play, in the order of the
+   * numbers that the notes carry. Without them nobody can say who plays what, and every note goes round the whole ring. */
+  function mix(entries, players = []) {
+    const old = arcs, count = players.length;
     arcs = entries.map(({color, share}, i) => ({
-      rgb: split(color), share, who: i === leader ? 0 : i === guest ? 1 : entries.length === 1 || leader < 0 ? 2 : -1,
-      from: 0, size: share, light: old[i]?.light ?? .5,
+      rgb: split(color), share, who: count ? players.indexOf(i) : all, from: 0, size: share, light: old[i]?.light ?? .5,
     }));
-    if (arcs[leader] && arcs[guest]) arcs[guest].rgb = split(apart(entries[leader].color, entries[guest].color));
-    for (const arc of arcs) arc.halo = undefined;
-    if (!guests()) reign = 0;
+    if (count !== together) reign = reign.map((_, who) => who < count ? 1 / count : 0);
+    together = count;
     settle(1);
     if (size && !running) draw();
   }
-  const guests = () => arcs.some(arc => arc.who === 1);
   const arcOf = who => arcs.find(arc => arc.who === who) ?? {from: 0, size: 1, rgb: arcs[0]?.rgb ?? quiet, whole: true};
 
   /** Arcs grow and shrink with whoever is heard, but everybody keeps a piece. */
   function settle(ease) {
-    const pair = guests();
-    const wide = arcs.map(({share, who}) => !pair || who === 2 ? share : who < 0 ? share * .4 : share * .5 + .5 * (who ? reign : 1 - reign));
+    const wide = arcs.map(({share, who}) => who === all ? share : who < 0 ? share * .4 : share * .5 + .5 * reign[who]);
     const sum = wide.reduce((a, b) => a + b, 0) || 1;
     let from = 0;
     arcs.forEach((arc, i) => {
       arc.size += (wide[i] / sum - arc.size) * ease;
-      const [warm, lit] = arc.who === 2 ? [Math.max(...heat), Math.max(...flash)] : arc.who < 0 ? [0, 0] : [heat[arc.who], flash[arc.who]];
+      const [warm, lit] = arc.who === all ? [Math.max(...heat), Math.max(...flash)] : arc.who < 0 ? [0, 0] : [heat[arc.who], flash[arc.who]];
       arc.light = arc.who < 0 ? .16 : .3 + .22 * Math.min(1, warm) + .48 * lit;
     });
     const real = arcs.reduce((a, arc) => a + arc.size, 0) || 1;
@@ -125,8 +130,8 @@ export function orbit(canvas) {
     jump *= Math.exp(-rest / .12);
     for (const note of notes) note.age += rest;
     notes = notes.filter(note => note.age < 5 * kinds[note.kind].life);
-    const [mine, his] = heat.map(x => x * x), sum = Math.min(1, heat[0] + heat[1]);
-    if (sum > .08) reign += (his / (mine + his) - reign) * (1 - Math.exp(-rest / .09));
+    const loud = heat.map(x => x * x), sum = Math.min(1, heat.reduce((a, b) => a + b)), power = loud.reduce((a, b) => a + b);
+    if (sum > .08) reign = reign.map((part, who) => part + (loud[who] / power - part) * (1 - Math.exp(-rest / .09)));
     stir += (sum - stir) * (1 - Math.exp(-rest / .1));
     phase += rest * (.4 + 1.1 * sum);
     settle(1 - Math.exp(-rest / .07));
@@ -185,7 +190,7 @@ export function orbit(canvas) {
     ctx.globalCompositeOperation = 'lighter';
     for (const arc of arcs) {
       if (arc.who < 0) continue;
-      ctx.globalAlpha = Math.min(1, arc.light * (arc.who === 2 ? 1 / arcs.filter(x => x.who === 2).length : guests() ? .15 + .85 * (arc.who ? reign : 1 - reign) : 1));
+      ctx.globalAlpha = Math.min(1, arc.light * (arc.who === all ? 1 / arcs.length : .15 + .85 * reign[arc.who]));
       ctx.drawImage(halo(arc), -200, -200, 400, 400);
     }
     const brush = ink(), grown = 1 + .055 * jump, open = .75 + .95 * stir, sway = .8 + .5 * stir, bold = 1 + .7 * Math.max(...flash);
@@ -249,7 +254,7 @@ export function orbit(canvas) {
     if (time - drawn < 30) return;       // thirty a second are enough and spare the battery
     step(time);
     draw();
-    // The signs of the two who play move with their own notes.
+    // The signs of those who play move with their own notes.
     signs.forEach((sign, i) => { sign.style.scale = (1 + .16 * flash[i]).toFixed(3); });
   }
   function schedule() {
@@ -280,7 +285,7 @@ export function orbit(canvas) {
 
   return {
     mix,
-    /** The signs of the leader and of the guest in the middle of the ring. */
+    /** The signs in the middle of the ring, in the order of the numbers that the notes carry. */
     dancers(next) { signs = next; },
     /** bars: {start, notes()} of the song that is going to be heard. */
     score(next) {

@@ -194,6 +194,8 @@ void Composer::replySinger(BarOut& o) {
                 int k = std::clamp(tune[i].pitch + up, p.lo, p.hi);
                 if ((firm(at) || i + 1 == last) && !c.has(k)) k = nearestInMask(k, c.mask());
                 else if (!(chordScale(scale, c) >> mod(k, 12) & 1)) k = nearestInMask(k, chordScale(scale, c));
+                if (generation >= BandGeneration && (k < p.lo || k > p.hi))
+                    k = nearestInMask(std::clamp(k, p.lo, p.hi), firm(at) || i + 1 == last ? c.mask() : chordScale(scale, c), k < p.lo ? 1 : -1);
                 moves += !line.empty() && line.back() != k, line.push_back(k);
             }
             if (moves >= 2) {                                  // the same tone over and over is no tune

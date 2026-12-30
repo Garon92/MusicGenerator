@@ -72,7 +72,7 @@ std::shared_ptr<Bank> BankStore::get(const std::string& name) {
 } // namespace mg
 
 extern "C" {
-// Who leads the piece of this seed and who visits it, "leader guest".
+// The genres that play the piece of this seed, "first second third", - for nobody.
 EMSCRIPTEN_KEEPALIVE const char* mg_cast(uint32_t piece, const char* weights) {
     std::istringstream input(weights);
     std::vector<std::pair<int, float>> styles;
@@ -81,7 +81,7 @@ EMSCRIPTEN_KEEPALIVE const char* mg_cast(uint32_t piece, const char* weights) {
     while (input >> id >> amount) styles.emplace_back(mg::styleIndex(id), amount / 100.f);
     const auto cast = mg::castOf(styles, piece);
     auto name = [](int i) { return i < 0 ? std::string("-") : std::string(mg::styles()[(size_t)i].id); };
-    report = name(cast.leader) + " " + name(cast.guest);
+    report = name(cast.leader) + " " + name(cast.guest) + " " + name(cast.third);
     return report.c_str();
 }
 // Which song a genre brings in each of the 32 pieces that a listening counts, -1 for one without words. Nothing for a
@@ -138,7 +138,7 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char
         auto b = composer.next();
         if (!i) {
             title = b.info.title;
-            for (int who : {b.info.leader, b.info.guest}) cast += (cast.empty() ? "" : " ") + (who < 0 ? "-" : std::string(mg::styles()[(size_t)who].id));
+            for (int who : {b.info.leader, b.info.guest, b.info.third}) cast += (cast.empty() ? "" : " ") + (who < 0 ? "-" : std::string(mg::styles()[(size_t)who].id));
         }
         voiced |= b.info.voiced;
         for (auto& s : b.sets) bank[s.ch] = s.bank;
@@ -150,8 +150,8 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char
         for (auto& note : b.notes) activity += note.vel * note.vel;
         bars << b.info.section << ' ' << b.bpm << ' ' << b.beats * 60.0 / b.bpm
              << ' ' << b.info.chord << ' ' << b.info.energy << ' ' << activity / b.beats << ' ';
-        for (int who : {b.info.leader, b.info.guest}) bars << (who < 0 ? "-" : mg::styles()[(size_t)who].id) << ' ';
-        bars << (b.info.way ? b.info.way : '-') << ' ';          // what the guest does in this bar
+        for (int who : {b.info.leader, b.info.guest, b.info.third}) bars << (who < 0 ? "-" : mg::styles()[(size_t)who].id) << ' ';
+        bars << (b.info.way ? b.info.way : '-') << ' ';          // b when they are one band, or what the guest does
         for (auto& s : mg::strikesOf(b)) {
             const int at = std::clamp((int)std::lround((s.beat + s.ms * b.bpm / 60000) / b.beats * 4095), 0, 4095);
             bars << digit(at / 64) << digit(at % 64) << digit(s.kind + 8 * s.guest) << digit((s.key - 24)) << digit((int)std::lround(s.strength * 63));

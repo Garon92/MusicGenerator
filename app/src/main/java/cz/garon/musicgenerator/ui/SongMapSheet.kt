@@ -147,7 +147,7 @@ private fun MapPanel(playback: Playback, piece: Piece, map: SongMap, initial: In
     val at = Words.duration(bar.startMs)
     val position = stringResource(R.string.map_bar, selected + 1, map.bars.size)
     val section = stringResource(Words.section(bar.section))
-    // With a leader and a guest the shares say who leads the pieces after this one.
+    // Where the genres play together, a change of the shares is only another balance.
     val cues = remember(piece, map) { if (playback.castOf(piece) == null) piece.changes.filter { it.bar in map.bars.indices } else emptyList() }
     val chart: @Composable (Boolean) -> Unit = { showHint ->
         Column {

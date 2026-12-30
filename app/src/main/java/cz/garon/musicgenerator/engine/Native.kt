@@ -24,10 +24,10 @@ object Native {
     /** Whether anybody may rap and sing, heard from the next bar. */
     external fun sing(handle: Long, on: Boolean)
 
-    /** True = these shares put another genre in the lead, with a piece of its own. */
+    /** True = a genre that was not there before, and with it a new piece. */
     external fun set(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray, revision: Int = 0): Boolean
 
-    /** Who leads and who visits in the music that was asked for last, -1 = nobody. */
+    /** The three genres that play the music that was asked for last, the one that wrote it first, -1 = nobody. */
     external fun coming(handle: Long): IntArray
 
     /** The same for the piece of this seed. */
@@ -55,7 +55,7 @@ object Native {
     /** What is heard at a frame, see [Now]. */
     external fun now(handle: Long, frame: Long, out: FloatArray): Boolean
 
-    /** The notes that began between two frames, five numbers each: seconds since then, kind, key, strength, 1 = played by the guest. */
+    /** The notes that began between two frames, five numbers each: seconds since then, kind, key, strength, which of the genres in [cast] plays it. */
     external fun struck(handle: Long, after: Long, until: Long, out: FloatArray): Int
     external fun seedAt(handle: Long, frame: Long): Long
     external fun startBpmAt(handle: Long, frame: Long): Double
@@ -94,11 +94,12 @@ class Now(val v: FloatArray = FloatArray(SIZE)) {
     val cue get() = v[70].toInt()
     val revision get() = v[71].toInt()
     val generation get() = v[72 + ROLES].toInt()
-    val leader get() = v[73 + ROLES].toInt()
-    val guest get() = v[74 + ROLES].toInt()
+
+    /** The genres that play, the one that wrote the piece first, -1 = nobody. */
+    val cast get() = IntArray(3) { v[73 + ROLES + it].toInt() }
 
     /** Somebody raps or sings in this piece, or would if the listener wanted it. */
-    val voiced get() = v[75 + ROLES] > 0
+    val voiced get() = v[76 + ROLES] > 0
 
     fun level(part: Int) = v[part]
     fun patch(part: Int) = v[35 + part].toInt()
@@ -108,7 +109,7 @@ class Now(val v: FloatArray = FloatArray(SIZE)) {
     companion object {
         const val PARTS = 17
         const val ROLES = 14
-        const val SIZE = 72 + ROLES + 4
+        const val SIZE = 72 + ROLES + 5
         const val KICK = 0
         const val SNARE = 1
         const val HATS = 2

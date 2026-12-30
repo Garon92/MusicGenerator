@@ -83,11 +83,14 @@ main { display: grid; grid-template-columns: minmax(330px,5fr) minmax(430px,6fr)
 #names .labels { display: grid; gap: .5cqw; text-wrap: balance }
 #names .labels span { overflow-wrap: anywhere; text-wrap: balance; color: color-mix(in srgb,var(--color),white 38%) }
 /* The genres that play together. Their signs move with their own notes, see orbit.js. */
-#names .pair { display: flex; justify-content: center; align-items: end; gap: 6cqw }
-#names .pair > span { display: grid; justify-items: center }
-#names .pair .sign { width: 21cqw; height: 21cqw }
-#names .pair + .labels { width: 62cqw }
-#names .pair + .labels span { white-space: nowrap; line-height: 1.22 }
+#names .crew { display: flex; justify-content: center; gap: 6cqw }
+#names .crew > span { display: grid }
+#names .crew .sign { width: 21cqw; height: 21cqw }
+#names .crew + .labels { width: 62cqw }
+#names .crew + .labels span { white-space: nowrap; line-height: 1.22 }
+#names[data-count="crew3"] { gap: 1.8cqw }
+#names[data-count="crew3"] .crew { gap: 3cqw }
+#names[data-count="crew3"] .crew .sign { width: 16.5cqw; height: 16.5cqw }
 #names .later { align-items: center; gap: 1.6cqw; margin-top: -.8cqw }
 #names .later .sign { width: 8cqw; height: 8cqw; opacity: .62 }
 #names[data-count="0"] { font-size: max(14px,8cqw); max-width: 65cqw }
@@ -279,9 +282,9 @@ dialog .close { margin-right: -9px }
 #storage { color: var(--muted); font-size: 13px }
 .song { gap: 10px; border-bottom: 1px solid var(--line) }
 .song .open { flex: 1; justify-content: flex-start; text-align: left; padding: 12px 0; gap: 14px; min-width: 0 }
-.song .lights { display: grid; place-items: center; grid-template-columns: repeat(2,19px); gap: 3px; flex: none; width: 41px }
-.song .lights .sign { width: 19px; height: 19px }
-.song .lights .sign:first-child { grid-column: 1 / 3; width: 26px; height: 26px }
+.song .lights { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; flex: none; width: 43px }
+.song .lights .sign { width: 20px; height: 20px }
+.song .lights .sign:only-child { width: 28px; height: 28px }
 .song small { display: block; color: var(--muted); margin-top: 2px }
 
 @media(hover:hover) {

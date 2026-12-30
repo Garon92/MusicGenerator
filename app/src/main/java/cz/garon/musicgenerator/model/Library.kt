@@ -29,11 +29,15 @@ data class TuningChange(val bar: Int, val tuning: Tuning)
  * The guest brings a band of its own and gets its share of the piece in 1.27.
  * People rap and sing in 1.28.
  * The band answers the singer and second voices join the chorus in 1.31.
+ * Up to three genres play as one band, and people rap and sing over the others, in 1.32.
  */
-const val CURRENT_GENERATION = 18
+const val CURRENT_GENERATION = 19
 
-/** Since this version a mix has a leader and a guest. Before it all the genres played at once. */
+/** Since this version every note of a mix belongs to one of its genres. */
 const val GUEST_GENERATION = 13
+
+/** Since this version up to three of them play together all the time. Before it there were two, a leader and a guest. */
+const val BAND_GENERATION = 19
 
 /** The initial settings and the changes heard during the piece. */
 data class Piece(

@@ -100,10 +100,10 @@ void Composer::newPiece() {
         for (auto& slot : slots) if (slot.bank == "piano") slot.on = false;
     generation = nextGeneration;
     startMode = again ? forcedMode : (wantSkip ? SkippedIntro : (first ? FirstPiece : FullIntro));
-    started = true;
     wantSkip = false;
     pieceNo++;
-    pieceSeed = forced ? forced : seedOf(pieceNo);
+    pieceSeed = forced ? forced : seedOf(pieceNo);             // a listening begins somewhere else in the repertoire every time
+    started = true;
     dealt = (int)(pieceSeed & kDeals) - pieceNo;
     chosen = false;
     int wantKey = again ? forcedKey : -1;
@@ -140,7 +140,7 @@ void Composer::newPiece() {
         const float tempo = spec.bpm;
         const int drawn = std::exchange(metre, 4);
         castSingers();
-        if (!tuneful()) spec.bpm = tempo, metre = drawn, castSingers();
+        if (together() ? vocal[0].singer < 0 && vocal[1].singer < 0 : !tuneful()) spec.bpm = tempo, metre = drawn, castSingers();
     } else castSingers();
     std::erase_if(sungLately, [&](auto& x) { return x.second < pieceNo - 3; });
     for (auto& v : vocal) if (v.singer >= 0 && singers()[(size_t)v.singer].sings()) sungLately.push_back({v.singer, pieceNo});
@@ -230,6 +230,7 @@ void Composer::newPiece() {
         introAt[RKick] = std::min(introAt[RKick], 0.5f);
         introAt[RBass] = r.chance(0.5f) ? 0.5f : 0.f;
     }
+    if (together()) introAt[RComp] = introAt[RComp2] = introAt[RPad] = introAt[RArp] = 0;      // everybody shows who he is at once
     introAt[RTex] = 0;
     introAt[RLead] = r.chance(0.25f) ? 0.5f : 2.f;
     introAt[RStab] = 2.f;
@@ -260,7 +261,7 @@ void Composer::newPiece() {
     motif.clear();
     if (generation >= MotifGeneration && spec.src[RLead] >= 0) makeMotif();
     ringing = false;
-    if (cast.guest < 0) planWords();                           // with a guest the board comes first
+    if (cast.guest < 0 || together()) planWords();             // with a guest who takes turns the board comes first
 }
 
 Composer::Material& Composer::material(char letter) {
@@ -501,9 +502,13 @@ Chord Composer::chordAt(const BarChords& b, float beat) const {
 BarOut Composer::next() {
     if (!started && now.empty()) set(want);
     if (!started || wantSkip || sec >= form.size()) newPiece();
-    if (cast.guest >= 0) prepareGuest();
+    if (regrouped) recast();
+    const bool one = together();
+    if (one) prepareBand();
+    else if (cast.guest >= 0) prepareGuest();
     BarOut o = play();
-    join(o);
+    if (one) unite(o); else join(o);
+    if (generation >= BandGeneration) rebalance(o);
     turnPage();
     return o;
 }
@@ -552,7 +557,7 @@ BarOut Composer::play() {
         if (clock.on) {                                        // a guest keeps the time of its host
             spec.s8 = clock.s8, spec.s16 = clock.s16, spec.hum = clock.hum, spec.lay = clock.lay;
             spec.bpm = bpm = clock.bpm;
-        }
+        } else if (timing.on) spec.s8 = timing.s8, spec.s16 = timing.s16, spec.hum = timing.hum, spec.lay = timing.lay;     // or that of a drummer from another genre
         // Parts change hands one or two at a time, light ones first.
         static const int order[] = {RTex, RPad, RHats, RPerc, RStab, RComp2, RArp, RSnare, RBass, RKick, RComp, RHarm, RLead, RForm};
         int quota = morphTotal <= 2 ? 6 : 2;
@@ -761,7 +766,7 @@ BarOut Composer::play() {
     }
     o.mix.v[MSide] *= layer[RKick] > 0 ? 1.f : 0.f;
     if (spec.produced) balance(o.mix);
-    if (generation >= VoiceGeneration && vocal[0].genre != (cast.leader >= 0 ? cast.leader : spec.lead)) wordsAgain();
+    if (generation >= VoiceGeneration && !together() && vocal[0].genre != (cast.leader >= 0 ? cast.leader : spec.lead)) wordsAgain();
     makeRoom(o);
     float beatSec = 60.f / (float)o.bpm;
     o.mix.delayBeats = beatSec > 0.62f ? 0.5f : (metre == 4 ? 0.75f : 0.5f);
@@ -793,6 +798,7 @@ BarOut Composer::play() {
 
     I.leader = cast.leader;
     I.guest = cast.guest;
+    I.third = cast.third;
     I.voiced = !turns.empty();
 
     if (generation >= PlayerGeneration) interpret(o);

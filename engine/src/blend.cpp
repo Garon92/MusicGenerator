@@ -706,6 +706,12 @@ std::vector<std::string> Composer::openingBanks(const Settings& s) const {
         if (!bank.empty() && std::find(names.begin(), names.end(), bank) == names.end())
             names.push_back(bank);
     }
+    // Whoever takes a breath in this bar has to be here already. The band makes room for him, and without his voice he would miss all of the verse.
+    for (const Turn& turn : preview.turns) {
+        if (turn.bar > preview.pieceBar || !preview.performs(turn.who)) continue;
+        const std::string bank = singers()[(size_t)preview.vocal[turn.who].singer].bank;
+        if (std::find(names.begin(), names.end(), bank) == names.end()) names.push_back(bank);
+    }
     return names;
 }
 
@@ -720,7 +726,10 @@ std::vector<std::string> Composer::banks(const Settings& s, uint64_t pieceSeed, 
     c.castPiece();
     // In the middle of a piece whoever plays now stays as long as he is invited.
     auto invited = [&](int genre) { return genre >= 0 && std::any_of(s.styles.begin(), s.styles.end(), [&](auto& x) { return x.first == genre && x.second > 0; }); };
-    if (generation >= ShareGeneration && c.cast.guest >= 0 && invited(now.leader)) {
+    if (generation >= BandGeneration) {
+        if (now.leader >= 0) c.cast = c.stays(now, s), c.now.assign(c.now.size(), 0.f), c.now[(size_t)c.cast.leader] = 1;
+        for (int i = 0; i < 2; ++i) if (now.voice[i] >= 0) { Vocal v; v.singer = now.voice[i], v.genre = now.of[i]; c.staying.push_back(v); }
+    } else if (generation >= ShareGeneration && c.cast.guest >= 0 && invited(now.leader)) {
         if (c.cast.leader != now.leader) c.cast.guest = c.cast.leader, c.cast.leader = now.leader, c.now.assign(c.now.size(), 0.f), c.now[(size_t)now.leader] = 1;
         if (invited(now.guest)) c.cast.guest = now.guest;
     }

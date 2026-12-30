@@ -33,13 +33,13 @@ object Cover {
         val dance = Dance().pose(Random(seed).nextFloat() * 20 * PI.toFloat())
         fun sign(style: Style, x: Float, y: Float, size: Float, color: Color = style.color) = Neon.sign(canvas, style.id, x - size / 2, y - size / 2, size, color.toArgb(), lit = true)
         if (cast != null) {
-            val (leader, guest) = cast
+            val crew = Crew(cast, t)
             Ribbon().run {
-                mix(listOf(guest.color to 0.5f, leader.color to 0.5f), leader = 1, guest = 0)
+                mix(crew.around().map { (_, color) -> color to 1f / crew.size })
                 draw(canvas, s / 2, s / 2, s * 1.06f, dance)
             }
-            sign(leader, s * 0.37f, s * 0.5f, s * 0.28f)
-            sign(guest, s * 0.65f, s * 0.53f, s * 0.2f, apart(leader.color, guest.color))
+            val one = s * if (crew.size == 2) 0.25f else 0.185f
+            crew.forEachIndexed { x, (style, color) -> sign(style, s / 2 + (x - (crew.size - 1) / 2f) * one * 1.12f, s / 2, one, color) }
             return bitmap
         }
         val mix = t.mix.sortedByDescending { it.weight }.mapNotNull { share -> catalog.style(share.style)?.let { it to share.weight } }

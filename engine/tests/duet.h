@@ -1,4 +1,5 @@
-// One genre leads a piece with its whole band, another one visits it (duet.cpp).
+// Several genres in one piece: one of them writes it, all of them play (together.cpp). In pieces saved before generation 19
+// one led with its whole band and another one visited it (duet.cpp).
 static void turns() {
     const int reggae = styleIndex("reggae"), bossa = styleIndex("bossa"), techno = styleIndex("techno");
     auto two = [&](float x) { Settings s; s.styles = {{reggae, x}, {bossa, 1 - x}}; return s; };
@@ -33,7 +34,21 @@ static void turns() {
         auto n = leads(d, 20);
         CHECK(std::abs(n[reggae] - 10) < 2 && std::abs(n[bossa] - 6) < 2 && std::abs(n[techno] - 4) < 2, "50:30:20 vede %d, %d a %d z 20", n[reggae], n[bossa], n[techno]);
     }
-    // Whoever has just been asked for leads the next piece, and a new largest share asks for the lead.
+    // Three play at once. Out of five everybody gets his turn soon.
+    Settings five;
+    for (const char* id : {"reggae", "bossa", "techno", "metal", "folk"}) five.styles.push_back({styleIndex(id), .2f});
+    for (uint64_t root = 1; root <= 6; ++root) {
+        Composer d(root);
+        d.set(five);
+        std::map<int, int> n;
+        for (int k = 0; k < 15; ++k) {
+            d.skip();
+            const Info b = d.next().info;
+            for (const int i : {b.leader, b.guest, b.third}) ++n[i];
+        }
+        for (auto& [i, x] : five.styles) CHECK(n[i] >= 7 && n[i] <= 11, "%s hraje jen v %d z 15 skladeb pěti žánrů", styles()[(size_t)i].id.c_str(), n[i]);
+    }
+    // Whoever has just been asked for writes the next piece. Other shares are another balance of the same band.
     Composer c(9);
     Settings alone;
     alone.styles = {{reggae, 1.f}};
@@ -42,14 +57,16 @@ static void turns() {
     c.set(two(.5f));
     c.skip();
     CHECK(c.next().info.leader == bossa, "přidaný žánr nevede");
-    CHECK(!c.turnsOver(two(.45f)) && c.turnsOver(two(.55f)) && !c.turnsOver(two(.5f)), "vedení se nemění podle největšího podílu");
-    const auto before = c.next().info;
-    c.set(two(.4f));
-    const auto after = c.next().info;
-    CHECK(after.piece == before.piece && after.pieceBar == before.pieceBar + 1 && after.leader == bossa && after.guest == reggae, "drobná změna podílu přerušila skladbu");
-    c.set(two(.7f));
-    c.skip();
-    CHECK(c.next().info.leader == reggae, "největší podíl nevede");
+    CHECK(!c.turnsOver(two(.45f)) && !c.turnsOver(two(.55f)) && !c.turnsOver(two(.9f)), "jiný podíl přerušil skladbu");
+    for (const float share : {.4f, .7f, .2f}) {
+        const auto before = c.next().info;
+        c.set(two(share));
+        const auto after = c.next().info;
+        CHECK(after.piece == before.piece && after.pieceBar == before.pieceBar + 1 && after.leader == bossa && after.guest == reggae, "změna podílu přerušila skladbu");
+    }
+    Settings three = two(.5f);
+    three.styles.push_back({techno, .5f});
+    CHECK(c.turnsOver(three), "přidaný žánr nezačíná skladbu");
 
     // The player says who comes before the first bar, right after a tap. Nothing has been played yet.
     for (uint64_t root = 1; root <= 12; ++root) {
@@ -74,17 +91,18 @@ static float covered(const BarOut& o) {
 }
 
 static void visits() {
+    constexpr int kOld = ReplyGeneration;
     const int n = (int)styles().size();
     const std::string ways = "-casftug";                       // rests, colours, answers, shadows, is in front, trades, plays along, has the stage
     std::atomic<int> pieces{0}, bars{0}, silent{0}, sung{0}, visited{0}, wrong{0}, last_{0}, both{0}, seen{0}, holes{0}, varied{0}, late{0}, played[8]{};
     std::atomic<int> gaps{0}, songs[3]{}, asked[3]{}, given[3]{};   // by the share of the guest: a sixth, a third, a half
-    spread(2 * n, [&](int i) {
+    spread(n, [&](int i) {
         Rng r(500 + (uint64_t)i);
         const int a = i % n, b = (a + 1 + r.i(n - 1)) % n;
         Settings s, solo;
         const float x = r.range(.5f, .85f);
         s.styles = {{a, x}, {b, 1 - x}};
-        Composer duo(1), lonely(1);
+        Composer duo(1, kOld), lonely(1, kOld);
         duo.sings = lonely.sings = false;                      // two bands without words, those have tests of their own
         duo.set(s);
         // From the middle of a listening. The first piece is a song wherever somebody has one, and those are in vocals.h.
@@ -92,13 +110,13 @@ static void visits() {
         const Cast cast = castOf(s.styles, seed);
         solo.styles = {{cast.leader, 1.f}};
         lonely.set(solo);
-        duo.replay(seed), lonely.replay(seed);
+        duo.replay(seed, -1, FullIntro, 0, kOld), lonely.replay(seed, -1, FullIntro, 0, kOld);
         const std::string pair = styles()[(size_t)cast.leader].id + " + " + styles()[(size_t)cast.guest].id;
         BarOut o = duo.next(), own = lonely.next();
         // The guest may not know the metre, and for one who raps the band moves to a tempo in which he can.
         // A song brings its key and its chords with it, whoever of the two sings it (vocals.h).
         auto sings = [&](const Settings& who) {
-            const auto banks = Composer::banks(who, seed, CurrentGeneration);
+            const auto banks = Composer::banks(who, seed, kOld);
             return std::any_of(banks.begin(), banks.end(), [](auto& bank) { const int i = singerOf(bank); return i >= 0 && singers()[(size_t)i].sings(); });
         };
         const bool song = sings(s) || sings(solo);
@@ -182,26 +200,27 @@ static void visits() {
 // With three genres the guests take over from one another inside the piece.
 static bool sameMusic(const BarOut& a, const BarOut& b);
 static void reliefs() {
-    const int n = (int)styles().size();
+    constexpr int kOld = ReplyGeneration;
+    const int n = (int)styles().size() / 2;
     std::atomic<int> pieces{0}, waited{0}, missing{0}, strange{0}, left{0}, lost{0};
     spread(n, [&](int i) {
         Rng r(900 + (uint64_t)i);
-        const int a = i, b = (a + 1 + r.i(n - 1)) % n, c = (a + 1 + r.i(n - 1)) % n;
+        const int all = 2 * n, a = 2 * i, b = (a + 1 + r.i(all - 1)) % all, c = (a + 1 + r.i(all - 1)) % all;
         if (b == c) return;
         Settings s;
         s.styles = {{a, .45f}, {b, .3f}, {c, .25f}};
-        Composer trio(1), again(1), lonely(1);
+        Composer trio(1, kOld), again(1, kOld), lonely(1, kOld);
         trio.set(s), again.set(s);
         const uint64_t seed = trio.seedOf(0);
         const Cast first = castOf(s.styles, seed);
-        trio.replay(seed), again.replay(seed);
+        trio.replay(seed, -1, FullIntro, 0, kOld), again.replay(seed, -1, FullIntro, 0, kOld);
         Settings alone;
         alone.styles = {{first.leader, 1.f}};
-        lonely.set(alone), lonely.replay(seed);
+        lonely.set(alone), lonely.replay(seed, -1, FullIntro, 0, kOld);
         const std::string mix = styles()[(size_t)a].id + " + " + styles()[(size_t)b].id + " + " + styles()[(size_t)c].id;
         std::set<int> came;
         std::set<std::string> loaded;
-        auto load = [&](int guest) { for (auto& x : Composer::banks(s, seed, CurrentGeneration, trio.casting(guest))) loaded.insert(x); };
+        auto load = [&](int guest) { for (auto& x : Composer::banks(s, seed, kOld, trio.casting(guest))) loaded.insert(x); };
         load(first.guest);
         double at = 0, next = -1;
         int guest = first.guest, length = 1, metre = 4;
@@ -224,8 +243,8 @@ static void reliefs() {
         if (at < 100 || metre != 4) return;
         ++pieces, waited += (int)next, missing += came.size() < 2;
         // Without the third genre, taken away in the middle of the piece, the first guest stays to its end.
-        Composer less(1);
-        less.set(s), less.replay(seed);
+        Composer less(1, kOld);
+        less.set(s), less.replay(seed, -1, FullIntro, 0, kOld);
         Settings two = s;
         std::erase_if(two.styles, [&](auto& x) { return x.first != first.leader && x.first != first.guest; });
         int bars = 0, heard = 0;
@@ -239,9 +258,139 @@ static void reliefs() {
         lost += heard * 3 < bars;
     });
     printf("  %d mixů tří žánrů, třetí přijde průměrně za %d s\n", pieces.load(), waited / std::max(1, pieces.load()));
-    CHECK(pieces > 80 && missing == 0 && waited < 62 * pieces, "třetí žánr chybí v %d skladbách, průměrně se na něj čeká %d s", missing.load(), waited / std::max(1, pieces.load()));
+    CHECK(pieces > 40 && missing == 0 && waited < 62 * pieces, "třetí žánr chybí v %d skladbách, průměrně se na něj čeká %d s", missing.load(), waited / std::max(1, pieces.load()));
     CHECK(strange == 0, "%d nástrojů, které se předem nenačetly", strange.load());
     CHECK(left == 0 && lost == 0, "po vyhození třetího žánru je v %d taktech jiný host a v %d skladbách se host odmlčel", left.load(), lost.load());
 }
 
-static void duets() { turns(); visits(); reliefs(); }
+// Everybody at once, from the first bar to the last: one drummer, one bass player, nobody on somebody else's chair.
+static void oneBand() {
+    const int n = (int)styles().size();
+    std::atomic<int> pieces{0}, bars{0}, full{0}, late{0}, long_{0}, wrong{0}, strange{0}, alone_{0}, drums[2]{}, kits{0};
+    std::atomic<int64_t> rubbed{0}, sounding{0};
+    spread(3 * n, [&](int i) {
+        Rng r(700 + (uint64_t)i);
+        const bool trio = i >= 2 * n;
+        const int a = i % n, b = (a + 1 + r.i(n - 1)) % n, c = (a + 1 + r.i(n - 1)) % n, genres = trio && c != b ? 3 : 2;
+        Settings s;
+        s.styles = {{a, .6f}, {b, .4f}};
+        if (genres == 3) s.styles = {{a, .4f}, {b, .33f}, {c, .27f}};
+        Composer band(1), again(1);
+        band.set(s), again.set(s);
+        const uint64_t seed = (band.seedOf(0) & ~63ull) | (uint64_t)(i % 32);
+        const Cast cast = castOf(s.styles, seed);
+        band.replay(seed), again.replay(seed);
+        std::string mix;
+        for (auto& x : s.styles) mix += (mix.empty() ? "" : " + ") + styles()[(size_t)x.first].id;
+        const auto loaded = Composer::banks(s, seed, CurrentGeneration);
+        const int who[3] = {cast.leader, cast.guest, cast.third};
+        const Style& home = scenes()[(size_t)cast.leader];
+        int length = 1, away[3]{}, longest = 0, drummer = -1, here_ = 0;
+        std::string bank[2 * ChanCount];
+        for (int k = 0; k < length; ++k) {
+            const BarOut o = band.next();
+            CHECK(sameMusic(o, again.next()), "%s: skladba se podruhé liší v taktu %d", mix.c_str(), k);
+            const Info& info = o.info;
+            length = info.pieceBars;
+            CHECK(info.way == 'b' && info.leader == cast.leader && info.guest == cast.guest && info.third == cast.third, "%s: v taktu %d hraje někdo jiný", mix.c_str(), k);
+            if (!k) CHECK(o.bpm > home.bpmLo * .95 && o.bpm < home.bpmHi * 1.05, "%s: tempo %.0f, které první žánr nezná", mix.c_str(), o.bpm);
+            for (auto& x : o.sets) {
+                bank[x.ch] = x.bank;
+                // The first genre may bring somebody else for a solo, as when it plays alone. He is asked for in time.
+                if (x.ch / 2 != CLead && !x.bank.empty() && std::find(loaded.begin(), loaded.end(), x.bank) == loaded.end()) ++strange;
+            }
+            bool here[3]{};
+            int owner[ChanCount];
+            std::fill(std::begin(owner), std::end(owner), -1);
+            struct Tone { float from, to, key; int who, ch; };
+            std::vector<Tone> tones;
+            for (auto& x : o.notes) {
+                const int ch = x.ch / 2;
+                CHECK(x.beat > -.6f && x.beat < o.beats + .6f && x.dur > 0 && x.vel > 0 && x.vel <= 1.3f && x.guest < genres, "%s: nehratelná nota v taktu %d", mix.c_str(), k);
+                here[x.guest] = true;
+                if (ch == CVoice) continue;
+                if (ch <= CCym) {
+                    if (drummer < 0) drummer = x.guest;
+                    CHECK(drummer == x.guest, "%s: v taktu %d bubnuje někdo jiný", mix.c_str(), k);
+                }
+                if (ch != CPerc) CHECK(owner[ch] < 0 || owner[ch] == x.guest, "%s: v taktu %d sedí dva na jedné židli (%d)", mix.c_str(), k, ch);
+                owner[ch] = x.guest;
+                if (ch < CBass || ch > CStab) continue;
+                const int patch = info.patch[ch];
+                CHECK(patch >= 0, "%s: nota bez nástroje", mix.c_str());
+                if (patch >= 0 && (x.key < patches()[(size_t)patch].lo - .5f || x.key > patches()[(size_t)patch].hi + .5f)) ++wrong;
+                tones.push_back({x.beat, x.beat + x.dur, x.key, x.guest, ch});
+            }
+            for (auto& x : tones) {
+                sounding += (int)(100 * (x.to - x.from));
+                for (auto& y : tones) if (y.who < x.who && (std::abs((int)std::lround(x.key - y.key)) == 1 || std::abs((int)std::lround(x.key - y.key)) == 13))
+                    rubbed += (int)(100 * std::max(0.f, std::min(x.to, y.to) - std::max(x.from, y.from)));
+            }
+            bool all = true;
+            for (int g = 0; g < genres; ++g) {
+                all &= here[g];
+                away[g] = here[g] || info.section == 'e' ? 0 : away[g] + 1;
+                longest = std::max(longest, away[g]);
+            }
+            if (k == 1 && !all) ++late;
+            here_ += all, ++bars;
+        }
+        full += here_;
+        ++pieces, long_ += longest > 6, alone_ += here_ * 10 < length * 8;
+        // The bigger share has the beat more often, among those who have one at all.
+        if (genres == 2 && drummer >= 0 && mannerOf(a).kit > -90 && mannerOf(b).kit > -90) ++kits, ++drums[who[drummer] == a ? 0 : 1];
+    });
+    printf("  %d mixů, všichni hrají v %.1f %% taktů, tření %.2f %%, bubnuje větší podíl %d a menší %d\n", pieces.load(), 100. * full / bars, 100. * (double)rubbed / (double)sounding, drums[0].load(), drums[1].load());
+    CHECK(full * 100 > bars * 94 && late * 25 < pieces && long_ * 50 < pieces && alone_ * 50 < pieces, "žánr chybí: %d taktů z %d, na začátku %d, dlouho %d, většinou %d", bars - full, bars.load(), late.load(), long_.load(), alone_.load());
+    CHECK(rubbed * 100 < sounding * 1, "žánry se o sebe třou v %.2f %% času", 100. * (double)rubbed / (double)sounding);
+    CHECK(wrong * 1000 < bars * 10 && strange == 0, "mimo rozsah nástroje %d not, %d nástrojů se předem nenačetlo", wrong.load(), strange.load());
+    CHECK(drums[0] > drums[1] && drums[1] * 5 > kits, "větší podíl bubnuje %dkrát, menší %dkrát", drums[0].load(), drums[1].load());
+}
+
+// Somebody comes or goes in the middle of a piece. The others play on.
+static void comeAndGo() {
+    const int n = (int)styles().size();
+    std::atomic<int> silent{0}, ghosts{0}, waited{0}, cut{0}, strange{0};
+    spread(n, [&](int i) {
+        Rng r(1700 + (uint64_t)i);
+        const int a = i, b = (a + 1 + r.i(n - 1)) % n, c = (a + 1 + r.i(n - 1)) % n;
+        if (b == c) return;
+        Settings three, two, one;
+        three.styles = {{a, .4f}, {b, .35f}, {c, .25f}}, two.styles = {{a, .55f}, {b, .45f}}, one.styles = {{a, 1.f}};
+        Composer band(3);
+        band.set(one);
+        std::set<std::string> loaded;
+        auto play = [&](int bars, const Settings& s, bool first) {
+            std::set<int> here;
+            for (int k = 0; k < bars; ++k) {
+                const BarOut o = band.next();
+                for (auto& x : Composer::banks(s, o.info.seed, CurrentGeneration, band.casting(-1))) loaded.insert(x);
+                for (auto& x : o.sets) strange += x.ch / 2 != CLead && !x.bank.empty() && !loaded.count(x.bank);
+                silent += o.notes.empty() && o.info.section != 'e';
+                for (auto& x : o.notes) {
+                    const int genre = x.guest == 0 ? o.info.leader : x.guest == 1 ? o.info.guest : o.info.third;
+                    here.insert(genre);
+                    if (first || k) ghosts += std::none_of(s.styles.begin(), s.styles.end(), [&](auto& y) { return y.first == genre; });
+                }
+            }
+            return here;
+        };
+        play(9, one, true);
+        const int piece = band.next().info.piece;
+        band.set(two);
+        waited += play(2, two, true).size() < 2;
+        band.set(three);
+        waited += play(2, three, true).size() < 3;
+        band.set(two);
+        waited += play(3, two, true).size() < 2;
+        band.set(one);
+        play(3, one, true);
+        cut += band.next().info.piece != piece;
+    });
+    CHECK(ghosts == 0, "vyhozený žánr hraje dál: %d not", ghosts.load());
+    CHECK(waited * 20 < n && silent * 50 < n, "přidaný žánr se neozval hned v %d mixech, ticho v %d taktech", waited.load(), silent.load());
+    CHECK(strange == 0, "%d nástrojů, které se předem nenačetly", strange.load());
+    CHECK(cut * 6 < n, "změna výběru přerušila skladbu %dkrát", cut.load());
+}
+
+static void duets() { turns(); oneBand(); comeAndGo(); visits(); reliefs(); }

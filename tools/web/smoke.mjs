@@ -5,7 +5,7 @@ import { circles, families, styles } from '../../docs/player/catalog.js';
 import { signs } from '../../docs/player/signs.js';
 import { castOf, rotation } from '../../docs/player/cast.js';
 import { songs as repertoire } from '../../docs/player/songs.js';
-import { strokes } from '../../docs/player/orbit.js';
+import { apart, strokes } from '../../docs/player/orbit.js';
 import create from '../../docs/player/generator.js';
 
 const seed = Number(process.argv[2] ?? 1234567);
@@ -14,6 +14,13 @@ const ids = new Set(styles.map(style => style.id));
 assert.ok(styles.length === 150 && ids.size === 150, 'Expected 150 distinct styles');
 assert.deepEqual(Object.keys(signs).sort(), [...ids].sort(), 'Every style needs its own sign');
 assert.equal(new Set(styles.map(style => style.color)).size, 150, 'Two styles share a colour');
+// Those who play together can be told apart, even within one family.
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+for (let i = 0; i < 150; i++) for (let j = 0; j < 150; j++) {
+  if (i === j) continue;
+  const [a, b] = apart([styles[i].color, styles[j].color]).map(rgb);
+  assert.ok(Math.hypot(...a.map((x, k) => x - b[k])) > 55, `${styles[i].id} and ${styles[j].id} look the same`);
+}
 assert.deepEqual(families.map(f => f.name), [...new Set(styles.map(s => s.family))], 'Families in another order');
 assert.deepEqual([...new Set(circles.flat())].sort(), [...ids].sort(), 'The dice never picks some style');
 const mixes = [
@@ -54,22 +61,25 @@ async function prepare(mix) {
   const plan = compose(mix);
   const [title, cast, instruments, ...bars] = plan.split('\n').slice(0, -1);
   assert.ok(title && bars.length > 1, `Missing song or bars for ${mix}`);
-  const [leader, guest = '-'] = castOf(entries(mix), seed);
-  assert.match(cast, new RegExp(`^${leader} ${guest} (voice|-)$`), `Another leader or guest than the page shows for ${mix}`);
-  const played = [0, 0];
+  const [first, second = '-', third = '-'] = castOf(entries(mix), seed), company = [first, second, third].filter(id => id !== '-').length;
+  assert.match(cast, new RegExp(`^${first} ${second} ${third} (voice|-)$`), `Other genres than the page shows for ${mix}`);
+  const played = [0, 0, 0], away = [0, 0, 0], longest = [0, 0, 0];
   for (const bar of bars) {
-    const [section, bpm, seconds, chord, , , lead, visitor, way, notes] = bar.split(' ');
+    const [section, bpm, seconds, chord, , , a, b, c, way, notes] = bar.split(' '), heard = new Set();
     assert.ok(section && +bpm > 0 && +seconds > 0 && chord, `Invalid bar for ${mix}: ${bar}`);
-    assert.ok(lead === leader && (guest === '-') === (visitor === '-') && '-casftug'.includes(way), `Who plays this bar of ${mix}: ${bar.slice(0, 60)}`);
+    assert.ok(a === first && b === second && c === third && way === (company > 1 ? 'b' : '-'), `Who plays this bar of ${mix}: ${bar.slice(0, 60)}`);
     assert.ok(notes.length % 5 === 0, `Cut strokes for ${mix}`);
     let last = 0;
     for (const { at, kind, who, key, strength } of strokes(notes)) {
-      assert.ok(at >= last && at <= 1 && kind < 6 && who < 2 && key >= 24 && key < 88 && strength >= 0 && strength <= 1, `Invalid stroke for ${mix}`);
+      assert.ok(at >= last && at <= 1 && kind < 6 && who < company && key >= 24 && key < 88 && strength >= 0 && strength <= 1, `Invalid stroke for ${mix}`);
       last = at;
       played[who]++;
+      heard.add(who);
     }
+    for (let who = 0; who < company; who++) longest[who] = Math.max(longest[who], away[who] = heard.has(who) ? 0 : away[who] + 1);
   }
-  assert.ok(played[0] > bars.length && (guest === '-' ? !played[1] : played[1]), `Nobody plays in the ring for ${mix}`);
+  // They are one band: everybody is in it from the beginning to the end.
+  assert.ok(played[0] > bars.length && (company < 2 || Math.max(...longest) < 4), `Somebody is missing in ${mix} for ${longest} bars`);
   const names = [];
   for (const entry of instruments.split(/\s+/).filter(Boolean)) {
     const [, name, bar] = /^(\w+):(\d+)$/.exec(entry) ?? [];
@@ -146,22 +156,32 @@ function render(bar) {
   assert.fail(`Silent channel at bar ${bar}`);
 }
 
-// The page draws the leader and the guest itself, bit by bit like the engine.
+// The page draws those who play itself, bit by bit like the engine.
 for (const mix of mixes) {
   for (let piece = 1; piece < 2147483647; piece = piece * 3 + 7) {
-    const [leader, guest] = castOf(entries(mix), piece);
-    assert.equal(m.ccall('mg_cast', 'string', ['number', 'string'], [piece, mix]), `${leader} ${guest}`, `Seed ${piece}, ${mix}`);
+    const [first, second, third = '-'] = castOf(entries(mix), piece);
+    assert.equal(m.ccall('mg_cast', 'string', ['number', 'string'], [piece, mix]), `${first} ${second} ${third}`, `Seed ${piece}, ${mix}`);
   }
-  // The lead goes round as the shares say.
+  // They take turns in writing the songs as the shares say.
   const turns = rotation(), leads = new Map();
   for (let i = 0; i < 20; i++) {
     const piece = turns.seed(entries(mix)), [leader] = castOf(entries(mix), piece);
     turns.heard(entries(mix), piece);
     leads.set(leader, (leads.get(leader) ?? 0) + 1);
   }
-  for (const [id, share] of entries(mix)) assert.ok(Math.abs((leads.get(id) ?? 0) - share / 5) <= 1.5, `${id} leads ${leads.get(id)} of 20 songs in ${mix}`);
+  for (const [id, share] of entries(mix)) assert.ok(Math.abs((leads.get(id) ?? 0) - share / 5) <= 1.5, `${id} writes ${leads.get(id)} of 20 songs in ${mix}`);
   const asked = entries(mix).at(-1)[0];
-  assert.equal(castOf(entries(mix), turns.seed(entries(mix), asked))[0], asked, 'A new genre does not lead');
+  assert.equal(castOf(entries(mix), turns.seed(entries(mix), asked))[0], asked, 'A new genre does not write its song');
+}
+// Three play at once. Out of five everybody gets his turn soon.
+{
+  const mix = ['reggae', 'bossa', 'techno', 'metal', 'folk'].map(id => [id, 20]), turns = rotation(), seen = new Map();
+  for (let i = 0; i < 15; i++) {
+    const piece = turns.seed(mix);
+    turns.heard(mix, piece);
+    for (const id of castOf(mix, piece)) seen.set(id, (seen.get(id) ?? 0) + 1);
+  }
+  for (const [id] of mix) assert.ok(seen.get(id) >= 7 && seen.get(id) <= 11, `${id} plays in ${seen.get(id)} of 15 songs`);
 }
 // A genre that somebody chooses begins with a song, the band has the next one for itself, and what has just been sung
 // does not come back at once.
@@ -178,14 +198,16 @@ for (const [id, voice] of [['salsa', 'vox_salsaa'], ['fado', 'vox_fadoa']]) {
   const [, cast, instruments] = compose(id + ' 100', { piece: rotation().seed([[id, 100]], undefined, true) }).split('\n');
   assert.ok(cast.endsWith(' voice') && instruments.includes(voice), `The first song of ${id}: ${cast}, ${instruments}`);
 }
-// Shares changed on the way keep what has been played. Songs from before the leaders stay as they were.
+// Shares changed on the way keep what has been played. Older songs stay as they were.
 {
   const mix = 'rock 60 orchestra 40', plain = compose(mix).split('\n'), other = compose(mix, { changes: '16 rock 55 orchestra 45' }).split('\n');
   assert.deepEqual(other.slice(3, 19), plain.slice(3, 19), 'A later change reached the bars before it');
   assert.equal(compose(mix, { changes: '0 rock 50 orchestra 50' }), '', 'Two changes in one bar');
   assert.equal(compose(mix, { generation: newest + 1 }), '', 'A song from the future');
   const old = compose(mix, { generation: 12 }).split('\n');
-  assert.ok(old[1] === '- - -' && old.length > 20, 'An old song has got a leader');
+  assert.ok(old[1] === '- - - -' && old.length > 20, 'Somebody plays an old song');
+  const guest = compose(mix, { generation: 18 }).split('\n');
+  assert.ok(/^(rock orchestra|orchestra rock) - /.test(guest[1]) && guest.length > 20, 'A song with a guest has changed: ' + guest[1]);
 }
 // The voice switch: the same song, without the recordings of the people in it.
 for (const mix of ['hiphop 100', 'jazz 55 rap 45', 'techno 100']) {

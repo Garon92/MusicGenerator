@@ -150,9 +150,17 @@ int Composer::placeFor(int genre, const Settings& s, int count, int piece) const
 }
 // The performers come before the form: the tempo of a piece has to suit the words, a recording bends only so far.
 void Composer::castSingers(float tempo, bool amid) {
+    const float before = met;
     vocal[0] = vocal[1] = {}, turns.clear(), echoes.clear(), chart.clear(), speaking = joined = false, met = 1;
+    if (together()) {
+        if (tempo > 0) met = before;
+        castVoices(tempo, amid);
+        castRhythm();
+        return;
+    }
     if (generation < VoiceGeneration || clock.on || metre != 4 || spec.blend || spec.pinned()) return;
     vocal[0] = audition(cast.leader >= 0 ? cast.leader : spec.lead, false);
+    if (const Vocal* v = stayer(cast.leader)) vocal[0] = *v;
     const float own = spec.bpm;
     if (vocal[0].singer < 0) met = meets(own) / own;
     spec.bpm = tempo > 0 ? tempo : paced(own);
@@ -169,6 +177,7 @@ Cast Composer::casting(int comes) const {
     c.bpm = started ? spec.bpm : 0;
     if (comes >= 0) c.guest = comes;
     if (started && (comes >= 0 || joined) && !mats.empty()) c.key = key, c.minor = isMinor(mats.begin()->second.mode);
+    if (started && generation >= BandGeneration) for (int i = 0; i < 2; ++i) c.voice[i] = vocal[i].singer, c.of[i] = vocal[i].genre;
     return c;
 }
 // A rapper who visits a band cannot follow it everywhere. The band meets him at a tempo its own genre knows.
@@ -188,8 +197,106 @@ float Composer::meets(float tempo) const {
     }
     return best;
 }
+// ---- several genres in one band
+bool Composer::raps(int genre) const {
+    return genre >= 0 && std::any_of(singers().begin(), singers().end(), [&](const Singer& s) { return !s.sings() && s.performs(book()[(size_t)genre].id, generation); });
+}
+// The tempo at which everybody is at home, or nearly: one that the genre which wrote the piece knows, close to those of the
+// others in their own count and to one at which somebody can rap or sing.
+float Composer::agrees(float own, int rap) const {
+    const Style& band = book()[(size_t)cast.leader];
+    const float lowest = std::min(own, band.bpmLo * .97f), highest = std::max(own, band.bpmHi * 1.03f);
+    float best = own, least = 1e9f;
+    for (float t = lowest; t <= highest; t *= 1.005f) {
+        float cost = .5f * std::fabs(std::log2(t / own));
+        for (const int genre : {cast.guest, cast.third}) if (genre >= 0) cost += std::max(0.f, strain(genre, t * paceAt(genre, t)) - .06f) + (paceAt(genre, t) == 1 ? 0.f : .04f);
+        float word = rap >= 0 ? 1.f : .06f, song = .06f;
+        for (auto& s : singers()) for (const float stride : {1.f, 2.f, .5f}) {
+            const float off = std::fabs(std::log2(t * stride / s.bpm));
+            if (!s.sings()) {
+                if (rap >= 0 && generation >= s.since && generation <= s.until)
+                    word = std::min(word, 2.5f * std::max(0.f, off - .08f) + (stride == 1 ? 0.f : .02f) + (s.knows(book()[(size_t)rap].id) ? 0.f : .05f));
+            } else if (off < .9f * kSung) for (const int genre : {cast.leader, cast.guest, cast.third}) if (genre >= 0 && s.performs(book()[(size_t)genre].id, generation)) song = std::min(song, off < .06f ? 0.f : .03f);
+        }
+        cost += rap >= 0 ? word + song : song;
+        if (cost < least - 1e-5f) least = cost, best = t;
+    }
+    return best;
+}
+// Those who rap in this genre are asked first, but anybody else who is at home in the tempo may come as well.
+Composer::Vocal Composer::anybody(int genre) const {
+    struct Fit { int singer; float stride, weight; };
+    std::vector<Fit> fit;
+    float sum = 0;
+    for (size_t i = 0; i < singers().size(); ++i) {
+        const Singer& s = singers()[i];
+        if (s.sings() || generation < s.since || generation > s.until) continue;
+        const std::string_view name = book()[(size_t)genre].id;
+        for (const float stride : {1.f, 2.f, .5f}) {
+            const float off = std::log2(spec.bpm * stride / s.bpm);
+            if (std::fabs(off) > .42f) continue;
+            fit.push_back({(int)i, stride, (.002f + std::exp(-off * off / .0085f)) * (stride == 1 ? 1.f : .7f) * (s.knows(name) ? std::pow(.6f, (float)distance(s, name)) : .3f)});
+            sum += fit.back().weight;
+        }
+    }
+    Vocal v;
+    v.genre = genre;
+    if (fit.empty()) return v;
+    const double place = (double)(pieceSeed & kDeals) * .6180339887 + .37;
+    float x = (float)(place - std::floor(place)) * sum;
+    size_t who = 0;
+    while (who + 1 < fit.size() && x >= fit[who].weight) x -= fit[who++].weight;
+    v.singer = fit[who].singer, v.stride = fit[who].stride;
+    return v;
+}
+// Somebody who raps does it over the whole band, whichever genre he comes from, and when a song of another one fits his
+// tempo its singer has the chorus. Without a rapper it is the first of the genres that has a song for this piece.
+void Composer::castVoices(float tempo, bool amid) {
+    const int genres[3] = {cast.leader, cast.guest, cast.third};
+    const float own = spec.bpm;
+    const bool words = generation >= VoiceGeneration && metre == 4 && !spec.blend && !spec.pinned();
+    int rap = -1;
+    auto speaks = [&](int genre) { const Vocal* v = stayer(genre); return v && !singers()[(size_t)v->singer].sings(); };
+    if (words) for (const bool already : {true, false}) for (const int genre : genres) if (rap < 0 && raps(genre) && speaks(genre) == already) rap = genre;
+    if (tempo <= 0) met = have.bpm > 0 ? 1.f : agrees(own, rap) / own;
+    spec.bpm = tempo > 0 ? tempo : own * met;
+    if (!words) return;
+    // Whoever has begun a song in this piece stays in it as long as his genre does.
+    if (rap >= 0) vocal[0] = speaks(rap) ? *stayer(rap) : anybody(rap);
+    Vocal& v = vocal[rap >= 0 ? 1 : 0];
+    for (const int genre : genres) if (genre >= 0 && genre != rap && v.singer < 0 && stayer(genre)) v = *stayer(genre);
+    for (const int genre : genres) {
+        if (genre < 0 || genre == rap || v.singer >= 0) continue;
+        v = audition(genre, rap >= 0 || amid || genre != cast.leader, amid);
+    }
+    if (rap < 0 && tempo <= 0) spec.bpm = paced(own);
+}
+// Who has the word in a bar of the piece: a rapper in the verses and a singer in the choruses, two rappers verse by verse.
+int Composer::speakerAt(int at) const {
+    if (vocal[0].singer < 0 || vocal[1].singer < 0) return vocal[0].singer >= 0 ? 0 : 1;
+    int first = 0;
+    for (auto& s : form) {
+        if (at < first + s.bars) {
+            const bool peak = s.letter == 'b' || s.letter == 'd';
+            return songster() ? peak || s.letter == 'p' : s.turn % 2 != (peak ? 0 : at - first >= 8 ? 1 : 0);
+        }
+        first += s.bars;
+    }
+    return 0;
+}
 float Composer::paced(float tempo) const {
     if (have.bpm > 0) return tempo;
+    if (together()) {
+        tempo *= met;
+        for (auto& v : vocal) {
+            if (v.singer < 0) continue;
+            const Singer& s = singers()[(size_t)v.singer];
+            const float right = s.bpm / v.stride, most = s.sings() ? .06f : kFurther;
+            tempo = clampf(tempo, right * std::exp2(-most), right * std::exp2(most));
+        }
+        const Style& band = book()[(size_t)cast.leader];       // but never one that the genre does not know
+        return clampf(tempo, std::min(spec.bpm, band.bpmLo * .97f), std::max(spec.bpm, band.bpmHi * 1.03f));
+    }
     if (vocal[0].singer < 0) return tempo * met;
     const float right = singers()[(size_t)vocal[0].singer].bpm;
     return clampf(tempo, right * .965f, right * 1.045f);
@@ -220,7 +327,8 @@ void Composer::planWords() {
     chart.clear(), echoes.clear();
     if (vocal[0].singer < 0 && vocal[1].singer < 0) return;
     const auto stands = [&](int k) { return k < (int)visit.board.size() ? visit.board[(size_t)k] : 'l'; };
-    const auto whose = [&](int k) { return stands(k) == 'g' ? 1 : vocal[0].singer >= 0 ? 0 : 1; };
+    const bool one = together();                               // one band, and everybody in front of it is its own performer
+    const auto whose = [&](int k) { return one ? speakerAt(k) : stands(k) == 'g' ? 1 : vocal[0].singer >= 0 ? 0 : 1; };
     int from = pieceBar;
     if (!turns.empty()) {
         Turn& t = turns.back();
@@ -331,22 +439,23 @@ void Composer::planWords() {
             while (at + n < s.bars && whose(bar + n) == who && (who == 0 || stands(bar + n) == way)) ++n;
             at += n;
             if (vocal[who].singer < 0) continue;
-            if (who == 0) {
-                if (peak) chorus(0, first, bar, n, last);
+            if (who == 0 || one) {
+                if (peak) chorus(who, first, bar, n, last);
                 else if (s.letter == 'a') {
                     // A long verse of a later turn may leave its last four bars to the band.
                     const bool breathes = s.bars >= 16 && s.turn && at == s.bars && n > 4 && r.chance(.35f);
-                    const bool into = !breathes && at == s.bars && part + 1 < form.size() && std::strchr("bd", form[part + 1].letter) && whose(first + at) == 0;
-                    fill(0, bar, breathes ? n - 4 : n, into ? hook[0] : -1);
+                    const bool into = !breathes && at == s.bars && part + 1 < form.size() && std::strchr("bd", form[part + 1].letter) && whose(first + at) == who;
+                    fill(who, bar, breathes ? n - 4 : n, into ? hook[who] : -1);
                 }
-                else if (s.letter == 'c') fill(0, bar, std::min(n, 8));
-                else if (s.letter == 'k') { if (bar == first && r.chance(.45f)) verse(0, bar, n); }
-                else if (s.letter == 'o') { if (bar == first && r.chance(.4f)) chorus(0, first, bar, std::min(n, 4), true); }
+                else if (s.letter == 'c') fill(who, bar, std::min(n, 8));
+                else if (s.letter == 'k') { if (bar == first && r.chance(.45f)) verse(who, bar, n); }
+                else if (s.letter == 'o') { if (bar == first && r.chance(.4f)) chorus(who, first, bar, std::min(n, 4), true); }
                 else if (s.letter == 'i' && at == s.bars && hook[0] >= 0 && tuneful() && vocal[0].version / 2 % 2) {
                     // Every other time the song opens with its chorus over the few who play the introduction.
                     const Block& b = singers()[(size_t)vocal[0].singer].blocks[(size_t)hook[0]];
-                    if (n >= b.bars) add(0, first + at - b.bars, hook[0], 0);
-                    else if (b.mid > 0 && n * 2 >= b.bars) add(0, first + at - b.bars / 2, hook[0], 1);
+                    const int whole = lengthOf(0, b, false), half = lengthOf(0, b, true);
+                    if (n >= whole) add(0, first + at - whole, hook[0], 0);
+                    else if (b.mid > 0 && n >= half) add(0, first + at - half, hook[0], 1);
                 }
             } else if (way == 'g') {
                 // A singer visits for the sake of his chorus. It is the answer to every verse and to the band's own chorus.
@@ -483,7 +592,9 @@ bool Composer::singHarmony(Material& m, char letter) {
     if (!model) return false;
     m.mode = s->minor ? Aeolian : Ionian, m.key = key;
     m.chords.clear();
-    for (int k = 0; k < model->bars; ++k) m.chords.push_back(chordsUnder(*model, k, key)), spell(m.chords.back(), *model, 4.f * (float)k, 1, mod(key, 12), s->minor);
+    const float stride = vocal[0].stride;                      // a song from another genre may count two of its bars in one of the band's
+    if (stride == 1) for (int k = 0; k < model->bars; ++k) m.chords.push_back(chordsUnder(*model, k, key)), spell(m.chords.back(), *model, 4.f * (float)k, 1, mod(key, 12), s->minor);
+    else for (int k = 0; (float)k * stride < (float)model->bars; ++k) m.chords.push_back(chordsUnder(*model, 4.f * (float)k * stride, stride, key)), spell(m.chords.back(), *model, 4.f * (float)k * stride, stride, mod(key, 12), s->minor);
     if (letter == 'c' || letter == 'p') std::rotate(m.chords.begin(), m.chords.begin() + (long)m.chords.size() / 2, m.chords.end());
     if (letter == 'e' || letter == 'o') {                      // everybody comes home together
         const int length = std::max(1, form.back().bars), round = (int)m.chords.size();
@@ -501,6 +612,10 @@ const Composer::Turn* Composer::turnIn(int at) const {
     return nullptr;
 }
 bool Composer::performs(int who) const {
+    if (together()) {
+        const Vocal& v = vocal[who];
+        return sings && v.singer >= 0 && (v.genre == cast.leader || v.genre == cast.guest || v.genre == cast.third);
+    }
     return sings && vocal[who].singer >= 0 && vocal[who].genre == (who ? cast.guest : cast.leader >= 0 ? cast.leader : spec.lead);
 }
 bool Composer::loaded(int who) const { return !ready || ready(singers()[(size_t)vocal[who].singer].bank); }
@@ -577,7 +692,7 @@ void Composer::words(BarOut& o) {
         const Block& b = blockOf(t);
         const Vocal& v = vocal[t.who];
         NoteOut n{beat, dur, CVoice * 2 + t.who, (float)t.block, b.use == 'h' ? .95f : .9f};
-        n.from = from, n.stride = v.stride, n.shift = v.shift, n.crowd = t.crowd, n.guest = t.who == 1, n.singer = v.singer;
+        n.from = from, n.stride = v.stride, n.shift = v.shift, n.crowd = t.crowd, n.guest = (uint8_t)(together() ? numberOf(v.genre) : t.who == 1), n.singer = v.singer;
         n.loud = voiceLevel(book()[(size_t)v.genre].id);
         if (singers()[(size_t)v.singer].sings()) n.loud += b.use == 'h' ? .9f : -.9f;       // people sing out in a chorus
         if (const Choir along = choirOf(book()[(size_t)v.genre].id); generation >= ReplyGeneration && singers()[(size_t)v.singer].sings() && (along.always || b.use == 'h')) {
@@ -586,7 +701,7 @@ void Composer::words(BarOut& o) {
             n.parts = first ? 1 : along.parts, n.choir = along.level * (first ? .8f : 1.f);
         }
         // The visitor is as far in front of this band as he is in front of his own.
-        if (t.who) n.loud += mannerOf(cast.leader).band - mannerOf(cast.guest).band + book()[(size_t)cast.guest].level - o.mix.level;
+        if (together() ? v.genre != cast.leader : t.who != 0) n.loud += mannerOf(cast.leader).band - mannerOf(v.genre).band + book()[(size_t)v.genre].level - o.mix.level;
         o.notes.push_back(n);
         o.info.singer = v.singer;
         o.info.patch[CVoice] = patchIndex("words");

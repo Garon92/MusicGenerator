@@ -27,7 +27,7 @@ struct Meter { int64_t frame = 0; float chan[ChanCount]{}; float low = 0, mid = 
 // composer's clock, independent of slider events, load times and audio buffering.
 struct Cue { int bar; Settings settings; };
 using Timeline = std::vector<Cue>;
-struct BarInfo { char section; int bar; double seconds; float energy; double bpm; float activity; unsigned parts = 0; int leader = -1, guest = -1; char way = 0; };
+struct BarInfo { char section; int bar; double seconds; float energy; double bpm; float activity; unsigned parts = 0; int leader = -1, guest = -1, third = -1; char way = 0; };
 struct Mark {
     int64_t frame = 0;
     double bpm = 120;
@@ -91,7 +91,7 @@ private:
         int quiet = 1 << 20;
         bool old = false;                                // its part already plays on the other slot
         bool solo = false;                               // stands in front like the tune, whatever its number
-        bool guest = false;                              // tools only: whose last note was it
+        uint8_t guest = 0;                               // tools only: whose last note was it
         int strokes = -1, singer = -1;
         float tune = 0;                                  // semitones, how the drums were tuned for this piece
         std::array<uint32_t, 128> takes{};

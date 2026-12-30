@@ -296,8 +296,6 @@
     <string name="coach_one">Přidej další žánr a budou hrát spolu.</string>
     <string name="coach_drag">Táhni za předěl a určíš, čeho bude víc.</string>
     <string name="coach_shares">Podíly: %1$s</string>
-    <string name="band">%1$s + %2$s</string>
-    <string name="most">Nejvíc teď hraje %1$s</string>
     <string name="added">Přidáno: %1$s</string>
     <string name="slot">Přidat žánr</string>
     <string name="slot_none">Sem přijdou tvoje žánry</string>

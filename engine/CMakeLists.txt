@@ -11,7 +11,7 @@ add_library(engine STATIC
   src/theory.cpp src/patches.cpp src/bank.cpp src/voice.cpp src/style.cpp src/titles.cpp
   src/electronic.cpp src/song.cpp src/band.cpp src/recital.cpp
   src/fusion.cpp src/scenes.cpp src/club.cpp src/roots.cpp src/guitars.cpp src/direction.cpp
-  src/blend.cpp src/duet.cpp src/storyboard.cpp src/singers.cpp src/vocals.cpp src/replies.cpp src/strikes.cpp src/piano.cpp src/idiom.cpp src/performance.cpp
+  src/blend.cpp src/duet.cpp src/together.cpp src/storyboard.cpp src/singers.cpp src/vocals.cpp src/replies.cpp src/strikes.cpp src/piano.cpp src/idiom.cpp src/performance.cpp
   src/players.cpp src/keyboard.cpp src/drummer.cpp src/picking.cpp src/bowing.cpp
   src/arrangement.cpp src/compose.cpp src/form.cpp src/dynamics.cpp src/parts.cpp src/drums.cpp src/phrases.cpp src/motif.cpp src/ensemble.cpp src/score.cpp src/engine.cpp third_party/stb_vorbis.c)
 target_include_directories(engine PUBLIC src)

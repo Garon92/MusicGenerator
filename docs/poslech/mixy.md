@@ -1,9 +1,28 @@
 # Jak se skládají žánry
 
-## Od verze 1.26: jeden vede, druhý hostuje
+## Od verze 1.32: jedna kapela
+
+Žánry z mixu tvoří jednu kapelu a hrají spolu od prvního taktu do konce, najednou až tři. Nikdo nečeká, až na něj přijde řada.
+Řídí to soubor [together.cpp](../../engine/src/together.cpp).
+
+- **Skladbu píše jeden žánr.** Určí stavbu, tóninu, tempo a akordy. Po skladbách se v tom střídají podle podílů.
+- **Bubeník je jeden** a celou skladbu stejný. Ostatní se chytí jeho rytmu. Basu hraje také jen jeden, často ten, kdo nemá bicí ani zpěv.
+- **Každý žánr přinese to, podle čeho ho poznáš:** riff metalu, kytaru na lehké doby v reggae, klavír ve valčíku. Pro každý ze 150 žánrů je to [vybrané zvlášť](../../engine/src/manners.inc).
+- **Dva hráči nedělají totéž ve stejné poloze.** Než část začne, každý si ji nanečisto zahraje. Kdo by se jen motal do cesty, vynechá nebo hraje o oktávu výš či níž.
+- **Rap a zpěv jdou přes celou kapelu.** Když v mixu jeden žánr rapuje a druhý zpívá, má rapper sloky a zpěvák refrény. Beze slov si melodii předávají sólisté a ostatní hrají dál.
+- **Hlasitost** se počítá z [měření jednotlivých hráčů](../../tools/balance/README.md), takže stěna kytar nepřehluší klavír.
+
+Podíly určují, jak často žánr skladbu píše nebo v ní bubnuje, kolik má v kapele hráčů a jak jsou slyšet.
+
+[Test souhry](../../engine/tests/duet.h) na 450 mixech dvou a tří žánrů hlídá, že všichni hrají téměř v každém taktu (99 %), že tóny různých hráčů proti sobě neskřípou
+a že každý tón jde na daný nástroj zahrát. [Test hlasů](../../engine/tests/vocals.h) kontroluje, že se rapuje i do metalu, techna, jazzu nebo klasiky a kapela při tom nepřestane hrát.
+
+## Verze 1.26 až 1.31: jeden vedl, druhý hostoval
+
+Tak hrají skladby uložené v těchto verzích. Žánry se v nich střídají a z poslechu bylo jasné, že to působí spíš jako souboj než jako jedna kapela.
 
 Do verze 1.25 hrály v mixu všechny žánry najednou. Každý nástroj měl part podle jiného z nich a tempo se průměrovalo.
-Výsledek často nezněl jako žádný z vybraných žánrů. Od verze 1.26 má každá skladba jednoho **vedoucího** a jednoho **hosta**.
+Výsledek často nezněl jako žádný z vybraných žánrů. Od verze 1.26 měla každá skladba jednoho **vedoucího** a jednoho **hosta**.
 Řídí to soubor [duet.cpp](../../engine/src/duet.cpp).
 
 ### Kdo co hraje

@@ -184,7 +184,10 @@ Cast Engine::coming() {
     std::lock_guard l(m);
     if (wantReplay) {
         const Settings& first = requested ? requested->front().settings : hasPending ? pending : composer.settings();
-        return replayGeneration < GuestGeneration ? Cast{} : castOf(first.styles, wantReplay);
+        if (replayGeneration < GuestGeneration) return {};
+        Cast cast = castOf(first.styles, wantReplay);
+        if (replayGeneration < BandGeneration) cast.third = -1;
+        return cast;
     }
     const Settings& s = hasPending ? pending : composer.settings();
     const int piece = composer.pieceIndex();
@@ -771,7 +774,7 @@ void Engine::block() {
             float* to = ear[bus == front ? 0 : 1];
             for (int k = 0; k < kBlock; ++k) to[k] += L[k] * gl + R[k] * gr;
         }
-        if (kOnly && (kOnly == 'g') != c.guest) gl = gr = 0;   // it still counts, but nobody hears it
+        if (kOnly && (kOnly == 'g' ? !c.guest : kOnly == 'b' ? c.guest != 0 : c.guest != kOnly - '0')) gl = gr = 0;   // it still counts, but nobody hears it
         for (int k = 0; k < kBlock; k++) {
             float a = L[k] * gl, b = R[k] * gr;
             before += a * a + b * b;

@@ -89,8 +89,8 @@ class Pulse {
         // After a jump or a pause there is nothing to catch up with.
         if (has && heard in frames - playback.rate / 3..frames) {
             for (i in 0 until playback.struck(heard, frames, strokes)) {
-                val (age, kind, key, strength, guest) = strokes.sliceArray(5 * i until 5 * i + 5)
-                dance.strike(kind.toInt(), guest.toInt(), key.toInt(), strength, age)
+                val (age, kind, key, strength, who) = strokes.sliceArray(5 * i until 5 * i + 5)
+                dance.strike(kind.toInt(), who.toInt(), key.toInt(), strength, age)
             }
         }
         heard = frames

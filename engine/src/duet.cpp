@@ -7,14 +7,10 @@
 //   - the last chorus is played together.
 // None of it is fixed. How much room the tune leaves, how busy both parts are, whose turn it is and what came just
 // before decide, and every piece leans a little more towards talking, blending or handing over.
-#include <cstring>
-#include <limits>
-#include <utility>
-#include "manners.h"
-#include "singers.h"
-#include "stage.h"
+#include "duet.h"
 
 namespace mg {
+using namespace company;
 char kOnly = 0;
 char kWay = 0;                                                 // tools only: the guest does this one thing all the time
 
@@ -31,160 +27,18 @@ const Manner& mannerOf(int genre) {
     return list[(size_t)genre] ? *list[(size_t)genre] : plain;
 }
 
-namespace {
-
-// How loud a solo instrument sounds at an open fader, before one counts how hard, how long and how high it is played
-// (fitted to six hundred recorded songs, LUFS).
-constexpr struct { const char* id; float db; } horns[] = {
-    {"choir", -20.0f}, {"organ", -18.6f}, {"vibes", -18.3f}, {"accordion", -17.8f}, {"brass_synth", -17.1f},
-    {"cavaquinho", -16.8f}, {"gtr_concert", -16.7f}, {"piano_soft", -16.7f}, {"gtr_jazz", -16.5f},
-    {"saw_pluck", -16.3f}, {"gtr_clean", -16.2f}, {"gtr_jangle", -16.2f}, {"piano", -16.1f},
-    {"guitarra_pt", -16.1f}, {"vocal_cut", -16.0f}, {"organ_stab", -16.0f}, {"requinto", -15.9f},
-    {"synth_stab", -15.7f}, {"gtr_nylon", -15.7f}, {"strings_spic", -15.4f}, {"gtr_echo", -15.2f},
-    {"arp_saw", -14.9f}, {"harmonium", -14.8f}, {"acordeon", -14.8f}, {"arp_square", -14.7f},
-    {"lead_super", -14.7f}, {"violin", -14.6f}, {"oboe", -14.5f}, {"strings", -14.4f}, {"bell_dirt", -14.4f},
-    {"lead_whistle", -14.4f}, {"gtr_twang", -14.3f}, {"lead_soft", -14.3f}, {"banjo", -14.3f},
-    {"clarinets", -14.0f}, {"sitar", -13.9f}, {"charchetas", -13.8f}, {"gtr_steel", -13.7f}, {"talkbox", -13.6f},
-    {"voice_ooh", -13.6f}, {"harmonica", -13.3f}, {"brass_stab", -13.3f}, {"lead_fm", -13.2f}, {"gtr_fuzz", -13.2f},
-    {"piano_bright", -13.1f}, {"saxes", -12.9f}, {"gtr_lead", -12.8f}, {"lead_saw", -12.8f}, {"gtr_valve", -12.7f},
-    {"lead_chip", -12.6f}, {"trumpets", -12.6f}, {"lead_square", -12.5f}, {"trumpet", -12.4f}, {"fm_bell", -12.4f},
-    {"flute", -12.0f}, {"trombone", -11.9f}, {"trumpet_mute", -11.7f}, {"cello", -11.6f}, {"sax_tenor", -11.2f},
-    {"sax_alto", -11.0f}, {"sitar_live", -10.8f}, {"gtr_dist", -10.4f}, {"clarinet", -10.3f}, {"lead_room", -9.6f},
-};
-template<class Tones> float loudnessOf(int patch, const std::vector<Tones>& tune) {
-    static const auto list = [] {
-        std::vector<float> v(patches().size(), -14.4f);
-        for (auto& h : horns) if (const int i = patchIndex(h.id); i >= 0) v[(size_t)i] = h.db;
-        return v;
-    }();
-    float hard = 0, sounding = 0, high = 0;
-    int tones = 0, bars = 0;
-    for (auto& bar : tune) {
-        bars += !bar.empty();
-        for (auto& t : bar) ++tones, hard += t.vel * t.vel, sounding += t.dur, high += (float)t.key;
-    }
-    if (tones < 4) return list[(size_t)patch] - 2.2f;
-    return list[(size_t)patch] + 12.2f * std::log10(hard / (float)tones) + 4.6f * std::log10(std::max(.2f, sounding / (float)bars)) +
-           1.1f * (high / (float)tones - 70) / 12;
-}
-
-// ---- a line, one tone at a time
-template<class Tones> Tones upper(const std::vector<NoteOut>& notes, int ch) {
-    Tones all, l;
-    for (auto& n : notes) if (n.ch / 2 == ch && n.vel > .05f) all.push_back({n.beat, n.dur, (int)std::lround(n.key), n.vel});
-    std::stable_sort(all.begin(), all.end(), [](auto& a, auto& b) { return a.at == b.at ? a.key > b.key : a.at < b.at; });
-    for (auto& t : all) {
-        if (!l.empty() && t.at - l.back().at < .07f) continue;            // the top of a chord is the tune
-        if (!l.empty()) l.back().dur = std::min(l.back().dur, t.at - l.back().at);
-        l.push_back(t);
-    }
-    return l;
-}
-// The words of a bar, one tone for every syllable. They have no pitch, but everybody has to know when they pause.
-template<class Tones> Tones spoken(const BarOut& bar) {
-    Tones l;
-    for (auto& n : bar.notes) {
-        const Block* b = n.ch / 2 == CVoice && n.singer >= 0 ? singers()[(size_t)n.singer].block((int)std::lround(n.key)) : nullptr;
-        for (int i = (int)std::ceil(n.from * 4 - .01f); b && (float)i / 4 < n.from + n.dur * n.stride; ++i) {
-            const auto s = syllableAt(*b, i);
-            const float at = n.beat + ((float)i / 4 - n.from) / n.stride, length = .25f / n.stride;
-            if (s.strength <= 0 || at >= bar.beats - .02f) continue;
-            if (s.begins || l.empty()) l.push_back({at, length, 64, .4f + .5f * s.strength});
-            else l.back().dur = at + length - l.back().at;
-        }
-    }
-    return l;
-}
-// Where the second half of a beat falls: in the middle when it is straight, later when it swings.
-float swingOf(const std::vector<NoteOut>& notes, int first = 0, int last = CStab) {
-    float sum = 0;
-    int late = 0, even = 0;
-    for (auto& n : notes) {
-        if (n.ch / 2 < first || n.ch / 2 > last || n.vel < .05f) continue;
-        const float x = n.beat - std::floor(n.beat);
-        if (x > .44f && x < .56f) ++even;
-        else if (x >= .56f && x < .72f) ++late, sum += x;
-    }
-    if (first > 0 && first < last && late + even < 4) return swingOf(notes);
-    return late > even ? sum / (float)late : .5f;
-}
-// Players used to another swing fall in with the band, each from where they are.
-void swingTo(BarOut& part, float to) {
-    for (int ch = 0; ch <= CStab; ++ch) {
-        const float from = swingOf(part.notes, ch, ch);
-        if (std::fabs(from - to) < .02f) continue;
-        auto move = [&](float b) {
-            const float whole = std::floor(b), x = b - whole;
-            return whole + (x < from ? x * to / from : to + (x - from) * (1 - to) / (1 - from));
-        };
-        for (auto& n : part.notes) {
-            if (n.ch / 2 != ch) continue;
-            const float end = move(n.beat + n.dur);
-            n.beat = move(n.beat), n.dur = std::max(.05f, end - n.beat);
-        }
-    }
-}
-// How much of the bar sounds without the soloists.
-float filled(const BarOut& b) {
-    std::vector<std::pair<float, float>> l;
-    for (auto& n : b.notes) if (const int ch = n.ch / 2; ch <= CStab && ch != CLead && ch != CCounter) l.push_back({n.beat, n.beat + std::max(n.dur, ch <= CPerc ? .3f : .1f)});
-    std::sort(l.begin(), l.end());
-    float sum = 0, to = 0;
-    for (auto& [a, e] : l) if (const float from = std::max(a, to), end = std::min(e, b.beats); end > from) sum += end - from, to = end;
-    return sum / b.beats;
-}
-// Where the ear stops waiting for the line: a last long note may ring on under the answer.
-template<class Tones> float restsAt(const Tones& l) { return l.empty() ? 0.f : l.back().at + std::min(l.back().dur, .9f); }
-template<class Tones> float centre(const Tones& l) {
-    if (l.empty()) return 0;
-    float a = 0;
-    for (auto& t : l) a += (float)t.key;
-    return a / (float)l.size();
-}
-std::vector<float> only(int genre) {
-    std::vector<float> w(styles().size(), 0.f);
-    w[(size_t)genre] = 1;
-    return w;
-}
-bool byHand(const Settings& s) { return std::any_of(std::begin(s.band), std::end(s.band), [](int i) { return i >= 0; }); }
-using Shares = std::vector<std::pair<int, float>>;
-Shares sharesOf(const Shares& list) {
-    Shares w;
-    float sum = 0;
-    for (auto& [i, x] : list) {
-        if (i < 0 || i >= (int)styles().size() || !(x > 0)) continue;
-        sum += x;
-        auto it = std::find_if(w.begin(), w.end(), [i = i](auto& y) { return y.first == i; });
-        if (it == w.end()) w.push_back({i, x}); else it->second += x;
-    }
-    for (auto& x : w) x.second /= sum;
-    return w;
-}
-bool knows(const Shares& w, int genre) { return std::any_of(w.begin(), w.end(), [&](auto& x) { return x.first == genre; }); }
-float shareIn(const Shares& w, int genre) {
-    for (auto& [i, x] : w) if (i == genre) return x;
-    return 0;
-}
-// The genre somebody has just added to the ones that were there. A completely new choice has none.
-int newcomer(const Shares& before, const Shares& after) {
-    int found = -1;
-    bool stayed = false;
-    for (auto& [i, x] : after) if (knows(before, i)) stayed = true; else found = i;
-    return stayed ? found : -1;
-}
-}  // namespace
-
 // ---- who leads and who visits
 
 Cast castOf(const std::vector<std::pair<int, float>>& styles_, uint64_t seed) {
     Cast c;
-    double first = std::numeric_limits<double>::infinity(), second = first;
+    double first = std::numeric_limits<double>::infinity(), second = first, last = first;
     float a = 0, b = 0;
     for (auto& [i, x] : sharesOf(styles_)) {
         Rng r(combine(combine(seed, hashStr("cast")), hashStr(styles()[(size_t)i].id)));
         const double t = -std::log(std::max((double)r.f(), 1e-7)) / (double)x;   // a race: the larger the share, the faster
-        if (t < first) { second = first, c.guest = c.leader, b = a; first = t, c.leader = i, a = x; }
-        else if (t < second) second = t, c.guest = i, b = x;
+        if (t < first) { last = second, c.third = c.guest, second = first, c.guest = c.leader, b = a; first = t, c.leader = i, a = x; }
+        else if (t < second) { last = second, c.third = c.guest, second = t, c.guest = i, b = x; }
+        else if (t < last) last = t, c.third = i;
     }
     c.share = c.guest >= 0 ? b / (a + b) : 0;
     return c;
@@ -195,7 +49,7 @@ int Composer::claimed(const Settings& s) const {
     if (s.styles == want.styles) return fresh;
     const Shares before = sharesOf(want.styles), after = sharesOf(s.styles);
     int found = newcomer(before, after);
-    if (found >= 0 || cast.leader < 0) return found;
+    if (found >= 0 || cast.leader < 0 || newest >= BandGeneration) return found;          // other shares are only another balance of the same band
     for (auto& [i, x] : after)
         if (i != cast.leader && x > shareIn(before, i) + .004f && x >= shareIn(after, cast.leader) && x > shareIn(after, found)) found = i;
     return found;
@@ -213,6 +67,9 @@ Cast Composer::turnOf(int piece, const Settings& s) const {
     most = -9;
     const float others = 1 - shareIn(w, c.leader);
     for (auto& [i, x] : w) if (i != c.leader) if (const float d = due(calls, i, x / others); d > most) most = d, c.guest = i;
+    if (newest < BandGeneration) return c;
+    most = -9;
+    for (auto& [i, x] : w) if (i != c.leader && i != c.guest) if (const float d = due(calls, i, x / others); d > most) most = d, c.third = i;
     return c;
 }
 uint64_t Composer::seedOf(int piece, const Settings& s) const {
@@ -228,6 +85,10 @@ uint64_t Composer::seedOf(int piece, const Settings& s) const {
     uint64_t count = (started && newest >= RepertoireGeneration ? (uint64_t)dealt : combine(root, hashStr("deal"))) + (uint64_t)piece;
     if (deals && asked && newest >= RepertoireGeneration && !list.empty())
         count = (uint64_t)placeFor(alone ? list.front().first : wanted.leader, s, (int)(count & kDeals), piece);
+    // After the last place of the round comes the first one again, and it can have the song that has just been sung.
+    else if (deals && newest >= BandGeneration && !list.empty())
+        if (const int song = songAt(alone ? list.front().first : wanted.leader, s, (int)(count & kDeals)); song >= 0 && singers()[(size_t)song].sings() &&
+            std::any_of(sungLately.begin(), sungLately.end(), [&](auto& x) { return x.first == song && x.second == piece - 1; })) ++count;
     auto counted = [&](uint64_t seed) {
         if (!deals) return seed;
         if (newest >= SongGeneration) seed = (seed & ~kAsked) | asked;
@@ -240,7 +101,7 @@ uint64_t Composer::seedOf(int piece, const Settings& s) const {
         const uint64_t seed = k ? counted(combine(drawn, k)) : base;
         const Cast c = castOf(s.styles, seed);
         if (c.leader != wanted.leader) continue;
-        if (c.guest == wanted.guest) return seed;
+        if (newest < BandGeneration ? c.guest == wanted.guest : std::minmax(c.guest, c.third) == std::minmax(wanted.guest, wanted.third)) return seed;
         if (!half) half = seed;
     }
     return half ? half : base;
@@ -255,8 +116,10 @@ void Composer::welcome(const Settings& s, std::vector<float>& w) {
     if (generation < GuestGeneration && newest < GuestGeneration) return;
     fresh = claimed(s);
     if (generation < GuestGeneration || cast.leader < 0 || byHand(s)) return;
+    if (generation >= BandGeneration) return regroup(s, w);
     const Shares list = sharesOf(s.styles);
     Cast c = castOf(s.styles, pieceSeed);
+    c.third = -1;
     // The band stays, and so does its guest as long as he is still invited. Without its genre another band takes over
     // in the middle of the piece, the way all changes worked before.
     if (knows(list, cast.leader)) {
@@ -284,18 +147,21 @@ void Composer::welcome(const Settings& s, std::vector<float>& w) {
 void Composer::castPiece() {
     for (int ch = 0; ch < ChanCount; ++ch) if (seats[ch].taken) slots[ch].side = seats[ch].side, seats[ch].taken = false;
     plan = {};
-    visit = Visit{};
+    visit = Visit{}, other = Visit{}, layout = Layout{};
+    beat = low = 0, drummer = -1, regrouped = false;
+    timing = Clock{};
     cast = {};
     if (generation < GuestGeneration || byHand(have)) return;
     const Shares w = sharesOf(have.styles);
     if (w.empty()) return;
     cast = castOf(have.styles, pieceSeed);
-    const float others = 1 - shareIn(w, cast.leader);
+    if (generation < BandGeneration) cast.third = -1;
+    const float others = 1 - shareIn(w, cast.leader), chairs = cast.third >= 0 ? 2.f : 1.f;
     credit.resize(styles().size(), 0.f), calls.resize(styles().size(), 0.f);
     for (size_t i = 0; i < credit.size(); ++i) if (!knows(w, (int)i)) credit[i] = calls[i] = 0;
     for (auto& [i, x] : w) {
         credit[(size_t)i] = clampf(credit[(size_t)i] + x - (i == cast.leader ? 1.f : 0.f), -2, 2);
-        if (i != cast.leader) calls[(size_t)i] = clampf(calls[(size_t)i] + x / others - (i == cast.guest ? 1.f : 0.f), -2, 2);
+        if (i != cast.leader) calls[(size_t)i] = clampf(calls[(size_t)i] + chairs * x / others - (i == cast.guest || i == cast.third ? 1.f : 0.f), -2, 2);
     }
     fresh = -1;
     now = to = only(cast.leader);
@@ -320,17 +186,19 @@ void Composer::invite() {
             if (cost < least) least = cost, visit.pace = x;
         }
     }
+    if (generation >= BandGeneration) visit.pace = paceAt(cast.guest, spec.bpm);
     // Two soloists on the same instrument could not be told apart, two of one family hardly.
     auto kin = [](int patch) { return patch < 0 ? std::string_view() : std::string_view(patches()[(size_t)patch].fam); };
     // The band has not taken its instruments out yet. What it held in the piece before must not matter.
-    Visit aside;
-    std::swap(visit, aside);
+    Visit aside, also;
+    std::swap(visit, aside), std::swap(other, also);
     Composer band(*this);
-    std::swap(visit, aside);
+    std::swap(visit, aside), std::swap(other, also);
     band.ready = {};
     BarOut seen;
     band.pickInstruments(seen, true);
     const int mine = band.slots[CLead].patch;
+    visit.house = band.slots[CKick].bank;
     int best = -1;
     for (uint64_t k = 0; k < 6 && best < 2; ++k) {
         Composer c(pieceSeed, generation);                     // nothing may depend on what was played before
@@ -358,6 +226,20 @@ void Composer::invite() {
 }
 void Composer::pack(BarOut& o) {
     if (cast.guest < 0) return;
+    if (generation >= BandGeneration) {
+        for (int who = 1; who <= guests(); ++who) {
+            if (who == 2) swapGuests();
+            invite();
+            auto& own = visit.band[0].slots;
+            for (int ch = 0; ch < ChanCount; ++ch) {
+                const bool drums = ch <= CCym, machine = ch == CHats && visit.desk[ch].bank.starts_with("syn:");
+                const bool plays = drums ? beat == who || machine : ch == CBass ? low == who : ch != CVoice && ch != CCounter;
+                if (plays && own[ch].on) o.sets.push_back(visit.desk[ch]);
+            }
+            if (who == 2) swapGuests();
+        }
+        return;
+    }
     invite();
     const Manner& m = mannerOf(cast.guest);
     auto add = [&](int ch) { if (visit.voice[0].slots[ch].on) o.sets.push_back(visit.desk[ch]); };
@@ -371,7 +253,7 @@ void Composer::pack(BarOut& o) {
 int Composer::sharedMetre(int drawn) const {
     if (cast.guest < 0 || have.metre > 0) return drawn;
     auto knows = [&](int who, int metre) { auto& list = book()[(size_t)who].metres; return std::any_of(list.begin(), list.end(), [&](auto& x) { return x.first == metre; }); };
-    return knows(cast.guest, drawn) ? drawn : 4;
+    return knows(cast.guest, drawn) && (cast.third < 0 || knows(cast.third, drawn)) ? drawn : 4;
 }
 
 // The leader's chords as the guest reads them: bar `at` of its own section sounds over the leader's bar `from`.
@@ -432,8 +314,11 @@ BarOut Composer::visitBar(std::vector<Composer>& who, const Page& page, int from
             for (auto n : part.notes) { n.beat = n.beat / 2 + at, n.dur /= 2; all.notes.push_back(n); }
             for (auto a : part.autos) { a.beat = a.beat / 2 + at, a.beats /= 2; all.autos.push_back(a); }
             for (auto& s : part.sets) all.sets.push_back(s);
-            if (!half) all.mix = part.mix, std::fill_n(all.mix.echoSend, ChanCount, 0.f);
-            for (int c = 0; c < ChanCount; ++c) all.mix.echoSend[c] = std::max(all.mix.echoSend[c], part.mix.echoSend[c]);
+            if (!half) all.mix = part.mix, all.info = part.info, std::fill_n(all.mix.echoSend, ChanCount, 0.f);
+            for (int c = 0; c < ChanCount; ++c) {
+                all.mix.echoSend[c] = std::max(all.mix.echoSend[c], part.mix.echoSend[c]);
+                if (all.info.patch[c] < 0) all.info.patch[c] = part.info.patch[c];      // comes in the second half
+            }
         }
     } else {
         const BarOut part = read(from / 2, .5f);
@@ -442,25 +327,17 @@ BarOut Composer::visitBar(std::vector<Composer>& who, const Page& page, int from
         for (auto n : part.notes) if (inside(n.beat)) { n.beat = std::max(0.f, (n.beat - at) * 2), n.dur *= 2; all.notes.push_back(n); }
         for (auto a : part.autos) if (inside(a.beat)) { a.beat = std::max(0.f, (a.beat - at) * 2), a.beats *= 2; all.autos.push_back(a); }
         all.sets = part.sets;
-        all.mix = part.mix;
+        all.mix = part.mix, all.info = part.info;
     }
     return all;
 }
 
 // ---- what they do together
 
-namespace {
-unsigned roleBit(int ch) {
-    static constexpr Role roles[] = {RKick, RSnare, RHats, RHats, RPerc, RBass, RComp, RComp2, RPad, RArp, RLead, RLead, RStab};
-    return ch >= 0 && ch <= CStab ? 1u << roles[ch] : 0;
-}
-constexpr unsigned rhythmSection = 1u << RKick | 1u << RSnare | 1u << RHats | 1u << RBass;
-}
-
 // Everybody who was chosen, in the order in which the race of the shares ends (castOf).
-std::vector<int> Composer::lineUp() const {
+std::vector<int> Composer::lineUp(const Settings& s) const {
     std::vector<std::pair<double, int>> l;
-    for (auto& [i, x] : sharesOf(have.styles)) {
+    for (auto& [i, x] : sharesOf(s.styles)) {
         Rng r(combine(combine(pieceSeed, hashStr("cast")), hashStr(styles()[(size_t)i].id)));
         l.push_back({-std::log(std::max((double)r.f(), 1e-7)) / (double)x, i});
     }
@@ -546,10 +423,10 @@ void Composer::planVisit(char stand, int most) {
     chordsAt(bar), chordsAfter();                              // the leader writes the chords, whoever reads them first
 
     // The band plays these bars for itself, so that the guest knows where the tune breathes and who is busy.
-    Visit aside;
-    std::swap(visit, aside);
+    Visit aside, also;
+    std::swap(visit, aside), std::swap(other, also);
     Composer look(*this);
-    std::swap(visit, aside);
+    std::swap(visit, aside), std::swap(other, also);
     look.ready = {};
     std::vector<BarOut> band;
     for (int k = 0; k < p.bars; ++k) { band.push_back(look.play()); look.turnPage(); }
@@ -583,7 +460,9 @@ void Composer::planVisit(char stand, int most) {
     const float breath = phrases ? (float)open / (float)phrases : 0;
     std::vector<NoteOut> all;
     for (auto& b : band) all.insert(all.end(), b.notes.begin(), b.notes.end());
-    p.swing = plan.swing = swingOf(all, CComp, CStab);         // its drums may well be straight under a swinging band
+    const bool one = stand == 'b';                             // one band: the layers are planned in together.cpp, this is about the tune
+    if (!one) plan.swing = swingOf(all, CComp, CStab);         // its drums may well be straight under a swinging band
+    p.swing = plan.swing;
 
     // Its own tune, read once for the rhythm.
     p.letter = std::strchr("sck", l) ? m.solo : m.theme;
@@ -600,7 +479,7 @@ void Composer::planVisit(char stand, int most) {
     const auto [talk, blend, relay] = leaning();
 
     // A habit sits well when its strokes fall on those of the band or clearly between them, not just beside them.
-    if (!visit.fit.count(l)) {
+    if (!one && !visit.fit.count(l)) {
         auto& fit = visit.fit[l];
         for (int i = 0; i < (int)visit.habits.size(); ++i) {
             const Habit& h = visit.habits[(size_t)i];
@@ -632,7 +511,7 @@ void Composer::planVisit(char stand, int most) {
         }
     }
     float fits = 0;
-    for (int i = 0; i < (int)visit.habits.size(); ++i) if (const float x = visit.fit[l][(size_t)i] * (.8f + .4f * r.f()); x > fits) fits = x, p.habit = i;
+    for (int i = 0; !one && i < (int)visit.habits.size(); ++i) if (const float x = visit.fit[l][(size_t)i] * (.8f + .4f * r.f()); x > fits) fits = x, p.habit = i;
 
     // How well every way of playing together would work in this place of the form. A section that returns goes further
     // than the last time ...
@@ -656,8 +535,16 @@ void Composer::planVisit(char stand, int most) {
     default: std::copy_n((peak ? chorus : verse)[stage], (int)Ways, w);
     }
     if (last) set({0, .05f, .12f, .3f, .1f, .05f, 1.f});
+    if (one) {
+        // Everybody is heard below anyway, so the tune in front can pass on from the first verse.
+        static constexpr float songs[3][Ways] = {{0, 0, .5f, .4f, .45f, .2f, .15f}, {0, 0, .35f, .45f, .6f, .35f, .3f}, {0, 0, .3f, .4f, .6f, .4f, .35f}};
+        static constexpr float peaks[3][Ways] = {{0, 0, .4f, .5f, .25f, .1f, .45f}, {0, 0, .3f, .5f, .35f, .2f, .6f}, {0, 0, .25f, .5f, .35f, .25f, .7f}};
+        if (std::strchr("abdp", l) && !last) std::copy_n((peak ? peaks : songs)[stage], (int)Ways, w);
+        w[Rests] = w[Colours] = 0;
+    }
     // ... how much room there is, what this piece leans to, whose turn it is and what came just before.
-    const float goal = .16f + .34f * cast.share;
+    const bool plain = one && !(vocal[0].singer >= 0 && vocal[0].genre == cast.guest) && drummer != cast.guest;      // it has neither the beat nor the word
+    const float goal = one ? .22f + .4f * cast.share + (plain ? .12f : 0.f) : .16f + .34f * cast.share;
     const float need = clamp01((goal * (visit.passed + (float)p.bars) - visit.given) / (float)p.bars);
     w[Answers] *= sings > .3f && voice ? (.5f + .5f * breath) * clamp01(1.5f - dense / 12) * talk * (.8f + .4f * need) : 0;
     w[Shadows] *= sings > .5f && voice ? clamp01((10 - dense) / 5) * (.6f + .6f * calm) * blend : 0;
@@ -674,7 +561,7 @@ void Composer::planVisit(char stand, int most) {
     // Nobody plays a solo over somebody who speaks. What is left are the answers in the pauses and the colour below.
     if (std::count(words.begin(), words.end(), true) * 3 > p.bars) {
         w[Shadows] = w[Fronts] = w[Trades] = w[Unites] = 0;
-        if (const Turn* t = turnIn(pieceBar); t && t->who) w[Answers] = 0;                             // it is the guest who speaks
+        if (const Turn* t = turnIn(pieceBar); t && (one ? vocal[t->who].genre == cast.guest : t->who != 0)) w[Answers] = 0;     // it is the guest who speaks
         w[Rests] += .05f;
     }
     if (stand == 'l') {                                        // it plays along with the band, more or less of it
@@ -696,7 +583,8 @@ void Composer::planVisit(char stand, int most) {
     p.way = ways[pick];
 
     // The habit joins in under the voice when it fits, more often the further the piece has come.
-    if (p.way != Way::Colour) {
+    if (one) p.habit = -1;
+    else if (p.way != Way::Colour) {
         float odds = p.way == Way::Rest || fits < .25f ? 0.f : p.way == Way::Front ? .65f : p.way == Way::Together ? .75f : p.way == Way::Trade ? .45f : .35f;
         odds *= (.6f + .5f * blend + .15f * (float)stage) * (visit.stated ? 1.f : .5f);
         if (stand && fits > .12f) odds = stand == 't' ? 1.f : std::max(odds, .85f * visit.along);
@@ -706,7 +594,8 @@ void Composer::planVisit(char stand, int most) {
     // Where nobody drums, a guest who does may bring its beat. Where somebody does, a genre known by its beat can carry
     // one whole section on its own rhythm section, once, never the first statement and never the finale.
     const bool drums = often[CKick] + often[CSnare] + often[CHats] > 0;
-    if (bar > 0) p.beat = plan.beat && plan.sec == sec, p.bass = p.beat && plan.bass;
+    if (one) p.beat = false;
+    else if (bar > 0) p.beat = plan.beat && plan.sec == sec, p.bass = p.beat && plan.bass;
     else if (metre == 4 && m.kit > -90 && visit.stated && p.way != Way::Rest) {
         if (!drums) {
             p.beat = std::strchr("abdksp", l) && r.chance((m.beat ? .75f : .35f) * (peak || s.turn ? 1.f : .5f));
@@ -814,57 +703,125 @@ void Composer::planVisit(char stand, int most) {
     plan = std::move(p);
 }
 
-namespace {
-// A second voice by the book: it moves where the tune holds, keeps to the notes that tell one chord from the next,
-// goes against the tune rather than along with it and never crosses it.
-template<class Tones> Tones shadow(const Tones& tune, const std::vector<NoteOut>& band, const std::vector<std::pair<float, Chord>>& chords, uint16_t key, float beats, bool below, bool inside, int lo, int hi, int& last, int& above) {
-    std::vector<float> posts{0};
-    if (beats > 3.4f) posts.push_back(2);
-    for (auto& [at, c] : chords) if (std::none_of(posts.begin(), posts.end(), [&, at = at](float x) { return std::fabs(x - at) < .3f; })) posts.push_back(at);
-    std::sort(posts.begin(), posts.end());
-    Tones l;
-    for (size_t i = 0; i < posts.size(); ++i) {
-        const float at = posts[i], end = i + 1 < posts.size() ? posts[i + 1] : beats;
-        const typename Tones::value_type* now = nullptr;
-        for (auto& t : tune) if (t.at < at + .4f && t.at + t.dur > at - .1f) now = &t;
-        if (!now) for (auto& t : tune) if (!now && t.at > at) now = &t;
-        const int top = now ? now->key : above ? above : (lo + hi) / 2 + 7;
-        Chord c = chords.front().second;
-        for (auto& [x, y] : chords) if (at >= x - .01f) c = y;
-        float least = 1e9f;
-        int best = -1;
-        for (int k = lo; k <= hi; ++k) {
-            if (!c.has(k) || (below ? k > top - 3 : k < top + 3)) continue;
-            const int gap = std::abs(top - k) % 12, pc = mod(k - c.root, 12);
-            float cost = .06f * (float)std::abs(k - (below ? std::max((lo + hi) / 2, top - 10) : std::min((lo + hi) / 2 + 5, top + 10)));
-            if (last) cost += .55f * (float)std::abs(k - last) + (k == last ? .5f : 0.f);
-            cost += gap == 3 || gap == 4 || gap == 8 || gap == 9 ? 0.f : gap == 7 || gap == 5 ? 1.f : gap == 0 ? 2.2f : 1.6f;
-            if (pc != mod(c.third, 12) && !(c.seventh > 0 && pc == mod(c.seventh, 12))) cost += .7f;
-            for (auto& n : band) {
-                const int near = std::abs((int)std::lround(n.key) - k);
-                if (n.ch / 2 > CBass && n.ch / 2 <= CStab && (near == 1 || near == 13) && std::min(n.beat + n.dur, end) - std::max(n.beat, at) > .2f) { cost += 2.5f; break; }
-            }
-            if (last && above) {
-                const int a = top - above, b = k - last;
-                if (a * b > 0) cost += gap == 0 || gap == 7 ? 4.f : 1.f;
-            }
-            if (cost < least) least = cost, best = k;
-        }
-        if (best < 0) continue;
-        const bool holds = !now || now->at + now->dur > at + 1.3f;
-        const float length = end - at;
-        if (holds && length > 1.6f) {
-            // The tune stands still, so this voice walks on to where it is going.
-            const int way = below ? (best - 7 > lo ? -1 : 1) : inside && best + 5 > hi ? -1 : 1;
-            l.push_back({at, length / 2, best, .62f});
-            l.push_back({at + length / 2, length / 4, stepInMask(best, chordScale(key, c), way), .56f});
-            l.push_back({at + length * .75f, length / 4, nearestInMask(stepInMask(best, chordScale(key, c), 2 * way), c.mask()), .58f});
-        } else l.push_back({at, length, best, .62f});
-        last = l.back().key, above = top;
-    }
-    return l;
+// ---- a soloist of another genre
+
+Soloist::Soloist(Composer& c_, BarOut& o_, BarOut& g_, const Composer::Tones& tune_)
+    : c(c_), o(o_), g(g_), tune(tune_), scale(c.keyMask(c.material(c.form[c.sec].letter).mode)), chords(c.chordsAt(c.bar)),
+      horn(patches()[(size_t)std::max(0, c.visit.voice[0].slots[CLead].patch)]), lo(std::max(horn.lo, 48)), hi(std::max(lo + 14, std::min(horn.hi, 88))) {}
+
+void Soloist::bring(const BarOut& part, int ch, float from) {
+    for (auto& n : part.notes) if (n.ch / 2 == ch && n.beat >= from - .02f) g.notes.push_back(n);
+    for (auto& a : part.autos) if (a.chan == ch && a.kind != AutoKind::Gain) g.autos.push_back(a);
+    for (auto& x : part.sets) if (x.ch / 2 == ch) c.visit.desk[ch] = x;
+    g.mix.echoSend[ch] = part.mix.echoSend[ch];
 }
-}  // namespace
+void Soloist::leave(int ch, float from) {
+    std::erase_if(o.notes, [&](const NoteOut& n) { return n.ch / 2 == ch && n.beat >= from - .02f; });
+}
+// The tune of the band in his own register, or a third below it.
+void Soloist::together(bool thirds) {
+    int shift = 0;
+    const float middle = (float)(lo + hi) / 2, at = centre(tune);
+    for (int x : {-12, 12, 0, -24, 24}) if (std::fabs(at + (float)x - middle) < std::fabs(at + (float)shift - middle) - 3) shift = x;
+    for (auto& t : tune) {
+        if (t.dur < .2f && tune.size() > 8) continue;
+        auto x = t;
+        x.key += shift;
+        if (thirds) {
+            const Chord chord = c.chordAt(chords, t.at);
+            int below = stepInMask(x.key, chordScale(scale, chord), -2);
+            if (!chord.has(below) || t.dur > .7f) below = nearestInMask(below, chord.mask());
+            if (x.key - below < 3) below = stepInMask(x.key, chord.mask(), -1);
+            x.key = below;
+        }
+        while (x.key > horn.hi) x.key -= 12;
+        while (x.key < horn.lo) x.key += 12;
+        say(x, .9f);
+    }
+}
+void Soloist::answer(const Composer::Reply& x) {
+    const float beats = c.beats;
+    if (x.cut) {
+        leave(CLead, x.at), leave(CCounter, x.at);
+        for (auto& n : o.notes) if (n.ch / 2 == CLead || n.ch / 2 == CCounter) n.dur = std::min(n.dur, std::max(.1f, x.at - n.beat + .1f));
+    }
+    if (x.phrase >= 0) bring(c.visitBar(c.visit.voice, c.pageFor(c.plan.letter, c.bar, x.phrase, 8, 1u << RLead), x.phrase), CLead, x.at);
+    if (upper<Composer::Tones>(g.notes, CLead).size() < 2) {
+        // The call again, turned upside down, and home.
+        g.notes.clear();
+        Composer::Tones call = tune;
+        if (call.size() < 2) call = {{0, .5f, 67, .8f}, {.5f, .5f, 69, .75f}, {1, 1, 71, .8f}};
+        int at = nearestInMask((lo + hi) / 2, c.chordAt(chords, x.at).mask());
+        const float start = call.front().at, window = beats - x.at - .2f;
+        for (size_t i = 0; i < call.size() && said.size() < 6; ++i) {
+            const float when = call[i].at - start;
+            if (when > window - .2f) break;
+            if (i) at = stepInMask(at, chordScale(scale, c.chordAt(chords, x.at + when)), call[i].key > call[i - 1].key ? -1 : call[i].key < call[i - 1].key ? 1 : 0);
+            at = std::clamp(at, lo, hi);
+            say({x.at + when, std::min(call[i].dur, window - when), at, call[i].vel}, 1);
+        }
+        if (!said.empty()) {
+            said.back().key = nearestInMask(said.back().key, c.chordAt(chords, said.back().at).mask());
+            said.back().dur = std::max(said.back().dur, std::min(1.f, beats - said.back().at - .1f));
+        }
+    }
+    for (auto& n : g.notes) n.dur = std::min(n.dur, std::max(.12f, beats - n.beat - .06f));
+    front = true;
+}
+void Soloist::play(Composer::Way way, int k) {
+    using Way = Composer::Way;
+    const auto& plan = c.plan;
+    const int turn = plan.turn[(size_t)k];
+    const auto& reply = plan.reply[(size_t)k];
+    switch (way) {
+    case Way::Front:
+    case Way::Trade:
+        if (turn == 1) {
+            bring(c.visitBar(c.visit.voice, plan.tune, plan.phrase + k), CLead);
+            const auto mine = upper<Composer::Tones>(g.notes, CLead);
+            // A break belongs to whoever has something to say in it.
+            float says = 0;
+            for (auto& t : mine) says += t.dur;
+            if (mine.empty() || (plan.stops[(size_t)k] && says < .35f * c.beats)) {
+                if (reply.at >= 0) { g.notes.clear(), answer(reply); break; }
+                if (!tune.empty() && (way == Way::Front || !mine.empty())) { g.notes.clear(); break; }
+            }
+            // At the end of the phrase the band's own soloist may answer back.
+            const float free = restsAt(mine);
+            const bool back = plan.way == Way::Front && c.bar % 4 == 3 && c.beats - free >= 1.2f && c.form[c.sec].turn + c.bar / 8 > 0;
+            front = true;
+            std::erase_if(o.notes, [&](const NoteOut& n) { return (n.ch / 2 == CLead || n.ch / 2 == CCounter) && (!back || n.beat < free + .15f); });
+        } else if (turn == 2) together(false);
+        else if (reply.at >= 0) answer(reply);
+        break;
+    case Way::Together: together(plan.thirds && k * 2 >= plan.bars); break;
+    case Way::Answer:
+        if (reply.at >= 0) answer(reply);
+        break;
+    case Way::Shadow:
+        if (reply.at >= 0) answer(reply);
+        else for (auto& t : shadow(tune, o.notes, chords, scale, c.beats, plan.below, c.generation >= ShareGeneration, lo, hi, c.visit.lastTone, c.visit.lastAbove)) say(t, 1);
+        break;
+    default: break;
+    }
+}
+// What he has chosen to say, in the manner of his own genre.
+void Soloist::finish() {
+    Composer& singer = c.visit.voice[0];
+    if (said.empty() || !singer.slots[CLead].on) return;
+    BarOut own;
+    own.bpm = o.bpm, own.beats = c.beats, own.info = o.info;
+    singer.bpm = c.bpm;
+    for (auto& t : said) {
+        const size_t before = own.notes.size();
+        singer.note(own, CLead, t.at, std::max(.1f, t.dur), (float)t.key, clampf(t.vel, .1f, 1.f));
+        if (own.notes.size() > before) own.notes.back().beat = t.at, own.notes.back().dur = std::max(.1f, t.dur);   // the tune it was made from already swings
+    }
+    for (int& x : own.info.patch) x = -1;
+    own.info.patch[CLead] = singer.slots[CLead].patch;
+    singer.interpret(own);
+    for (auto& n : own.notes) g.notes.push_back(n);
+}
 
 // An instrument that is not here yet keeps its player waiting, not the band. A player who rests in this bar is not missed, though:
 // then the bar has to be the same as with everybody here, because its instruments were chosen that way (openingBanks).
@@ -905,12 +862,10 @@ void Composer::join(BarOut& o) {
 
     const Manner &m = mannerOf(cast.guest), &host = mannerOf(cast.leader);
     Composer &singer = visit.voice[0], &player = visit.band[0];
-    const Section& s = form[sec];
     const int k = bar - plan.from;
     auto leave = [&](int ch, float from = -1) { std::erase_if(o.notes, [&](const NoteOut& n) { return n.ch / 2 == ch && n.beat >= from - .02f; }); };
     auto plays = [&](int ch) { return std::any_of(o.notes.begin(), o.notes.end(), [&](auto& n) { return n.ch / 2 == ch; }); };
     const Tones tune = plays(CVoice) ? spoken<Tones>(o) : upper<Tones>(o.notes, plays(CLead) ? CLead : CCounter);
-    const uint16_t scale = keyMask(material(s.letter).mode);
     const BarChords& chords = chordsAt(bar);
     // Everybody breathes with the leader's drummer.
     singer.clock.pulse = player.clock.pulse = plays(CKick) ? slots[CKick].bank.starts_with("syn:") ? 1 : 0 : plays(CBass) ? 0 : 2;
@@ -919,38 +874,8 @@ void Composer::join(BarOut& o) {
 
     BarOut g;                                                  // everything the guest plays, on the channels of its own band
     g.bpm = o.bpm, g.beats = o.beats, g.info = o.info;
-    auto bring = [&](const BarOut& part, int ch, float from = -1) {
-        for (auto& n : part.notes) if (n.ch / 2 == ch && n.beat >= from - .02f) g.notes.push_back(n);
-        for (auto& a : part.autos) if (a.chan == ch && a.kind != AutoKind::Gain) g.autos.push_back(a);
-        for (auto& x : part.sets) if (x.ch / 2 == ch) visit.desk[ch] = x;
-        g.mix.echoSend[ch] = part.mix.echoSend[ch];
-    };
-    // Tones chosen here, played by the guest's soloist.
-    Tones said;
-    auto say = [&](Tone t, float level) { if (t.at < beats - .05f) t.vel *= level, said.push_back(t); };
-    const Patch& horn = patches()[(size_t)std::max(0, singer.slots[CLead].patch)];
-    const int lo = std::max(horn.lo, 48), hi = std::max(lo + 14, std::min(horn.hi, 88));
-
-    auto together = [&](bool thirds) {
-        int shift = 0;
-        const float middle = (float)(lo + hi) / 2, at = centre(tune);
-        for (int x : {-12, 12, 0, -24, 24}) if (std::fabs(at + (float)x - middle) < std::fabs(at + (float)shift - middle) - 3) shift = x;
-        for (auto& t : tune) {
-            if (t.dur < .2f && tune.size() > 8) continue;
-            Tone x = t;
-            x.key += shift;
-            if (thirds) {
-                const Chord c = chordAt(chords, t.at);
-                int below = stepInMask(x.key, chordScale(scale, c), -2);
-                if (!c.has(below) || t.dur > .7f) below = nearestInMask(below, c.mask());
-                if (x.key - below < 3) below = stepInMask(x.key, c.mask(), -1);
-                x.key = below;
-            }
-            while (x.key > horn.hi) x.key -= 12;
-            while (x.key < horn.lo) x.key += 12;
-            say(x, .9f);
-        }
-    };
+    Soloist solo(*this, o, g, tune);
+    auto bring = [&](const BarOut& part, int ch) { solo.bring(part, ch); };
     auto here = [&](int from) { const ChannelSet& d = visit.desk[from]; return d.patch >= 0 && (!ready || d.bank.empty() || ready(d.bank)); };
     const bool voiced = here(CLead), handy = plan.habit < 0 || here(visit.habits[(size_t)plan.habit].chan);
     // On the stage it is a whole band. Half of it would be a hole, so until everybody is here the leader plays on.
@@ -960,49 +885,19 @@ void Composer::join(BarOut& o) {
     for (int ch = 0; ch < ChanCount; ++ch) if (comes(ch)) ++chairs, there += here(ch);
     const bool stage = booked && there * 4 >= chairs * 3 && (voiced || !player.slots[CLead].on);
     const Way way = booked ? stage ? Way::Stage : Way::Rest : voiced ? plan.way : plan.habit >= 0 ? Way::Colour : Way::Rest;
-    bool front = false;
+    bool& front = solo.front;
     const int turn = plan.turn[(size_t)k];
-    const Reply& reply = plan.reply[(size_t)k];
-    auto answer = [&] {
-        const Reply& x = reply;
-        if (x.cut) {
-            leave(CLead, x.at), leave(CCounter, x.at);
-            for (auto& n : o.notes) if (n.ch / 2 == CLead || n.ch / 2 == CCounter) n.dur = std::min(n.dur, std::max(.1f, x.at - n.beat + .1f));
-        }
-        if (x.phrase >= 0) bring(visitBar(visit.voice, pageFor(plan.letter, bar, x.phrase, 8, 1u << RLead), x.phrase), CLead, x.at);
-        if (upper<Tones>(g.notes, CLead).size() < 2) {
-            // The call again, turned upside down, and home.
-            g.notes.clear();
-            Tones call = tune;
-            if (call.size() < 2) call = {{0, .5f, 67, .8f}, {.5f, .5f, 69, .75f}, {1, 1, 71, .8f}};
-            int at = nearestInMask((lo + hi) / 2, chordAt(chords, x.at).mask());
-            const float start = call.front().at, window = beats - x.at - .2f;
-            for (size_t i = 0; i < call.size() && said.size() < 6; ++i) {
-                const float when = call[i].at - start;
-                if (when > window - .2f) break;
-                if (i) at = stepInMask(at, chordScale(scale, chordAt(chords, x.at + when)), call[i].key > call[i - 1].key ? -1 : call[i].key < call[i - 1].key ? 1 : 0);
-                at = std::clamp(at, lo, hi);
-                say({x.at + when, std::min(call[i].dur, window - when), at, call[i].vel}, 1);
-            }
-            if (!said.empty()) {
-                said.back().key = nearestInMask(said.back().key, chordAt(chords, said.back().at).mask());
-                said.back().dur = std::max(said.back().dur, std::min(1.f, beats - said.back().at - .1f));
-            }
-        }
-        for (auto& n : g.notes) n.dur = std::min(n.dur, std::max(.12f, beats - n.beat - .06f));
-        front = true;
-    };
     switch (way) {
     case Way::Stage: {
         const bool own = plan.company != Company::Over, theme = plan.theme && tune.size() > 1 && voiced;
         BarOut part = visitBar(visit.band, plan.band, plan.phrase + k, own);
         if (plays(CVoice)) makeRoom(part.notes, spokenIn(), player.slots[CLead].patch, true);      // his own band listens to him, too
         for (int ch = 0; ch < ChanCount; ++ch) if (comes(ch) && here(ch) && !(theme && ch == CLead)) bring(part, ch);
-        if (theme) together(false);
+        if (theme) solo.together(false);
         // A lonely chord is no stage. Where the guest leaves the bar almost empty the band's rhythm carries it on.
         std::vector<std::pair<float, float>> sounds{{0, visit.staged == pieceBar - 1 ? visit.rings : 0}};
         for (auto& n : g.notes) sounds.push_back({std::max(0.f, n.beat), n.beat + std::max(n.dur, n.ch / 2 <= CPerc ? .3f : .1f)});
-        for (auto& t : said) sounds.push_back({t.at, t.at + t.dur});
+        for (auto& t : solo.said) sounds.push_back({t.at, t.at + t.dur});
         std::sort(sounds.begin(), sounds.end());
         float covers = 0, to = 0;
         for (auto& [a, e] : sounds) if (const float from = std::max(a, to), end = std::min(e, beats); end > from) covers += end - from, to = end;
@@ -1040,50 +935,9 @@ void Composer::join(BarOut& o) {
         visit.staged = pieceBar;
         break;
     }
-    case Way::Front:
-    case Way::Trade:
-        if (turn == 1) {
-            bring(visitBar(visit.voice, plan.tune, plan.phrase + k), CLead);
-            const Tones mine = upper<Tones>(g.notes, CLead);
-            // A break belongs to whoever has something to say in it.
-            float says = 0;
-            for (auto& t : mine) says += t.dur;
-            if (mine.empty() || (plan.stops[(size_t)k] && says < .35f * beats)) {
-                if (reply.at >= 0) { g.notes.clear(), answer(); break; }
-                if (!tune.empty() && (way == Way::Front || !mine.empty())) { g.notes.clear(); break; }
-            }
-            // At the end of the phrase the band's own soloist may answer back.
-            const float free = restsAt(mine);
-            const bool back = plan.way == Way::Front && bar % 4 == 3 && beats - free >= 1.2f && s.turn + bar / 8 > 0;
-            front = true;
-            std::erase_if(o.notes, [&](const NoteOut& n) { return (n.ch / 2 == CLead || n.ch / 2 == CCounter) && (!back || n.beat < free + .15f); });
-        } else if (turn == 2) together(false);
-        else if (reply.at >= 0) answer();
-        break;
-    case Way::Together: together(plan.thirds && k * 2 >= plan.bars); break;
-    case Way::Answer:
-        if (reply.at >= 0) answer();
-        break;
-    case Way::Shadow:
-        if (reply.at >= 0) answer();
-        else for (auto& t : shadow(tune, o.notes, chords, scale, beats, plan.below, generation >= ShareGeneration, lo, hi, visit.lastTone, visit.lastAbove)) say(t, 1);
-        break;
-    default: break;
+    default: solo.play(way, k);
     }
-    if (!said.empty() && singer.slots[CLead].on) {
-        BarOut own;
-        own.bpm = o.bpm, own.beats = beats, own.info = o.info;
-        singer.bpm = bpm;
-        for (auto& t : said) {
-            const size_t before = own.notes.size();
-            singer.note(own, CLead, t.at, std::max(.1f, t.dur), (float)t.key, clampf(t.vel, .1f, 1.f));
-            if (own.notes.size() > before) own.notes.back().beat = t.at, own.notes.back().dur = std::max(.1f, t.dur);   // the tune it was made from already swings
-        }
-        for (int& x : own.info.patch) x = -1;
-        own.info.patch[CLead] = singer.slots[CLead].patch;
-        singer.interpret(own);
-        for (auto& n : own.notes) g.notes.push_back(n);
-    }
+    solo.finish();
 
     // Nobody plays a tune over somebody's words, the guest neither.
     if (plays(CVoice)) {

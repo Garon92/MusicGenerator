@@ -46,6 +46,20 @@ class EngineTest {
 
     private class Sound(val peak: Float, val level: Double, val gap: Double, val seconds: Double, val print: Long)
 
+    /** The piece as it would have been saved once it was heard. A song brings a key of its own. */
+    private fun Piece.heard(): Piece {
+        val h = Native.create(context.assets, 48000, 13, 3, 170, true)
+        try {
+            Recording(catalog).play(h, this)
+            Native.render(h, ByteBuffer.allocateDirect(4800 * 8).order(ByteOrder.nativeOrder()), 4800, 0f)
+            val now = Now()
+            assertTrue(Native.now(h, 0, now.v))
+            return copy(key = now.startKey)
+        } finally {
+            Native.destroy(h)
+        }
+    }
+
     private fun listen(t: Tuning, seconds: Int, seed: Long = 5, offline: Boolean = true): Sound {
         val h = Native.create(context.assets, 48000, seed, 3, 170, offline)
         try {
@@ -123,20 +137,20 @@ class EngineTest {
         assertNotEquals(listen(accent, 12, 926).print, listen(band, 12, 926).print)
     }
 
-    /** The seed and the shares say who leads a piece and who visits it, before it is played and after it was saved. */
+    /** The seed and the shares say who plays a piece and who wrote it, before it is played and after it was saved. */
     @Test
-    fun oneGenreLeadsAndAnotherOneVisits() {
+    fun threeGenresPlayTogether() {
         val recording = Recording(catalog)
         val trio = Tuning.of("reggae" to 50, "bossa" to 30, "jazz" to 20)
         val weights = trio.mix.map { it.weight }.toFloatArray()
-        val leaders = IntArray(3)
+        val writers = IntArray(3)
         for (seed in 1L..60L) {
-            val two = Native.cast(catalog.indices(trio), weights, seed).map { catalog.indices(trio).indexOf(it) }
-            assertTrue("seed $seed: $two", two.size == 2 && two.all { it >= 0 } && two[0] != two[1])
-            leaders[two[0]]++
+            val three = Native.cast(catalog.indices(trio), weights, seed).map { catalog.indices(trio).indexOf(it) }
+            assertEquals("seed $seed: $three", listOf(0, 1, 2), three.sorted())
+            writers[three[0]]++
         }
-        assertTrue("leads ${leaders.toList()}", leaders[0] in 20..40 && leaders[1] in 9..28 && leaders[2] in 4..22)
-        assertEquals(listOf(catalog.index("jazz"), -1), Native.cast(intArrayOf(catalog.index("jazz")), floatArrayOf(1f), 5).toList())
+        assertTrue("wrote ${writers.toList()}", writers[0] in 20..40 && writers[1] in 9..28 && writers[2] in 4..22)
+        assertEquals(listOf(catalog.index("jazz"), -1, -1), Native.cast(intArrayOf(catalog.index("jazz")), floatArrayOf(1f), 5).toList())
 
         val h = Native.create(context.assets, 48000, 13, 3, 170, true)
         try {
@@ -146,17 +160,18 @@ class EngineTest {
             Native.render(h, pcm, 48000, 0f)
             val now = Now()
             assertTrue(Native.now(h, 0, now.v))
-            assertEquals(coming, listOf(now.leader, now.guest))
+            assertEquals(coming, now.cast.toList())
             val piece = checkNotNull(recording.read(h, 0, now, 0))
             assertEquals(coming, Native.cast(catalog.indices(piece.tuning), piece.tuning.mix.map { it.weight }.toFloatArray(), piece.seed).toList())
-            // All of the band belongs to the leader.
-            assertEquals(setOf(now.leader), (0 until Now.ROLES).map(now::assigned).filter { it >= 0 }.toSet())
-            // Pieces from before have nobody in front.
+            // Whoever wrote the piece sits in the band, and nobody who has not been invited does.
+            val chairs = (0 until Now.ROLES).map(now::assigned).filter { it >= 0 }.toSet()
+            assertTrue("$chairs", now.cast[0] in chairs && chairs.size > 1 && chairs.all { it in now.cast.toList() })
+            // Nobody can say who plays what in the oldest pieces.
             recording.play(h, piece.copy(generation = 12))
             repeat(6) { Native.render(h, pcm, 48000, 0f) }
             assertTrue(Native.now(h, Native.position(h), now.v))
             assertEquals(12, now.generation)
-            assertEquals(listOf(-1, -1), listOf(now.leader, now.guest))
+            assertEquals(listOf(-1, -1, -1), now.cast.toList())
         } finally {
             Native.destroy(h)
         }
@@ -173,7 +188,7 @@ class EngineTest {
     @Test
     fun listeningMixChangesTheSoundAndMetersButLeavesTheScoreAlone() {
         val recording = Recording(catalog)
-        val piece = Piece(1701, 4, 0.5f, 0.5f, Tuning.of("house" to 1))
+        val piece = Piece(1701, 4, 0.5f, 0.5f, Tuning.of("house" to 1)).heard()
         val map = checkNotNull(recording.map(piece))
         val normal = ListeningMix()
         val silent = MixPart.entries.fold(normal) { mix, part -> mix.toggleMute(part) }
@@ -483,7 +498,7 @@ class EngineTest {
             val base = Piece(
                 1701, 3, 0.5f, 0.5f, opening, startMode = 1, startBpm = 137.25,
                 changes = listOf(TuningChange(4, middle)), generation = generation,
-            )
+            ).heard()
             // Choose a real section boundary in this version, leaving room for the first genre change.
             val plan = checkNotNull(recording.map(base))
             val change = plan.sections.filter { it >= 10 }.minBy { abs(it - plan.bars.size / 2) }
@@ -570,7 +585,7 @@ class EngineTest {
     fun seekingToTheFinalChordKeepsTheTonicAfterAGenreChange() {
         val recording = Recording(catalog)
         val opening = Tuning.of("rock" to 1)
-        val piece = Piece(1, 4, 0.5f, 0.5f, opening, startMode = 1)
+        val piece = Piece(1, 4, 0.5f, 0.5f, opening, startMode = 1).heard()
         val map = checkNotNull(recording.map(piece))
         val ending = map.bars.indexOfFirst { it.section == 'e' }
         assertTrue(ending > 0)

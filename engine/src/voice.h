@@ -22,7 +22,8 @@ struct Note {
     float bend = 0;         // semitones, detunes the second take of a doubled guitar
     float legato = 0, arc = 0, nail = 0, thin = 0, rise = 0;
     const Contour* shape = nullptr;  // the weight of a drum in this kind of music
-    bool steady = false, guest = false;
+    bool steady = false;
+    uint8_t guest = 0;
     bool outgoing = false;  // queued before a manual jump
     double tape = 0, pace = 0;       // a recorded performance: the frame that belongs to the start of this note and how fast the beat runs through the recording
     float crowd = 0;                 // how much of it is heard a second time from the sides

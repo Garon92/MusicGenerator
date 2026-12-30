@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.PowerManager
 import android.os.SystemClock
+import cz.garon.musicgenerator.model.BAND_GENERATION
 import cz.garon.musicgenerator.model.GUEST_GENERATION
 import cz.garon.musicgenerator.model.Inspiration
 import cz.garon.musicgenerator.model.Library
@@ -71,7 +72,7 @@ class Playback private constructor(private val context: Context) {
     /** Grows with every new piece. */
     val number: StateFlow<Int> = _number
 
-    /** The two who play the music that was asked for last, null = one genre, or a piece from before there were guests. */
+    /** The genres that play the music that was asked for last, null = a single one, or a piece where nobody can say who plays what. */
     val cast: StateFlow<Cast?> = _cast
     val timer: StateFlow<SleepTimer?> = _timer
     // Keep the selected recording through rotation in the system file picker.
@@ -190,8 +191,8 @@ class Playback private constructor(private val context: Context) {
         library.set(t)
     }
 
-    /** The finger has left. The piece goes on, unless another genre has got the largest share: that one takes over with a piece of its own. */
-    fun settle(taken: (Style) -> Unit = {}) {
+    /** The finger has left. The piece goes on with another balance. */
+    fun settle() {
         val old = before ?: return
         before = null
         val t = library.tuning.value
@@ -199,7 +200,7 @@ class Playback private constructor(private val context: Context) {
         applying?.cancel()
         applying = scope.launch {
             seeking?.join()
-            if (send(t)) _cast.value?.let { taken(it.leader) }
+            send(t)
         }
     }
 
@@ -257,7 +258,7 @@ class Playback private constructor(private val context: Context) {
         // never play it and must not load a second set of instruments.
         val t = library.tuning.value
         Native.setAndSkip(native, catalog.indices(t), t.weights(), FloatArray(0), nextRevision())
-        _cast.value = pair(Native.coming(native))
+        _cast.value = company(Native.coming(native).asList())
     }
 
     private fun silence() {
@@ -359,14 +360,12 @@ class Playback private constructor(private val context: Context) {
     /** The notes that began between two frames, see [Native.struck]. */
     fun struck(after: Long, until: Long, out: FloatArray): Int = Native.struck(native, after, until, out)
 
-    /** The two who play this piece. */
+    /** The genres that play this piece. */
     fun castOf(p: Piece): Cast? =
-        if (p.generation < GUEST_GENERATION) null else pair(Native.cast(catalog.indices(p.tuning), p.tuning.weights(), p.seed))
+        if (p.generation < GUEST_GENERATION) null
+        else company(Native.cast(catalog.indices(p.tuning), p.tuning.weights(), p.seed).take(if (p.generation < BAND_GENERATION) 2 else 3))
 
-    private fun pair(two: IntArray): Cast? {
-        val (leader, guest) = two.map(catalog.styles::getOrNull)
-        return if (leader != null && guest != null) Cast(leader, guest) else null
-    }
+    private fun company(places: List<Int>) = places.mapNotNull(catalog.styles::getOrNull).takeIf { it.size > 1 }?.let(::Cast)
 
     /** The chord that sounds now, "" = none. */
     fun chord(): String = Native.chordAt(native, speaker.heard())
@@ -407,11 +406,9 @@ class Playback private constructor(private val context: Context) {
 
     private fun nextRevision(): Int = reserveRevision().also { revision = it }
 
-    /** True = another genre takes the lead, with a piece of its own. */
-    private fun send(t: Tuning): Boolean {
-        val over = Native.set(native, catalog.indices(t), t.weights(), FloatArray(0), nextRevision())
-        _cast.value = pair(Native.coming(native))
-        return over
+    private fun send(t: Tuning) {
+        Native.set(native, catalog.indices(t), t.weights(), FloatArray(0), nextRevision())
+        _cast.value = company(Native.coming(native).asList())
     }
 
     private fun tickOnSpeaker() {
@@ -445,7 +442,7 @@ class Playback private constructor(private val context: Context) {
                 // A change written ahead of the speaker must never undo a newer drag.
                 if (heard.revision == revision && applying?.isActive != true && before == null) {
                     if (library.tuning.value != active) library.set(active)
-                    _cast.value = pair(intArrayOf(heard.leader, heard.guest))
+                    _cast.value = company(heard.cast.asList())
                 }
                 if (newScore) {
                     _piece.value = p

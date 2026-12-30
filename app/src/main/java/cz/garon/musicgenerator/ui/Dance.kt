@@ -20,7 +20,7 @@ internal class Dance {
         val low: Int, val high: Int, val from: Float, val to: Float, val spark: Float,
     )
 
-    /** [who]: 0 the leader, 1 the guest. [at] = the place on the arc. */
+    /** [who] of those who play together, by their numbers in the engine. [at] = the place on the arc. */
     class Note(val kind: Kind, val who: Int, val at: Float, val strength: Float, var age: Float) {
         private val fade get() = exp(-age / kind.life) * (.5f + age / .03f).coerceAtMost(1f)
         val far get() = kind.push * strength * fade * cos(CIRCLE * 3.4f * age)
@@ -31,15 +31,14 @@ internal class Dance {
 
     val notes = ArrayList<Note>()
 
-    /** How much of the ring each of the two claims just now. */
-    val heat = FloatArray(2)
+    /** How much of the ring each of them claims just now. */
+    val heat = FloatArray(PLAYERS)
 
     /** The light of the last note of each, fading fast. */
-    val flash = FloatArray(2)
+    val flash = FloatArray(PLAYERS)
 
-    /** How much of what is heard belongs to the guest. */
-    var reign = 0f
-        private set
+    /** How much of what is heard belongs to each. */
+    val reign = FloatArray(PLAYERS)
 
     /** A kick makes the whole ring jump. */
     var jump = 0f
@@ -71,17 +70,18 @@ internal class Dance {
     fun step(seconds: Float) {
         val rest = seconds.coerceIn(.001f, .1f)
         time += rest
-        for (who in 0..1) {
+        for (who in 0 until PLAYERS) {
             heat[who] *= exp(-rest / .22f)
             flash[who] *= exp(-rest / .15f)
         }
         jump *= exp(-rest / .12f)
         for (note in notes) note.age += rest
         notes.removeAll { it.age > 5 * it.kind.life }
-        val mine = heat[0] * heat[0]
-        val his = heat[1] * heat[1]
-        val sum = (heat[0] + heat[1]).coerceAtMost(1f)
-        if (sum > .08f) reign += (his / (mine + his) - reign) * (1 - exp(-rest / .09f))
+        val sum = heat.sum().coerceAtMost(1f)
+        if (sum > .08f) {
+            val loud = heat.fold(0f) { all, x -> all + x * x }
+            for (who in 0 until PLAYERS) reign[who] += (heat[who] * heat[who] / loud - reign[who]) * (1 - exp(-rest / .09f))
+        }
         stir += (sum - stir) * (1 - exp(-rest / .1f))
         phase += rest * (.4f + 1.1f * sum)
     }
@@ -91,12 +91,13 @@ internal class Dance {
         this.phase = phase
         heat.fill(1f)
         flash.fill(.9f)
-        reign = .5f
+        reign.fill(.5f)
         stir = .4f
     }
 
     companion object {
         const val CIRCLE = 2 * PI.toFloat()
+        const val PLAYERS = 3
         const val KICK = 0
         const val TUNE = 5
         private const val MOST = 26

@@ -8,8 +8,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SongMapTest {
-    private fun bar(section: Char, number: Int, seconds: Double, way: Char = '-') =
-        doubleArrayOf(section.code.toDouble(), number.toDouble(), seconds, 0.62, 240.0 / seconds, 1.3, 4.0, 3.0, 8.0, way.code.toDouble())
+    private fun bar(section: Char, number: Int, seconds: Double, way: Char = '-', third: Int = -1, second: Int = 8) =
+        doubleArrayOf(section.code.toDouble(), number.toDouble(), seconds, 0.62, 240.0 / seconds, 1.3, 4.0, 3.0, second.toDouble(), third.toDouble(), way.code.toDouble())
 
     @Test
     fun exportChecksAllBarsAndOnlyThePartsThatWillBeHeard() {
@@ -23,10 +23,11 @@ class SongMapTest {
 
     @Test
     fun everyBarSaysWhoseItIs() {
-        val map = requireNotNull(SongMap.from(bar('i', 0, 3.0) + bar('a', 0, 2.0, 'g') + bar('a', 1, 2.0, 'u') + bar('a', 2, 2.0, 'a')))
-        assertEquals(listOf(false, true, false, false), map.bars.map { it.visited })
-        assertEquals(listOf(false, false, true, false), map.bars.map { it.shared })
-        assertEquals(setOf(3 to 8), map.bars.map { it.leader to it.guest }.toSet())
+        val old = requireNotNull(SongMap.from(bar('i', 0, 3.0) + bar('a', 0, 2.0, 'g') + bar('a', 1, 2.0, 'u') + bar('a', 2, 2.0, 'a')))
+        assertEquals(listOf(listOf(3), listOf(8), listOf(3, 8), listOf(3)), old.bars.map { it.owners })
+        val band = requireNotNull(SongMap.from(bar('i', 0, 3.0, 'b') + bar('a', 0, 2.0, 'b', third = 5)))
+        assertEquals(listOf(listOf(3, 8), listOf(3, 8, 5)), band.bars.map { it.owners })
+        assertEquals(emptyList<Int>(), requireNotNull(SongMap.from(bar('i', 0, 3.0, second = -1))).bars.single().owners)
     }
 
     @Test

@@ -121,7 +121,7 @@ internal fun LibraryBrowser(
         LibrarySearch(
             title = { Words.title(res, it) },
             style = { id -> catalog.style(id)?.let { res.getString(it.title) } ?: id },
-            cast = { p -> playback.castOf(p)?.run { listOf(leader.id, guest.id) } },
+            cast = { p -> playback.castOf(p)?.players?.map { it.id } },
         ).find(pieces, query)
     }
     val context = LocalContext.current
@@ -143,7 +143,7 @@ internal fun LibraryBrowser(
                 catalog, Words.title(res, p), cast, p.tuning, playing?.sameVersion(p) == true,
                 onClick = { playback.replay(p); onClose() },
                 time = if (recent && p.at > 0) clock.format(Date(p.at)) else null,
-                // With a leader and a guest the shares say who leads the pieces after this one.
+                // Where the genres play together, a change of the shares is only another balance.
                 change = if (cast == null) hit.change ?: p.changes.lastOrNull() else null,
             ) {
                 RoundButton(Icons.Map, stringResource(R.string.open_map), { map = hit }, size = 48.dp)
@@ -242,7 +242,7 @@ private fun Item(
         val stack = maxWidth < 380.dp * LocalDensity.current.fontScale
         Column {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Lights(cast?.run { listOf(leader, guest) } ?: t.mix.sortedByDescending { it.weight }.take(3).mapNotNull { catalog.style(it.style) })
+                Lights(cast?.inOrder(t) ?: t.mix.sortedByDescending { it.weight }.take(3).mapNotNull { catalog.style(it.style) })
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     if (!stack && time != null) Text(time, style = MaterialTheme.typography.labelMedium, color = Ink.quiet)
                     Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

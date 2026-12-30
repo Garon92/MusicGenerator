@@ -1,23 +1,23 @@
-import {player} from './audio.js?v=1311';
-import {chance, dice} from './dice.js?v=1311';
-import {castOf, claimed, rotation} from './cast.js?v=1311';
-import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=1311';
-import {orbit, strokes, apart} from './orbit.js?v=1311';
-import {picker} from './picker.js?v=1311';
-import {read, write} from './store.js?v=1311';
-import {tube} from './tube.js?v=1311';
-import {wave} from './wave.js?v=1311';
+import {player} from './audio.js?v=1320';
+import {chance, dice} from './dice.js?v=1320';
+import {castOf, claimed, rotation} from './cast.js?v=1320';
+import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=1320';
+import {orbit, strokes, apart} from './orbit.js?v=1320';
+import {picker} from './picker.js?v=1320';
+import {read, write} from './store.js?v=1320';
+import {tube} from './tube.js?v=1320';
+import {wave} from './wave.js?v=1320';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
                   k:'Zklidnění', u:'Gradace', d:'Vrchol', o:'Závěr', e:'Konec'};
-const generation = 18, guests = 13;     // of the composer in the engine, and the first one with a leader and a guest
+const generation = 19, guests = 13, bands = 19;     // of the composer in the engine, the first one with two genres in a song and the first one where they are one band
 const turns = rotation();
-/** One genre leads a song and another one comes as its guest. `asked` leads now, otherwise they take turns by their shares.
- * A mix that has just been `chosen` begins with a song that is sung, if it has one. */
+/** One genre writes a song and the others play in the same band. `asked` writes this one, otherwise they take turns by
+ * their shares. A mix that has just been `chosen` begins with a song that is sung, if it has one. */
 const newTrack = (mix, asked, chosen) => ({seed: turns.seed(mix, asked, chosen), mix, gen: generation});
-/** [leader, first guest]. In songs from before version 1.26 all the genres played at once. */
-const cast = song => song.gen >= guests && song.mix.length > 1 ? castOf(song.changes?.[0][1] ?? song.mix, song.seed) : [];
+/** The genres that play a song, up to three. In songs from before version 1.26 nobody can say who plays what. */
+const cast = song => song.gen >= guests && song.mix.length > 1 ? castOf(song.changes?.[0][1] ?? song.mix, song.seed, song.gen < bands ? 2 : 3) : [];
 const same = (a,b) => a.seed === b.seed && JSON.stringify(a.changes ?? a.mix) === JSON.stringify(b.changes ?? b.mix);
 const rainbow = families.map(family => ({color: byId.get(family.sign).color, share: 1 / families.length}));
 function loadTracks(key) {
@@ -62,14 +62,8 @@ const parts = tube($('tube'), {
   moving: paint,
   balance(mix) {
     if (!skilled) write('skilled', skilled = true);
-    const [leader] = cast(track), asked = claimed(track.mix, mix, leader);
-    if (asked && asked !== leader || !started) {
-      // The largest share takes the lead at once, with a band of its own.
-      const undo = returning();
-      change(mix, playing);
-      if (asked) note('Nejvíc teď hraje ' + byId.get(asked).name, 'Vrátit', undo);
-      return;
-    }
+    if (!started) return change(mix, playing);
+    // The song goes on, from the next bar in another balance.
     const before = (track.changes ?? [[0, track.mix]]).filter(([bar]) => !bar || bar <= currentBar);
     select({...track, mix, changes: [...before, [currentBar + 1, mix]]}, {bar: currentBar, cue: 'bar'});
   },
@@ -107,7 +101,7 @@ function toggle(id) {
 /** A new choice brings a new song, and a choice is meant to be heard. */
 function change(mix, sound = true) {
   if (!mix.length) return hush();
-  select(newTrack(mix, claimed(track.mix, mix, cast(track)[0]), true));
+  select(newTrack(mix, claimed(track.mix, mix), true));
   if (sound && !playing) setPlaying(true);
 }
 /** The way back to exactly what is playing now. */
@@ -120,23 +114,29 @@ function returning() {
   };
 }
 
-/** [leader, guest] in the bar that is being heard. Several guests take turns, and until the song is written only the first one is known. */
-const duo = () => score?.bars[currentBar]?.cast ?? cast(track);
-const hue = id => byId.get(id).color, beside = (leader, guest) => apart(hue(leader), hue(guest));
-/** Whose bar it is: the band's, the guest's on the stage, or both. */
-function colorsOf({cast: [leader, guest], way}) {
-  if (!guest) return undefined;
-  return way === 'g' ? [beside(leader, guest)] : 'sftu'.includes(way) ? [hue(leader), beside(leader, guest)] : [hue(leader)];
+/** Who plays in the bar that is being heard, in the order of the numbers that its notes carry. */
+const company = () => score?.bars[currentBar]?.cast ?? cast(track);
+const hue = id => byId.get(id).color;
+/** Those of them in the order of the mix, from left to right, and a colour for each that differs from the others. */
+function lineup(ids, mix = track.mix) {
+  const order = [...new Set([...mix.map(([id]) => id), ...ids])].filter(id => ids.includes(id)), colors = apart(order.map(hue));
+  return new Map(order.map((id, i) => [id, colors[i]]));
+}
+/** Whose bar it is: all of them play together. In songs from before version 1.32 the band had a guest for a while. */
+function colorsOf({cast: ids, way}) {
+  if (!ids.length) return undefined;
+  const colors = lineup(ids);
+  return (way === 'b' || 'sftu'.includes(way) ? ids : [ids[+(way === 'g')]]).map(id => colors.get(id));
 }
 /** Colours of the mix. The time line and the tube go through the genres in the same order. */
 function paint(mix) {
-  const [leader, guest] = duo();
-  const lead = leader ?? mix.reduce((a, b) => b[1] > a[1] ? b : a, [null, 0])[0];
-  document.documentElement.style.setProperty('--lead', lead ? byId.get(lead).color : '#8a8ca3');
-  // The leader's arc is on the left and the guest's on the right, like their signs.
-  const side = ([id]) => id === guest ? 0 : id === leader ? 2 : 1;
-  const arcs = (guest ? [...mix].sort((a, b) => side(a) - side(b)) : mix).map(([id, n]) => ({color: byId.get(id).color, share: n / 100}));
-  if (guest) ring.mix(arcs, arcs.length - 1, 0); else ring.mix(mix.length ? arcs : rainbow);
+  const [lead] = mix.reduce((a, b) => b[1] > a[1] ? b : a, [null, 0]), ids = company(), colors = lineup(ids, mix);
+  document.documentElement.style.setProperty('--lead', lead ? hue(lead) : '#8a8ca3');
+  // The first arc is on the left and the last one on the right, like their signs. Those who wait are at the bottom.
+  const [left, ...others] = mix.filter(([id]) => colors.has(id));
+  const around = left ? [...others.reverse(), ...mix.filter(([id]) => !colors.has(id)), left] : mix;
+  ring.mix(mix.length ? around.map(([id, n]) => ({color: colors.get(id) ?? hue(id), share: n / 100})) : rainbow,
+    left ? ids.map(id => around.findIndex(([key]) => key === id)) : []);
   line.colors(mix.map(([id, n]) => [byId.get(id).color, n / 100]));
 }
 /** A name that never breaks between two lines. */
@@ -154,26 +154,26 @@ function labels(ids, color = hue) {
   return box;
 }
 /** In the ring: the genres that play together, as equals. Those who wait for their song are small below. */
-function pair([leader, guest], mix) {
-  const color = id => id === guest ? beside(leader, guest) : hue(id);
+function crew(colors, mix) {
   const box = document.createElement('span');
-  box.className = 'pair';
-  for (const id of [leader, guest]) {
+  box.className = 'crew';
+  for (const [id, color] of colors) {
     box.insertAdjacentHTML('beforeend', '<span>' + sign(id) + '</span>');
-    box.lastChild.style.setProperty('--color', color(id));
+    box.lastChild.style.setProperty('--color', color);
   }
-  const rest = mix.map(([id]) => id).filter(id => id !== leader && id !== guest), later = lights(rest);
+  const rest = mix.map(([id]) => id).filter(id => !colors.has(id)), later = lights(rest);
   later.classList.add('later');
-  return [box, labels([leader, guest], color), ...(rest.length ? [later] : [])];
+  return [box, labels([...colors.keys()], id => colors.get(id)), ...(rest.length ? [later] : [])];
 }
 let shown;             // whose names are in the ring
 function names(mix) {
   paint(mix);
-  const two = duo(), ids = [...mix].sort((a, b) => b[1] - a[1]).map(([id]) => id);
-  $('names').replaceChildren(...(two.length ? pair(two, mix) : mix.length ? [lights(mix.map(([id]) => id)), labels(ids)] : ['Co chceš slyšet?']));
-  $('names').dataset.count = two.length ? 'two' : mix.length;
-  ring.dancers([...$('names').querySelectorAll('.pair .sign')]);
-  shown = String(two);
+  const ids = company(), colors = lineup(ids, mix), sorted = [...mix].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  $('names').replaceChildren(...(colors.size ? crew(colors, mix) : mix.length ? [lights(mix.map(([id]) => id)), labels(sorted)] : ['Co chceš slyšet?']));
+  $('names').dataset.count = colors.size ? 'crew' + colors.size : mix.length;
+  const signs = [...$('names').querySelectorAll('.crew .sign')], order = [...colors.keys()];
+  ring.dancers(ids.map(id => signs[order.indexOf(id)]).filter(Boolean));
+  shown = String(ids);
 }
 function show(mix) {
   parts.show(mix);
@@ -189,7 +189,7 @@ function show(mix) {
 }
 /** One line if it can be read, with smaller letters for several shares. Only long names get a second line. */
 function fit() {
-  for (const name of $('names').querySelectorAll('.pair + .labels span')) {
+  for (const name of $('names').querySelectorAll('.crew + .labels span')) {
     name.style.fontSize = '';
     const text = document.createRange();
     text.selectNodeContents(name);
@@ -486,11 +486,11 @@ function library(favorites) {
     row.innerHTML = '<button class="open"><span class="song-name"></span></button>' +
       '<button class="heart"><svg><use href="#i-heart"/></svg></button>';
     const description = document.createElement('small');
-    const two = cast(song);
-    description.textContent = two.length ? two.map(whole).join(' + ')
+    const crew = [...lineup(cast(song), song.mix).keys()];
+    description.textContent = crew.length ? crew.map(whole).join(' + ')
       : song.mix.map(([id,n]) => whole(id) + '\u00a0' + n + '\u00a0%').join('\u00a0· ');
     row.querySelector('.song-name').append(song.title, description);
-    row.firstChild.prepend(lights(two.length ? two : [...song.mix].sort((a,b) => b[1] - a[1]).slice(0, 3).map(([id]) => id)));
+    row.firstChild.prepend(lights(crew.length ? crew : [...song.mix].sort((a,b) => b[1] - a[1]).slice(0, 3).map(([id]) => id)));
     row.querySelector('.open').onclick = () => {
       $('collection').close();
       openTrack(song);

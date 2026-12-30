@@ -139,13 +139,7 @@ class PlayerTest {
         }
     }
 
-    /** One of the two leads. As long as it keeps the larger share, the piece goes on. */
     private val duo = Tuning.of("techno" to 50, "house" to 50)
-
-    /** [duo] with this share for whoever leads now. */
-    private fun led(share: Float): Tuning = main {
-        duo.divided(0, if (playback.cast.value!!.leader.id == duo.mix[0].style) share else 1 - share)
-    }
 
     /** Playback survives between tests. Start a new piece with short, predictable bars. */
     private fun freshPiece(tuning: Tuning = Tuning.of("techno" to 1)): Piece {
@@ -199,9 +193,11 @@ class PlayerTest {
             Log.i("MusicTest", "$label heard after $elapsed ms, bar ${now.pieceBar}, previous bar ${before.barSeconds} s")
             val limit = if (warm) 4_000L else 10_000L
             assertTrue("$label took $elapsed ms", elapsed < limit)
-            assertTrue(now.leader in expected && now.guest in expected && now.leader != now.guest)
-            assertEquals(setOf(now.leader), (0 until Now.ROLES).map(now::assigned).filter { it >= 0 }.toSet())
-            main { playback.cast.value!!.run { assertEquals(listOf(now.leader, now.guest), listOf(leader.index, guest.index)) } }
+            val cast = now.cast.filter { it >= 0 }
+            assertEquals("everybody plays", expected, cast.toSet())
+            val chairs = (0 until Now.ROLES).map(now::assigned).filter { it >= 0 }
+            assertTrue("$chairs", cast[0] in chairs && cast.containsAll(chairs))
+            main { assertEquals(cast, playback.cast.value!!.players.map { it.index }) }
             assertEquals(target, main { playback.library.tuning.value })
         }
 
@@ -246,10 +242,9 @@ class PlayerTest {
         until("a few bars pass", 30) { heardBar() >= 2 && playback.piece.value?.seed == piece.seed }
         val back = main { playback.returning() }
         main { playback.toggleGenre("house") }
-        assertEquals("whoever was added leads", "house", main { playback.cast.value?.leader?.id })
+        assertEquals("whoever was added writes the piece", listOf("house", alone.mix.single().style), main { playback.cast.value?.players?.map { it.id } })
         until("a new piece with house", 25) { controller.isPlaying && playback.piece.value?.tuning == alone.toggle("house") }
-        assertEquals(playback.catalog.index("house"), heard().leader)
-        assertEquals(piece.tuning.mix.single().style, main { playback.cast.value?.guest?.id })
+        assertEquals(playback.catalog.index("house"), heard().cast[0])
         main(back)
         until("the old piece returns", 25) { controller.isPlaying && playback.piece.value?.seed == piece.seed }
         assertTrue("it starts over", heard().pieceBar >= 2)
@@ -267,36 +262,24 @@ class PlayerTest {
         assertEquals(alone, main { playback.library.tuning.value })
     }
 
-    /** A finger on the divide: the piece goes on until the guest has the larger share. Then the guest leads, with a way back. */
+    /** A finger on the divide: the piece goes on with the same band, whoever has the larger share. */
     @Test
-    fun theLargerShareTakesTheLead() {
+    fun otherSharesNeverInterruptThePiece() {
         val piece = freshPiece(duo)
-        val (leader, guest) = main { playback.cast.value!! }
-        assertEquals(listOf(leader.index, guest.index), heard().run { listOf(this.leader, this.guest) })
-        val more = led(0.65f)
-        val less = led(0.4f)
-        var taken: String? = null
+        val cast = main { playback.cast.value!! }
+        assertEquals(cast.players.map { it.index }, heard().cast.filter { it >= 0 })
         until("a bar passes") { heardBar() >= 1 }
-        main {
-            for (share in listOf(0.55f, 0.7f)) playback.drag(duo.divided(0, share))
-            playback.drag(more)
-            playback.settle { taken = it.id }
+        for ((n, wish) in listOf(duo.divided(0, 0.7f), duo.divided(0, 0.25f)).withIndex()) {
+            main {
+                for (share in listOf(0.55f, 0.6f)) playback.drag(duo.divided(0, share))
+                playback.drag(wish)
+                playback.settle()
+            }
+            until("the shares reach the piece") { playback.audible.value == wish && playback.piece.value?.changes?.getOrNull(n)?.tuning == wish }
+            assertEquals(piece.seed, main { playback.piece.value!!.seed })
+            assertEquals(cast, main { playback.cast.value })
+            assertEquals(cast.players.map { it.index }, heard().cast.filter { it >= 0 })
         }
-        until("the shares reach the piece") { playback.audible.value == more && playback.piece.value?.changes?.singleOrNull()?.tuning == more }
-        assertEquals(piece.seed, main { playback.piece.value!!.seed })
-        assertEquals(null, taken)
-        val back = main { playback.returning() }
-        main {
-            playback.drag(less)
-            assertEquals(leader, playback.cast.value!!.leader)
-            playback.settle { taken = it.id }
-        }
-        assertEquals(guest.id, taken)
-        until("the guest leads a piece of its own", 25) { playback.piece.value!!.run { seed != piece.seed && tuning == less } }
-        assertEquals(listOf(guest.index, leader.index), heard().run { listOf(this.leader, this.guest) })
-        main(back)
-        until("the old piece returns", 25) { playback.piece.value?.seed == piece.seed && playback.library.tuning.value == more }
-        assertEquals(leader, main { playback.cast.value!!.leader })
     }
 
     /** The ring gets every note at the moment when it leaves the speaker. */
@@ -311,9 +294,9 @@ class PlayerTest {
             val now = playback.heard()
             val n = playback.struck(last, now, out)
             for (i in 0 until n) {
-                val (age, kind, key, strength, guest) = out.sliceArray(5 * i until 5 * i + 5)
+                val (age, kind, key, strength, who) = out.sliceArray(5 * i until 5 * i + 5)
                 assertTrue("a note $age s old", age >= 0 && age <= (now - last) / playback.rate.toFloat() + 0.001f)
-                assertTrue(kind.toInt() in 0..5 && key in 0f..127f && strength > 0 && strength <= 1 && (guest == 0f || guest == 1f))
+                assertTrue(kind.toInt() in 0..5 && key in 0f..127f && strength > 0 && strength <= 1 && (who == 0f || who == 1f))
                 kinds += kind.toInt()
             }
             assertEquals("the same notes come again", 0, playback.struck(now, now, out))
@@ -460,7 +443,7 @@ class PlayerTest {
         val now = Now()
         // Leave time to observe the initial tuning on replay, even on a slow device.
         until("first bar completed") { playback.now(now) && now.pieceBar >= 1 }
-        val changed = led(0.6f)
+        val changed = duo.divided(0, 0.6f)
         main { playback.tune(changed) }
         until("change reaches the speaker") {
             playback.audible.value == changed && playback.piece.value?.changes?.lastOrNull()?.tuning == changed
@@ -503,9 +486,9 @@ class PlayerTest {
     @Test
     fun seekingWithinAFavouriteKeepsTheTimerAndEditingLeavesTheOriginalIntact() {
         val initial = freshPiece(duo)
-        val middle = led(0.6f)
-        val later = led(0.7f)
-        val manual = led(0.8f)
+        val middle = duo.divided(0, 0.6f)
+        val later = duo.divided(0, 0.7f)
+        val manual = duo.divided(0, 0.8f)
         val saved = initial.copy(changes = listOf(
             TuningChange(4, middle), TuningChange(12, later), TuningChange(24, initial.tuning),
         ))
@@ -563,8 +546,8 @@ class PlayerTest {
     @Test
     fun lastSeekWinsAndPauseSurvivesItsPreparation() {
         val original = freshPiece(duo)
-        val middle = led(0.6f)
-        val edited = led(0.65f)
+        val middle = duo.divided(0, 0.6f)
+        val edited = duo.divided(0, 0.65f)
         val target = original.copy(changes = listOf(TuningChange(4, middle), TuningChange(20, original.tuning)))
         main {
             playback.pause()
@@ -623,7 +606,7 @@ class PlayerTest {
 
     private fun checkEditedReplay(generation: Int) {
         val current = freshPiece(duo)
-        val target = led(0.6f)
+        val target = duo.divided(0, 0.6f)
         assertEquals(CURRENT_GENERATION, current.generation)
         val saved = current.copy(generation = generation)
         val now = Now()
