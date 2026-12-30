@@ -102,7 +102,7 @@ def foreign(b):
     for op, i1, i2, j1, j2 in SequenceMatcher(None, want, have, autojunk=False).get_opcodes():
         if op in ('insert', 'replace') and (j2 - j1) - (i2 - i1) >= 3: out += [h for h in have[j1:j2] if len(h) > 2 and max((SequenceMatcher(None, h, w).ratio() for w in near), default=0) < .7]
     return out
-RELEASED = 16                                                  # the last generation of the composer (compose.h) that people have
+RELEASED = 17                                                  # the last generation of the composer (compose.h) that people have
 
 def book():
     """what stands in singers.inc now"""
@@ -116,6 +116,9 @@ def line(r): return f"    {{{r['start']}, {r['beat']:.2f}f, {r['in']:.2f}f, {r['
 def last(b):
     """the beat on which the last word begins"""
     return max((x for w in b['words'] if b['inn'] - .3 < (x := (w['a'] - b['down']) / b['beat']) < b['out'] - .1), default=0)
+def halve(b, sung=True):
+    """the first two of four lines rhyme, so they stand on their own"""
+    b.update(bars=4, out=b['split'][0], split=None, chords=b['chords'][:16]); b['hold'] = sung and b['out'] > 4 * b['bars'] + 1.4; return b
 def blocks_of(name, c, whole=False):
     """everything place.py found in a take, with its words and its chords"""
     f = f'{here}/stems/{name}'
@@ -126,10 +129,9 @@ def blocks_of(name, c, whole=False):
         if harmony: c['key'], c['minor'] = harmony['key'], harmony['minor']
         while b['inn'] > 2.6 and b['bars'] == 8 and not harmony:                    # it began a bar later than the beat counter thought
             b['down'] += 4 * b['beat']; b['inn'] -= 4; b['out'] -= 4; b['split'] = [x - 4 for x in b['split']] if b.get('split') else None
-        # The last line may run out of the eight bars. The first two rhyme, so they stand on their own.
-        if harmony and not whole and b['bars'] == 8 and last(b) >= 32.7 and b.get('split') and 8 < b['split'][0] < 16.7:
-            b.update(bars=4, out=b['split'][0], split=None, chords=b['chords'][:16])
         b['hold'] = bool(c.get('sung')) and b['out'] > 4 * b['bars'] + 1.4
+        # The last line may run out of the eight bars.
+        if harmony and not whole and b['bars'] == 8 and last(b) >= 32.7 and b.get('split') and 8 < b['split'][0] < 16.7: halve(b)
     return out
 def usable(who, c, b):
     """are these words clear, in time and at their place in the bar"""
@@ -180,13 +182,15 @@ if __name__ == '__main__':
         if old.get('sign') == sign and path.exists() and path.stat().st_size == old['size'] and '--again' not in sys.argv:
             rows, blocks, more, bpm, seconds = old['rows'], old['blocks'], old['more'], old['bpm'], old['seconds']; c.update(old['tune']); kept = blocks[:len(blocks) - len(more)]; zones = parts = None
         else:
-            for text, take, down, *_ in source.get(who, [])[:len(was['lines'])] if was else []: kept.append(next(b for b in blocks_of(take, c, True) if b['text'] == text and abs(b['down'] - down) < .002))
+            for text, take, down, _, bars, *_ in source.get(who, [])[:len(was['lines'])] if was else []:
+                b = next(b for b in blocks_of(take, c, True) if b['text'] == text and abs(b['down'] - down) < .002); kept.append(halve(b) if bars == 4 and b['bars'] == 8 else b)
             more, bpm = choose(who, c, [b for b in kept if b['text'] not in c.get('retire', [])], was and was['bpm']); blocks = kept + more
             if not blocks: print(who + ': nothing usable yet'); path.unlink(missing_ok=True); continue
             zones, parts, rows = render(c, blocks); seconds = sum(len(x) for x in parts) / SR
         # Words that retire stay in their place for the saved songs, and nobody chooses them any more.
-        before = [line({**r, 'use': 'h' if b['hook'] else 'v'}) for r, b in zip(rows, kept)]
-        for r, b in zip(rows, kept): r['use'] = '-' if b['text'] in c.get('retire', []) else r['use']
+        gone = [", '-', " in l for l in was['lines']] if was else []
+        before = [line({**r, 'use': '-' if g else 'h' if b['hook'] else 'v'}) for r, b, g in zip(rows, kept, gone)]
+        for r, b, g in zip(rows, kept, gone): r['use'] = '-' if g or b['text'] in c.get('retire', []) else r['use']
         e = dict(id=who, genres=c['genres'], bpm=bpm, key=c.get('key', -1) if c.get('sung') else -1, minor=bool(c.get('minor')), level=c.get('level', 0), since=RELEASED + 1, until=99, lines=[line(r) for r in rows])
         if was:
             if before != was['lines']: sys.exit(f'{who}: the blocks that people already have would change')

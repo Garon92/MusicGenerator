@@ -948,7 +948,7 @@ void Composer::lead(BarOut& o) {
     if (!pianist && !clock.on && (L == 's' || L == 'c')) {
         uint64_t who = combine(pieceSeed, L == 's' ? 300 + (uint64_t)sec * 2 + (uint64_t)(S.bars >= 24 && bar >= S.bars / 2) : 299);
         std::string b;
-        int p = choosePatch(have, spec, RLead, who, develop ? slots[CComp].planned : slots[CComp].patch, &b);
+        int p = soloist(who, develop ? slots[CComp].planned : slots[CComp].patch, &b);
         if (p >= 0 && Rng(combine(who, 1)).chance(0.35f + 0.6f * spec.variety)) setSlot(o, CLead, p, b, -5.5f);
     }
     if (layer[RLead] <= 0) { counter(wantCounter); return; }

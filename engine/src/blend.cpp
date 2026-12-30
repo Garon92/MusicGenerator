@@ -636,7 +636,7 @@ void Composer::pickInstruments(BarOut& o, bool all) {
     int comp = -1;
     static const std::pair<Role, int> map[] = {{RBass, CBass}, {RComp, CComp}, {RComp2, CComp2}, {RPad, CPad}, {RArp, CArp}, {RLead, CLead}, {RStab, CStab}};
     for (auto [r, ch] : map) {
-        int p = choosePatch(have, spec, r, pieceSeed, comp, &b);
+        int p = r == RLead ? soloist(pieceSeed, comp, &b) : choosePatch(have, spec, r, pieceSeed, comp, &b);
         if (r == RComp) comp = p;
         float g = kLevel[ch];
         if (r == RBass) g += 20 * std::log10(spec.mix[MBass]);

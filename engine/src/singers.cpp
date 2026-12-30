@@ -68,6 +68,62 @@ uint16_t sungOver(const Block& block, float from, float to, int key) {
     }
     return held;
 }
+static Chord chordOf(char root, char kind, int key) {
+    Chord c;
+    c.root = c.bass = mod(key + (root <= '9' ? root - '0' : root - 'a' + 10), 12);
+    switch (kind) {
+        case 'm': c.third = 3; break;
+        case 'n': c.third = 3, c.seventh = 10; break;
+        case '7': c.seventh = 10; break;
+        case 'j': c.seventh = 11; break;
+        case 'd': c.third = 3, c.fifth = 6; break;
+        case 's': c.third = 5; break;
+        default: break;
+    }
+    return c;
+}
+
+// A second voice takes the nearest tone of the chord that is a third or more away. While the tune only passes by, it goes
+// along the scale, a third away.
+int harmonyAt(const Block& block, int sixteenth, bool minor, bool above) {
+    const std::string_view tune = block.tune, chords = block.chords;
+    const int size = (int)tune.size();
+    if (!size) return 0;
+    auto tone = [&](int k) { return tune[(size_t)k] != '.' && tune[(size_t)k] != '-'; };
+    int k = std::clamp(sixteenth, 0, size - 1), end = k;
+    while (k > 0 && tune[(size_t)k] == '-') --k;
+    if (!tone(k)) {                                            // in a pause everybody gets ready for the next tone
+        while (k < size && !tone(k)) ++k;
+        if (k == size) for (k = size - 1; k > 0 && !tone(k);) --k;
+        if (!tone(k)) return 0;
+    }
+    for (end = k + 1; end < size && tune[(size_t)end] == '-';) ++end;
+    const char c = tune[(size_t)k];
+    const int pitch = c <= 'Z' ? c - 'A' : c - 'a' + 26;
+    const uint16_t scale = scaleMask(0, minor ? Aeolian : Ionian);
+    const uint16_t chord = (size_t)(k / 8 * 2 + 1) < chords.size() ? chordOf(chords[(size_t)(k / 8 * 2)], chords[(size_t)(k / 8 * 2 + 1)], 0).mask() : 0;
+    auto in = [&](uint16_t mask, int d) { return mask >> mod(pitch + (above ? d : -d), 12) & 1; };
+    int far = 0;
+    if (in(chord, 0) || end - k > 2) for (int d = 3; d <= 7 && !far; ++d) if (in(chord, d)) far = d;
+    for (int d = 1, steps = 0; !far && d <= 5; ++d) if (in(scale | chord, d) && ++steps == 2) far = std::max(d, 3);
+    return above ? far : -far;
+}
+Choir choirOf(std::string_view genre) {
+    struct Row { std::string_view genres; Choir choir; };
+    static constexpr Row rows[] = {
+        {" gospel ", {3, .62f, false}},
+        {" sertanejo norteno ", {1, .55f, true}},              // two people sing the whole song together
+        {" banda corrido ranchera mariachi ", {1, .5f, false}},
+        {" country countrypop folk indiefolk folkrock irishfolk celtic acousticpop singersongwriter popballad polka ", {1, .4f, false}},
+        {" bluegrass reggae ska soca salsa merengue cumbia samba pagode afrobeats ", {3, .4f, false}},
+        {" soul motown disco rb neosoul newjackswing nudisco funk ", {3, .34f, false}},
+        {" pop poprock dancepop synthpop electropop indiepop bedroompop kpop jpop citypop mandopop latinpop edm hyperpop ", {3, .3f, false}},
+        {" rock hardrock alternativerock latinrock symphonicmetal newwave indie poppunk progressiverock psychedelicrock ", {1, .32f, false}},
+    };
+    const std::string name = " " + std::string(genre) + " ";
+    for (auto& r : rows) if (r.genres.find(name) != std::string_view::npos) return r.choir;
+    return {};
+}
 std::vector<std::pair<float, Chord>> chordsUnder(const Block& block, int bar, int key) { return chordsUnder(block, (float)bar * 4, 1, key); }
 std::vector<std::pair<float, Chord>> chordsUnder(const Block& block, float from, float stride, int key) {
     std::vector<std::pair<float, Chord>> out;
@@ -75,17 +131,7 @@ std::vector<std::pair<float, Chord>> chordsUnder(const Block& block, float from,
     for (int half = std::max(0, (int)std::floor(from / 2 + .01f)); (float)half * 2 < from + 4 * stride - .01f; ++half) {
         const size_t at = (size_t)half * 2;
         if (at + 1 >= signs.size()) break;
-        Chord c;
-        c.root = c.bass = mod(key + (signs[at] <= '9' ? signs[at] - '0' : signs[at] - 'a' + 10), 12);
-        switch (signs[at + 1]) {
-            case 'm': c.third = 3; break;
-            case 'n': c.third = 3, c.seventh = 10; break;
-            case '7': c.seventh = 10; break;
-            case 'j': c.seventh = 11; break;
-            case 'd': c.third = 3, c.fifth = 6; break;
-            case 's': c.third = 5; break;
-            default: break;
-        }
+        const Chord c = chordOf(signs[at], signs[at + 1], key);
         if (out.empty() || !(out.back().second == c)) out.push_back({std::max(0.f, ((float)half * 2 - from) / stride), c});
     }
     return out;

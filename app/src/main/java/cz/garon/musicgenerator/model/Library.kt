@@ -28,8 +28,9 @@ data class TuningChange(val bar: Int, val tuning: Tuning)
  * One genre leads and another one visits it in 1.26.
  * The guest brings a band of its own and gets its share of the piece in 1.27.
  * People rap and sing in 1.28.
+ * The band answers the singer and second voices join the chorus in 1.31.
  */
-const val CURRENT_GENERATION = 17
+const val CURRENT_GENERATION = 18
 
 /** Since this version a mix has a leader and a guest. Before it all the genres played at once. */
 const val GUEST_GENERATION = 13

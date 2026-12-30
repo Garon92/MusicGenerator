@@ -496,6 +496,7 @@ void Engine::compose(bool early) {
             v.pace = block->beat * n.stride / bf;
             v.tape = block->start + n.from * block->beat + (double)(v.start - f) * v.pace;
             v.bend = n.shift, v.crowd = n.crowd, v.loud = n.loud;
+            v.block = block, v.minor = who->minor, v.parts = n.parts, v.choir = n.choir;
         }
         // Alternate the takes of each string, key or drum independently.
         // A four-note chord must not use the same four recordings forever.

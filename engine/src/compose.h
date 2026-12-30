@@ -52,6 +52,8 @@ struct NoteOut {
     float shift = 0, crowd = 0;  // words: semitones, and how much of a crowd joins in
     float loud = 0;              // words: dB against the desk
     int singer = -1;             // words: who performs them
+    int parts = 0;               // words: who sings along above (1) and below (2) the tune
+    float choir = 0;             // and how loud
 };
 struct ChannelSet { int ch; int patch; std::string bank; float gain, pan, rev, dly, low = 0, high = 0, corner = 5000; int strokes = -1; float tune = 0; bool solo = false; };   // solo: heard like the tune, on any channel
 // How the drums of a given kit begin and die away in one genre, against the bare recording.
@@ -103,7 +105,9 @@ inline constexpr int VoiceGeneration = 15;
 inline constexpr int SongGeneration = 16;
 // A singer visits other bands, too, and a genre that has few songs plays more on its own.
 inline constexpr int RepertoireGeneration = 17;
-inline constexpr int CurrentGeneration = RepertoireGeneration;
+// The band replies to a singer between the lines.
+inline constexpr int ReplyGeneration = 18;
+inline constexpr int CurrentGeneration = ReplyGeneration;
 
 // Several genres never play all at once. One leads the piece with its whole band and another one visits it. The shares
 // are odds: a genre with 60 % leads six pieces out of ten. The same seed and shares always give the same two, and a
@@ -449,6 +453,9 @@ private:
     std::vector<char> spokenIn() const;                        // the sixteenths of this bar that belong to the words
     void makeRoom(std::vector<NoteOut>& notes, const std::vector<char>& taken, int patch, bool voices) const;
     void makeRoom(BarOut& o);
+    bool sungAt(int step) const;
+    void replySinger(BarOut& o);                               // what the band says between the lines (replies.cpp)
+    int soloist(uint64_t seed, int avoid, std::string* bank) const;     // the instrument that has the tune when nobody sings it
     void microphones(BarOut& o);
     void words(BarOut& o);
 

@@ -26,10 +26,12 @@ static void instrumental(Composer& c, int count) {
 static int bandOf(std::string_view id) { return scenes()[(size_t)styleIndex(id)].scene ? GenreGeneration : CurrentGeneration; }
 // Until version 1.25 all the genres of a mix played at once. The checks of that way of mixing keep to it, see duet.h for the new one.
 static constexpr int Mixed = SceneGeneration;
-template <class F> static void spread(int n, F f) {        // runs f(0..n-1) on all cores
+template <class F> static void spread(int n, F f) {        // runs f(0..n-1) on all cores, or on as many as MG_CORES says
     std::atomic<int> next{0};
     std::vector<std::thread> t;
-    for (unsigned k = 0; k < std::max(2u, std::thread::hardware_concurrency() - 1); k++) t.emplace_back([&] { for (int i; (i = next++) < n;) f(i); });
+    const char* some = std::getenv("MG_CORES");
+    const unsigned cores = some ? (unsigned)std::max(1, std::atoi(some)) : std::max(2u, std::thread::hardware_concurrency() - 1);
+    for (unsigned k = 0; k < cores; k++) t.emplace_back([&] { for (int i; (i = next++) < n;) f(i); });
     for (auto& x : t) x.join();
 }
 static bool sameBar(const BarOut& a, const BarOut& b) {

@@ -375,7 +375,7 @@ struct Stage {
             const int root = how.onChord ? nearestInMask(centre, (uint16_t)(1u << mod(h.root, 12))) : home;
             int pitch = stepInMask(root, m, degree - 1) + bend + 12 * octave;
             // A riff stays in its key while chords pass above it.
-            if (!how.onChord && !h.has(pitch) && arrives(at)) pitch = nearestInMask(pitch, (uint16_t)(1u << mod(h.bass, 12)));
+            if ((!how.onChord || (ch == CBass && c.generation >= ReplyGeneration)) && !h.has(pitch) && arrives(at)) pitch = nearestInMask(pitch, (uint16_t)(1u << mod(h.bass, 12)));
             for (int top : {0, 7, 12}) {
                 if (top && (palm > 0 || how.stack < (top == 7 ? 1 : 2))) continue;
                 auto* q = put(ch, at, dur, (float)(pitch + top), vel * (top ? 0.9f : 1.f), how.ms + 0.25f * (float)top);

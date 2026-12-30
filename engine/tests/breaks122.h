@@ -43,6 +43,7 @@ static void testBreaks122() {
     for (const char* genre : {"dnb", "garage"}) for (int seed = 1; seed <= 12; ++seed) {
         Composer c(seed);
         c.set(mixOf({{genre,1}}));
+        if (std::string_view(genre)=="garage") instrumental(c, seed);        // the cuts take the place of a singer
         for (auto bar=c.next(); bar.info.piece == 0; bar=c.next()) {
             if (bar.info.section != 'd') continue;
             if (std::string_view(genre)=="dnb") {

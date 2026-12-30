@@ -66,6 +66,8 @@ float Composer::dynamics(MixState& mix) const {
             db = lerp(-0.65f, -2.7f, x);
             break;
     }
+    // The band leaves more room under a singer who tells a story, and joins in when everybody sings.
+    if (generation >= ReplyGeneration && tuneful()) db += s.peak >= 0 ? .6f : l == 'a' ? -.35f : 0.f;
     // An exposed piano or a wash of strings already has a large natural
     // dynamic range. Keep a light touch audible without a rhythm section.
     if (spec.src[RKick] < 0 && spec.src[RBass] < 0) {

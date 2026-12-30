@@ -46,7 +46,8 @@ static void testRoots() {
                         return n.ch / 2 == ch && (key < 0 || n.key == key) && std::abs(n.beat - beat) < 0.1f;
                     });
                 };
-                if (id == "salsa" || id == "afrobeat") {
+                // In a song the soloist answers the singer, and the section may land on the last note with him.
+                if ((id == "salsa" || id == "afrobeat") && !info.voiced) {
                     for (const auto& n : b.notes) if (n.ch/2 == CStab) {
                         for (const auto& m : b.notes) if (m.ch/2 == CLead) {
                             CHECK(n.beat != m.beat, "%s: žestě nastoupily současně se sólem", genre);

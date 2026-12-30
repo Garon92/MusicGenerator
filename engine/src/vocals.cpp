@@ -123,7 +123,7 @@ Composer::Vocal Composer::audition(int genre, bool visitor, bool amid) const {
 }
 bool Composer::opensWithSong(int genre) const {
     // Fewer than half of the recordings of these have a singer. Their songs come when their turn comes.
-    static constexpr std::string_view kSometimes = " house electrohouse progressivehouse bigroom nudisco synthwave dub jazz ";
+    static constexpr std::string_view kSometimes = " house techhouse electrohouse progressivehouse bigroom trance liquidfunk nudisco synthwave dub jazz jazzballad bigband dixieland ";
     bool songs = false;
     if (genre >= 0 && kSometimes.find(" " + std::string(book()[(size_t)genre].id) + " ") == std::string_view::npos) for (auto& who : singers()) if (who.performs(book()[(size_t)genre].id, newest)) {
         if (!who.sings()) return false;
@@ -554,6 +554,7 @@ void Composer::makeRoom(BarOut& o) {
     }
     if (!echoes.empty()) playTune(o);
     if (const auto taken = spokenIn(); std::any_of(taken.begin(), taken.end(), [](char x) { return x; })) makeRoom(o.notes, taken, slots[CLead].patch, speaking);
+    replySinger(o);
 }
 
 // Two people, two microphones. Both are set up as soon as one knows that they will be needed.
@@ -579,6 +580,11 @@ void Composer::words(BarOut& o) {
         n.from = from, n.stride = v.stride, n.shift = v.shift, n.crowd = t.crowd, n.guest = t.who == 1, n.singer = v.singer;
         n.loud = voiceLevel(book()[(size_t)v.genre].id);
         if (singers()[(size_t)v.singer].sings()) n.loud += b.use == 'h' ? .9f : -.9f;       // people sing out in a chorus
+        if (const Choir along = choirOf(book()[(size_t)v.genre].id); generation >= ReplyGeneration && singers()[(size_t)v.singer].sings() && (along.always || b.use == 'h')) {
+            // The first time one of them joins the singer, then everybody does.
+            const bool first = b.use == 'h' && std::none_of(turns.begin(), turns.end(), [&](const Turn& x) { return x.who == t.who && x.bar < t.bar - 8 && blockOf(x).use == 'h'; });
+            n.parts = first ? 1 : along.parts, n.choir = along.level * (first ? .8f : 1.f);
+        }
         // The visitor is as far in front of this band as he is in front of his own.
         if (t.who) n.loud += mannerOf(cast.leader).band - mannerOf(cast.guest).band + book()[(size_t)cast.guest].level - o.mix.level;
         o.notes.push_back(n);

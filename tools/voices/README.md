@@ -37,6 +37,13 @@ Kdo ve skladbě vystoupí, kdy rapuje a jak mu kapela udělá místo, určuje [v
 Kdo si vybere žánr, začne písničkou. Kolikátá skladba poslechu to je, stojí v posledních pěti bitech jejího čísla, a web
 si proto po každém sestavení zapíše pořadí písniček do [songs.js](../../docs/player/songs.js).
 Zpívaná píseň s sebou nese tóninu, akordy i tempo a kapela se jí drží. Akordy ale hraje po svém: v punku jako holé kvinty,
-v neo-soulu s nónami. V mixu může zpěvák přijít i jako host doprostřed skladby, když mu sedí tónina a tempo. Pro kontrolu vypíše [who.cpp](who.cpp) průběh skladby a [session.cpp](session.cpp) spočítá, za kolik skladeb se sloka vrátí.
+v neo-soulu s nónami. V mixu může zpěvák přijít i jako host doprostřed skladby, když mu sedí tónina a tempo.
+
+Když se zpěvák nadechne, kapela mu odpoví. Kdo a jak, určuje [replies.cpp](../../engine/src/replies.cpp): v blues kytara, v salse
+trubky, v bachatě rozložený akord, v popu ozvěna konce verše. V refrénu se k němu přidají druhé hlasy. Jsou to tytéž nahrávky
+posunuté na nejbližší tón akordu nad melodií a pod ní, takže se kvůli nim nic navíc nestahuje. Kde který žánr sbor chce a jak hlasitý,
+je v [singers.cpp](../../engine/src/singers.cpp).
+
+Pro kontrolu vypíše [who.cpp](who.cpp) průběh skladby a [session.cpp](session.cpp) spočítá, za kolik skladeb se sloka vrátí.
 [hear.py](hear.py) zapíše, čemu je rozumět v hotové skladbě, [agree.py](agree.py) ověří, že zpěvák ladí s kapelou,
 a [timbre.py](timbre.py) porovná barvu hlasu mezi nahrávkami.

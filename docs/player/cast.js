@@ -1,4 +1,4 @@
-import {songs} from './songs.js?v=130a';
+import {songs} from './songs.js?v=131a';
 
 // Who leads the next song and who comes as a guest. The engine draws both from the seed and the shares, so the draw is
 // repeated here bit by bit (Composer::castOf in engine/src/duet.cpp) and a seed is looked for that gives the right two.

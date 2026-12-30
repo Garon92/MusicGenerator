@@ -6,6 +6,8 @@
 
 namespace mg {
 
+struct Block;
+
 struct Note {
     int64_t start = 0;      // frame
     int64_t gate = 0;       // frames until release
@@ -25,6 +27,10 @@ struct Note {
     double tape = 0, pace = 0;       // a recorded performance: the frame that belongs to the start of this note and how fast the beat runs through the recording
     float crowd = 0;                 // how much of it is heard a second time from the sides
     float loud = 0;                  // dB, how far in front of this band the performer stands
+    const Block* block = nullptr;    // what is performed
+    bool minor = false;
+    int parts = 0;                   // who sings along above (1) and below (2) the tune
+    float choir = 0;                 // and how loud
 };
 
 class Voice {
@@ -58,6 +64,9 @@ private:
     void effect(float* L, float* R, int n);
     void perform(float* L, float* R, int n);
     void keepUp();
+    float tape(double at) const;
+    int alike(int from, int goal, int reach, float& likeness) const;          // the frame around a place that looks most like another one
+    void singAlong(float* L, float* R, int n, double lead, double step, float gain, float ramp);
     float envelope();                                       // amplitude at the next control step
 
     const Patch* p = nullptr;
@@ -81,6 +90,13 @@ private:
     double head = 0, before = 0, beat = 0, pace = 0;        // where a performance is read, where it was read before it jumped, and where the beat of the band is
     float cross = 1, crowd = 0, goal = 1;
     int calm = 0;
+    // The same person once more at another pitch. The recording runs faster or slower and keeps jumping back to where the tune is.
+    struct Mate { double head = 0, before = 0; float cross = 1, ratio = 1, want = 1, gain = 0, dull = 0; int calm = 0, place = -1000; };
+    Mate mates[2];
+    const Block* block = nullptr;
+    bool minor = false;
+    int parts = 0;
+    float along = 0;
     bool damping = false;
     Rng rng;
     float sr = 48000, vel = 0.7f, amp = 1, base = 60, slide = 0, slideTime = 0.05f, swell = 0, mute = 0, panL = 0.7f, panR = 0.7f;

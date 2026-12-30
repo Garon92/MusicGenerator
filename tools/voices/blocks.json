@@ -441,5 +441,232 @@
  "bachataa": [
   ["Si algún vecino te ve pasar,", "bachataa-307", 74.853, 0.47697, 4, -2.17, 11.59],
   ["Vuelve, vuelve, que sin ti no sé,", "bachataa-307", 51.7614, 0.47613, 8, -1.44, 28.52]
+ ],
+ "houseb": [
+  ["Elevator closing on the noise,", "houseb-402", 16.8038, 0.48708, 8, 0.32, 30.38],
+  ["Taxis shine like beetles in the wet,", "houseb-402", 51.9864, 0.491, 8, 0.0, 26.22],
+  ["Hold on to the groove, hold on to me,", "houseb-402", 32.3327, 0.49112, 4, -0.1, 14.31]
+ ],
+ "dangduta1425": [
+  ["Kalau besok abang tak datang,", "dangduta-1425", 69.1567, 0.46892, 8, 0.19, 30.21],
+  ["Goyang, goyang, mari bergoyang,", "dangduta-1425", 85.0984, 0.46868, 8, 0.42, 32.26]
+ ],
+ "electswa": [
+  ["Charlie left his manners in the hall,", "electswa-1419", 10.038, 0.47474, 8, -0.35, 28.19],
+  ["Grandma has a secret gramophone,", "electswa-1419", 41.0219, 0.48071, 8, -0.84, 30.32],
+  ["Half past four, the milkman's at the gate,", "electswa-1419", 67.0142, 0.47988, 4, -0.03, 14.1],
+  ["Swing, baby, swing, till the chandelier", "electswa-1419", 89.7955, 0.4782, 4, -0.49, 12.68]
+ ],
+ "newwava1415": [
+  ["Plastic flowers on the windowsill,", "newwava-1415", 30.5766, 0.46921, 8, 1.7, 29.84],
+  ["Mannequins are watching from the store,", "newwava-1415", 70.6571, 0.46827, 8, -2.15, 33.24],
+  ["Switch it on, switch it on tonight,", "newwava-1415", 87.7283, 0.46895, 8, -0.21, 32.78]
+ ],
+ "irisha1414": [
+  ["She asked me what the box was for,", "irisha-1414", 38.4882, 0.52576, 8, -1.96, 33.04],
+  ["And it's fare you well and fill the glass,", "irisha-1414", 17.4376, 0.5262, 8, -1.14, 32.24]
+ ],
+ "garagea": [
+  ["Got a missed call, got another one,", "garagea-1405", 43.4773, 0.45506, 8, -1.8, 30.86],
+  ["Two steps left and two steps back to me,", "garagea-1405", 93.7263, 0.45452, 8, -0.5, 30.92]
+ ],
+ "bedrooma": [
+  ["I drew your face on the window pane,", "bedrooma-1233", 22.5595, 0.70629, 8, 0.25, 28.23],
+  ["You sent a song and I played it twice,", "bedrooma-1233", 57.1793, 0.70576, 8, -0.62, 28.2],
+  ["It's half past two and the moon is fat,", "bedrooma-1233", 101.6371, 0.70622, 8, -0.51, 28.72],
+  ["I like you more than I like to say,", "bedrooma-233", 71.0348, 0.70584, 8, 1.8, 29.05]
+ ],
+ "dancehalla": [
+  ["Speaker box is heavy, bass is deep,", "dancehalla-1237", 21.3758, 0.62406, 8, -0.95, 28.21],
+  ["Morning come and the street is clean,", "dancehalla-1237", 87.5497, 0.62829, 8, -0.02, 23.48],
+  ["Whine and go down, whine and go down,", "dancehalla-237", 86.902, 0.62444, 4, -0.61, 15.47]
+ ],
+ "bandaa": [
+  ["Vendí el caballo, vendí el sillón,", "bandaa-2312", 33.9573, 0.4542, 8, 2.13, 28.4],
+  ["Échenme otra, que voy a cantar,", "bandaa-2312", 48.489, 0.45419, 8, -1.88, 28.34]
+ ],
+ "pagodea": [
+  ["Os meus amigos falam de mim,", "pagodea-1316", 58.4798, 0.62584, 8, -1.63, 28.6],
+  ["Se amanhã você chegar,", "pagodea-1316", 89.8805, 0.62646, 4, -0.51, 11.24],
+  ["Volta pra roda, vem me ver,", "pagodea-316", 137.5836, 0.63096, 8, -1.05, 28.84]
+ ],
+ "bachataa1307": [
+  ["Te dejé una carta en el balcón,", "bachataa-1307", 16.2907, 0.47607, 8, 0.52, 32.2],
+  ["Si algún vecino te ve pasar,", "bachataa-1307", 67.9088, 0.47821, 8, -0.06, 29.89],
+  ["Vuelve, vuelve, que sin ti no sé,", "bachataa-1307", 51.8254, 0.47274, 8, 0.54, 30.23]
+ ],
+ "swingb": [
+  ["One day I'll buy a silent flute,", "swingb-410", 64.5254, 0.36639, 8, -0.99, 30.67],
+  ["Slide it up and slide it down,", "swingb-410", 49.1788, 0.36493, 8, -0.43, 32.83]
+ ],
+ "popd": [
+  ["Radio is whispering in blue,", "popd-109", 17.7391, 0.48407, 4, -2.84, 15.99],
+  ["Electric, electric, you light up the dark,", "popd-109", 56.4268, 0.48244, 8, -1.05, 30.25]
+ ],
+ "rockb": [
+  ["Now I'm standing where the fire has been,", "rockb-121", 77.5975, 0.51382, 4, -0.23, 14.02],
+  ["Louder, louder, tear the ceiling down,", "rockb-121", 101.39, 0.5129, 8, 0.01, 26.66]
+ ],
+ "countb": [
+  ["Waitress in Denver, she poured me a cup,", "countb-122", 44.1945, 0.49502, 8, -1.04, 29.91],
+  ["And when I get tired and the engine gets slow,", "countb-122", 77.6353, 0.48666, 8, -1.76, 31.45],
+  ["So roll down the window and turn up the sound,", "countb-122", 59.9233, 0.48486, 8, -1.91, 30.27]
+ ],
+ "motownb": [
+  ["Saw you by the bus stop in the sun,", "motownb-204", 16.8235, 0.47643, 8, 1.13, 30.84],
+  ["Got a Sunday jacket, got a ring,", "motownb-204", 72.965, 0.47679, 4, 0.71, 14.46],
+  ["Ooh, you got me, got me on a string,", "motownb-204", 94.1128, 0.48026, 8, -1.78, 30.71]
+ ],
+ "motownc": [
+  ["He's got a blue car, he's got a grin,", "motownc-205", 20.2666, 0.53678, 8, 0.25, 30.73],
+  ["Don't you tell me, don't you tell me no,", "motownc-205", 37.9498, 0.53385, 8, 0.86, 29.96]
+ ],
+ "funkb": [
+  ["Mirror ball and a wooden floor,", "funkb-207", 46.3349, 0.54096, 8, -1.28, 24.49],
+  ["Tell your boss you've got the flu,", "funkb-207", 79.0458, 0.54082, 8, -2.0, 28.9],
+  ["Move it like you mean it, mean it,", "funkb-207", 105.2956, 0.54338, 8, -0.3, 28.64]
+ ],
+ "discob": [
+  ["Glitter falling down on the avenue,", "discob-208", 17.2025, 0.50414, 8, -1.15, 32.13],
+  ["Tonight I'm made of light, I'm made of light,", "discob-208", 62.8024, 0.50439, 8, -0.8, 32.71]
+ ],
+ "rockc": [
+  ["Seven days of highway, seven nights,", "rockc-214", 14.9138, 0.45634, 8, 0.64, 30.29],
+  ["Got a broken string, a broken tooth,", "rockc-214", 45.6475, 0.45454, 8, -1.38, 24.19],
+  ["One day I'll be old and out of tune,", "rockc-214", 71.1067, 0.45429, 4, 1.35, 15.96],
+  ["But when the drums come in, I'm alive,", "rockc-214", 56.5584, 0.45444, 8, 0.18, 32.62]
+ ],
+ "rockd": [
+  ["I cut my hair with the kitchen knife,", "rockd-215", 18.1, 0.5435, 8, -0.63, 27.49],
+  ["The rain is writing on the glass,", "rockd-215", 49.6032, 0.5438, 8, 1.13, 31.22],
+  ["And if you see me on your screen,", "rockd-215", 83.9746, 0.54466, 8, 1.55, 31.92],
+  ["I'm not your mirror, not your wall,", "rockd-215", 66.7253, 0.54417, 8, 0.4, 28.58]
+ ],
+ "rocke": [
+  ["Až nám jednou dojde dech i proud,", "rocke-216", 73.1084, 0.50142, 8, -0.7, 28.58],
+  ["Tak zapni zesilovač a hraj,", "rocke-216", 51.6202, 0.49943, 4, -0.92, 12.53]
+ ],
+ "indieb": [
+  ["I found your postcard in a book,", "indieb-217", 15.9167, 0.55653, 8, 2.09, 32.35],
+  ["The city's cooking in the heat,", "indieb-217", 46.5098, 0.55166, 8, 2.26, 32.29],
+  ["If you come back, I'll be right here,", "indieb-217", 82.1936, 0.55776, 8, -0.27, 29.59],
+  ["And I've been wondering where you go,", "indieb-217", 101.1611, 0.55656, 8, -2.73, 28.39]
+ ],
+ "indiec": [
+  ["Bicycle bells and a broken light,", "indiec-218", 30.7677, 0.47213, 8, -1.63, 24.85],
+  ["We're electric, we're electric kids,", "indiec-218", 42.0947, 0.47295, 8, 1.53, 28.81]
+ ],
+ "punkb": [
+  ["I don't want your job, I don't want your tie,", "punkb-219", 18.6162, 0.36372, 8, -2.41, 30.63],
+  ["Hey, hey, wake up the town,", "punkb-219", 30.4214, 0.36171, 8, -1.83, 26.04]
+ ],
+ "punkc": [
+  ["My mom still asks how you're doing there,", "punkc-220", 32.6633, 0.34141, 8, -1.24, 28.23],
+  ["So long, so long, I'm not okay,", "punkc-220", 74.1079, 0.34098, 8, -1.78, 30.72]
+ ],
+ "countc": [
+  ["Daddy had a truck as old as me,", "countc-222", 23.5499, 0.59832, 8, -0.92, 29.53],
+  ["Sally from the diner poured my cup,", "countc-222", 57.0451, 0.60146, 8, -0.2, 29.46],
+  ["Now I've got a boy who wants to drive,", "countc-222", 89.8263, 0.59681, 8, 0.63, 25.92],
+  ["It's a long road, it's a dirt road home,", "countc-222", 107.6961, 0.59404, 4, -1.61, 13.87]
+ ],
+ "countd": [
+  ["Boots by the window, hat on the bed,", "countd-223", 16.8168, 0.50741, 8, -0.06, 30.04],
+  ["I took the cast iron, took the good chair,", "countd-223", 49.7916, 0.50683, 8, -1.29, 25.82],
+  ["There's a little bar where the river bends,", "countd-223", 81.4173, 0.50721, 8, -1.22, 28.51],
+  ["So I'm gone like a summer storm,", "countd-223", 33.3084, 0.50708, 8, -0.41, 30.12]
+ ],
+ "sswb": [
+  ["You'd laugh to see what I have become,", "sswb-226", 123.9573, 0.79458, 4, -3.36, 9.77],
+  ["And I'm okay, I'm okay, I guess,", "sswb-226", 90.6665, 0.79202, 8, -1.55, 30.32]
+ ],
+ "reggaeb": [
+  ["Big house standing upon the hill,", "reggaeb-227", 61.9128, 0.83699, 8, -1.26, 25.96],
+  ["Easy now, easy now, take it slow,", "reggaeb-227", 84.1112, 0.83066, 8, 1.86, 23.08]
+ ],
+ "edmb": [
+  ["Even tomorrow, even if rain", "edmb-232", 75.6536, 0.46847, 8, 1.9, 32.12],
+  ["Don't let go, don't let go of me,", "edmb-232", 90.6397, 0.46882, 8, 1.63, 32.26]
+ ],
+ "metalb": [
+  ["Under the ice there's a burning light,", "metalb-235", 30.1501, 0.41643, 8, -0.37, 29.8],
+  ["Open the gates, let the winter in,", "metalb-235", 15.1764, 0.4238, 8, 1.9, 32.48]
+ ],
+ "folkb": [
+  ["My grandfather built a wooden boat,", "folkb-1224", 10.9068, 0.65382, 8, -0.69, 28.8],
+  ["The boat is mine, the paint is thin,", "folkb-1224", 93.0401, 0.64702, 8, -1.45, 32.86],
+  ["Row, row, the river's wide,", "folkb-1224", 127.9083, 0.65669, 8, 1.24, 29.62]
+ ],
+ "gospelb": [
+  ["Woke up early, sun was at my door,", "gospelb-1211", 18.3, 0.56009, 8, -1.18, 28.49],
+  ["Old man Johnson threw away his cane,", "gospelb-1211", 57.2589, 0.56022, 8, -0.25, 28.63],
+  ["If you're feeling empty, come on in,", "gospelb-1211", 83.9453, 0.55494, 4, -1.13, 11.88],
+  ["Oh, joy, joy, running down the street,", "gospelb-1211", 106.1325, 0.5562, 4, -1.82, 13.25]
+ ],
+ "discoc": [
+  ["Got a broken zipper, I've got no dime,", "discoc-1209", 44.1823, 0.47965, 8, -1.18, 30.72],
+  ["Bring the strings in higher and drop the bass,", "discoc-1209", 74.894, 0.48409, 8, -1.27, 30.34],
+  ["Keep on moving, keep on moving me,", "discoc-1209", 90.2978, 0.47891, 8, -0.37, 31.7]
+ ],
+ "soulc": [
+  ["Grandpa had a hat and worn out shoes,", "soulc-1203", 15.5458, 0.56803, 8, 0.31, 33.58],
+  ["Now I've got a band and worn out shoes,", "soulc-1203", 82.4079, 0.55236, 4, -2.15, 12.15],
+  ["Let it roll, let it roll, come on,", "soulc-1203", 104.5028, 0.55583, 8, -1.27, 28.85]
+ ],
+ "rnbd": [
+  ["You said you were leaving, I said fine,", "rnbd-1202", 23.2225, 0.70611, 8, 0.09, 29.59],
+  ["Left your yellow sweater on the chair,", "rnbd-1202", 65.2528, 0.70961, 8, 1.76, 29.27],
+  ["Can we rewind, can we rewind,", "rnbd-202", 81.9775, 0.71396, 8, -2.18, 24.29]
+ ],
+ "rnbc": [
+  ["Phone is on the table, upside down,", "rnbc-201", 70.5063, 0.80883, 8, -1.58, 24.74],
+  ["Morning's gonna find us either way,", "rnbc-201", 121.8404, 0.79647, 8, 1.21, 32.97],
+  ["Stay a little, stay a little more,", "rnbc-1201", 74.2001, 0.79102, 8, 0.73, 30.67]
+ ],
+ "punkcz": [
+  ["Učitel říkal, že nebudu nic,", "punkcz-3221", 34.1924, 0.35063, 8, 0.08, 31.57],
+  ["Až budem starý a budem mít hůl,", "punkcz-1221", 60.1739, 0.35041, 8, -0.5, 31.06],
+  ["Hej, hej, vstávat, město spí,", "punkcz-3221", 45.4107, 0.35069, 8, -0.09, 33.27]
+ ],
+ "cityjp": [
+  ["ビルの向こうに月が出て、", "cityjp-1504", 44.0004, 0.5353, 8, -0.82, 30.63],
+  ["朝が来たら夢になる、", "cityjp-1504", 80.7815, 0.53956, 8, -0.04, 29.84],
+  ["真夜中のメロディー、消えないで、", "cityjp-2504", 94.2801, 0.53574, 8, 0.04, 31.51]
+ ],
+ "araba": [
+  ["شربنا الشاي تحت الشجر,", "araba-2509", 45.0436, 0.56088, 8, 1.86, 23.99],
+  ["حبيبي تعال, تعال نغني,", "araba-1509", 75.7195, 0.55555, 8, 0.01, 30.25]
+ ],
+ "operaa": [
+  ["Se questa notte non tornerai,", "operaa-2423", 112.5756, 0.78875, 8, -0.15, 32.31],
+  ["Ah, vieni, vieni, luce del cuore,", "operaa-2423", 43.4925, 0.78039, 8, 0.97, 32.69]
+ ],
+ "turka": [
+  ["Komşu sordu, nerede o diye,", "turka-2424", 66.8887, 0.53623, 8, 1.7, 28.74],
+  ["Gel, gel, bana geri gel,", "turka-2424", 84.2963, 0.54178, 8, -0.03, 30.13]
+ ],
+ "psycha": [
+  ["I saw a garden in a cup of tea,", "psycha-417", 18.3403, 0.56084, 8, -0.71, 30.2],
+  ["A clock was melting slowly on the hill,", "psycha-417", 51.9814, 0.55526, 8, -0.91, 21.97],
+  ["And when I woke, the kettle sang along,", "psycha-417", 85.3927, 0.55959, 4, -1.81, 16.42],
+  ["Open the window, let the colours in,", "psycha-1417", 120.813, 0.5561, 8, -1.89, 28.78]
+ ],
+ "latinpopb": [
+  ["Tengo una guitarra que no afinó,", "latinpopb-304", 21.6893, 0.62225, 8, -0.11, 24.25],
+  ["Voy a abrir la puerta, voy a salir,", "latinpopb-304", 88.5395, 0.62819, 8, 1.97, 28.21],
+  ["Dime que sí, dime que no,", "latinpopb-304", 74.0963, 0.62757, 8, 0.07, 20.21]
+ ],
+ "bachatab": [
+  ["Dile a tu madre que estoy mejor,", "bachatab-308", 78.568, 0.50035, 8, 1.9, 32.64],
+  ["Ay, corazón, no digas que sí,", "bachatab-308", 44.3208, 0.49995, 8, 2.08, 32.16]
+ ],
+ "sertab": [
+  ["Se a saudade um dia bater,", "sertab-318", 69.1493, 0.46837, 8, 0.11, 31.79],
+  ["Hoje eu vou sair, hoje eu vou dançar,", "sertab-318", 53.6758, 0.46883, 8, 1.33, 33.11]
+ ],
+ "polkab": [
+  ["Franta mi řekl, že mě má rád,", "polkab-323", 41.539, 0.4997, 8, -1.78, 28.9],
+  ["Až budu stará, až budu mít hůl,", "polkab-323", 77.4985, 0.49833, 8, -0.28, 30.1],
+  ["Kolem, kolem, dokola,", "polkab-323", 59.5407, 0.49933, 4, 1.02, 16.02]
  ]
 }

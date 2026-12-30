@@ -41,6 +41,10 @@ Syllable syllableAt(const Block& block, int sixteenth);
 struct Sung { float beat, dur; int pitch; float strength; };
 std::vector<Sung> tuneOf(const Block& block, int bar, int key);     // the notes of a bar, for the same key
 uint16_t sungOver(const Block& block, float from, float to, int key);     // the tones held between two beats of a block, bit 0 = C
+int harmonyAt(const Block& block, int sixteenth, bool minor, bool above);  // how far from the tune somebody sings along, in semitones
+// Who sings along where: the voices above (1) and below (2) the tune, how loud, and whether they do so in the verses, too.
+struct Choir { int parts = 0; float level = 0; bool always = false; };
+Choir choirOf(std::string_view genre);
 std::vector<std::pair<float, Chord>> chordsUnder(const Block& block, int bar, int key);     // of a bar of a sung block, for a tune in this key
 std::vector<std::pair<float, Chord>> chordsUnder(const Block& block, float from, float stride, int key);     // of a bar of a band that counts its beat in halves or doubles
 
