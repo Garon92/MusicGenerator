@@ -4,10 +4,12 @@ V mixu sedí v jedné kapele hráči, kteří jsou doma každý v jinak hlasité
 [skladatel](../../engine/src/together.cpp) potřebuje dopředu vědět, jak bude kdo slyšet.
 
 - [`balance.inc`](../../engine/src/balance.inc): jak hlasitá je v každém žánru celá kapela, její bicí, basa, doprovod, melodie a zpěv.
+  Poslední číslo říká, jak silné měly bicí ve verzi 1.32. Podle něj se v mixu vybírá bubeník, proto se už nemění: uložené skladby si tak nechají toho svého.
 - [`instruments.inc`](../../engine/src/instruments.inc): jak hlasitý je který nástroj, když se odečte, jak silně, jak často a jak dlouho hraje.
 
-Obojí je změřené na našich vlastních skladbách, dvou od každého ze 150 žánrů, v LUFS podle ITU-R BS.1770 a před automatickým vyrovnáním hlasitosti.
-Bicí a basa hrají v mixu tak silně jako doma. Doprovod všech žánrů se dohromady srovná na ten, kterému na něm nejvíc záleží, a každý v něm dostane místo podle svého podílu.
+Obojí je změřené na našich vlastních skladbách, čtyřech od každého ze 150 žánrů, v LUFS podle ITU-R BS.1770 a před automatickým vyrovnáním hlasitosti.
+Každý hráč se měří s barvou zvuku, kterou mu dává jeho žánr. Tu si v mixu nechá: mixpult má jednu pro všechny a hráč dostane rozdíl.
+Bicí hrají v mixu tak silně jako doma. Když nad nimi hraje víc kapel než jedna, velký buben a basa zesílí s nimi, aby pod nimi nezůstaly tenké. Doprovod všech žánrů se dohromady srovná na ten, kterému na něm nejvíc záleží, a každý v něm dostane místo podle svého podílu.
 
 ## Jak to zopakovat
 
@@ -18,7 +20,7 @@ tools/balance/build.sh .local/balance
 ```
 
 ```bash
-TABLE=1 .local/balance/stem app/src/main/assets/bank 24 5-6 $(tail -n +2 tools/fidelity/traits.tsv | cut -f1) > .local/balance/songs.tsv
+TABLE=1 .local/balance/stem app/src/main/assets/bank 24 5-8 $(tail -n +2 tools/fidelity/traits.tsv | cut -f1) > .local/balance/songs.tsv
 ```
 
 ```bash

@@ -48,7 +48,8 @@ static void turns() {
         }
         for (auto& [i, x] : five.styles) CHECK(n[i] >= 7 && n[i] <= 11, "%s hraje jen v %d z 15 skladeb pěti žánrů", styles()[(size_t)i].id.c_str(), n[i]);
     }
-    // Whoever has just been asked for writes the next piece. Other shares are another balance of the same band.
+    // Whoever has just been asked for writes the next piece. Other shares are another balance of the same band, until
+    // somebody has clearly more than the author of the piece.
     Composer c(9);
     Settings alone;
     alone.styles = {{reggae, 1.f}};
@@ -57,13 +58,15 @@ static void turns() {
     c.set(two(.5f));
     c.skip();
     CHECK(c.next().info.leader == bossa, "přidaný žánr nevede");
-    CHECK(!c.turnsOver(two(.45f)) && !c.turnsOver(two(.55f)) && !c.turnsOver(two(.9f)), "jiný podíl přerušil skladbu");
+    CHECK(!c.turnsOver(two(.45f)) && !c.turnsOver(two(.57f)) && !c.turnsOver(two(.1f)), "jiný podíl přerušil skladbu");
+    CHECK(c.turnsOver(two(.6f)) && c.turnsOver(two(.9f)), "žánr, který dostal nejvíc, hraje dál v cizí skladbě");
     for (const float share : {.4f, .7f, .2f}) {
         const auto before = c.next().info;
         c.set(two(share));
         const auto after = c.next().info;
         CHECK(after.piece == before.piece && after.pieceBar == before.pieceBar + 1 && after.leader == bossa && after.guest == reggae, "změna podílu přerušila skladbu");
     }
+    CHECK(!c.turnsOver(two(.1f)), "autor skladby ji přerušil sám sobě");
     Settings three = two(.5f);
     three.styles.push_back({techno, .5f});
     CHECK(c.turnsOver(three), "přidaný žánr nezačíná skladbu");
@@ -77,6 +80,33 @@ static void turns() {
         e.setAndSkip(two(.5f), 1);
         CHECK(e.coming().leader == bossa && e.coming().guest == reggae, "žánr přidaný před začátkem nevede");
         CHECK(!e.set(two(.55f), 2) && e.coming().leader >= 0 && e.coming().guest >= 0, "podíl před začátkem přerušil skladbu");
+    }
+    // A finger that goes slowly counts from where the piece began, and a piece of the smaller genre is not lost by a small move.
+    for (uint64_t root = 1; root <= 4; ++root) {
+        Engine e([](const std::string&) { return std::vector<uint8_t>(); }, 48000, root);
+        std::vector<float> sound(2 * 480);
+        std::vector<Info> bars;
+        e.onBar = [&](const BarOut& b, int64_t) { bars.push_back(b.info); };
+        auto play = [&](size_t more) { for (const size_t to = bars.size() + more; bars.size() < to;) e.render(sound.data(), 480); };
+        e.set(two(.7f));
+        play(3);
+        const int author = bars.back().leader, piece = bars.back().piece;
+        CHECK(author == reggae, "70:30 nezačal větší žánr");
+        CHECK(!e.set(two(.6f)) && !e.set(two(.5f)) && !e.set(two(.44f)), "malý posun přerušil skladbu");
+        play(2);
+        CHECK(bars.back().piece == piece && bars.back().leader == reggae, "malý posun vyměnil skladbu");
+        CHECK(e.set(two(.38f)) && e.coming().leader == bossa, "větší žánr nedostal svou skladbu");
+        CHECK(!e.set(two(.3f)), "jeden tah přerušil skladbu dvakrát");
+        play(2);
+        CHECK(bars.back().piece == piece + 1 && bars.back().leader == bossa && bars.back().guest == reggae, "větší žánr nehraje svou skladbu");
+        CHECK(!e.set(two(.2f)) && !e.set(two(.45f)), "autor skladby o ni přišel");
+        play(1);
+        CHECK(bars.back().piece == piece + 1, "autor skladby o ni přišel");
+        // Now and then the smaller one has his turn.
+        e.set(two(.7f));
+        play(2);
+        for (int k = 0; k < 6 && bars.back().leader != bossa; ++k) e.skip(), play(2);
+        CHECK(bars.back().leader == bossa && !e.set(two(.75f)) && e.set(two(.85f)), "skladba menšího žánru");
     }
 }
 
@@ -293,6 +323,12 @@ static void oneBand() {
             const Info& info = o.info;
             length = info.pieceBars;
             CHECK(info.way == 'b' && info.leader == cast.leader && info.guest == cast.guest && info.third == cast.third, "%s: v taktu %d hraje někdo jiný", mix.c_str(), k);
+            CHECK(o.mix.bands == genres, "%s: v taktu %d má svou barvu zvuku %d žánrů", mix.c_str(), k, o.mix.bands);
+            for (int x = 0; x < 5; ++x) {                      // the desk is somewhere between them
+                float low = 99, high = -99;
+                for (int g = 0; g < genres; ++g) low = std::min(low, o.mix.own[g].db[x]), high = std::max(high, o.mix.own[g].db[x]);
+                CHECK(toneOf(o.mix).db[x] > low - .01f && toneOf(o.mix).db[x] < high + .01f, "%s: mixpult má barvu %d mimo oba žánry", mix.c_str(), x);
+            }
             if (!k) CHECK(o.bpm > home.bpmLo * .95 && o.bpm < home.bpmHi * 1.05, "%s: tempo %.0f, které první žánr nezná", mix.c_str(), o.bpm);
             for (auto& x : o.sets) {
                 bank[x.ch] = x.bank;

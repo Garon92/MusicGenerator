@@ -1,5 +1,6 @@
 // Checks of the composer and of the sound: mgtest <bank folder> [name of one test]
 #include <chrono>
+#include <complex>
 #include <cstdio>
 #include <fstream>
 #include <map>
@@ -629,8 +630,10 @@ static Sound listen(const std::vector<float>& x, int sr, size_t from = 0) {
 
 #include "mixer.h"
 #include "charts.h"
+#include "clean.h"
 
 static void sound() {
+    testClean();
     // Every style as sound: level, no clicks, no holes, no overload.
     std::vector<std::string> out(styles().size());
     std::atomic<int> next{0};

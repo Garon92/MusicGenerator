@@ -17,6 +17,12 @@ Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hr
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
 
+**Verze 1.34** má čistší zvuk, i když ho pustíš nahlas do dobrých beden. Sykavky zpěváků neřežou, nástroje při nástupu nelupají,
+varhany, basy a syntezátory už nepřidávají falešné tóny a špičky nepřelezou strop ani mezi vzorky.
+Rappeři a zpěváci jsou víc vepředu, tak jako na nahrávkách svého žánru, a každý žánr si i v mixu nechá svou barvu zvuku.
+**Basy** jdou hlouběji a v žánrech i mixech, ke kterým patří, je jich víc. Dostane-li v mixu při posunu **podílů** některý žánr jasně nejvíc,
+začne od dalšího taktu rovnou jeho skladba.
+
 **Verze 1.33** naučila žánry v mixu **poslouchat se navzájem**. Rytmus mají společný: osm taktů ho udává jeden žánr,
 ostatní ho hrají svým zvukem a potom ho převezme jiný. Pod slovy celá kapela ubere, a když se rapper nadechne, odpoví mu.
 Posun **podílů** je slyšet hned pod prstem.
@@ -140,6 +146,7 @@ Ovládání zůstává dole.
    táhni za předěl mezi dvěma žánry a určíš, čeho bude víc. Křížkem žánr vyhodíš.
 3. Nový výběr začne nejpozději dalším taktem, jakmile jsou připravené nástroje. Když jen změníš podíly,
    skladba hraje dál: poměr hlasitosti slyšíš hned pod prstem a od dalšího taktu se podle něj přeskupí kapela.
+   Dostane-li tím některý žánr jasně nejvíc, začne od dalšího taktu rovnou jeho skladba.
 4. Po každé změně se dole na chvíli ukáže možnost ji vzít zpátky. Skladba se vrátí tam, kde byla.
 5. Tlačítkem **Vyhodit vše** hudba utichne. Jakmile něco vybereš, zase začne hrát.
 6. Kostka **Náhoda** vlevo dole vybere jiný mix a hned ho pustí. Vedle ní je předchozí skladba, **Hrát** a další
@@ -166,6 +173,8 @@ Tóninu, tempo, akordy a stavbu skladby píše jeden z nich a po skladbách se v
 
 **Procenta** určují, kdo v kapele bubnuje, jak dlouho který žánr udává rytmus, kolik má hráčů, jak často skladbu píše a jak je slyšet.
 Hlasitost žánrů se mění hned, jak táhneš za předěl. Jakmile prst zastavíš, přeskupí se od dalšího taktu i kapela.
+Tempo, akordy a stavbu má ale skladba pořád od toho, kdo ji napsal. Když proto jiný žánr dostane jasně víc než on
+(z poměru 50 : 50 zhruba od 60 %), začne od dalšího taktu nová skladba, kterou napsal už ten větší.
 Najednou hrají nejvýš tři žánry. Když jich vybereš víc, vystřídají se v dalších skladbách.
 
 Kdo hraje, vidíš v kruhu nahoře. Každý tón v něm zazáří v barvě žánru, který ho právě zahrál. Ve vlně pod názvem
@@ -290,7 +299,7 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.33.0** používá pro nové skladby [20. generaci skladatele](engine/src/compose.h).
+**Verze 1.34.0** používá pro nové skladby [20. generaci skladatele](engine/src/compose.h).
 Kdo ve skladbě rapuje nebo zpívá, kdy a jak mu kapela udělá místo, určuje [vocals.cpp](engine/src/vocals.cpp).
 Co mu mezi verši odpoví, píše [replies.cpp](engine/src/replies.cpp).
 Kapelu z několika žánrů skládá [together.cpp](engine/src/together.cpp) a jak se její hráči navzájem poslouchají, je v [accord.cpp](engine/src/accord.cpp). Hlasitost hráčů v ní vychází z [měření](tools/balance/README.md).
@@ -315,6 +324,8 @@ Při změně tóniny vychází z původního motivu, takže se po několika změ
 
 **Zvuk** kombinuje [52 bank nástrojů a 121 bank hlasů](app/src/main/assets/bank) s vlastními syntezátory.
 Přehrávač mixuje jednotlivé party v reálném čase s kompresí, dozvukem, ozvěnou a limiterem na výstupu.
+Limiter hlídá i špičky, které vzniknou až mezi vzorky při převodu na zvuk, a drží je asi 1 dB pod stropem. Hluboké basy hrají ze středu.
+Base, která hraje příliš vysoko, přidá přehrávač tichou oktávu pod ni. Sykavky zpěváků a rapperů krotí zvlášť.
 U klavíru plynule přechází mezi sousedními dynamikami. U dlouhých tónů smyčců a dechů hledá
 [skript pro přípravu nahrávek](tools/samples/build_bank.py) místo spojení smyčky až po kompresi do Vorbisu.
 Všechny zvuky jsou součástí APK. Přehrávač načítá nástroje podle potřeby.
@@ -498,6 +509,12 @@ Since version 1.24, 92 genres play from scores written for them, and guest instr
 make the pieces differ more from one another. Version 1.25.1 reworks phonk, big beat, folk rock and folk,
 the four genres that used to measure furthest from released recordings.
 
+Version 1.34 sounds cleaner, also when it is played loud on good speakers. The s of the singers is not sharp any more, instruments start without a tick,
+organs, basses and synthesizers add no false tones, and no peak goes over the ceiling, not even between two samples.
+Rappers and singers stand further in front of the band, as they do on recordings of their genre, and every genre keeps its own tone in a mix.
+The **bass** goes deeper, and there is more of it in the genres and mixes it belongs to. When moving the **shares** of a mix gives one genre clearly the most,
+a piece of its own starts from the next bar.
+
 Version 1.33 teaches the genres of a mix to **listen to one another**. They share one rhythm: for eight bars one genre gives it and
 the others play it with their own sound, then another one takes over. Under words the whole band holds back, and when the rapper
 takes a breath, it answers. Moving the **shares** is heard right under your finger.
@@ -641,7 +658,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.33.0** uses [composer generation 20](engine/src/compose.h) for new pieces, with [rappers and singers](engine/src/vocals.cpp),
+Version **1.34.0** uses [composer generation 20](engine/src/compose.h) for new pieces, with [rappers and singers](engine/src/vocals.cpp),
 [seats the genres of a mix in one band](engine/src/together.cpp) and [makes them listen to one another](engine/src/accord.cpp). The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in

@@ -50,12 +50,12 @@ struct NoteOut {
     uint8_t guest = 0;           // whose player this is: 0 the genre that leads, 1 the second one, 2 the third
     float from = 0, stride = 1;  // words: beats into the block (key) of the performer, and how many of its beats pass in one of the band's
     float shift = 0, crowd = 0;  // words: semitones, and how much of a crowd joins in
-    float loud = 0;              // words: dB against the desk
+    float loud = 0, front = 0;   // words: dB against the desk, and in a mix how much further in front than at home
     int singer = -1;             // words: who performs them
     int parts = 0;               // words: who sings along above (1) and below (2) the tune
     float choir = 0;             // and how loud
 };
-struct ChannelSet { int ch; int patch; std::string bank; float gain, pan, rev, dly, low = 0, high = 0, corner = 5000; int strokes = -1; float tune = 0; bool solo = false; };   // solo: heard like the tune, on any channel
+struct ChannelSet { int ch; int patch; std::string bank; float gain, pan, rev, dly, low = 0, high = 0, corner = 5000; int strokes = -1; float tune = 0; bool solo = false; float silk = -9, under = 0; };   // solo: heard like the tune, on any channel
 // How the drums of a given kit begin and die away in one genre, against the bare recording.
 struct Strokes { const char *style, *kit; Contour kick, snare, hats; };
 const Strokes& strokesAt(int index);
@@ -73,6 +73,7 @@ enum class AutoKind : uint8_t { Cut, Gain, Wobble };
 struct Auto { float beat; int chan; AutoKind kind; float value, beats; };   // chan = part, both slots follow
 struct MixState {
     float lowDb = 0, presenceDb = 0, airDb = 0, spread = 0;
+    float subDb = 0, topDb = 0;                              // the lowest octave and everything above nine kilohertz
     float tape = 0, old = 0;     // how much the pitch wavers, and how old the recording sounds
     float press[3]{};            // how evenly the lows, the middle and the top are filled
     float around = 0;            // the whole band in one small room
@@ -90,7 +91,14 @@ struct MixState {
     int genres[3]{-1, -1, -1};   // who plays, and how much louder or softer each of them is for his share, dB
     float tilt[3]{};
     uint32_t lean = 0;           // the engine's: the last move of the shares by hand that these bars know of
+    int bands = 0;               // how many genres play together, and the tone each of them has in a song of its own
+    struct Tone { float db[5]{}; } own[3];
 };
+// What the desk does to everything but the voices: lows, middle, highs, the lowest octave and the very top, dB.
+inline MixState::Tone toneOf(float bright, float low, float presence, float air, float sub, float top) {
+    return {{(.5f - bright) * 1.5f + low, presence, (bright - .5f) * 9 + air, sub, top}};
+}
+inline MixState::Tone toneOf(const MixState& m) { return toneOf(m.v[MBright], m.lowDb, m.presenceDb, m.airDb, m.subDb, m.topDb); }
 // What a share does to the level of a genre among so many others: 60 to 40 is three decibels, 80 to 20 ten, 90 to 10
 // fifteen. Most of it is the smaller one stepping back, or the bigger one would drown its own drums. The beat, the bass
 // and the words carry everybody else, so they move less.
@@ -394,6 +402,7 @@ private:
     Seat seats[ChanCount];
     std::vector<float> credit, calls;                          // what every genre is still owed of the lead and of the visits
     int fresh = -1;                                            // a genre just asked for leads the next piece
+    std::vector<std::pair<int, float>> written;                // the shares this piece was written for
     BarOut play();
     void turnPage();
     int claimed(const Settings& s) const;
@@ -432,8 +441,8 @@ private:
         int known[3]{-1, -1, -1};                              // the chair of what each genre is known by
         Page page[2];
         // Levels, LUFS and decibels: the fader everything is counted from, how much quieter so many players have to be, what
-        // the players of every genre and the bass and the band's own soloist add to their faders, and how loud it all is without a voice or a tune.
-        float base = 0, level = 0, body[3]{}, bass = 0, lead = 0, rest = -15;
+        // the players of every genre, the bass, what lies at the bottom and the band's own soloist add to their faders, and how loud it all is without a voice or a tune.
+        float base = 0, level = 0, body[3]{}, bass = 0, ground = 0, lead = 0, rest = -15;
         // Since AccordGeneration: what everybody's share does to his level, the bars of the section this is meant for, whose
         // rhythm they have, the player whose figure the others take up, and where somebody else has the last word.
         float tilt[3]{};
@@ -510,7 +519,7 @@ private:
     std::vector<Turn> turns, echoes;                           // where somebody performs, and where the band plays the sung tune without him
     bool speaking = false;                                     // the turn of this bar is being performed
     bool joined = false;                                       // the visitor has come into the middle of this piece
-    int microphone[2] = {-1, -1};                              // who stands at the two microphones
+    int microphone[2] = {-1, -1}, strip[2] = {-1, -1};         // who stands at the two microphones, and the genre they are set up for
     float met = 1;                                             // how far the band has moved its tempo towards a visitor
     static constexpr uint64_t kDeals = 31, kAsked = 32;        // bits of a seed: which piece of a listening it is, and that these genres have just been chosen
     bool chosen = false;                                       // since the last piece began

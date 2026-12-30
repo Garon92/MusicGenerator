@@ -28,8 +28,9 @@ Modely, nahrávky a mezivýsledky jsou v `.local/vox`, který se do repozitáře
    [singers.inc](../../engine/src/singers.inc). Jedna písnička se může složit z několika pokusů téhož hlasu. Sloka, které by
    se useklo poslední slovo, se zkrátí na první dva verše nebo se nepoužije. Vyřadí se i ta, ve které je slyšet sprosté slovo,
    které nikdo nenapsal.
-7. [level.py](level.py) změří, jak hlasitě hlas stojí před kapelou, a zapíše to do
-   [microphones.inc](../../engine/src/microphones.inc).
+7. [level.py](level.py) změří, jak hlasitě hlas stojí před kapelou, porovná to s nahrávkami žánru a zapíše to do
+   [microphones.inc](../../engine/src/microphones.inc). Zbytek dolaďuje společně s barvou hlasu
+   [scenes_voice.inc](../../engine/src/scenes_voice.inc). Po větší změně basů nebo bicích je potřeba to změřit znovu.
 
 Kroky 2 až 5 projede najednou [line.sh](line.sh).
 

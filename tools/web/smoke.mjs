@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { circles, families, styles } from '../../docs/player/catalog.js';
 import { signs } from '../../docs/player/signs.js';
-import { castOf, rotation } from '../../docs/player/cast.js';
+import { castOf, overtaken, rotation } from '../../docs/player/cast.js';
 import { songs as repertoire } from '../../docs/player/songs.js';
 import { apart, strokes } from '../../docs/player/orbit.js';
 import create from '../../docs/player/generator.js';
@@ -172,6 +172,15 @@ for (const mix of mixes) {
   for (const [id, share] of entries(mix)) assert.ok(Math.abs((leads.get(id) ?? 0) - share / 5) <= 1.5, `${id} writes ${leads.get(id)} of 20 songs in ${mix}`);
   const asked = entries(mix).at(-1)[0];
   assert.equal(castOf(entries(mix), turns.seed(entries(mix), asked))[0], asked, 'A new genre does not write its song');
+}
+// Other shares are another balance of the same song, until somebody has clearly more than its author. The same cases as in
+// engine/tests/duet.h.
+{
+  const two = n => [['reggae', n], ['bossa', 100 - n]], next = (author, written, before, after) => overtaken(author, two(written), two(before), two(after));
+  for (const [author, written, before, after, wanted] of [
+    ['bossa', 50, 50, 45], ['bossa', 50, 50, 57], ['bossa', 50, 50, 10], ['bossa', 50, 50, 60, 'reggae'], ['bossa', 50, 50, 90, 'reggae'],
+    ['reggae', 70, 50, 44], ['reggae', 70, 44, 38, 'bossa'], ['bossa', 70, 70, 75], ['bossa', 70, 70, 85, 'reggae'], ['bossa', 50, 80, 60],
+  ]) assert.equal(next(author, written, before, after), wanted, `${author}, ${written} ${before} ${after}`);
 }
 // Three play at once. Out of five everybody gets his turn soon.
 {

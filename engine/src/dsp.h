@@ -4,10 +4,12 @@
 
 namespace mg {
 
-inline float softClip(float x) {  // smooth up to ±1.5, then flat
-    if (x <= -1.5f) return -1.f;
-    if (x >= 1.5f) return 1.f;
-    return x - (4.f / 27.f) * x * x * x;
+// Untouched up to full scale, then it bends and never passes one and a half.
+inline float guard(float x) {
+    const float a = std::fabs(x);
+    if (a <= 1.f) return x;
+    const float y = 1.5f - .25f / (a - .5f);
+    return x < 0 ? -y : y;
 }
 inline float fastTanh(float x) {
     x = clampf(x, -4.5f, 4.5f);
@@ -18,6 +20,7 @@ inline float fastTanh(float x) {
 struct Biquad {
     float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
     float z1[2] = {0, 0}, z2[2] = {0, 0};
+    float px[2] = {0, 0}, py[2] = {0, 0};                 // the last sample that went in and the one that came out
     bool on = false;
     void off() { on = false; }
     void set(float B0, float B1, float B2, float A0, float A1, float A2) { float i = 1.f / A0; b0 = B0 * i; b1 = B1 * i; b2 = B2 * i; a1 = A1 * i; a2 = A2 * i; on = true; }
@@ -40,10 +43,21 @@ struct Biquad {
     bool atRest() const {
         return !on || (z1[0] == 0 && z1[1] == 0 && z2[0] == 0 && z2[1] == 0);
     }
+    // New settings under a tone that still rings. The wave goes on from where the old filter left it and glides over by
+    // itself. Started from zero it would click.
+    void takeOver(const Biquad& was) {
+        const bool same = on == was.on && b0 == was.b0 && b1 == was.b1 && b2 == was.b2 && a1 == was.a1 && a2 == was.a2;
+        for (int c = 0; c < 2; ++c) {
+            px[c] = was.px[c], py[c] = was.py[c];
+            z1[c] = same ? was.z1[c] : py[c] - b0 * px[c];
+            z2[c] = same ? was.z2[c] : (1 + a1) * py[c] - (b0 + b1) * px[c];
+        }
+    }
     // Keep one stereo kernel for all callers so inlining into a
     // saturated amplifier cannot change floating-point contraction.
     [[gnu::noinline]] void run(float* l, float* r, int n) {
-        if (!on) return;
+        px[0] = l[n - 1], px[1] = r[n - 1];
+        if (!on) { py[0] = px[0], py[1] = px[1]; return; }
         // Each channel depends on its last sample. Process the two
         // independent recurrences together, preserving their operation order.
         float l1 = z1[0], l2 = z2[0], r1 = z1[1], r2 = z2[1];
@@ -57,6 +71,7 @@ struct Biquad {
             l[i] = yl;
             r[i] = yr;
         }
+        py[0] = l[n - 1], py[1] = r[n - 1];
         z1[0] = std::fabs(l1) < 1e-15f ? 0 : l1;
         z1[1] = std::fabs(r1) < 1e-15f ? 0 : r1;
         z2[0] = std::fabs(l2) < 1e-15f ? 0 : l2;
@@ -67,6 +82,7 @@ struct Biquad {
 // Zero-delay state-variable filter: stable under fast modulation, used inside voices.
 struct Svf {
     float ic1 = 0, ic2 = 0, g = 0, k = 1, a1 = 0, a2 = 0, a3 = 0;
+    void join(float x) { ic1 = 0; ic2 = x; }              // comes in where the wave is just now, a low pass that starts from zero would click
     void set(float sr, float f, float res) { g = std::tan(kPi * clampf(f, 16.f, sr * 0.46f) / sr); k = 2.f - 1.96f * clamp01(res); a1 = 1.f / (1.f + g * (g + k)); a2 = g * a1; a3 = g * a2; }
     float low(float v0) { float v3 = v0 - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; return v2; }
     float high(float v0) { float v3 = v0 - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; return v0 - k * v1 - v2; }
@@ -152,6 +168,80 @@ struct Compressor {
         float d = (g1 - g0) / (float)n, g = g0;
         for (int i = 0; i < n; i++) { g += d; l[i] *= g * makeup; r[i] *= g * makeup; }
         reduction = g1;
+    }
+};
+
+// A warm circuit. What it adds to the sound is worked out at twice the rate, so that the overtones do not fold back down as
+// something that belongs to no note. The sound itself passes as it is.
+struct Warmth {
+    static constexpr int Half = 8;
+    float in[2][Half]{}, bent[2][2 * Half]{};
+    static const float* taps() {
+        static const auto t = [] {
+            std::array<float, Half> c{};
+            float sum = 0;
+            for (int k = 0; k < Half; ++k) { const float x = (float)k - 3.5f, w = std::cos(kPi * x / (Half + 1.f)); sum += c[(size_t)k] = std::sin(kPi * x) / (kPi * x) * w; }
+            for (float& v : c) v /= sum;
+            return c;
+        }();
+        return t.data();
+    }
+    void run(float* l, float* r, int n, float push, float back) {
+        const float* c = taps();
+        const auto added = [&](float v) { return back * (fastTanh(push * v) - push * v); };
+        for (int side = 0; side < 2; ++side) {
+            float* x = side ? r : l;
+            float y[Half + kBlock], on[Half + kBlock], off[Half + kBlock];   // the samples, and what lies half way between them
+            std::memcpy(y, in[side], sizeof in[side]);
+            std::memcpy(y + Half, x, sizeof(float) * (size_t)n);
+            std::memcpy(on, bent[side], sizeof(float) * Half);
+            std::memcpy(off, bent[side] + Half, sizeof(float) * Half);
+            for (int i = 0; i < n; ++i) {
+                float s[4]{};
+                for (int g = 0; g < Half; g += 4) for (int j = 0; j < 4; ++j) s[j] += c[g + j] * y[i + 1 + g + j];
+                off[Half + i] = added((s[0] + s[1]) + (s[2] + s[3]));
+                on[Half + i] = added(y[i + 5]);
+            }
+            for (int i = 0; i < n; ++i) {
+                float s[4]{};
+                for (int g = 0; g < Half; g += 4) for (int j = 0; j < 4; ++j) s[j] += c[g + j] * off[i + 1 + g + j];
+                x[i] = back * push * y[i + 1] + .5f * (on[i + 4] + (s[0] + s[1]) + (s[2] + s[3]));
+            }
+            std::memcpy(in[side], y + n, sizeof in[side]);
+            std::memcpy(bent[side], on + n, sizeof(float) * Half);
+            std::memcpy(bent[side] + Half, off + n, sizeof(float) * Half);
+        }
+    }
+};
+
+// So close to a microphone every s is as loud as the vowel beside it, and at full volume it cuts. Above five kilohertz a
+// voice may come only this near to its own usual loudness. What is more is turned down while it lasts.
+struct Silk {
+    static constexpr int Step = 16;
+    Svf split[2];
+    float sr = 48000, body = 0, hiss = 0, cut = 1, heard = 0;
+    void init(float s) { *this = {}; sr = s; for (auto& f : split) f.set(s, 5000, .3f); }
+    void run(float* l, float* r, int n, float nearDb) {
+        const float near = dbToGain(2 * nearDb), up = 1 - std::exp(-1.f / (.0012f * sr)), down = 1 - std::exp(-1.f / (.022f * sr));
+        for (int at = 0; at < n; at += Step) {
+            float high[2][Step], all = 0;
+            for (int i = 0; i < Step; ++i) {
+                const float a = l[at + i], b = r[at + i];
+                high[0][i] = split[0].high(a); high[1][i] = split[1].high(b);
+                const float e = high[0][i] * high[0][i] + high[1][i] * high[1][i];
+                hiss += (e > hiss ? up : down) * (e - hiss);
+                all += a * a + b * b;
+            }
+            all /= Step;
+            if (all > 1e-9f && all > .004f * body) {              // a breath and a pause say nothing about the voice
+                heard += (float)Step / sr;
+                const float pace = (float)Step / (sr * (all > body ? .25f : 1.6f));
+                body += std::min(1.f, std::max(pace, (float)Step / (sr * std::min(heard, 1.6f)))) * (all - body);
+            }
+            const float room = near * body, want = hiss > room && hiss > 1e-12f ? std::pow(room / hiss, .42f) : 1.f, turn = (want - cut) / Step;
+            for (int i = 0; i < Step; ++i) { cut += turn; l[at + i] += (cut - 1) * high[0][i]; r[at + i] += (cut - 1) * high[1][i]; }
+            cut = want;
+        }
     }
 };
 
@@ -470,8 +560,8 @@ struct EchoDelay {  // ping-pong echo in time with the music
             lpL += tone * (a - lpL); lpR += tone * (b - lpR);
             hpL += 0.02f * (lpL - hpL); hpR += 0.02f * (lpR - hpR);
             float ya = lpL - hpL, yb = lpR - hpR;
-            l.push(softClip(0.6f * (inL[i] + inR[i]) + fb * yb));
-            r.push(softClip(fb * ya + 0.15f * inR[i]));
+            l.push(guard(0.6f * (inL[i] + inR[i]) + fb * yb));
+            r.push(guard(fb * ya + 0.15f * inR[i]));
             outL[i] += ya; outR[i] += yb;
         }
     }
@@ -560,27 +650,63 @@ struct Reverb {
     }
 };
 
-// The last stage: never lets a peak over the ceiling, looks 2 ms ahead so it stays inaudible.
+// The last stage: no peak passes the ceiling, not even one that only appears between two samples when a converter draws
+// the curve through them. It sees 2 ms ahead and turns down in a straight line, so it stays inaudible.
 struct Limiter {
-    static constexpr int S = 16, W = 7;                 // peaks are found per 16 frames, the window covers 2.3 ms
+    static constexpr int S = 16, A = 5, Taps = 12;       // peaks are found per 16 frames, the gain is an average over five of them
+    static constexpr int Delay = S * (A + 1);
     DelayLine l, r;
-    float gain = 1, rel = 0, ceil = 0.89f, need[W]{1, 1, 1, 1, 1, 1, 1};
-    int w = 0;
-    void init(float s, float ceilingDb) { l.init(S * W + 8); r.init(S * W + 8); rel = 1 - std::exp(-(float)S / (0.12f * s)); ceil = dbToGain(ceilingDb); }
+    float between[3][Taps]{}, past[2][Taps]{};
+    float rel = 0, ceil = 0.89f, gain = 1, up = 1, last = 1, need = 1, asked[A]{1, 1, 1, 1, 1}, calm[A]{1, 1, 1, 1, 1};
+    int at_ = 0;
+    void init(float s, float ceilingDb) {
+        l.init(Delay + 8); r.init(Delay + 8);
+        rel = 1 - std::exp(-(float)S / (0.12f * s));
+        ceil = dbToGain(ceilingDb);
+        for (int p = 0; p < 3; ++p) {
+            float sum = 0;
+            for (int k = 0; k < Taps; ++k) {
+                const float x = (float)k - 5.f - .25f * (float)(p + 1), w = std::cos(kPi * x / (float)(Taps + 1));
+                sum += between[p][k] = std::sin(kPi * x) / (kPi * x) * w * w;
+            }
+            for (float& c : between[p]) c /= sum;
+        }
+    }
+    // The highest point of the curve through these samples and the eleven before them.
+    float top(const float* x, float* old) const {
+        float y[Taps + S], most = 0;
+        std::memcpy(y, old, sizeof(float) * Taps);
+        std::memcpy(y + Taps, x, sizeof(float) * S);
+        std::memcpy(old, x + S - Taps, sizeof(float) * Taps);
+        for (float v : y) most = std::max(most, std::fabs(v));
+        if (most < .55f * ceil) return most;
+        for (auto& c : between) for (int i = 1; i <= S; ++i) {
+            float v = 0;
+            for (int k = 0; k < Taps; ++k) v += c[k] * y[i + k];
+            most = std::max(most, std::fabs(v));
+        }
+        return most;
+    }
     void run(float* L, float* R, int n) {
         for (int at = 0; at < n; at += S) {
-            float pk = 0;
-            for (int i = at; i < at + S; i++) pk = std::max(pk, std::max(std::fabs(L[i]), std::fabs(R[i])));
-            need[w] = pk > ceil ? ceil / pk : 1.f;
-            w = (w + 1) % W;
-            float m = 1;
-            for (float v : need) m = std::min(m, v);
-            float to = m < gain ? gain + 0.5f * (m - gain) : gain + rel * (m - gain), step = (to - gain) / S;
+            const float pk = std::max(top(L + at, past[0]), top(R + at, past[1])), now = pk > ceil ? ceil / pk : 1.f;
+            // What the end of a section has to be: low enough for the peaks on both sides of it.
+            asked[at_] = std::min({now, need, last});
+            last = need; need = now;
+            float least = 1;
+            for (float v : asked) least = std::min(least, v);
+            up = std::min(least, up + rel * (1 - up));
+            calm[at_] = up;
+            at_ = (at_ + 1) % A;
+            float to = 0;
+            for (float v : calm) to += v;
+            to /= A;
+            const float step = (to - gain) / S;
             for (int i = at; i < at + S; i++) {
                 gain += step;
                 l.push(L[i]); r.push(R[i]);
-                L[i] = clampf(l.at(S * (W - 1)) * gain, -ceil, ceil);
-                R[i] = clampf(r.at(S * (W - 1)) * gain, -ceil, ceil);
+                L[i] = clampf(l.at(Delay) * gain, -ceil, ceil);
+                R[i] = clampf(r.at(Delay) * gain, -ceil, ceil);
             }
             gain = to;
         }

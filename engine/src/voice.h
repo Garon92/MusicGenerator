@@ -23,11 +23,12 @@ struct Note {
     float legato = 0, arc = 0, nail = 0, thin = 0, rise = 0;
     const Contour* shape = nullptr;  // the weight of a drum in this kind of music
     bool steady = false;
+    float under = 0;        // how loud the same tone is once more an octave lower
     uint8_t guest = 0;
     bool outgoing = false;  // queued before a manual jump
     double tape = 0, pace = 0;       // a recorded performance: the frame that belongs to the start of this note and how fast the beat runs through the recording
     float crowd = 0;                 // how much of it is heard a second time from the sides
-    float loud = 0;                  // dB, how far in front of this band the performer stands
+    float loud = 0, front = 0;       // dB, how far in front of this band the performer stands, and what his strip adds to that after it has evened him out
     const Block* block = nullptr;    // what is performed
     bool minor = false;
     int parts = 0;                   // who sings along above (1) and below (2) the tune
@@ -67,8 +68,9 @@ private:
     void keepUp();
     float tape(double at) const;
     int alike(int from, int goal, int reach, float& likeness) const;          // the frame around a place that looks most like another one
+    void deepen(const float* l, const float* r, float* L, float* R, int n);
     void singAlong(float* L, float* R, int n, double lead, double step, float gain, float ramp);
-    float envelope();                                       // amplitude at the next control step
+    float envelope(int n);                                  // amplitude n frames later
 
     const Patch* p = nullptr;
     std::shared_ptr<Bank> bank;
@@ -98,7 +100,8 @@ private:
     bool minor = false;
     int parts = 0;
     float along = 0;
-    bool damping = false;
+    bool damping = false, sieved = false;
+    float under = 0, uph = 0, heard[2]{};                   // the octave below: how loud, where it is and how loud the tone above it is
     Rng rng;
     float sr = 48000, vel = 0.7f, amp = 1, base = 60, slide = 0, slideTime = 0.05f, swell = 0, mute = 0, panL = 0.7f, panR = 0.7f;
     float hz = 440, t = 0, macro = 1;
@@ -106,6 +109,8 @@ private:
     int wait = 0, stage = 0;
     float env = 0, envStep = 0, relK = 0, fenv = 1;
     float ph[8]{}, ph2[8]{}, pan[8]{}, det[8]{}, sph = 0, vph = 0;
+    float crisp[2][2]{};
+    Warmth warmth;
     Svf f1[2], f2[2], fm3[3][2];
     Biquad lowCut;
     Mould mould;

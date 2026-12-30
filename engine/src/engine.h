@@ -40,6 +40,12 @@ struct Mark {
 
 struct Struck { int64_t frame; Strike strike; };
 
+// The five filters behind MixState::Tone.
+inline void shadeWith(Biquad& q, int k, float sr, float db) {
+    if (k == 1) q.peak(sr, 1580, db, 0.62f);
+    else q.shelf(sr, k == 0 ? 165.f : k == 2 ? 4200.f : k == 3 ? 46.f : 9000.f, db, k == 2 || k == 4);
+}
+
 class Engine {
 public:
     Engine(ReadFile read, int sampleRate, uint64_t seed, int loaders = 3, size_t budget = 190u << 20);
@@ -85,11 +91,19 @@ private:
     struct Channel {
         const Patch* p = nullptr;
         Biquad hp, lowS, midP, highS;
+        Biquad shade[5];                                 // in a mix: what the tone of its own genre has more or less than that of the whole desk
+        float shaded[5]{};                               // the same in decibels
+        bool known = false, mixed = false;               // whether they are set for whoever plays here, and whether they do anything
         Amp amp;
         Chorus chorus;
         Compressor comp;
-        Smooth gain, cut;
-        float pan = 0, rev = 0, dly = 0, panL = 1, panR = 1, tremPh = 0, leslie = 0;
+        Warmth warmth;
+        Silk silk;
+        float near = -9;                                 // dB, how loud an s may be next to the rest of the voice
+        float under = 0;                                 // the octave below a bass
+        float lean = 1;                                  // what moved shares did to it last
+        Smooth gain, cut, panL, panR, rev, dly, front{1, 1};
+        float tremPh = 0, leslie = 0;
         float wobRate = 0, wobDepth = 0;
         float level = 0;
         int quiet = 1 << 20;
@@ -109,7 +123,7 @@ private:
     void compose(bool early = false);
     void block();
     void releaseOld(int64_t at);
-    void configure(Channel& c, const ChannelSet& s);
+    void configure(Channel& c, const ChannelSet& s, int64_t at);
     void start(const Note& n, int delay, uint32_t take);
     void speak(const Note& n, int delay);
 
@@ -186,7 +200,7 @@ private:
     double beatFrames = 24000, barStart = 0;
     MixState mix;
     float mixNow[MixCount]{};
-    float lowDb = 0, presenceDb = 0, airDb = 0, spreadNow = 0;
+    float lowDb = 0, presenceDb = 0, airDb = 0, spreadNow = 0, subDb = 0, topDb = 0;
     Channel ch[ChanCount * 2];
     std::vector<Voice> voices;
     uint64_t age = 0;
@@ -203,6 +217,8 @@ private:
     float tapeNow = 0, oldNow = 0, pressNow[3]{}, aroundNow = 0, loopNow = 0, levelNow = 0;
     EchoDelay echo;
     Biquad tiltLow, tiltHigh, busBody, kLow, kHigh;
+    Biquad tiltSub, tiltTop;
+    Biquad rumble, centre;                                     // what only moves the cones, and the bass that leaves the middle
     Biquad hallCut, roomCut, echoCut, backingEq;
     float leadFocus = 0;
     Biquad pocketBand, pocketKit, earLow, earHigh;             // the band steps back for whoever has to be heard through it
@@ -212,7 +228,7 @@ private:
     Limiter limiter;
     double kSum = 0, beforeFaders = 0, afterFaders = 0;
     int kCount = 0;
-    float agcDb = 0, agcMeasured = -20, agcShort = -30, expressionDb = 0;
+    float agcDb = 0, agcNow = 0, outNow = 0, agcMeasured = -20, agcShort = -30, agcPower = 0, expressionDb = 0;
     float stageDb = 0, stageNow = 0, stageEase = 0;            // what brings a visiting band to the loudness of the one before it
     bool stageOn = false;
     uint32_t stageWho = 0;                                     // the band it was measured on

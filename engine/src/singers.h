@@ -34,6 +34,7 @@ struct Singer {
 };
 const std::vector<Singer>& singers();
 float voiceLevel(std::string_view genre);                      // dB, how far in front of the band a voice stands there
+float brightness(std::string_view bank);                       // dB above four kilohertz against everybody else
 int singerOf(std::string_view bank);                           // -1 when it is an instrument
 // How loud the words are in a sixteenth of a block, 0–1, and whether a syllable begins there.
 struct Syllable { float strength = 0; bool begins = false; };

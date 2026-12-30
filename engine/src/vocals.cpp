@@ -678,12 +678,15 @@ void Composer::microphones(BarOut& o) {
     if (generation < VoiceGeneration || clock.on) return;
     for (int who = 0; who < 2; ++who) {
         const int singer = vocal[who].singer;
-        if (singer < 0 || singer == microphone[who]) continue;
-        microphone[who] = singer;
+        if (singer < 0 || (singer == microphone[who] && vocal[who].genre == strip[who])) continue;
+        microphone[who] = singer, strip[who] = vocal[who].genre;
         const Singer& s = singers()[(size_t)singer];
         const Patch& p = patches()[(size_t)patchIndex("words")];
         // Whoever raps stands right in front of the listener, a singer has a room around him, a larger one in a slow song.
-        o.sets.push_back({CVoice * 2 + who, patchIndex("words"), s.bank, -6.f + s.level + kTweak[CVoice], 0, s.sings() ? s.bpm < 90 ? .13f : .09f : p.rev, s.sings() ? .05f : p.dly});
+        const Style& genre = book()[(size_t)vocal[who].genre];
+        ChannelSet c{CVoice * 2 + who, patchIndex("words"), s.bank, -6.f + s.level + genre.seat[CVoice] + kTweak[CVoice], 0, s.sings() ? s.bpm < 90 ? .13f : .09f : p.rev, s.sings() ? .05f : p.dly};
+        c.low = genre.weight[CVoice], c.high = genre.shine[CVoice] - brightness(s.bank), c.corner = 4000, c.silk = genre.silk;
+        o.sets.push_back(c);
     }
 }
 

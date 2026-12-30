@@ -1,4 +1,4 @@
-import {songs} from './songs.js?v=1330';
+import {songs} from './songs.js?v=1340';
 
 // Which genres play the next song together. The engine draws them from the seed and the shares, so the draw is repeated
 // here bit by bit (castOf in engine/src/duet.cpp) and a seed is looked for that gives the right ones.
@@ -33,6 +33,15 @@ const share = (mix, id) => (mix.find(([key]) => key === id)?.[1] ?? 0) / 100;
 export function claimed(before, after) {
   const added = after.filter(([id]) => !before.some(([key]) => key === id));
   if (added.length && added.length < after.length) return added.at(-1)[0];
+}
+
+/** Somebody who has got clearly more than the author of the song that plays. The tempo, the chords and the form stay his,
+ * so nobody else can become the main thing in it and gets a song of his own (Composer::claimed in engine/src/duet.cpp).
+ * written: the shares the song was made for, before and after: those that the finger has moved. */
+export function overtaken(author, written, before, after) {
+  const most = after.reduce((best, [id, n]) => n > share(after, best) * 100 ? id : best, author);
+  const ahead = mix => share(mix, most) / Math.max(share(mix, author), .001);
+  if (most !== author && ahead(after) >= 1.4 * Math.max(1, ahead(written)) && ahead(after) > ahead(before)) return most;
 }
 
 /** Deals the songs so that the shares hold over a handful of them. The last five bits of a seed count the songs of one

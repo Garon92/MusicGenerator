@@ -49,7 +49,18 @@ int Composer::claimed(const Settings& s) const {
     if (s.styles == want.styles) return fresh;
     const Shares before = sharesOf(want.styles), after = sharesOf(s.styles);
     int found = newcomer(before, after);
-    if (found >= 0 || cast.leader < 0 || newest >= BandGeneration) return found;          // other shares are only another balance of the same band
+    if (found >= 0 || cast.leader < 0) return found;
+    // In one band other shares are mostly another balance of the same song. But its author gives it the tempo, the chords
+    // and the form, and nobody else can become the main thing in it. Whoever gets clearly more than he has needs a song
+    // of his own (overtaken in docs/player/cast.js).
+    if (newest >= BandGeneration) {
+        constexpr float kClearly = 1.4f;
+        int most = cast.leader;
+        for (auto& [i, x] : after) if (x > shareIn(after, most)) most = i;
+        const Shares start = sharesOf(written);
+        auto ahead = [&](const Shares& w) { return shareIn(w, most) / std::max(shareIn(w, cast.leader), .001f); };
+        return most != cast.leader && ahead(after) >= kClearly * std::max(1.f, ahead(start)) && ahead(after) > ahead(before) ? most : -1;
+    }
     for (auto& [i, x] : after)
         if (i != cast.leader && x > shareIn(before, i) + .004f && x >= shareIn(after, cast.leader) && x > shareIn(after, found)) found = i;
     return found;
@@ -165,6 +176,7 @@ void Composer::castPiece() {
         if (i != cast.leader) calls[(size_t)i] = clampf(calls[(size_t)i] + chairs * x / others - (i == cast.guest || i == cast.third ? 1.f : 0.f), -2, 2);
     }
     fresh = -1;
+    written = have.styles;
     now = to = only(cast.leader);
 }
 

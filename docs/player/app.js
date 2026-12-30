@@ -1,12 +1,12 @@
-import {player} from './audio.js?v=1330';
-import {chance, dice} from './dice.js?v=1330';
-import {castOf, claimed, rotation} from './cast.js?v=1330';
-import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=1330';
-import {orbit, strokes, apart} from './orbit.js?v=1330';
-import {picker} from './picker.js?v=1330';
-import {read, write} from './store.js?v=1330';
-import {tube} from './tube.js?v=1330';
-import {wave} from './wave.js?v=1330';
+import {player} from './audio.js?v=1340';
+import {chance, dice} from './dice.js?v=1340';
+import {castOf, claimed, overtaken, rotation} from './cast.js?v=1340';
+import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=1340';
+import {orbit, strokes, apart} from './orbit.js?v=1340';
+import {picker} from './picker.js?v=1340';
+import {read, write} from './store.js?v=1340';
+import {tube} from './tube.js?v=1340';
+import {wave} from './wave.js?v=1340';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
@@ -69,6 +69,8 @@ const parts = tube($('tube'), {
   balance(mix) {
     if (!skilled) write('skilled', skilled = true);
     if (!started && track.seed !== dealt) return change(mix, playing);
+    const [author] = cast(track), next = author && overtaken(author, track.changes?.[0][1] ?? track.mix, track.mix, mix);
+    if (next) return change(mix, playing, next);
     // The song goes on, from the next bar with another balance. One that has not come yet is out of date.
     const at = audio.heard(), bar = score && at !== null ? barAt(at) : currentBar;
     const before = (track.changes ?? [[0, track.mix]]).filter(([from]) => !from || from <= bar);
@@ -105,10 +107,10 @@ function toggle(id) {
     if (mix.length) note('Přidáno: ' + name, 'Hrát jen ' + name, alone);
   }
 }
-/** A new choice brings a new song, and a choice is meant to be heard. */
-function change(mix, sound = true) {
+/** A new choice brings a new song, and a choice is meant to be heard. next: the genre that writes it. */
+function change(mix, sound = true, next = claimed(track.mix, mix)) {
   if (!mix.length) return hush();
-  select(newTrack(mix, claimed(track.mix, mix), true));
+  select(newTrack(mix, next, true));
   if (sound && !playing) setPlaying(true);
 }
 /** The way back to exactly what is playing now. */

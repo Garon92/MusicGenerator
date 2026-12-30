@@ -19,19 +19,67 @@ inline float osc(int wave, float ph, float dt, float pw) {
         default: { float x = ph - 0.5f; float y = x * (16.f * std::fabs(x) - 8.f); return -(0.225f * (y * std::fabs(y) - y) + y); }
     }
 }
-// A block of a band-limited wave without branches, so that the compiler can do several samples at once.
-inline float blepB(float t, float dt, float inv) {
-    float a = t * inv, b = (t - 1.f) * inv;
-    return (t < dt ? a + a - a * a - 1.f : 0.f) + (t > 1.f - dt ? b * b + b + b + 1.f : 0.f);
+// A block of a band-limited wave without branches, so that the compiler can do several samples at once. Every jump and
+// every corner is spread over four samples by a cubic spline: what would fold back from above the range of hearing is
+// tens of decibels weaker than with two samples, so high notes stay clean on good speakers.
+inline float jump(float u) {        // what is left of a jump by one, this many samples away from it
+    const float a = std::max(0.f, 2.f - u), b = std::max(0.f, 1.f - u), a2 = a * a, b2 = b * b;
+    return (a2 * a2 - 4.f * b2 * b2) * (1.f / 24.f);
+}
+inline float corner(float u) {      // the same for a slope that changes by one in a sample
+    const float a = std::max(0.f, 2.f - u), b = std::max(0.f, 1.f - u), a2 = a * a, b2 = b * b;
+    return (a2 * a2 * a - 4.f * b2 * b2 * b) * (1.f / 120.f);
 }
 inline float wrap(float x) { return x - (float)(int)x; }
 float oscBlock(int wave, float ph, float dt, float pw, float* out, int n) {
-    float inv = 1.f / dt;
-    if (wave == 0) for (int i = 0; i < n; i++) { float t = wrap(ph + dt * (float)i); out[i] = 2.f * t - 1.f - blepB(t, dt, inv); }
-    else if (wave == 1) for (int i = 0; i < n; i++) { float t = wrap(ph + dt * (float)i), q = wrap(t + 1.f - pw); out[i] = (t < pw ? 1.f : -1.f) + blepB(t, dt, inv) - blepB(q, dt, inv); }
+    const float inv = 1.f / dt;
+    if (wave == 0) for (int i = 0; i < n; i++) { const float t = wrap(ph + dt * (float)i); out[i] = 2.f * (t + jump(t * inv) - jump((1.f - t) * inv)) - 1.f; }
+    else if (wave == 1) for (int i = 0; i < n; i++) {
+        const float t = wrap(ph + dt * (float)i), q = wrap(t + 1.f - pw);
+        out[i] = (t < pw ? 1.f : -1.f) - 2.f * (jump(t * inv) - jump((1.f - t) * inv) - jump(q * inv) + jump((1.f - q) * inv));
+    }
+    else if (wave == 2) for (int i = 0; i < n; i++) {
+        const float t = wrap(ph + dt * (float)i), half = std::fabs(t - .5f);
+        out[i] = 1.1f * (1.f - 4.f * half + 8.f * dt * (corner((.5f - half) * inv) - corner(half * inv)));
+    }
     else for (int i = 0; i < n; i++) out[i] = osc(wave, wrap(ph + dt * (float)i), dt, pw);
     return wrap(ph + dt * (float)n);
 }
+// The spline takes a little off the top. Three samples give it back.
+inline void brighten(float* x, float* z, int n) {
+    constexpr float side = -.104f, middle = 1.f - 2.f * side;
+    float a = z[0], b = z[1];
+    for (int i = 0; i < n; ++i) { const float c = x[i]; x[i] = side * (a + c) + middle * b; a = b, b = c; }
+    z[0] = a, z[1] = b;
+}
+// Between two samples of a recording the curve is drawn from eight of them. Four made the top of the instruments that
+// were recorded at a lower rate dull and left a hiss of mirrored overtones above it.
+constexpr int kReach = 8;
+struct Curve {
+    static constexpr int Steps = 512;
+    float t[Steps + 1][kReach];
+    Curve() {
+        auto bessel = [](double x) { double sum = 1, term = 1; for (int k = 1; k < 20; ++k) term *= x * x / (4. * k * k), sum += term; return sum; };
+        for (int s = 0; s <= Steps; ++s) {
+            double sum = 0, c[kReach];
+            for (int k = 0; k < kReach; ++k) {
+                const double x = k - (kReach / 2 - 1) - (double)s / Steps, w = x / (kReach / 2);
+                c[k] = (std::fabs(x) < 1e-9 ? 1 : std::sin(kPi * x) / (kPi * x)) * (std::fabs(w) >= 1 ? 0 : bessel(5.2 * std::sqrt(1 - w * w)) / bessel(5.2));
+                sum += c[k];
+            }
+            for (int k = 0; k < kReach; ++k) t[s][k] = (float)(c[k] / sum);
+        }
+    }
+    // y is the sample before the wanted place, f how far behind it the place is
+    template <int Channels> float at(const int16_t* y, float f) const {
+        const float* c = t[(int)(f * Steps + .5f)];
+        y -= (kReach / 2 - 1) * Channels;
+        float s[4]{};
+        for (int g = 0; g < kReach; g += 4) for (int j = 0; j < 4; ++j) s[j] += c[g + j] * (float)y[(g + j) * Channels];
+        return (s[0] + s[1]) + (s[2] + s[3]);
+    }
+};
+const Curve kCurve;
 struct Sines {
     float t[2050];
     Sines() {
@@ -94,6 +142,9 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
     panR = std::sin(a) * 1.4142f;
     for (auto& f : f1) f = Svf();
     for (auto& f : f2) f = Svf();
+    sieved = false;
+    under = n.under, uph = heard[0] = heard[1] = 0;
+    std::memset(crisp, 0, sizeof crisp); warmth = {};
     lowCut = Biquad();
     if (n.thin > 0) lowCut.highpass(sr, n.thin, 0.62f);
     mould.start(n.shape, n.steady, sr);
@@ -181,12 +232,15 @@ void Voice::finish() {
     bank.reset(); // an idle voice must not keep an old sample bank in the cache
 }
 
-float Voice::envelope() {
-    if (stage == 0) { env += envStep * (envStep > 0 ? 1.f : 0.f); if (env >= 1.f || envStep == 0) { env = 1.f; stage = 1; } }
-    else if (stage == 1) { if (p->s < 1.f) env += (p->s - env) * (1.f - std::exp(-(float)kStep / (p->d * 0.4f * sr))); }
-    else env *= relK;
+// A note that starts between two steps begins or ends its first block with a shorter one. That one may only do its share:
+// a whole step of the attack within a sample or two is a tick in front of the tone.
+float Voice::envelope(int n) {
+    const float part = (float)n / kStep;
+    if (stage == 0) { env += (envStep > 0 ? envStep : 1.f) * part; if (env > .9999f) { env = 1.f; stage = 1; } }
+    else if (stage == 1) { if (p->s < 1.f) env += (p->s - env) * (1.f - std::exp(-(float)n / (p->d * 0.4f * sr))); }
+    else env *= n == kStep ? relK : std::pow(relK, part);
     if (p->kind != Kind::Sample)
-        fenv += (p->fs - fenv) * (1.f - std::exp(-(float)kStep / (p->fd * sr)));
+        fenv += (p->fs - fenv) * (1.f - std::exp(-(float)n / (p->fd * sr)));
     float e = env;
     if (swell != 0) {
         float x = clamp01(1.f - (float)gate / (float)gate0);
@@ -221,8 +275,9 @@ void Voice::render(float* L, float* R, int n, float cutMacro) {
             v += settle * start * start + 0.036f * pressure * kSin(vph + 1.71f * t);
         }
         if (slide != 0 || pressure > 0 || vibrato > 0) hz = midiToHz(base + s + v);
-        float* l = L + at;
-        float* r = R + at;
+        float ownL[kStep]{}, ownR[kStep]{};
+        float* l = under > 0 ? ownL : L + at;
+        float* r = under > 0 ? ownR : R + at;
         switch (p->kind) {
             case Kind::Sample: sample(l, r, m); break;
             case Kind::Analog: analog(l, r, m); break;
@@ -234,6 +289,7 @@ void Voice::render(float* L, float* R, int n, float cutMacro) {
             case Kind::Words: perform(l, r, m); break;
             default: effect(l, r, m); break;
         }
+        if (under > 0) deepen(l, r, L + at, R + at, m);
         peak = std::max(peak, before);
         t += (float)m / sr;
         at += m;
@@ -241,6 +297,20 @@ void Voice::render(float* L, float* R, int n, float cutMacro) {
         if ((stage == 2 || (stage >= 1 && p->s <= 0.f)) && env < 0.0006f && !tail.zone) finish();
     }
     level = peak * amp;
+}
+
+// A bass that plays high has no foundation. A soft sine goes with it an octave lower, as loud and as long as the tone itself.
+// What is deep already stays alone, below that a speaker only shakes.
+void Voice::deepen(const float* l, const float* r, float* L, float* R, int n) {
+    const float high = clamp01((hz - 50) / 16), loud = under * high * high * (3 - 2 * high) * 1.57f, k = 1.f - std::exp(-1.f / (0.009f * sr)), dt = .5f * hz / sr;
+    for (int i = 0; i < n; ++i) {
+        heard[0] += k * (std::fabs(.5f * (l[i] + r[i])) - heard[0]);
+        heard[1] += k * (heard[0] - heard[1]);
+        const float deep = kSin(uph) * heard[1] * loud;
+        uph = wrap(uph + dt);
+        L[i] += l[i] + deep;
+        R[i] += r[i] + deep;
+    }
 }
 
 // A performance across the bar line. The band may have changed its pace, the words go on.
@@ -304,13 +374,10 @@ void Voice::keepUp() {
 inline float Voice::tape(double at) const {
     const int16_t* d = bank->pcm.data();
     const size_t channels = (size_t)bank->channels;
-    if (at < 1 || at >= (double)(bank->pcm.size() / channels) - 3) return 0.f;
+    if (at < kReach || at >= (double)(bank->pcm.size() / channels) - kReach) return 0.f;
     const size_t k = (size_t)at;
     const float f = (float)(at - (double)k);
-    const int16_t* y = d + k * channels;
-    const float y0 = y[-(ptrdiff_t)channels], y1 = y[0], y2 = y[channels], y3 = y[2 * channels];
-    const float c1 = 0.5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2.f * y2 - 0.5f * y3, c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
-    return ((c3 * f + c2) * f + c1) * f + y1;
+    return channels == 2 ? kCurve.at<2>(d + 2 * k, f) : kCurve.at<1>(d + k, f);
 }
 
 // The people beside the singer, one a third above, the other one below, both a little late and further from the microphone.
@@ -359,7 +426,7 @@ void Voice::perform(float* L, float* R, int n) {
     keepUp();
     const double step = bank->sr / (double)sr * std::exp2((double)base / 12);
     const float fade = 1.f / (.010f * sr), left = .0132f * (float)bank->sr, right = .0207f * (float)bank->sr;
-    const float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    const float e0 = n1 > 0 ? n1 : env, e1 = envelope(n);
     n1 = std::max(e1, 1e-9f);
     float gain = amp * e0 / 32768.f;
     amp += (goal - amp) * .02f;
@@ -610,25 +677,39 @@ void Voice::Take::read(const Bank& data, float* left, float* right, int frames, 
     if (!zone) return;
     const int16_t* d = data.pcm.data();
     const int channels = data.channels;
+    const size_t total = data.pcm.size() / (size_t)channels;
     double step = (double)frequency * rate;
+    if (pos >= zone->start + kReach / 2 && pos + (frames + 1) * step < end && end + kReach < (double)total) {
+        // Far from both ends there is nothing to watch.
+        double at = pos;
+        if (channels == 2) for (int i = 0; i < frames; ++i, at += step) {
+            const int k = (int)at;
+            const float f = (float)(at - k);
+            left[i] += gain * kCurve.at<2>(d + 2 * k, f), right[i] += gain * kCurve.at<2>(d + 2 * k + 1, f);
+        }
+        else for (int i = 0; i < frames; ++i, at += step) { const int k = (int)at; left[i] += gain * kCurve.at<1>(d + k, (float)(at - k)); }
+        pos = at;
+        return;
+    }
     for (int i = 0; i < frames; ++i) {
         if (pos >= end) {
             if (!zone->loopLen) { zone = nullptr; break; }
             do pos -= zone->loopLen; while (pos >= end);
         }
-        size_t k = (size_t)pos;
-        float f = (float)(pos - k);
-        auto interpolate = [&](int ch) {
-            const int16_t* y = d + k * channels + ch;
-            float y0 = k > zone->start ? y[-channels] : y[0];
-            float y1 = y[0], y2 = y[channels], y3 = y[2 * channels];
-            float c1 = 0.5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2.f * y2 - 0.5f * y3;
-            float c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
-            return (((c3 * f + c2) * f + c1) * f + y1) * gain;
-        };
-        float a = interpolate(0);
-        left[i] += a;
-        if (channels == 2) right[i] += interpolate(1);
+        const size_t k = (size_t)pos;
+        const float f = (float)(pos - (double)k);
+        const int16_t* y = d + k * channels;
+        int16_t edge[2 * kReach];
+        if (k < zone->start + kReach / 2 - 1 || k + kReach / 2 >= total) {
+            // Nothing before the first sample and behind the last one.
+            for (int j = 0; j < kReach; ++j) for (int c = 0; c < channels; ++c) {
+                const ptrdiff_t at = (ptrdiff_t)k + j - (kReach / 2 - 1);
+                edge[j * channels + c] = at < (ptrdiff_t)zone->start || at >= (ptrdiff_t)total ? 0 : d[at * channels + c];
+            }
+            y = edge + (kReach / 2 - 1) * channels;
+        }
+        if (channels == 2) left[i] += gain * kCurve.at<2>(y, f), right[i] += gain * kCurve.at<2>(y + 1, f);
+        else left[i] += gain * kCurve.at<1>(y, f);
         pos += step;
     }
 }
@@ -664,7 +745,7 @@ void Voice::sample(float* L, float* R, int n) {
         }
     }
     float from = n1 > 0 ? n1 : env;
-    float to = envelope();
+    float to = envelope(n);
     n1 = std::max(to, 1e-9f);
     if (ringGain > 0 && t < ringTime) {
         // Bring the skin and open cymbal wash forward after the stick,
@@ -686,7 +767,16 @@ void Voice::sample(float* L, float* R, int n) {
         from *= connected(t);
         to *= connected(t + n / sr);
     }
-    bool filter = p->cut > 0 || mute > 0 || macro < 0.98f || arc > 0 || colourHz > 0;
+    const bool filter = sieved || p->cut > 0 || mute > 0 || macro < 0.98f || arc > 0 || colourHz > 0;
+    // The band may turn darker in the middle of a tone. The filter slips in under it, and what was once filtered stays so
+    // until its end.
+    const bool join = filter && !sieved && t > 0;
+    sieved = filter;
+    if (join) f1[0].join(left[0]), f1[1].join(right[0]);
+    const auto sieve = [&](Svf& f, float x, int i) {
+        const float y = f.low(x);
+        return join ? lerp(x, y, (float)(i + 1) / (float)n) : y;
+    };
     if (filter) {
         float c = 16000.f * macro;
         if (palmLoss > 0) {
@@ -720,8 +810,8 @@ void Voice::sample(float* L, float* R, int n) {
     }
     for (int i = 0; i < n; ++i) {
         float g = lerp(from, to, (float)i / n);
-        left[i] = (filter ? f1[0].low(left[i]) : left[i]) * g;
-        if (stereo) right[i] = (filter ? f1[1].low(right[i]) : right[i]) * g;
+        left[i] = (filter ? sieve(f1[0], left[i], i) : left[i]) * g;
+        if (stereo) right[i] = (filter ? sieve(f1[1], right[i], i) : right[i]) * g;
     }
     if (stage == 2 && tail.zone) {
         tail.read(*bank, left, right, n, midiToHz(base));
@@ -739,7 +829,7 @@ void Voice::sample(float* L, float* R, int n) {
 
 void Voice::analog(float* L, float* R, int n) {
     if (p->circuit != BassCircuit::None) { clubBass(L, R, n); return; }
-    float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    float e0 = n1 > 0 ? n1 : env, e1 = envelope(n);
     n1 = std::max(e1, 1e-9f);
     float bl[kStep]{}, br[kStep]{};
     int u = std::max(1, std::min(7, p->uni));
@@ -757,9 +847,11 @@ void Voice::analog(float* L, float* R, int n) {
             ph2[k] = a2;
         }
     }
+    brighten(bl, crisp[0], n);
+    if (u > 1) brighten(br, crisp[1], n); else std::memcpy(br, bl, sizeof br);
     if (p->sub > 0) { float dt = hz / sr; for (int i = 0; i < n; i++) { float s = kSin(sph) * p->sub * 0.75f; sph += dt; if (sph >= 1) sph -= 1; bl[i] += s; br[i] += s; } }
     if (p->noise > 0) for (int i = 0; i < n; i++) { bl[i] += rng.range(-1, 1) * p->noise; br[i] += rng.range(-1, 1) * p->noise; }
-    if (p->drive > 0) { float g = 1 + 3.5f * p->drive, o = 1.f / (0.55f + 0.45f * g); for (int i = 0; i < n; i++) { bl[i] = fastTanh(bl[i] * g) * o; br[i] = fastTanh(br[i] * g) * o; } }
+    if (p->drive > 0) { const float g = 1 + 3.5f * p->drive; warmth.run(bl, br, n, g, 1.f / (0.55f + 0.45f * g)); }
     if (p->cut > 0) {
         float c = clampf(p->cut * std::exp2(p->cutVel * (vel - 0.6f) * 2.f + p->cutEnv * fenv + p->track * (base - 48) / 12.f) * macro, 40, 17000);
         bool stereo = u > 1;
@@ -783,7 +875,7 @@ void Voice::clubBass(float* L, float* R, int n) {
     const bool reese = p->circuit == BassCircuit::Reese;
     const float rate = sr * 2;
     const float attack = fenv;
-    const float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    const float e0 = n1 > 0 ? n1 : env, e1 = envelope(n);
     n1 = std::max(e1, 1e-9f);
     // Smooth abrupt macro changes while keeping the short accent envelope.
     n2 = t == 0 ? macro : lerp(n2, macro, 1.f - std::exp(-n / (0.008f * sr)));
@@ -875,12 +967,17 @@ void Voice::clubBass(float* L, float* R, int n) {
 }
 
 void Voice::fm(float* L, float* R, int n) {
-    float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    float e0 = n1 > 0 ? n1 : env, e1 = envelope(n);
     n1 = std::max(e1, 1e-9f);
     float dt = hz / sr, v = 0.35f + 0.9f * vel, soft = 1.f / (1.f + std::max(0.f, base - 72.f) * 0.05f);
-    float i1 = p->i1 * v * soft * std::exp(-t / p->d1) * macro / (2 * kPi) * 1.6f, i2 = p->i2 * v * soft * std::exp(-t / p->d2) * macro / (2 * kPi) * 1.6f;
+    // The depth sinks in a straight line. In steps it would ring at three kilohertz above a pure bass.
+    const auto depth = [&](float most, float decay, float time, float open) { return most * v * soft * std::exp(-time / decay) * open / (2 * kPi) * 1.6f; };
+    const float next = t + (float)n / sr, open = t == 0 ? macro : n2;
+    n2 = lerp(open, macro, 1.f - std::exp(-(float)n / (0.008f * sr)));
+    float i1 = depth(p->i1, p->d1, t, open), i2 = depth(p->i2, p->d2, t, open);
+    const float s1 = (depth(p->i1, p->d1, next, n2) - i1) / (float)n, s2 = (depth(p->i2, p->d2, next, n2) - i2) / (float)n;
     float g = amp * e0 * 0.5f, gd = (amp * e1 * 0.5f - g) / (float)n;
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < n; i++, i1 += s1, i2 += s2) {
         float m1 = kSin(ph[1]), m2 = kSin(ph[3]);
         float a = kSin(ph[0] + i1 * m1), b = kSin(ph[2] + i2 * m2);
         ph[0] += dt; ph[1] += dt * p->r1; ph[2] += dt * 1.0012f; ph[3] += dt * p->r2;
@@ -890,7 +987,7 @@ void Voice::fm(float* L, float* R, int n) {
 }
 
 void Voice::pluck(float* L, float* R, int n) {
-    float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    float e0 = n1 > 0 ? n1 : env, e1 = envelope(n);
     n1 = std::max(e1, 1e-9f);
     float period = sr / hz - 0.5f, fb = std::pow(10.f, -3.f / (std::max(0.1f, p->d * 2.2f) * hz)), damp = clampf(0.35f + 0.5f * vel, 0, 0.95f);
     f1[0].set(sr, clampf(p->cut * std::exp2(p->cutVel * (vel - 0.6f) * 2) * macro, 200, 15000), p->res);
@@ -909,14 +1006,17 @@ void Voice::pluck(float* L, float* R, int n) {
 }
 
 void Voice::organ(float* L, float* R, int n) {
-    float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    float e0 = n1 > 0 ? n1 : env, e1 = envelope(n);
     n1 = std::max(e1, 1e-9f);
     int o = base > 88 ? 2 : (base > 76 ? 1 : 0);
     const float *w = kOrgan.t[0][o], *w3 = kOrgan.t[1][o], *w5 = kOrgan.t[2][o];
+    const float next = t + (float)n / sr;
     float dt = hz * 0.5f / sr, perc = 0.5f * vel * std::exp(-t / 0.13f), click = 0.16f * std::exp(-t / 0.004f);
-    if (p->cut > 0) f1[0].set(sr, p->cut * macro, 0.05f);
-    else if (macro < 0.98f) f1[0].set(sr, 14000 * macro, 0.05f);
-    bool flt = p->cut > 0 || macro < 0.98f;
+    const float percStep = (0.5f * vel * std::exp(-next / 0.13f) - perc) / (float)n, clickStep = (0.16f * std::exp(-next / 0.004f) - click) / (float)n;
+    const bool flt = sieved || p->cut > 0 || macro < 0.98f;
+    if (flt) f1[0].set(sr, (p->cut > 0 ? p->cut : 14000) * macro, 0.05f);
+    const bool join = flt && !sieved && t > 0;
+    sieved = flt;
     float g = amp * e0 * 0.5f, gd = (amp * e1 * 0.5f - g) / (float)n;
     for (int i = 0; i < n; i++) {
         float x = ph[0] * 2048.f; int k = (int)x;
@@ -926,15 +1026,17 @@ void Voice::organ(float* L, float* R, int n) {
         ph[2] += dt * 3 * 0.99887f; if (ph[2] >= 1) ph[2] -= std::floor(ph[2]);
         ph[3] += dt * 5 * 1.0079f; if (ph[3] >= 1) ph[3] -= std::floor(ph[3]);
         ph[1] += dt * 6; if (ph[1] >= 1) ph[1] -= std::floor(ph[1]);
-        if (flt) s = f1[0].low(s);
+        if (join && i == 0) f1[0].join(s);
+        if (flt) { const float y = f1[0].low(s); s = join ? lerp(s, y, (float)(i + 1) / (float)n) : y; }
         L[i] += s * g * panL; R[i] += s * g * panR; g += gd;
+        perc += percStep, click += clickStep;
     }
 }
 
 // One clipped syllable. A softer release closes sooner, and a repeated
 // cut keeps the same onset instead of starting another detuned choir.
 void Voice::vocalCut(float* L, float* R, int n) {
-    const float e0 = env, e1 = envelope();
+    const float e0 = env, e1 = envelope(n);
     const float onset = std::exp(-t * 64.f);
     const float close = clamp01((t - .042f) * 7.4f);
     const float back = clamp01((vel - .55f) * 4.5f);
@@ -964,7 +1066,7 @@ void Voice::vocalCut(float* L, float* R, int n) {
 }
 
 void Voice::choir(float* L, float* R, int n) {
-    float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    float e0 = n1 > 0 ? n1 : env, e1 = envelope(n);
     n1 = std::max(e1, 1e-9f);
     bool solo = p->mono;
     int u = solo ? 2 : 4;
@@ -992,7 +1094,7 @@ void Voice::choir(float* L, float* R, int n) {
 }
 
 void Voice::effect(float* L, float* R, int n) {
-    float e0 = n1 > 0 ? n1 : env, e1 = envelope();
+    float e0 = n1 > 0 ? n1 : env, e1 = envelope(n);
     n1 = std::max(e1, 1e-9f);
     float x = clamp01(1.f - (float)gate / (float)gate0), g = amp * e0, gd = (amp * e1 - g) / (float)n;
     if (p->kind == Kind::Riser) {

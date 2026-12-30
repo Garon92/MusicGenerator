@@ -74,7 +74,7 @@ struct Style {
         for (auto& x : levels) if (x.chan == chan && x.who == who) return x.db;
         return 0;
     }
-    float fader[18]{}, weight[18]{}, shine[18]{}, tone[4]{};
+    float fader[18]{}, weight[18]{}, shine[18]{}, tone[6]{};
     float seat[18]{};                 // dB, a part that sits closer than its kind usually does: reeds with the tune, a second soloist
     float tape = 0, old = 0;          // wow and flutter of a worn tape; one microphone and a narrow band, 0 to 1
     float press[3]{};                 // lows, middle and top squeezed towards their average like on a loud record; below 0 they open up
@@ -82,6 +82,8 @@ struct Style {
     float loop = 0;                   // how much the band sounds like a loop cut from an old record, 0 to 1
     float level = 0;                  // dB, measured: what brings the full band to the loudness of all the others
     float body = .6f, lively = 0;     // how strongly the left hand fills the octave above the bass, and how often a chord is regrouped or a voice inside it moves
+    float silk = -9;                  // dB, how near to the loudness of a voice its s may come
+    float drop = 0, under = 0;        // how much deeper the kick is tuned (semitones), and how loud an octave below a high bass is
     float hold = 0, soft = 0;         // how far a bass note rings towards the next one (1 = all the way), and how softly it begins (s)
     float overheads = 420;            // Hz, where the microphones above a recorded kit are cut in a written arrangement
     bool has(Role r) const;

@@ -130,14 +130,22 @@ constexpr Score scores[] = {
     SCENES_AFRICA SCENES_LATIN SCENES_EAST SCENES_CLUB SCENES_ROOM SCENES_LOUD SCENES_ROOTS SCENES_STREET SCENES_CHARTS SCENES_HALL
 };
 // One mixing desk per genre: a fader for each channel, the low end and the top of the drums, the top of the band and
-// of the tune, then the tone of the whole (low, presence, air), the width of the backing and changes to the room,
-// the echo, the bus compression and the drive. Last the bass: its low end, how long its notes ring, how softly
-// they begin and what is left above the fundamental. Then how evenly the lows, the middle and the top are filled.
-// At the end the shared room, the age of the recording and the distance to full loudness.
-// Fitted to released recordings, in dB except for the width, the changes, the ringing, the density and the finish.
-struct Desk { const char* id; float fader[ChanCount], shelf[4], tone[4], room[4], bass[4], press[3], finish[3]; };
+// of the tune, then the tone of the whole (low, presence, air), the width of the backing, the lowest octave and the very
+// top of the whole, and changes to the room, the echo, the bus compression and the drive. Last the bass: its low end, how
+// long its notes ring, how softly they begin and what is left above the fundamental. Then how evenly the lows, the middle
+// and the top are filled.
+// At the end the shared room, the age of the recording and the distance to full loudness, and the depth: how many semitones
+// the kick is tuned up or down, and how loud a soft octave is under a bass that plays high.
+// Fitted to released recordings, in dB except for the width, the changes, the ringing, the density, the finish and the depth.
+struct Desk { const char* id; float fader[ChanCount], shelf[4], tone[6], room[4], bass[4], press[3], finish[3], depth[2]; };
 constexpr Desk desks[] = {
 #include "scenes_desk.inc"
+};
+// A voice has a strip of its own: its level, the lows, the top, and how loud an s may be next to the vowels. Fitted to the
+// voices of released recordings of the genre.
+struct Strip { const char* id; float level, low, high, silk; };
+constexpr Strip voiceStrips[] = {
+#include "scenes_voice.inc"
 };
 // How each genre treats a kick, a snare and the hats: the average stroke on released recordings against ours.
 constexpr Strokes strokeBook[] = {
@@ -251,10 +259,15 @@ void sceneBook(std::vector<Style>& book) {
         }
         std::copy(std::begin(d.tone), std::end(d.tone), s.tone);
         s.hold = d.bass[1], s.soft = d.bass[2];
+        s.drop = d.depth[0], s.under = d.depth[1];
         std::copy(std::begin(d.press), std::end(d.press), s.press);
         s.around = d.finish[0], s.old = std::max(s.old, d.finish[1]), s.level = d.finish[2];
         const MixPar room[] = {MRev, MDly, MGlue, MDrive};
         for (int k = 0; k < 4; ++k) s.mix[room[k]] = std::max(0.f, s.mix[room[k]] + d.room[k]);
+    }
+    for (auto& v : voiceStrips) if (const int i = styleIndex(v.id); i >= 0) {
+        Style& s = book[(size_t)i];
+        s.seat[CVoice] = v.level, s.weight[CVoice] = v.low, s.shine[CVoice] = v.high, s.silk = v.silk;
     }
 }
 

@@ -572,6 +572,8 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
             c.low = book()[who].weight[chan] + session.weight[chan];
             c.high = book()[who].shine[chan] + session.shine[chan];
             c.tune = session.tune[chan];
+            if (chan == CKick) c.tune += book()[who].drop;
+            if (chan == CBass) c.under = book()[who].under;
             if (chan == CBass && c.high != 0) c.corner = 300;
         }
     c.strokes = strokes;
@@ -591,11 +593,13 @@ Session Session::of(uint64_t seed) {
     Rng r(combine(seed, hashStr("session")));
     // Two dice make a hill: small departures are common, large ones rare, none leaves the genre.
     const auto off = [&](float most) { return kSession * most * (r.f() + r.f() - 1); };
+    // Some records are darker than others, and a few are brighter. A lot brighter is only sharp, and loud speakers show it.
+    const auto calm = [](float db) { return db > 0 ? .5f * db : db; };
     Session s;
     s.seed = seed;
-    s.low = off(3.2f), s.presence = off(2.6f), s.air = off(4.2f), s.spread = off(.4f);
+    s.low = off(3.2f), s.presence = off(2.6f), s.air = calm(off(4.2f)), s.spread = off(.4f);
     s.room = off(.13f), s.glue = off(.2f), off(1);             // a die that decides nothing any more, the others must fall as before
-    const float kit = off(2.2f), band = off(2), shine = off(4.4f), weight = off(3.4f), top = off(4);
+    const float kit = off(2.2f), band = off(2), shine = calm(off(4.4f)), weight = off(3.4f), top = calm(off(4));
     const float shell = off(2.6f), brass = off(1.6f);
     for (int c = 0; c < ChanCount; ++c) {
         const bool drums = c <= CPerc || (c >= CRiser && c != CVoice), tune = c == CLead || c == CCounter || c == CVoice;

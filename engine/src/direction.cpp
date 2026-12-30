@@ -115,6 +115,7 @@ void Composer::balance(MixState& mix) const {
         mix.presenceDb += now[i]*(style.tone[1] + (style.scene ? 0 : p.mid + eq.mid));
         mix.airDb += now[i]*(style.tone[2] + (style.scene ? 0 : p.air + eq.air));
         mix.spread += now[i]*style.tone[3];
+        mix.subDb += now[i]*style.tone[4], mix.topDb += now[i]*style.tone[5];
         mix.tape += now[i]*style.tape;
         mix.old += now[i]*style.old;
         for (int band=0; band<3; ++band) mix.press[band] += now[i]*style.press[band];

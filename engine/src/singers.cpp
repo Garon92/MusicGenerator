@@ -33,6 +33,16 @@ float voiceLevel(std::string_view genre) {
     for (auto& l : levels) if (l.genre == genre) return l.db;
     return 0;
 }
+// Everybody was recorded a little brighter or darker. The strip of the voice takes that away, so that a genre sounds the
+// same whoever sings.
+float brightness(std::string_view bank) {
+    struct Tone { std::string_view bank; float db; };
+    static constexpr Tone tones[] = {
+#include "singers_tone.inc"
+    };
+    for (auto& t : tones) if (t.bank == bank) return t.db;
+    return 0;
+}
 Syllable syllableAt(const Block& block, int sixteenth) {
     const std::string_view words = block.words;
     if (sixteenth < 0 || sixteenth >= (int)words.size() || words[(size_t)sixteenth] == '.') return {};
