@@ -37,7 +37,6 @@ void Engine::setUp() {
     spread.init(s);
     tape.init(s);
     press.init(s);
-    warmth.init(s);
     sampler.init(s);
     echo.init(s);
     limiter.init(s, -1.0f);
@@ -65,7 +64,7 @@ void Engine::startOver() {
     mixes.clear();
     tempi.clear();
     for (auto& c : ch) c = {};
-    hall = {}; room = {}; walls = {}; spread = {}; tape = {}; press = {}; warmth = {}; sampler = {}; echo = {}; limiter = {};
+    hall = {}; room = {}; walls = {}; spread = {}; tape = {}; press = {}; sampler = {}; echo = {}; limiter = {};
     for (auto* f : {&tiltLow, &tiltHigh, &busBody, &kLow, &kHigh, &hallCut, &roomCut, &echoCut, &backingEq, &ageTop, &ageLow, &pocketBand, &pocketKit, &earLow, &earHigh}) f->rest();
     setUp();
     releaseAt = -1;
@@ -636,7 +635,6 @@ void Engine::block() {
     tapeNow += follow * (mix.tape - tapeNow);
     oldNow += follow * (mix.old - oldNow);
     for (int b = 0; b < 3; b++) pressNow[b] += follow * (mix.press[b] - pressNow[b]);
-    warmNow += follow * (mix.warm - warmNow);
     aroundNow += follow * (mix.around - aroundNow);
     loopNow += follow * (mix.loop - loopNow);
     // A new genre comes in as loud as the last one was, from its very first beat.
@@ -941,11 +939,10 @@ void Engine::block() {
     // downbeat and keep the result inside the master limiter.
     if (first) expressionDb = mix.expressionDb;
     else expressionDb += 5 * glide * (mix.expressionDb - expressionDb);
-    float g = dbToGain(agcDb + expressionDb + levelNow + stageNow), push = 1 + 1.6f * drive, back = 1.f / (1 + 0.9f * drive);
+    float g = dbToGain(agcDb + expressionDb + levelNow + stageNow), push = 1 + 0.9f * drive, back = 1.f / (1 + 0.6f * drive);
     glue.run(buf[0], buf[1], kBlock);
     for (auto& side : buf) for (float& y : side) y *= g;
-    warmth.run(buf[0], buf[1], kBlock, warmNow);
-    for (auto& side : buf) for (float& y : side) y = lerp(y, 1.12f * fastTanh(y * push) * back, 0.25f + 0.6f * drive);
+    for (auto& side : buf) for (float& y : side) y = lerp(y, 1.12f * fastTanh(y * push) * back, 0.25f + 0.3f * drive);
     limiter.run(buf[0], buf[1], kBlock);
     for (int k = 0; k < kBlock; k++) { out[2 * k] = buf[0][k]; out[2 * k + 1] = buf[1][k]; }
 

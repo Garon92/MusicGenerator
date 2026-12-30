@@ -30,7 +30,7 @@ object Words {
 
     private fun String.tied() = replace(' ', '\u00A0')
 
-    /** "Reggae · guest Bossa nova", or the shares where nobody leads. */
+    /** "Reggae + Bossa nova", or the shares in a piece from before the genres had one band. */
     fun band(r: Resources, c: Catalog, cast: Cast?, t: Tuning): String =
         if (cast == null) tiedMix(r, c, t) else r.getString(R.string.band, r.getString(cast.leader.title).tied(), r.getString(cast.guest.title).tied())
 

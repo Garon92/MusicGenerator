@@ -190,10 +190,9 @@ private:
     Spread spread;
     Tape tape;
     Press press;
-    Warmth warmth;
     Sampler sampler;
     Biquad ageTop, ageLow;   // the upper and lower end of an old recording
-    float tapeNow = 0, oldNow = 0, pressNow[3]{}, warmNow = 0, aroundNow = 0, loopNow = 0, levelNow = 0;
+    float tapeNow = 0, oldNow = 0, pressNow[3]{}, aroundNow = 0, loopNow = 0, levelNow = 0;
     EchoDelay echo;
     Biquad tiltLow, tiltHigh, busBody, kLow, kHigh;
     Biquad hallCut, roomCut, echoCut, backingEq;

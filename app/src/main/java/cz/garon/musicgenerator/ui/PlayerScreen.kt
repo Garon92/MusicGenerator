@@ -115,7 +115,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -193,7 +192,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
             before.mix.size == Tuning.MAX_STYLES -> notes.say(res.getString(R.string.styles_full), res.getString(R.string.only, name), alone)
             else -> {
                 playback.toggleGenre(style.id)
-                if (!before.empty) notes.say(res.getString(R.string.leads, name), res.getString(R.string.only, name), alone)
+                if (!before.empty) notes.say(res.getString(R.string.added, name), res.getString(R.string.only, name), alone)
             }
         }
     }
@@ -208,7 +207,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
         val back = shares ?: return
         shares = null
         library.learned()
-        playback.settle { leader -> notes.say(res.getString(R.string.leads, res.getString(leader.title)), res.getString(R.string.undo), back) }
+        playback.settle { leader -> notes.say(res.getString(R.string.most, res.getString(leader.title)), res.getString(R.string.undo), back) }
     }
 
     fun start(mood: Mood) {
@@ -578,32 +577,26 @@ private fun Label(text: String, color: Color, high: Dp, lines: Int, least: Float
 
 private fun bright(color: Color) = lerp(color, Color.White, 0.38f)
 
-/** Who leads and who visits. Their signs move with their own notes. Those who wait for their piece are below. */
+/** The genres that play together, as equals. Their signs move with their own notes. Those who wait for their piece are small below. */
 @Composable
 private fun Duo(cast: Cast, later: List<Style>, pulse: Pulse, ring: Dp) {
     val both = listOf(cast.leader to cast.leader.color, cast.guest to apart(cast.leader.color, cast.guest.color))
-    // In a small ring nobody could read them. The signs are enough there.
+    // In a small ring nobody could read the names. The signs are enough there.
     val small = ring < 157.dp
-    val said = TextStyle(color = Ink.quiet, fontFamily = Plain, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { max(10.5.dp, ring * 0.036f).toSp() })
     Column(Modifier.width(ring * 0.62f), Arrangement.spacedBy(ring * 0.012f), Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(ring * 0.06f), verticalAlignment = Alignment.Bottom) {
             both.forEachIndexed { i, (style, color) ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    val part = if (i == 0) 0.23f else 0.18f
-                    Sign(style.id, color, Modifier.size(ring * if (small) part * 1.2f else part).graphicsLayer {
-                        pulse.frame
-                        scaleX = 1 + 0.16f * pulse.dance.flash[i]
-                        scaleY = scaleX
-                    }, lit = true)
-                    if (!small) BasicText(stringResource(if (i == 0) R.string.leader else R.string.guest), style = said, maxLines = 1)
-                }
+                Sign(style.id, color, Modifier.size(ring * if (small) 0.25f else 0.21f).graphicsLayer {
+                    pulse.frame
+                    scaleX = 1 + 0.16f * pulse.dance.flash[i]
+                    scaleY = scaleX
+                }, lit = true)
             }
         }
         if (!small) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            both.forEachIndexed { i, (style, color) -> Label(stringResource(style.title), bright(color), ring * if (i == 0) 0.06f else 0.054f, 1) }
+            for ((style, color) in both) Label(stringResource(style.title), bright(color), ring * 0.058f, 1)
         }
         if (!small && later.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(ring * 0.016f), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(stringResource(R.string.later), style = said, maxLines = 1)
             for (style in later) Sign(style.id, style.color, Modifier.size(ring * 0.08f).alpha(0.62f), lit = true)
         }
     }

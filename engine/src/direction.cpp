@@ -118,7 +118,6 @@ void Composer::balance(MixState& mix) const {
         mix.tape += now[i]*style.tape;
         mix.old += now[i]*style.old;
         for (int band=0; band<3; ++band) mix.press[band] += now[i]*style.press[band];
-        mix.warm += now[i]*style.warm*session.warm;
         mix.around += now[i]*style.around;
         mix.loop += now[i]*style.loop;
         mix.level += now[i]*style.level;

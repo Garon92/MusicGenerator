@@ -65,7 +65,7 @@ int strokesFor(std::string_view style, std::string_view bank);  // -1 when the k
 // so every piece departs from it a little: its tone, its levels, the size of its room and how the drums were tuned.
 struct Session {
     uint64_t seed = 0;
-    float low = 0, presence = 0, air = 0, spread = 0, room = 0, glue = 0, warm = 1;
+    float low = 0, presence = 0, air = 0, spread = 0, room = 0, glue = 0;
     float fader[ChanCount]{}, weight[ChanCount]{}, shine[ChanCount]{}, tune[ChanCount]{};
     static Session of(uint64_t seed);
 };
@@ -75,7 +75,7 @@ struct MixState {
     float lowDb = 0, presenceDb = 0, airDb = 0, spread = 0;
     float tape = 0, old = 0;     // how much the pitch wavers, and how old the recording sounds
     float press[3]{};            // how evenly the lows, the middle and the top are filled
-    float warm = 0, around = 0;  // the whole band through one amplifier, and in one small room
+    float around = 0;            // the whole band in one small room
     float loop = 0;              // the band cut from an old record, the drums and the bass on top
     float level = 0;             // dB from this genre's own level to full loudness, known before its first note
     bool levelled = false;       // the matcher only has to finish what the level above began

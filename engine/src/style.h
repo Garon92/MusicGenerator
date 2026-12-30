@@ -78,7 +78,7 @@ struct Style {
     float seat[18]{};                 // dB, a part that sits closer than its kind usually does: reeds with the tune, a second soloist
     float tape = 0, old = 0;          // wow and flutter of a worn tape; one microphone and a narrow band, 0 to 1
     float press[3]{};                 // lows, middle and top squeezed towards their average like on a loud record; below 0 they open up
-    float warm = 0, around = 0;       // how hard the whole mix leans on its amplifier (0 to 3), and how much of one shared room is heard (0 to 1)
+    float around = 0;                 // how much of one shared room is heard, 0 to 1
     float loop = 0;                   // how much the band sounds like a loop cut from an old record, 0 to 1
     float level = 0;                  // dB, measured: what brings the full band to the loudness of all the others
     float body = .6f, lively = 0;     // how strongly the left hand fills the octave above the bass, and how often a chord is regrouped or a voice inside it moves

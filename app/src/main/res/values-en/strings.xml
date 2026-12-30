@@ -295,11 +295,9 @@
     <string name="coach_one">Add another genre. In every piece one leads and the other one is its guest.</string>
     <string name="coach_drag">Drag a divider to choose who leads more often.</string>
     <string name="coach_shares">How often it leads: %1$s</string>
-    <string name="leader">leads</string>
-    <string name="guest">guest</string>
-    <string name="later">later</string>
-    <string name="band">%1$s\u00A0· guest\u00A0%2$s</string>
-    <string name="leads">%1$s leads now</string>
+    <string name="band">%1$s + %2$s</string>
+    <string name="most">Mostly %1$s now</string>
+    <string name="added">Added: %1$s</string>
     <string name="slot">Add a genre</string>
     <string name="slot_none">Your genres will be here</string>
     <string name="slot_one">Add another</string>

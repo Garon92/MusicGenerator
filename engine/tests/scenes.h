@@ -35,7 +35,7 @@ static void testShaper() {
     CHECK(std::fabs(levelAt(open, true, 9000, .2f, .4f)) < 1, "otevřený činel nedozní");
 }
 static void testMaster() {
-    // Density and warmth: untouched at zero, and at full strength a mix keeps its level and stays finite.
+    // Density: untouched at zero, and at full strength a mix keeps its level and stays finite.
     constexpr float sr = 48000;
     constexpr int blocks = 3 * 48000 / kBlock;
     auto song = [&](int block, float* left, float* right) {
@@ -46,34 +46,27 @@ static void testMaster() {
             right[i] = .5f * hit * std::sin(2 * kPi * 62 * t) + .8f * bed;
         }
     };
-    auto run = [&](const std::array<float, 3>& want, float warm) {
+    auto run = [&](const std::array<float, 3>& want) {
         Press press;
-        Warmth warmth;
         press.init(sr);
-        warmth.init(sr);
         double in = 0, out = 0, apart = 0;
         for (int block = 0; block < blocks; ++block) {
             float a[2][kBlock], b[2][kBlock];
             song(block, a[0], a[1]);
             std::memcpy(b, a, sizeof a);
             press.run(b[0], b[1], kBlock, want.data());
-            warmth.run(b[0], b[1], kBlock, warm);
             for (int c = 0; c < 2; ++c) for (int i = 0; i < kBlock; ++i) {
-                CHECK(std::isfinite(b[c][i]) && std::fabs(b[c][i]) < 3, "zahuštění %.1f a teplo %.1f vyrobily %f", want[1], warm, b[c][i]);
+                CHECK(std::isfinite(b[c][i]) && std::fabs(b[c][i]) < 3, "zahuštění %.1f vyrobilo %f", want[1], b[c][i]);
                 apart = std::max(apart, (double)std::fabs(b[c][i] - a[c][i]));
                 if (block * kBlock > sr) in += a[c][i] * a[c][i], out += b[c][i] * b[c][i];
             }
         }
         return std::pair{apart, 10 * std::log10(out / in)};
     };
-    CHECK(run({0, 0, 0}, 0).first == 0, "vypnuté zahuštění a teplo mění zvuk");
+    CHECK(run({0, 0, 0}).first == 0, "vypnuté zahuštění mění zvuk");
     for (float press : {-.3f, .3f, .6f, .9f}) {
-        const double db = run({press, press, press}, 0).second;
+        const double db = run({press, press, press}).second;
         CHECK(std::fabs(db) < 4, "zahuštění %.1f mění hlasitost o %.1f dB", press, db);
-    }
-    for (float warm : {.8f, 1.6f, 2.8f}) {
-        const double db = run({0, 0, 0}, warm).second;
-        CHECK(std::fabs(db) < 4, "teplo %.1f mění hlasitost o %.1f dB", warm, db);
     }
 }
 static void testSampler() {
@@ -146,7 +139,7 @@ static void testScenes() {
         for (auto& k : s.kits) CHECK(exists(k.id), "%s: neznámá souprava %s", id, k.id.c_str());
         CHECK(s.tape >= 0 && s.tape <= 1.2f && s.old >= 0 && s.old <= 1, "%s: páska %.2f, stáří %.2f", id, s.tape, s.old);
         for (float press : s.press) CHECK(std::fabs(press) <= 1, "%s: zahuštění %.2f", id, press);
-        CHECK(s.warm >= 0 && s.warm <= 3.2f && s.around >= 0 && s.around <= 1.2f, "%s: teplo %.2f, místnost %.2f", id, s.warm, s.around);
+        CHECK(s.around >= 0 && s.around <= 1.2f, "%s: místnost %.2f", id, s.around);
         CHECK(s.loop >= 0 && s.loop <= 1, "%s: smyčka %.2f", id, s.loop);
         CHECK(std::fabs(s.level) <= 18, "%s: výchozí hlasitost %.1f dB", id, s.level);
         // Visitors: known players on seats this genre has, together never more than the regulars.
@@ -229,7 +222,7 @@ static void testScenes() {
                 for (auto& n : b.notes) CHECK(n.thin == 0 && n.rise == 0, "%s: generace %d hraje jinak", id, generation);
                 CHECK(b.mix.tape == 0 && b.mix.old == 0, "%s: generace %d je na pásku", id, generation);
                 CHECK(b.mix.loop == 0 && b.mix.level == 0 && !b.mix.levelled, "%s: generace %d má jiné vyrovnání", id, generation);
-                CHECK(b.mix.warm == 0 && b.mix.around == 0 && b.mix.press[0] == 0 && b.mix.press[1] == 0 && b.mix.press[2] == 0,
+                CHECK(b.mix.around == 0 && b.mix.press[0] == 0 && b.mix.press[1] == 0 && b.mix.press[2] == 0,
                       "%s: generace %d má nový zvuk mixu", id, generation);
             }
         }

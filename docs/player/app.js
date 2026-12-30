@@ -1,12 +1,12 @@
-import {player} from './audio.js?v=131a';
-import {chance, dice} from './dice.js?v=131a';
-import {castOf, claimed, rotation} from './cast.js?v=131a';
-import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=131a';
-import {orbit, strokes, apart} from './orbit.js?v=131a';
-import {picker} from './picker.js?v=131a';
-import {read, write} from './store.js?v=131a';
-import {tube} from './tube.js?v=131a';
-import {wave} from './wave.js?v=131a';
+import {player} from './audio.js?v=1311';
+import {chance, dice} from './dice.js?v=1311';
+import {castOf, claimed, rotation} from './cast.js?v=1311';
+import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=1311';
+import {orbit, strokes, apart} from './orbit.js?v=1311';
+import {picker} from './picker.js?v=1311';
+import {read, write} from './store.js?v=1311';
+import {tube} from './tube.js?v=1311';
+import {wave} from './wave.js?v=1311';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
@@ -67,7 +67,7 @@ const parts = tube($('tube'), {
       // The largest share takes the lead at once, with a band of its own.
       const undo = returning();
       change(mix, playing);
-      if (asked) note('Teď vede ' + byId.get(asked).name, 'Vrátit', undo);
+      if (asked) note('Nejvíc teď hraje ' + byId.get(asked).name, 'Vrátit', undo);
       return;
     }
     const before = (track.changes ?? [[0, track.mix]]).filter(([bar]) => !bar || bar <= currentBar);
@@ -101,7 +101,7 @@ function toggle(id) {
   } else {
     const share = Math.round(100 / (mix.length + 1));
     change([...(mix.length ? spread(mix, 100 - share) : []), [id, share]]);
-    if (mix.length) note('Teď vede ' + name, 'Hrát jen ' + name, alone);
+    if (mix.length) note('Přidáno: ' + name, 'Hrát jen ' + name, alone);
   }
 }
 /** A new choice brings a new song, and a choice is meant to be heard. */
@@ -153,19 +153,17 @@ function labels(ids, color = hue) {
   }
   return box;
 }
-/** In the ring: the leading genre and its guest, those who wait for their song below. */
+/** In the ring: the genres that play together, as equals. Those who wait for their song are small below. */
 function pair([leader, guest], mix) {
   const color = id => id === guest ? beside(leader, guest) : hue(id);
   const box = document.createElement('span');
   box.className = 'pair';
-  for (const [id, role] of [[leader, 'vede'], [guest, 'host']]) {
-    box.insertAdjacentHTML('beforeend', '<span>' + sign(id) + '<small></small></span>');
+  for (const id of [leader, guest]) {
+    box.insertAdjacentHTML('beforeend', '<span>' + sign(id) + '</span>');
     box.lastChild.style.setProperty('--color', color(id));
-    box.lastChild.lastChild.textContent = role;
   }
   const rest = mix.map(([id]) => id).filter(id => id !== leader && id !== guest), later = lights(rest);
   later.classList.add('later');
-  later.prepend('potom');
   return [box, labels([leader, guest], color), ...(rest.length ? [later] : [])];
 }
 let shown;             // whose names are in the ring
@@ -184,7 +182,7 @@ function show(mix) {
   $('clear').hidden = !mix.length;
   $('keep').hidden = mix.length < 2 || known(mix);
   $('coach').textContent = !mix.length ? 'Klepni na náladu, nebo si rozsviť vlastní žánry.'
-    : mix.length === 1 ? 'Přidej další žánr. Budou se ve skladbě střídat i hrát spolu.'
+    : mix.length === 1 ? 'Přidej další žánr a budou hrát spolu.'
     : !skilled ? 'Táhni za předěl a určíš, čeho bude víc.'
     : 'Podíly: ' + [...mix].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${whole(id)}\u00a0${n}\u00a0%`).join('\u00a0· ');
   fit();
@@ -489,7 +487,7 @@ function library(favorites) {
       '<button class="heart"><svg><use href="#i-heart"/></svg></button>';
     const description = document.createElement('small');
     const two = cast(song);
-    description.textContent = two.length ? two.map(whole).join('\u00a0· host\u00a0')
+    description.textContent = two.length ? two.map(whole).join(' + ')
       : song.mix.map(([id,n]) => whole(id) + '\u00a0' + n + '\u00a0%').join('\u00a0· ');
     row.querySelector('.song-name').append(song.title, description);
     row.firstChild.prepend(lights(two.length ? two : [...song.mix].sort((a,b) => b[1] - a[1]).slice(0, 3).map(([id]) => id)));

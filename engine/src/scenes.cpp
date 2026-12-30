@@ -133,9 +133,9 @@ constexpr Score scores[] = {
 // of the tune, then the tone of the whole (low, presence, air), the width of the backing and changes to the room,
 // the echo, the bus compression and the drive. Last the bass: its low end, how long its notes ring, how softly
 // they begin and what is left above the fundamental. Then how evenly the lows, the middle and the top are filled.
-// At the end the warmth of the amplifier, the shared room, the age of the recording and the distance to full loudness.
+// At the end the shared room, the age of the recording and the distance to full loudness.
 // Fitted to released recordings, in dB except for the width, the changes, the ringing, the density and the finish.
-struct Desk { const char* id; float fader[ChanCount], shelf[4], tone[4], room[4], bass[4], press[3], finish[4]; };
+struct Desk { const char* id; float fader[ChanCount], shelf[4], tone[4], room[4], bass[4], press[3], finish[3]; };
 constexpr Desk desks[] = {
 #include "scenes_desk.inc"
 };
@@ -252,7 +252,7 @@ void sceneBook(std::vector<Style>& book) {
         std::copy(std::begin(d.tone), std::end(d.tone), s.tone);
         s.hold = d.bass[1], s.soft = d.bass[2];
         std::copy(std::begin(d.press), std::end(d.press), s.press);
-        s.warm = d.finish[0], s.around = d.finish[1], s.old = std::max(s.old, d.finish[2]), s.level = d.finish[3];
+        s.around = d.finish[0], s.old = std::max(s.old, d.finish[1]), s.level = d.finish[2];
         const MixPar room[] = {MRev, MDly, MGlue, MDrive};
         for (int k = 0; k < 4; ++k) s.mix[room[k]] = std::max(0.f, s.mix[room[k]] + d.room[k]);
     }

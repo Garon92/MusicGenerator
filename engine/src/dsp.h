@@ -317,59 +317,11 @@ struct Press {
     }
 };
 
-// The last amplifier of the chain. The players share its curve, so a stroke of the drum leans on the guitars and the
-// chords grow notes between them. The top of the spectrum goes around it: folded overtones would hiss. And it cannot
-// put a rumble under a guitar that played no such note: the lows stay as strong as they came.
-struct Warmth {
-    float sr = 48000, z[2][2]{}, a1 = 0, a2 = 0, a3 = 0;
-    float under[2][2][4]{}, b1 = 0, b2 = 0, b3 = 0, came = 0, went = 0, keep = 1;
-    void init(float rate) {
-        sr = rate;
-        const auto shape = [&](float hz, float& x, float& y, float& q) { const float w = std::tan(kPi * hz / sr); x = 1.f / (1.f + w * (w + 1.4142136f)); y = w * x; q = w * y; };
-        shape(6500, a1, a2, a3);
-        shape(50, b1, b2, b3);
-    }
-    void run(float* left, float* right, int n, float amount) {
-        if (amount <= 1e-3f) return;
-        alignas(16) float deep[2][kBlock];
-        float in = 0, out = 0;
-        const auto lows = [&](float* s, float x) {
-            for (int stage = 0; stage < 2; ++stage, s += 2) {
-                const float v3 = x - s[1], v1 = b1 * s[0] + b2 * v3, v2 = s[1] + b2 * s[0] + b3 * v3;
-                s[0] = 2 * v1 - s[0]; s[1] = 2 * v2 - s[1];
-                x = v2;
-            }
-            return x;
-        };
-        // The programme arrives at a known loudness, so the bend sits at a fixed distance above its average.
-        const float bend = 0.5f / amount, lean = amount / 3.2f, lift = std::sqrt(1 + 1.3f * lean * lean);
-        for (int c = 0; c < 2; ++c) {
-            float* y = c ? right : left;
-            float* m = z[c];
-            for (int i = 0; i < n; ++i) {
-                const float v3 = y[i] - m[1], v1 = a1 * m[0] + a2 * v3, v2 = m[1] + a2 * m[0] + a3 * v3;
-                m[0] = 2 * v1 - m[0]; m[1] = 2 * v2 - m[1];
-                const float top = y[i] - v2, bent = lift * bend * fastTanh(v2 / bend), was = lows(under[c][0], v2);
-                deep[c][i] = lows(under[c][1], bent);
-                in += was * was; out += deep[c][i] * deep[c][i];
-                y[i] = bent + top;
-            }
-        }
-        const float pace = 1 - std::exp(-(float)n / (0.06f * sr));
-        came += pace * (in - came); went += pace * (out - went);
-        const float want = std::min(1.f, 1.1f * lift * std::sqrt((came + 1e-9f) / (went + 1e-9f))), step = (want - keep) / (float)n;
-        for (int i = 0; i < n; ++i) {
-            keep += step;
-            left[i] -= (1 - keep) * deep[0][i]; right[i] -= (1 - keep) * deep[1][i];
-        }
-    }
-};
-
-// A loop lifted off an old record. The band goes through a sampler: nearly mono, a narrow band, a coarse clock and
-// a hot input that rounds it off. The drums and the bass stay outside and stand all the closer.
+// A loop lifted off an old record. The band goes through a sampler: nearly mono, a narrow band and rounded peaks.
+// The drums and the bass stay outside and stand all the closer.
 struct Sampler {
     Biquad low, top, dull;
-    float sr = 48000, power = 0, clock = 1, shaped = -1, held[2]{};
+    float sr = 48000, power = 0, shaped = -1;
     void init(float rate) { sr = rate; }
     void set(float amount) {
         shaped = amount;
@@ -379,18 +331,17 @@ struct Sampler {
     }
     void run(float* left, float* right, int n, float amount) {
         if (std::fabs(amount - shaped) > 0.004f) set(amount);
-        const float narrow = 0.5f * (1 - 0.85f * amount), blend = std::min(1.f, 5 * amount), step = 26040.f / sr;
+        const float narrow = 0.5f * (1 - 0.85f * amount), blend = std::min(1.f, 5 * amount);
         float sum = 0;
         for (int i = 0; i < n; ++i) sum += left[i] * left[i] + right[i] * right[i];
         const float now = sum / (float)(2 * n), t = (float)n / sr;
         power += (1 - std::exp(-t / (now > power ? 0.12f : 1.8f))) * (now - power);
-        const float bend = lerp(8, 1.7f, amount) * std::sqrt(power + 1e-8f), lift = 1 + 0.42f * amount;
+        // The bend stays high above the average: a loop may sound old, never broken.
+        const float bend = lerp(9, 5.f, amount) * std::sqrt(power + 1e-8f), lift = 1 + 0.2f * amount;
         alignas(16) float a[2][kBlock];
         for (int i = 0; i < n; ++i) {
             const float m = 0.5f * (left[i] + right[i]), s = narrow * (left[i] - right[i]);
-            clock += step;
-            if (clock >= 1) { clock -= 1; held[0] = m + s; held[1] = m - s; }
-            a[0][i] = held[0]; a[1][i] = held[1];
+            a[0][i] = m + s; a[1][i] = m - s;
         }
         for (auto& side : a) for (int i = 0; i < n; ++i) side[i] = lift * bend * fastTanh(side[i] / bend);
         low.run(a[0], a[1], n);

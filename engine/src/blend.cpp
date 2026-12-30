@@ -594,7 +594,7 @@ Session Session::of(uint64_t seed) {
     Session s;
     s.seed = seed;
     s.low = off(3.2f), s.presence = off(2.6f), s.air = off(4.2f), s.spread = off(.4f);
-    s.room = off(.13f), s.glue = off(.2f), s.warm = 1 + off(.6f);
+    s.room = off(.13f), s.glue = off(.2f), off(1);             // a die that decides nothing any more, the others must fall as before
     const float kit = off(2.2f), band = off(2), shine = off(4.4f), weight = off(3.4f), top = off(4);
     const float shell = off(2.6f), brass = off(1.6f);
     for (int c = 0; c < ChanCount; ++c) {

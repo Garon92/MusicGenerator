@@ -17,6 +17,9 @@ Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hr
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
 
+**Verze 1.31.1** hraje čistě. Zesilovač na konci cesty zvuk ve více než polovině žánrů přebuzoval, až chrčel, takže je pryč.
+Varhany, baskytary, elektrické piano a smyčky ze starých desek jsou mírnější a hlasitost žánrů je znovu vyrovnaná.
+
 **Verze 1.31** přidala 48 písniček, takže se zpěv tak často neopakuje. Nově se zpívá i v **opeře**, **dancehallu**, **bandě**,
 **city popu**, **arabském** a **tureckém popu**, **folk rocku**, **psychedelickém rocku**, **electro swingu**, **UK garage**, **tech housu**,
 **big bandu** a **dixielandu**. Česky teď uslyšíš i **rock** a **punk**. Kapela už zpěváka jen nedoprovází. Když se nadechne, odpoví mu: v blues kytara, v salse trubky,
@@ -160,7 +163,7 @@ Co spolu ti dva dělají, vychází ze stavby skladby:
 
 Každá skladba má trochu jinou povahu. V jedné si žánry víc povídají, v jiné splynou a v další si předávají pódium.
 
-Kdo vede a kdo hostuje, vidíš v kruhu nahoře. Každý tón v něm zazáří v barvě žánru, který ho právě zahrál.
+Které dva žánry hrají, vidíš v kruhu nahoře. Každý tón v něm zazáří v barvě žánru, který ho právě zahrál.
 Vlna pod názvem skladby má barvu toho, kdo v tom místě hraje. Kde hrají spolu, barvy se střídají po čárkách.
 Skladby uložené ve starších verzích hrají všechny žánry najednou jako dřív.
 
@@ -283,7 +286,7 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.31.0** používá pro nové skladby [18. generaci skladatele](engine/src/compose.h).
+**Verze 1.31.1** používá pro nové skladby [18. generaci skladatele](engine/src/compose.h).
 Kdo ve skladbě rapuje nebo zpívá, kdy a jak mu kapela udělá místo, určuje [vocals.cpp](engine/src/vocals.cpp).
 Co mu mezi verši odpoví, píše [replies.cpp](engine/src/replies.cpp).
 Souhru vedoucího žánru s hostem řídí [duet.cpp](engine/src/duet.cpp), rozvržení skladby mezi ně
@@ -491,6 +494,9 @@ Since version 1.24, 92 genres play from scores written for them, and guest instr
 make the pieces differ more from one another. Version 1.25.1 reworks phonk, big beat, folk rock and folk,
 the four genres that used to measure furthest from released recordings.
 
+Version 1.31.1 sounds clean. The amplifier at the end of the chain overdrove more than half of the genres until they crackled, so it is gone.
+Organs, bass guitars, electric pianos and loops from old records are gentler, and the genres are levelled again.
+
 Version 1.31 adds 48 songs, so the singing repeats less often. Opera, dancehall, banda, city pop, Arabic and Turkish pop, folk rock,
 psychedelic rock, electro swing, UK garage, tech house, big band and dixieland have a voice now, too. When a singer takes a breath
 the band answers: a guitar in blues, trumpets in salsa, an echo of the line in pop. Second voices join in the chorus.
@@ -622,7 +628,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.31.0** uses [composer generation 18](engine/src/compose.h) for new pieces, with [rappers and singers](engine/src/vocals.cpp), and
+Version **1.31.1** uses [composer generation 18](engine/src/compose.h) for new pieces, with [rappers and singers](engine/src/vocals.cpp), and
 [one genre leads and another visits](engine/src/duet.cpp) with [a whole band of its own](engine/src/storyboard.cpp). The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
