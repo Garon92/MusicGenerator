@@ -87,7 +87,15 @@ struct MixState {
     uint64_t ahead = 0;          // channels that have to be heard through the band
     float clear = -99;           // how far above it their middle has to stand, dB
     uint32_t stage = 0;          // another band stands in for the usual one, as loud as that: a number for each guest and piece
+    int genres[3]{-1, -1, -1};   // who plays, and how much louder or softer each of them is for his share, dB
+    float tilt[3]{};
+    uint32_t lean = 0;           // the engine's: the last move of the shares by hand that these bars know of
 };
+// What a share does to the level of a genre among so many others: 60 to 40 is three decibels, 80 to 20 ten, 90 to 10
+// fifteen. Most of it is the smaller one stepping back, or the bigger one would drown its own drums. The beat, the bass
+// and the words carry everybody else, so they move less.
+float tiltOf(float share, int others);
+float tiltAt(float tilt, int channel);
 
 enum PieceStart : int { FullIntro = 0, FirstPiece = 1, SkippedIntro = 2 };
 
@@ -109,7 +117,9 @@ inline constexpr int RepertoireGeneration = 17;
 inline constexpr int ReplyGeneration = 18;
 // Several genres are one band, with players of all of them in every bar. Before, they took turns.
 inline constexpr int BandGeneration = 19;
-inline constexpr int CurrentGeneration = BandGeneration;
+// They listen to one another: one rhythm for all of them at a time, room for whoever speaks, and shares that one can hear.
+inline constexpr int AccordGeneration = 20;
+inline constexpr int CurrentGeneration = AccordGeneration;
 
 // Who makes a piece when several genres were chosen. One of them writes the form and the chords, the others join it with
 // their players. The shares are odds: a genre with 60 % writes six pieces out of ten. The same seed and shares always
@@ -424,10 +434,20 @@ private:
         // Levels, LUFS and decibels: the fader everything is counted from, how much quieter so many players have to be, what
         // the players of every genre and the bass and the band's own soloist add to their faders, and how loud it all is without a voice or a tune.
         float base = 0, level = 0, body[3]{}, bass = 0, lead = 0, rest = -15;
+        // Since AccordGeneration: what everybody's share does to his level, the bars of the section this is meant for, whose
+        // rhythm they have, the player whose figure the others take up, and where somebody else has the last word.
+        float tilt[3]{};
+        int from = 0, until = 0, rule = 0, model = -1, reply = -1, answers = 0;
+        float strokes[ChanCount]{};
+        bool held[ChanCount]{};
+        unsigned drums = 0;                                    // which channels of the drums are in his kit, some have only congas or no snare
+        int stop = -1;                                         // the bar in which the band leaves the last words alone, and from which beat
+        float stopAt = 0;
     };
     struct Aside;
     Layout layout;
     int beat = 0, low = 0, drummer = -1;                       // whose drummer and whose bass player this piece has, and the genre of the first
+    int bassist = 0;                                           // since AccordGeneration somebody else may play the bass for a few bars, low
     float groove = .5f;                                        // where their second half of a beat falls
     Clock timing;                                              // the time the drummer keeps, in beats of the leading genre
     bool regrouped = false;                                    // somebody has come or left
@@ -447,6 +467,29 @@ private:
     void seatBand();
     void unite(BarOut& o);
     bool uniteEarly(BarOut& o); void rebalance(BarOut& o);
+
+    // ---- and how they listen to one another (accord.cpp)
+    struct Heard { NoteOut note; int who, from; };             // a note of the band, whose player has it and what he is in his own band
+    struct Beat { float at, weight, room; };                   // a stroke of a rhythm: when, how strong and how long until the next one
+    using Figure = std::vector<Beat>;
+    std::vector<std::pair<int, int>> rules;                    // which genre gives the rhythm in which part of the piece
+    bool reshared = false;                                     // the same people with other shares
+    int stopped = -2;                                          // the bar of the piece in which the band has just stopped
+    float portion(int who) const;                              // the share among those who play
+    int rapper() const;                                        // which of the genres has the word, or -1
+    bool dances(int genre) const;                              // its drummer never leaves his pattern
+    static int unitOf(char letter, int bar);
+    int ruleAt(size_t section, int at) const;
+    void shareRhythm();
+    bool drummerHas(int chan) const { return layout.drums >> chan & 1; }
+    int sheet(const BarOut* const parts[3]) const;             // whose pattern the drummer plays in this bar
+    void readSheet(std::vector<Heard>& all, const BarOut& from, bool machine) const;
+    void halfTime(std::vector<Heard>& all) const;
+    void calm(std::vector<Heard>& all, const Figure& figure) const;
+    Figure figureOf(const std::vector<NoteOut>& notes, int first, int last) const;
+    std::vector<NoteOut> lock(const std::vector<NoteOut>& own, const Figure& figure, const BarChords& chords, int most, int patch) const;
+    void agree(std::vector<Heard>& all, const BarOut* const parts[3], const int patch[ChanCount], bool spoken);
+    void thinWords();
 
     // ---- somebody who raps or sings (vocals.cpp)
     struct Turn {                                              // words that begin in this bar of the piece

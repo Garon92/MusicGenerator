@@ -502,7 +502,7 @@ Chord Composer::chordAt(const BarChords& b, float beat) const {
 BarOut Composer::next() {
     if (!started && now.empty()) set(want);
     if (!started || wantSkip || sec >= form.size()) newPiece();
-    if (regrouped) recast();
+    if (regrouped || (reshared && generation >= AccordGeneration)) recast();
     const bool one = together();
     if (one) prepareBand();
     else if (cast.guest >= 0) prepareGuest();

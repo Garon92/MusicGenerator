@@ -1,8 +1,8 @@
-import createGenerator from './generator.js?v=1320';
+import createGenerator from './generator.js?v=1330';
 
 // No shared memory, server-side render, or dependence on foreground tab timers.
 // A small queue in the worklet provides backpressure, even in a hidden tab.
-const wasm = new URL('generator.wasm?v=1320', import.meta.url);
+const wasm = new URL('generator.wasm?v=1330', import.meta.url);
 const code = WebAssembly.compileStreaming(fetch(wasm))
   .catch(async () => WebAssembly.compile(await (await fetch(wasm)).arrayBuffer()));
 const engine = code.then(module => createGenerator({
@@ -13,6 +13,7 @@ const engine = code.then(module => createGenerator({
 }));
 const chunk = 4096;
 let api, port, rate, plan, active, ready;
+let leaning = null, held = false, took = 0;   // shares newer than the plan, a finger on them, milliseconds for a plan
 // Finding a place may grow the memory and detach the old view, so look at it only afterwards.
 const write = (data, at) => api.HEAPU8.set(data, at);
 
@@ -26,9 +27,11 @@ function fail(id, error) {
 
 // mixes: [[bar, mix], …], the shares can change on the way. Songs from before version 1.26 do not say their generation.
 function prepare({id, seed, gen = 12, mixes, voices, bar, cue}) {
+  const began = performance.now();
   const score = api.ccall('mg_plan', 'string', ['number', 'number', 'string', 'number'],
     [seed, gen, mixes.map(([from, mix]) => [from, ...mix.flat()].join(' ')).join(';'), +voices]);
   if (!score) throw new Error('Empty score');
+  took = performance.now() - began;
   const [title, cast, banks, ...rows] = score.split('\n').slice(0, -1);
   let duration = 0;
   const bars = rows.map(row => {
@@ -56,7 +59,7 @@ async function hire() {
   const count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 3) - 2));
   const module = await code;
   for (let i = helpers.length; i < count; i++) {
-    const worker = new Worker(new URL('helper.js?v=1320', import.meta.url), {type: 'module'});
+    const worker = new Worker(new URL('helper.js?v=1330', import.meta.url), {type: 'module'});
     const helper = {worker, task: null, name: null};
     worker.postMessage({module});
     worker.onmessage = ({data}) => {
@@ -181,6 +184,7 @@ function launch() {
   const cue = active?.until || 0;
   ready = null;
   api._mg_start(rate, song.bar);
+  if (leaning) lean(leaning);
   active = song;
   song.frame = Math.round(song.bars[song.bar].start * rate);
   song.end = Math.round(song.duration * rate);
@@ -188,10 +192,15 @@ function launch() {
   song.blocks = 0;
 }
 
+const lean = mix => api.ccall('mg_lean', null, ['string'], [mix.flat().join(' ')]);
+// How many blocks wait for the speaker: enough to outlast a plan, which takes a phone longer than a computer. With a
+// finger on the shares there are fewer, so that it is heard sooner.
+const depth = () => Math.min(9, (held ? 4 : 6) + Math.ceil(took / 1000 * rate / chunk));
+
 function fill() {
   if (ready && (!active || active.frame >= active.until)) launch();
   const s = active;
-  while (s && s.blocks < 9 && s.frame < s.end) {
+  while (s && s.blocks < depth() && s.frame < s.end) {
     // The engine looks ahead by 420 ms. If a slow connection delays a later
     // instrument, buffer at its entrance instead of silently omitting a part.
     // A piece on its way out never waits.
@@ -221,8 +230,13 @@ self.onmessage = async ({data}) => {
         active.blocks--;
         try { fill(); } catch (error) { fail(id, error); }
       };
+    } else if (data.type === 'lean') {
+      held = data.held;
+      if (!data.mix) return fill();
+      leaning = data.mix;
+      if (active) lean(leaning);
     } else if (data.type === 'plan') {
-      plan = ready = null;
+      plan = ready = leaning = null;
       if (!data.run) active = null;
       if (data.mixes.length) plan = prepare(data);
       forget(plan?.pending ?? new Map());

@@ -1,5 +1,6 @@
 // Plays what the composer writes: voices, mixer and master. Everything runs on one thread, ahead of the speaker.
 #pragma once
+#include <array>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -47,6 +48,9 @@ public:
     bool set(const Settings& s, int revision = 0);       // true if another genre takes the lead by it, with a piece of its own
     void setAndSkip(const Settings& s, int revision, bool prompt = false);
     void setLevels(int drums, int bass, int backing, int lead); // 0..150%, applied at the next audio block
+    // Shares under a finger. How loud the genres are against one another follows at once, whatever is played already.
+    // What they play follows with the set() after it.
+    void lean(const std::vector<std::pair<int, float>>& shares);
     void sing(bool on) { voices_ = on; }                   // rap and singing, heard from the next bar
     void planRadio(const Settings& s, int id, int bars); // one edit on a phrase boundary, 0 for the next ready bar
     bool cancelRadio();                                  // true if the edit was still cancellable
@@ -91,7 +95,7 @@ private:
         int quiet = 1 << 20;
         bool old = false;                                // its part already plays on the other slot
         bool solo = false;                               // stands in front like the tune, whatever its number
-        uint8_t guest = 0;                               // tools only: whose last note was it
+        uint8_t guest = 0;                               // which of the genres in the mix played its last note
         int strokes = -1, singer = -1;
         float tune = 0;                                  // semitones, how the drums were tuned for this piece
         std::array<uint32_t, 128> takes{};
@@ -165,6 +169,10 @@ private:
     uint32_t solo_ = 0;
     std::atomic<uint32_t> levels{0x64646464u}; // four percentages, 100% each
     std::atomic<bool> voices_{true};
+    std::array<std::atomic<float>, 256> leaning_{};             // the shares by the number of the genre
+    std::atomic<uint32_t> leans_{0};                           // how often somebody moved them
+    uint32_t pendingLean = 0, composedLean = 0;                // and how many of these moves the wish and the music know of
+    float leanDb[3][4]{};
     Smooth faders[4], effectReturn;
     bool movingFaders = false;
     double nextBar = 0;

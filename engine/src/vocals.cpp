@@ -471,6 +471,7 @@ void Composer::planWords() {
         }
         first += s.bars;
     }
+    if (one && generation >= AccordGeneration) thinWords();
     compSong();
 }
 // The guest or the shares have changed in the middle of a piece, and the board with them.

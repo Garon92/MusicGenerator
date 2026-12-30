@@ -1,17 +1,17 @@
-import {player} from './audio.js?v=1320';
-import {chance, dice} from './dice.js?v=1320';
-import {castOf, claimed, rotation} from './cast.js?v=1320';
-import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=1320';
-import {orbit, strokes, apart} from './orbit.js?v=1320';
-import {picker} from './picker.js?v=1320';
-import {read, write} from './store.js?v=1320';
-import {tube} from './tube.js?v=1320';
-import {wave} from './wave.js?v=1320';
+import {player} from './audio.js?v=1330';
+import {chance, dice} from './dice.js?v=1330';
+import {castOf, claimed, rotation} from './cast.js?v=1330';
+import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=1330';
+import {orbit, strokes, apart} from './orbit.js?v=1330';
+import {picker} from './picker.js?v=1330';
+import {read, write} from './store.js?v=1330';
+import {tube} from './tube.js?v=1330';
+import {wave} from './wave.js?v=1330';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
                   k:'Zklidnění', u:'Gradace', d:'Vrchol', o:'Závěr', e:'Konec'};
-const generation = 19, guests = 13, bands = 19;     // of the composer in the engine, the first one with two genres in a song and the first one where they are one band
+const generation = 20, guests = 13, bands = 19;     // of the composer in the engine, the first one with two genres in a song and the first one where they are one band
 const turns = rotation();
 /** One genre writes a song and the others play in the same band. `asked` writes this one, otherwise they take turns by
  * their shares. A mix that has just been `chosen` begins with a song that is sung, if it has one. */
@@ -19,6 +19,8 @@ const newTrack = (mix, asked, chosen) => ({seed: turns.seed(mix, asked, chosen),
 /** The genres that play a song, up to three. In songs from before version 1.26 nobody can say who plays what. */
 const cast = song => song.gen >= guests && song.mix.length > 1 ? castOf(song.changes?.[0][1] ?? song.mix, song.seed, song.gen < bands ? 2 : 3) : [];
 const same = (a,b) => a.seed === b.seed && JSON.stringify(a.changes ?? a.mix) === JSON.stringify(b.changes ?? b.mix);
+/** One song, maybe with other shares on the way. */
+const akin = (a,b) => a.seed === b.seed && (a.gen ?? 12) === (b.gen ?? 12) && JSON.stringify(a.changes?.[0][1] ?? a.mix) === JSON.stringify(b.changes?.[0][1] ?? b.mix);
 const rainbow = families.map(family => ({color: byId.get(family.sign).color, share: 1 / families.length}));
 function loadTracks(key) {
   const songs = read(key, []);
@@ -59,13 +61,18 @@ let navigatingBack = false;
 
 const parts = tube($('tube'), {
   remove: toggle,
-  moving: paint,
+  hold: on => audio.lean(null, on),
+  moving(mix) {
+    paint(mix);
+    audio.lean(mix);
+  },
   balance(mix) {
     if (!skilled) write('skilled', skilled = true);
-    if (!started) return change(mix, playing);
-    // The song goes on, from the next bar in another balance.
-    const before = (track.changes ?? [[0, track.mix]]).filter(([bar]) => !bar || bar <= currentBar);
-    select({...track, mix, changes: [...before, [currentBar + 1, mix]]}, {bar: currentBar, cue: 'bar'});
+    if (!started && track.seed !== dealt) return change(mix, playing);
+    // The song goes on, from the next bar with another balance. One that has not come yet is out of date.
+    const at = audio.heard(), bar = score && at !== null ? barAt(at) : currentBar;
+    const before = (track.changes ?? [[0, track.mix]]).filter(([from]) => !from || from <= bar);
+    select({...track, mix, changes: [...before, [bar + 1, mix]]}, {bar, cue: 'bar'});
   },
   add: () => genres.focus(),
 });
@@ -228,11 +235,13 @@ function select(next, {bar = 0, cue = 'beat', back: backStep = false} = {}) {
   currentBar = bar;
   show(track.mix);
   document.body.classList.remove('waiting');
-  document.body.classList.toggle('turning', playing);
+  // Within a song the ear knows before the eye.
+  document.body.classList.toggle('turning', playing && cue !== 'bar');
   $('status').classList.remove('error');
   $('next').disabled = $('previous').disabled = false;
   clearTimeout(slow);
-  if (playing) slow = setTimeout(() => setStatus('Načítám nástroje…'), 700);
+  // A bar of slow music takes a while, too.
+  if (playing) slow = setTimeout(() => setStatus('Načítám nástroje…'), cue === 'bar' ? 5000 : 700);
   write('mix', track.mix);
   saveButton();
   audio.prepare(track, bar, cue);
@@ -332,12 +341,13 @@ function receive(data) {
       }));
       clearTimeout(slow);
       document.body.classList.remove('turning');
-      if (!navigatingBack && (!back.length || !same(back.at(-1), track))) {
+      if (!navigatingBack && back.length && akin(back.at(-1), track)) back[back.length - 1] = track;
+      else if (!navigatingBack) {
         back.push(track);
         if (back.length > 60) back.shift();
       }
       navigatingBack = false;
-      past = [track, ...past.filter(t => !same(t,track))].slice(0, 60);
+      past = [track, ...past.filter(t => !akin(t,track))].slice(0, 60);
       write('recent', past);
       if ('mediaSession' in navigator && window.MediaMetadata) {
         navigator.mediaSession.metadata = new MediaMetadata({title:track.title, artist:'Music Generator'});

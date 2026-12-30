@@ -17,6 +17,10 @@ Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hr
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
 
+**Verze 1.33** naučila žánry v mixu **poslouchat se navzájem**. Rytmus mají společný: osm taktů ho udává jeden žánr,
+ostatní ho hrají svým zvukem a potom ho převezme jiný. Pod slovy celá kapela ubere, a když se rapper nadechne, odpoví mu.
+Posun **podílů** je slyšet hned pod prstem.
+
 **Verze 1.32** udělala z namíchaných žánrů jednu kapelu. Nestřídají se, **hrají spolu** od začátku do konce, najednou až tři.
 Bubeník je jeden, každý žánr přinese to, podle čeho ho poznáš, a kdo by v dané části jen překážel, vynechá.
 Rap a zpěv jdou přes celou kapelu, takže v mixu **metalu s rapem** rapuje rapper do metalových kytar.
@@ -135,7 +139,7 @@ Ovládání zůstává dole.
 2. Přidej další žánr a budou hrát spolu. Vejde se jich pět. V pruhu **Tvůj mix**
    táhni za předěl mezi dvěma žánry a určíš, čeho bude víc. Křížkem žánr vyhodíš.
 3. Nový výběr začne nejpozději dalším taktem, jakmile jsou připravené nástroje. Když jen změníš podíly,
-   skladba hraje dál a kapela se v ní přeskupí.
+   skladba hraje dál: poměr hlasitosti slyšíš hned pod prstem a od dalšího taktu se podle něj přeskupí kapela.
 4. Po každé změně se dole na chvíli ukáže možnost ji vzít zpátky. Skladba se vrátí tam, kde byla.
 5. Tlačítkem **Vyhodit vše** hudba utichne. Jakmile něco vybereš, zase začne hrát.
 6. Kostka **Náhoda** vlevo dole vybere jiný mix a hned ho pustí. Vedle ní je předchozí skladba, **Hrát** a další
@@ -152,12 +156,16 @@ ze dvou nebo tří kapel:
 - **Bubeník je jeden.** Ostatní se chytí jeho rytmu, i když jsou zvyklí na jiný. Basa taky.
 - **Každý žánr přinese to, podle čeho ho poznáš.** Metal riff, reggae kytaru na lehké doby, valčík klavír.
 - **Nikdo nedělá totéž co druhý.** Kdo by se jen pletl do cesty, v té části vynechá nebo hraje o oktávu výš.
-- **Rapper a zpěvák mají slovo přes celou kapelu.** Když umí oba žánry zpívat nebo rapovat, může mít jeden sloky a druhý refrény.
+- **Rytmus mají společný.** Osm taktů ho udává jeden žánr a ostatní ho hrají svým zvukem, potom ho převezme jiný.
+  V metalu s rapem sekají kytary ve sloce s kopákem rapového beatu a v refrénu se zase rap chytí metalového riffu.
+- **Rapper a zpěvák mají slovo přes celou kapelu.** Ta pod nimi hraje méně a tišeji. Když se rapper nadechne, odpoví mu
+  druhý žánr, a poslední slovo čtyř taktů zdůrazní všichni. Umí-li oba žánry zpívat nebo rapovat, může mít jeden sloky a druhý refrény.
 - **Beze slov** si sólisté předávají melodii a ostatní hrají dál.
 
 Tóninu, tempo, akordy a stavbu skladby píše jeden z nich a po skladbách se v tom střídají.
 
-**Procenta** určují, jak často který žánr skladbu píše nebo v ní bubnuje, kolik má v kapele hráčů a jak jsou slyšet.
+**Procenta** určují, kdo v kapele bubnuje, jak dlouho který žánr udává rytmus, kolik má hráčů, jak často skladbu píše a jak je slyšet.
+Hlasitost žánrů se mění hned, jak táhneš za předěl. Jakmile prst zastavíš, přeskupí se od dalšího taktu i kapela.
 Najednou hrají nejvýš tři žánry. Když jich vybereš víc, vystřídají se v dalších skladbách.
 
 Kdo hraje, vidíš v kruhu nahoře. Každý tón v něm zazáří v barvě žánru, který ho právě zahrál. Ve vlně pod názvem
@@ -282,10 +290,10 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.32.0** používá pro nové skladby [19. generaci skladatele](engine/src/compose.h).
+**Verze 1.33.0** používá pro nové skladby [20. generaci skladatele](engine/src/compose.h).
 Kdo ve skladbě rapuje nebo zpívá, kdy a jak mu kapela udělá místo, určuje [vocals.cpp](engine/src/vocals.cpp).
 Co mu mezi verši odpoví, píše [replies.cpp](engine/src/replies.cpp).
-Kapelu z několika žánrů skládá [together.cpp](engine/src/together.cpp). Hlasitost hráčů v ní vychází z [měření](tools/balance/README.md).
+Kapelu z několika žánrů skládá [together.cpp](engine/src/together.cpp) a jak se její hráči navzájem poslouchají, je v [accord.cpp](engine/src/accord.cpp). Hlasitost hráčů v ní vychází z [měření](tools/balance/README.md).
 Souhru dvou žánrů ve skladbách uložených od verze 1.26 řídí dál [duet.cpp](engine/src/duet.cpp) a [storyboard.cpp](engine/src/storyboard.cpp).
 Ve skladateli má 92 žánrů [vlastní partituru](engine/src/scenes.cpp) s rytmem, basou, doprovodem i melodií. Je v ní také
 seznam [občasných nástrojů](engine/src/scenes_guests.inc) a [vyvážení zvuku](engine/src/scenes_desk.inc) podle nahrávek žánru.
@@ -490,6 +498,10 @@ Since version 1.24, 92 genres play from scores written for them, and guest instr
 make the pieces differ more from one another. Version 1.25.1 reworks phonk, big beat, folk rock and folk,
 the four genres that used to measure furthest from released recordings.
 
+Version 1.33 teaches the genres of a mix to **listen to one another**. They share one rhythm: for eight bars one genre gives it and
+the others play it with their own sound, then another one takes over. Under words the whole band holds back, and when the rapper
+takes a breath, it answers. Moving the **shares** is heard right under your finger.
+
 Version 1.32 turns the genres of a mix into one band. They no longer take turns, they **play together** from the first bar to the last,
 up to three at once. There is one drummer, every genre brings what it is known by, and whoever would only be in the way sits a section out.
 Rap and singing go over the whole band, so **metal with rap** means a rapper over metal guitars.
@@ -567,7 +579,7 @@ and the genres below it. The controls stay at the bottom.
 2. Add another genre and they will play together. There is room for five. Under **Your mix**, drag the divider
    between two genres to choose what there is more of. The cross throws a genre out.
 3. A new choice starts with the next bar at the latest once the instruments are ready.
-   With other proportions the piece goes on and the band regroups.
+   With other proportions the piece goes on: you hear the new balance under your finger, and from the next bar the band regroups.
 4. After every change you can take it back for a few seconds. The piece returns to where it was.
 5. **Clear all** silences the music. It starts again as soon as you choose something.
 6. The **Random** dice in the bottom left corner picks another mix and plays it. Next to it are the previous piece,
@@ -579,10 +591,11 @@ and the genres below it. The controls stay at the bottom.
 
 The genres of a mix are **one band** and play together from the first bar to the last. There is one drummer and the others
 fall in with his groove. Every genre brings what it is known by: metal its riff, reggae its offbeat guitar, a waltz its piano.
-No two players do the same thing in the same register. A rapper or a singer performs over all of them,
-and without words the soloists pass the tune around while everybody else goes on playing.
+No two players do the same thing in the same register. They share one rhythm, which another genre gives every eight bars.
+A rapper or a singer performs over all of them, and they leave him room: fewer and softer strokes under his words, an answer
+when he takes a breath. Without words the soloists pass the tune around while everybody else goes on playing.
 
-The percentages say how often a genre writes the piece or plays the drums in it, how many players it has and how loud they are.
+The percentages say who plays the drums, how long a genre gives the rhythm, how many players it has, how often it writes the piece and how loud it is.
 Up to three genres play at once. With more of them, the others come up in the next pieces.
 The neon ring shows who plays, and every note lights up in the colour of the genre that played it.
 
@@ -628,8 +641,8 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.32.0** uses [composer generation 19](engine/src/compose.h) for new pieces, with [rappers and singers](engine/src/vocals.cpp), and
-[seats the genres of a mix in one band](engine/src/together.cpp). The rule-based
+Version **1.33.0** uses [composer generation 20](engine/src/compose.h) for new pieces, with [rappers and singers](engine/src/vocals.cpp),
+[seats the genres of a mix in one band](engine/src/together.cpp) and [makes them listen to one another](engine/src/accord.cpp). The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
 [the archive](#starší-měření-a-ukázky) describe earlier releases.

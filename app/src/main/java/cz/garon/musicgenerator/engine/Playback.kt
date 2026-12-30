@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -85,11 +86,13 @@ class Playback private constructor(private val context: Context) {
     private val startupLock = context.getSystemService(PowerManager::class.java)
         .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MusicGenerator:startup").apply { setReferenceCounted(false) }
     private var applying: Job? = null
+    private var resting: Job? = null
     private var before: Tuning? = null         // the shares as they were when a finger took them
     private var seeking: Job? = null
     private var playOnSeek = false
     private var issued = 0
     private var revision = 0
+    private var sharesOnly = false            // the last wish has changed nothing but the shares
     private var earlier: List<Piece>? = null
     private var navigatingTo: Long? = null
     private val probe = Now()
@@ -185,16 +188,26 @@ class Playback private constructor(private val context: Context) {
         library.write()
     }
 
-    /** Shares under a finger. The music hears of them in [settle]. */
+    /** Shares under a finger. How loud the genres are follows at once, and the band as soon as the finger rests. */
     fun drag(t: Tuning) {
         if (before == null) before = library.tuning.value
         library.set(t)
+        Native.lean(native, catalog.indices(t), t.weights())
+        resting?.cancel()
+        resting = scope.launch {
+            delay(REST)
+            settle(t)
+        }
     }
 
-    /** The finger has left. The piece goes on with another balance. */
-    fun settle() {
+    /** The finger has left. The piece goes on with other shares. */
+    fun settle() = settle(null)
+
+    /** [next]: what a finger that is still there starts from. */
+    private fun settle(next: Tuning?) {
         val old = before ?: return
-        before = null
+        before = next
+        if (next == null) resting?.cancel()
         val t = library.tuning.value
         if (t == old) return
         applying?.cancel()
@@ -370,8 +383,8 @@ class Playback private constructor(private val context: Context) {
     /** The chord that sounds now, "" = none. */
     fun chord(): String = Native.chordAt(native, speaker.heard())
 
-    /** A wish on its way: the instruments for it are being loaded. */
-    fun busy(): Boolean = seeking?.isActive == true || Native.busy(native)
+    /** A wish on its way: the instruments for it are being loaded. Other shares are heard before that, so nobody has to wait for them. */
+    fun busy(): Boolean = seeking?.isActive == true || Native.busy(native) && !(sharesOnly && _phase.value == Phase.Playing)
 
     val load get() = speaker.load
     val underruns get() = speaker.underruns
@@ -404,10 +417,13 @@ class Playback private constructor(private val context: Context) {
         return issued
     }
 
-    private fun nextRevision(): Int = reserveRevision().also { revision = it }
+    private fun nextRevision(shares: Boolean = false): Int = reserveRevision().also {
+        revision = it
+        sharesOnly = shares
+    }
 
     private fun send(t: Tuning) {
-        Native.set(native, catalog.indices(t), t.weights(), FloatArray(0), nextRevision())
+        Native.set(native, catalog.indices(t), t.weights(), FloatArray(0), nextRevision(shares = true))
         _cast.value = company(Native.coming(native).asList())
     }
 
@@ -468,6 +484,7 @@ class Playback private constructor(private val context: Context) {
 
     companion object {
         const val FADE_MS = 20_000L
+        private const val REST = 350L         // ms without a move, after which a finger is meant to stay
 
         @Volatile private var instance: Playback? = null
 

@@ -68,6 +68,7 @@ void Engine::startOver() {
     for (auto* f : {&tiltLow, &tiltHigh, &busBody, &kLow, &kHigh, &hallCut, &roomCut, &echoCut, &backingEq, &ageTop, &ageLow, &pocketBand, &pocketKit, &earLow, &earHigh}) f->rest();
     setUp();
     releaseAt = -1;
+    std::fill_n(&leanDb[0][0], 12, 0.f);
     duck = 1; duckT = 10; decayNow = -1; leadFocus = making = aheadNow = coverNow = stageNow = stageEase = 0; stageOn = false; stageWho = 0;
     have = used = 0;
     nextBar = barStart = (double)pos;
@@ -81,6 +82,13 @@ void Engine::setLevels(int drums, int bass, int backing, int lead) {
     static_assert(std::atomic<uint32_t>::is_always_lock_free);
     auto pct = [](int v) { return (uint32_t)std::clamp(v, 0, 150); };
     levels.store(pct(drums) | (pct(bass) << 8) | (pct(backing) << 16) | (pct(lead) << 24), std::memory_order_relaxed);
+}
+
+void Engine::lean(const std::vector<std::pair<int, float>>& shares) {
+    static_assert(std::atomic<float>::is_always_lock_free);
+    for (auto& x : leaning_) x.store(0, std::memory_order_relaxed);
+    for (auto& [style, weight] : shares) if (style >= 0 && style < (int)leaning_.size()) leaning_[(size_t)style].store(std::max(0.f, weight), std::memory_order_relaxed);
+    leans_.fetch_add(1, std::memory_order_release);
 }
 
 void Engine::planRadio(const Settings& s, int id, int bars) {
@@ -218,6 +226,7 @@ void Engine::setLocked(const Settings& s, int id) {
     if (hasPending && composer.pieceIndex() < 0) composer.set(pending);   // who is added before the first bar should lead it
     pendingRevision = id;
     pending = s;
+    pendingLean = leans_.load(std::memory_order_acquire);
     hasPending = true;
     waited = 0;
 }
@@ -252,6 +261,7 @@ void Engine::replay(uint64_t pieceSeed, int key, int mode, double tempo, Timelin
     replayMode = mode;
     replayBpm = tempo;
     replayGeneration = generation;
+    pendingLean = leans_.load(std::memory_order_acquire);
     requested = std::move(plan);
     if (requested) {
         pending = jump ? jump->score.settings() : requested->front().settings;
@@ -379,6 +389,7 @@ void Engine::compose(bool early) {
                 if (hasPending) {
                     if (!jump) composer.set(pending);
                     revision = jump ? jump->revision : pendingRevision;
+                    composedLean = pendingLean;
                     edited = true;
                 }
                 if (wantReplay) {
@@ -505,6 +516,7 @@ void Engine::compose(bool early) {
         int key = std::clamp((int)std::lround(v.key), 0, 127);
         queue.push({v.start, order++, v, c.takes[key]++});
     }
+    b.mix.lean = composedLean;
     mixes.push_back({at, b.mix});
     tempi.push_back({at, {bf, 0}});
     {
@@ -716,6 +728,23 @@ void Engine::block() {
         muteEffects = ramp(effectReturn, target == 0 ? 0.f : 1.f, tail);
         movingFaders = custom || muteEffects;
     }
+    // Shares that were moved a moment ago. The bars that are written already get the difference to what they know.
+    float leaned[3][4];
+    {
+        const bool moved = mix.lean != leans_.load(std::memory_order_acquire) && mix.genres[1] >= 0;
+        float share[3]{}, all = 0;
+        int others = -1;
+        for (int who = 0; who < 3; ++who) if (moved && mix.genres[who] >= 0) share[who] = leaning_[(size_t)mix.genres[who]].load(std::memory_order_relaxed), all += share[who], ++others;
+        const float soon = 1 - std::exp(-(float)kBlock / (.05f * f));
+        static constexpr int kinds[] = {CKick, CVoice, CLead, CComp};
+        for (int who = 0; who < 3; ++who) for (int k = 0; k < 4; ++k) {
+            const float want = all > 0 && mix.genres[who] >= 0 ? tiltAt(share[who] > 0 ? tiltOf(share[who] / all, others) : -13.f, kinds[k]) - tiltAt(mix.tilt[who], kinds[k]) : 0.f;
+            float& db = leanDb[who][k];
+            db += soon * (want - db);
+            if (std::fabs(want - db) < .01f) db = want;
+            leaned[who][k] = db == 0 ? 1.f : dbToGain(db);
+        }
+    }
     // Only the split-band circuit has a high-passed side signal.
     // Keep every other bass, and the common sub oscillator, centred.
     float growl[kBlock]{}, stage[2][kBlock]{}, ear[2][kBlock]{};
@@ -754,7 +783,7 @@ void Engine::block() {
         }
         int part = i / 2;
         const float* volume = level[levelPart(part)];
-        float g = c.gain.tick(), gl = g * c.panL, gr = g * c.panR;
+        float g = c.gain.tick() * leaned[std::min<int>(c.guest, 2)][part <= CBass || part == CTimp ? 0 : part == CVoice ? 1 : part == CLead || part == CCounter ? 2 : 3], gl = g * c.panL, gr = g * c.panR;
         float (*bus)[kBlock] = mix.ahead >> i & 1 ? front : part <= CPerc || part == CTimp ? drum : (part == CBass ? bassB : (c.solo || part == CRiser || part == CImpact || part == CTex ? solo : body));
         float rv = c.rev * (0.35f + 1.3f * mixNow[MRev]), rm = part <= CPerc ? 0.16f * drumRoom : 0.06f, dl = c.dly * (0.3f + 1.5f * mixNow[MDly]) + mix.echoSend[part];
         if (part == CKick || part == CBass) rm = 0.01f;

@@ -1,12 +1,14 @@
 // Several genres in one band. Players of every genre are there in every bar and nobody waits for his turn; the sections
 // only change how many of them play. One genre writes the form and the chords, which nobody has to know. The work is
 // shared the way people do it who join two styles:
-//   - there is one drummer. A groove belongs to one genre for the whole piece and the others fall in with its swing,
+//   - there is one drummer and one bass player, and the others fall in with their swing,
 //   - what a genre is known by always plays: the riff of a metal band, the skank of reggae, the piano of a waltz,
 //   - no two players do the same thing in the same register. Whoever would only be in the way has the section off,
+//   - since AccordGeneration they have one rhythm at a time, which another genre gives every eight bars (accord.cpp).
+//     Before, everybody played his own,
 //   - somebody who raps or sings does it over all of them. Without words the tune passes between the soloists, as in
 //     any band, while everybody else goes on playing.
-// The shares decide how often a genre is the one that drums or writes, how many of its players there are and how loud.
+// The shares decide who drums and writes, how many players a genre has, how long its rhythm is played and how loud it is.
 #include "duet.h"
 
 namespace mg {
@@ -59,7 +61,7 @@ struct Player {
     int who = 0, chan = -1, twin = -1, patch = -1;             // twin: a second one who strikes with him, like the other of two guitars
     float worth = .45f;                                        // how much the genre is known by him
     float strokes = 0, held = 0, low = 0, high = 0, centre = 0;   // in a bar, how much of it he fills, his lowest, highest and middle tone
-    float loud = -30;                                          // LUFS, with his own desk
+    float loud = -30, desk = 0;                                // LUFS with his own desk, and that
     int shift = 0;                                             // he moves an octave out of the way of the others
     std::vector<std::pair<int, float>> at;                     // bar and beat of every stroke
     std::string_view family() const { return patch < 0 ? std::string_view() : std::string_view(patches()[(size_t)patch].fam); }
@@ -168,13 +170,20 @@ void Composer::regroup(const Settings& s, std::vector<float>& w) {
     before.styles.clear(), after.styles.clear();
     if (!(before == after)) kept[0].ready = kept[1].ready = false;       // another key or metre
     regrouped |= c.leader != cast.leader || c.guest != cast.guest || c.third != cast.third;
+    reshared = true, rules.clear();
     visit = std::move(kept[0]), other = std::move(kept[1]);
     cast = c;
     layout.sec = ~size_t(0), plan = Plan{};
     w = only(cast.leader);
 }
 void Composer::recast() {
-    regrouped = false, timing = Clock{};
+    if (!std::exchange(regrouped, false)) {                    // the same people, but somebody else may sit at the drums now
+        reshared = false;
+        if (!together()) return;
+        castRhythm(), planWords();
+        return;
+    }
+    reshared = false, timing = Clock{};
     if (generation < BandGeneration) return;
     const Vocal before[2] = {vocal[0], vocal[1]};
     const std::vector<Turn> said = turns;
@@ -194,7 +203,21 @@ void Composer::castRhythm() {
     beat = low = 0, drummer = -1;
     if (!together()) return;
     const Shares w = sharesOf(have.styles);
+    // Since AccordGeneration a clear majority has its way: from about two thirds on both belong to it in every piece.
+    auto poll = [&](const char* what, float least, float most, auto weight) {
+        float best = -99;
+        int winner = 0;
+        for (int who = 0; who <= guests(); ++who) {
+            const int genre = genreOf(who);
+            const float x = weight(who, genre);
+            if (x <= 0) continue;
+            const float luck = Rng(combine(combine(pieceSeed, hashStr(what)), hashStr(styles()[(size_t)genre].id))).f();
+            if (const float votes = 1.7f * std::log(std::max(portion(who), .01f)) + std::log(clampf(x, least, most)) + .5f * (luck - .5f); votes > best) best = votes, winner = who;
+        }
+        return winner;
+    };
     auto race = [&](const char* what, auto weight) {
+        if (generation >= AccordGeneration) return *what == 'd' ? poll(what, .7f, 1.4f, weight) : poll(what, .6f, 1.5f, weight);
         double first = std::numeric_limits<double>::infinity();
         int winner = 0;
         for (int who = 0; who <= guests(); ++who) {
@@ -223,6 +246,7 @@ void Composer::castRhythm() {
         const bool idle = who != beat && !(vocal[0].singer >= 0 && vocal[0].genre == genre);
         return s.sig[RBass] * (who == beat ? mannerOf(genre).beat ? 3.f : 2.f : idle ? mannerOf(genre).beat ? 4.f : 2.4f : 1.f);
     });
+    bassist = low;
 }
 
 void Composer::prepareBand() {
@@ -252,7 +276,8 @@ void Composer::prepareBand() {
             c.hum = spec.hum, c.lay = spec.lay, c.bpm = bpm * visit.pace, c.pulse = pulse;
         }
     }
-    if (layout.sec != sec) seatBand();
+    if (generation >= AccordGeneration && rules.empty()) shareRhythm();
+    if (layout.sec != sec || (generation >= AccordGeneration && bar >= layout.until)) seatBand();
     if (plan.sec != sec || bar < plan.from || bar >= plan.from + plan.bars) {
         // The soloist beside the band's own: whoever has neither the beat nor the word, and with three genres not the same one again.
         int who = 1;
@@ -281,7 +306,13 @@ void Composer::seatBand() {
     Layout now_;
     now_.sec = sec;
     chordsAt(bar), chordsAfter();
-    const int count = std::clamp(s.bars - bar, 1, 8), n = guests();
+    const int n = guests();
+    const bool accord = generation >= AccordGeneration;
+    int until = s.bars;
+    if (accord) if (const int next = (bar / 8 + 1) * 8; s.bars - next >= 4) until = next;       // whoever gives the rhythm does it for eight bars
+    now_.from = bar, now_.until = until, now_.rule = accord ? ruleAt(sec, bar) : 0;
+    if (accord) for (int who = 0; who <= n; ++who) now_.tilt[who] = tiltOf(portion(who), n);
+    const int rule = now_.rule, count = std::clamp((accord ? until : s.bars) - bar, 1, 8);
 
     // Everybody plays the section for himself first, on a copy of the band.
     std::vector<BarOut> heard[3];
@@ -292,6 +323,9 @@ void Composer::seatBand() {
         std::swap(visit, a), std::swap(other, b);
         look.ready = {};
         for (int k = 0; k < count; ++k) { heard[0].push_back(look.play()); look.turnPage(); }
+        // What the drummer has in front of him. Before the first bar the chairs of the writer still hold what was played in the piece before.
+        const Visit& home = beat == 2 ? other : visit;
+        for (const int ch : kDrums) if (beat ? home.desk[ch].patch >= 0 && home.band[0].slots[ch].on : look.slots[ch].on) now_.drums |= 1u << ch;
     }
     plan.swing = groove = .5f;
     for (int who = 1; who <= n; ++who) {
@@ -307,6 +341,14 @@ void Composer::seatBand() {
         listen(l, 0);
         if (l != 'e' && known != visit.habits.end() && barsWith(heard[who], known->chan) * 2 < count) listen(known->letter, roleBit(known->chan));
         if (beat == who && std::strchr("abcds", l) && barsWith(heard[who], CKick) + barsWith(heard[who], CSnare) == 0) now_.page[who - 1].needs |= rhythmSection;
+        if (accord && rule == who && std::strchr("abcds", l)) listen(now_.page[who - 1].letter, now_.page[who - 1].needs | rhythmSection);      // he brings all of his rhythm
+    }
+    if (accord) {
+        // Whoever wrote the piece may have nobody in these bars but his drummer and his bass player. Then one of them plays.
+        low = bassist;
+        int body = 0;
+        for (const int ch : kBody) body = std::max(body, barsWith(heard[0], ch));
+        if (beat && low && body * 2 < count && barsWith(heard[0], CBass) * 2 >= count) low = 0;
     }
     {
         const auto& drums = heard[beat];
@@ -332,6 +374,7 @@ void Composer::seatBand() {
             }
             Player p = study(heard[who], who, ch, 60 / bpm, desk + (who ? book()[(size_t)genreOf(who)].level : now_.base));
             if (p.at.empty()) continue;
+            p.desk = desk + (who ? book()[(size_t)genreOf(who)].level : now_.base);
             if (ch == CBass) { if (who == low) deep = p.loud; continue; }
             for (auto& h : m.habit) if (h.chan == ch) p.worth = std::max(.55f, h.weight);
             const auto twin = std::find_if(all.begin(), all.end(), [&](const Player& x) { return x.who == who && x.twin < 0 && alike(x, p); });
@@ -355,10 +398,10 @@ void Composer::seatBand() {
     for (size_t i = 0; i < all.size(); ++i) luck.push_back(.12f * r.f());
     auto fits = [&](const Player& p) {
         const float share = shareIn(w, genreOf(p.who));
-        float x = p.worth * (.7f + .7f * share) * (p.strokes < .6f && p.held < .4f ? .35f : 1.f) + luck[(size_t)(&p - all.data())];
+        float x = p.worth * (accord ? 1.05f : .7f + .7f * share) * (p.strokes < .6f && p.held < .4f ? .35f : 1.f) + luck[(size_t)(&p - all.data())];
         for (int ch = 0; ch < ChanCount; ++ch) if (before.chairs[ch].from == p.chan && before.chairs[ch].who == p.who) x += .15f;      // the band stays the band
         for (auto* q : chosen) {
-            x -= .5f * std::min(beside(p, *q), beside(*q, p));
+            x -= (accord ? .1f : .5f) * std::min(beside(p, *q), beside(*q, p));             // whoever is beside the others will join them
             if (p.family() == q->family() && p.who != q->who) x -= .12f;
             x -= inTheWay(p, *q);
         }
@@ -374,18 +417,23 @@ void Composer::seatBand() {
         if (best) chosen.push_back(best), ++has[best->who];
         return best != nullptr;
     };
+    // The figure of these bars belongs to somebody who strikes, not to one who holds long chords.
+    auto figures = [](const Player& p) { return p.strokes >= 1.4f && !(p.held > .85f && p.strokes < 2.6f); };
+    if (accord && l != 'e' && !choose([&](const Player& p) { return p.who == rule && figures(p) && p.worth >= .55f; }, -9)) choose([&](const Player& p) { return p.who == rule && figures(p); }, -9);
     // Everybody has at least one player. Whoever has neither the beat nor the word starts, and has two.
     std::vector<int> order;
     for (int who = 0; who <= n; ++who) order.push_back(who);
     auto rich = [&](int who) { return (beat == who && mannerOf(genreOf(who)).kit > -90 ? 1 : 0) + (vocal[0].singer >= 0 && vocal[0].genre == genreOf(who) ? 1 : 0); };
     std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return rich(a) < rich(b); });
-    for (const int who : order) choose([&](const Player& p) { return p.who == who; }, -9);
+    for (const int who : order) if (!has[who]) choose([&](const Player& p) { return p.who == who; }, -9);
     int most = std::strchr("iouke", l) ? 2 : std::strchr("bds", l) ? 4 : 3;
     if (words) most = std::min(most, 3);
     if (s.peak >= .99f) ++most;
     most = std::max(most, n + 1);
-    if (n == 1) for (const int who : order) if (!rich(who) && (int)chosen.size() < most) choose([&](const Player& p) { return p.who == who; }, .1f);
-    while ((int)chosen.size() < most && choose([&](const Player& p) { return has[p.who] < 3; }, .3f)) {}
+    int room[3]{3, 3, 3};                                      // since AccordGeneration a genre has as many players as its share says
+    if (accord) for (int who = 0; who <= n; ++who) room[who] = std::clamp((int)std::floor((float)most * portion(who) + .5f), 1, std::max(1, most - n));
+    if (n == 1) for (const int who : order) if (!rich(who) && (int)chosen.size() < most && has[who] < room[who]) choose([&](const Player& p) { return p.who == who; }, .1f);
+    while ((int)chosen.size() < most && choose([&](const Player& p) { return has[p.who] < room[p.who]; }, .3f)) {}
 
     // Who comes in only now and then would be forgotten in between: somebody else of his genre joins, or its percussion.
     int hands = -1, tool = CPerc;
@@ -439,11 +487,30 @@ void Composer::seatBand() {
         if (found >= 0) taken[found] = true, now_.chairs[found] = {who, from, shift};
         return found;
     };
+    float figure = 0;
     for (auto* p : chosen) {
         const int ch = p->who ? seat(p->who, p->chan, p->shift) : p->chan;
         if (now_.known[p->who] < 0) now_.known[p->who] = ch;
-        if (p->who) seat(p->who, p->twin, p->shift);
+        if (accord && ch >= 0) {
+            now_.held[ch] = p->held > .7f && p->strokes < 2.6f, now_.strokes[ch] = p->centre + (float)p->shift < 50 ? -p->strokes : p->strokes;
+            if (p->twin >= 0 && !p->who) now_.held[p->twin] = now_.held[ch], now_.strokes[p->twin] = now_.strokes[ch];
+            if (const float x = p->worth + .06f * std::min(p->strokes, 5.f); p->who == rule && figures(*p) && x > figure) figure = x, now_.model = p->chan;
+        }
+        if (p->who) if (const int two = seat(p->who, p->twin, p->shift); accord && two >= 0 && ch >= 0) now_.held[two] = now_.held[ch], now_.strokes[two] = now_.strokes[ch];
         if (p->who) now_.page[p->who - 1].needs |= roleBit(p->chan) | (p->twin >= 0 ? roleBit(p->twin) : 0);
+    }
+
+    if (accord && l != 'e') {
+        // Who answers, and where. Of three genres not the same one again.
+        Rng q(combine(combine(pieceSeed, hashStr("answers")), (uint64_t)(unitOf(l, bar) * 16 + s.turn)));
+        float best = 0;
+        for (auto* p : chosen) if (p->who != rule && !(p->held > .7f && p->strokes < 2.6f))
+            if (const float x = p->worth + .4f * portion(p->who) - (p->who == before.reply ? .3f : 0.f) + .1f * q.f(); x > best) best = x, now_.reply = p->who;
+        const float share = now_.reply >= 0 ? portion(now_.reply) : 0;
+        now_.answers = now_.reply < 0 ? 0 : share > .38f && q.chance(.3f) ? 4 : 1 + q.i(3);
+        // At the end of a thought the band may leave the last words alone. Not every time, and never right before the end.
+        if (words && until - bar >= 4 && sec + 1 < form.size() && form[sec + 1].letter != 'e' && turnIn(pieceBar + until - bar - 1) && q.chance(l == 'a' || l == 'c' ? .6f : .25f))
+            now_.stop = until - 1, now_.stopAt = beats == 4 && q.chance(.6f) ? 2.f : beats - 1;
     }
 
     // One drummer, one bass player. Congas or a tambourine that a genre is known by join any drummer.
@@ -463,16 +530,56 @@ void Composer::seatBand() {
     if (hands) now_.chairs[CPerc] = {hands, tool}, now_.page[hands - 1].needs |= roleBit(tool);
     for (const int ch : {CTimp, CTex}) if (!barsWith(heard[0], ch)) for (int who = 1; who <= n; ++who) if (barsWith(heard[who], ch)) { now_.chairs[ch] = {who, ch}; break; }
 
+
+    // Whoever plays the rhythm of somebody else is as loud as that makes him, not as he is at home.
+    if (accord) {
+        Visit a, b;
+        std::swap(visit, a), std::swap(other, b);
+        Composer look(*this);
+        std::swap(visit, a), std::swap(other, b);
+        look.layout = now_, look.ready = {};
+        std::vector<BarOut> played[3];
+        for (int k = 0; k < count; ++k, look.bar++, look.pieceBar++) {
+            const BarOut* const sheets[3] = {&heard[0][(size_t)k], n > 0 ? &heard[1][(size_t)k] : nullptr, n > 1 ? &heard[2][(size_t)k] : nullptr};
+            std::vector<Heard> line;
+            int patch[ChanCount];
+            std::fill_n(patch, ChanCount, -1);
+            auto bring = [&](int who, int from, int ch) {
+                if (from < 0 || !sheets[who]) return;
+                patch[ch] = sheets[who]->info.patch[from];
+                for (auto x : sheets[who]->notes) if (x.ch / 2 == from) x.ch = ch * 2, line.push_back({x, who, from});
+            };
+            for (int ch = 0; ch < ChanCount; ++ch) {
+                const Chair& c = now_.chairs[ch];
+                if (ch == CLead || ch == CCounter || ch > CTex) continue;
+                if (c.who) bring(c.who, c.from, ch); else if (!now_.rests[ch]) bring(0, ch, ch);
+            }
+            if (const int from = look.sheet(sheets); from != beat) look.readSheet(line, *sheets[from], false);
+            look.agree(line, sheets, patch, false);
+            for (int who = 0; who <= n; ++who) {
+                BarOut o;
+                o.beats = heard[who][(size_t)k].beats, o.info = heard[who][(size_t)k].info;
+                for (auto& x : line) if (x.who == who) o.notes.push_back(x.note), o.notes.back().ch = x.from * 2;
+                played[who].push_back(std::move(o));
+            }
+        }
+        for (auto* p : chosen) {
+            const float desk = p->desk;
+            p->loud = study(played[p->who], p->who, p->chan, 60 / bpm, desk).loud;
+            if (p->twin >= 0) p->loud = together_({p->loud, study(played[p->who], p->who, p->twin, 60 / bpm, desk).loud});
+        }
+    }
+
     // ---- how loud everybody is
     // The drums and the bass are what they are at home. What the genres have in between adds up to the one that makes the
     // most of it, a wall of guitars or a single piano: the others come nearer to it, each by its share.
     auto at = [&](int who, float x) { return x < -90 ? -99.f : kFull + x - weight[who]->band; };
     auto natural = [&](int who) { return at(who, weight[who]->body < -90 ? weight[who]->band - 12.5f : weight[who]->body); };
-    const float drums = at(beat, weight[beat]->drums), bass = at(low, weight[low]->bass);
+    const float drums = at(beat, weight[beat]->drums) + tiltAt(now_.tilt[beat], CKick), bass = at(low, weight[low]->bass) + tiltAt(now_.tilt[low], CBass);
     float top = -99, want[3] = {-99, -99, -99};
     for (int who = 0; who <= n; ++who) top = std::max(top, natural(who));
     for (int who = 0; who <= n; ++who)
-        want[who] = top - (n == 1 ? 1.2f : 2.f) - std::min(3.f, .4f * (top - natural(who))) + clampf(5 * (shareIn(w, genreOf(who)) - 1.f / (float)(n + 1)), -2, 2) + (rich(who) ? -.8f : .8f);
+        want[who] = top - (n == 1 ? 1.2f : 2.f) - std::min(3.f, .4f * (top - natural(who))) + (accord ? now_.tilt[who] : clampf(5 * (shareIn(w, genreOf(who)) - 1.f / (float)(n + 1)), -2, 2)) + (rich(who) ? -.8f : .8f);
     // A dance floor is mostly drums. Over it the others would be a whisper.
     if (const float short_ = together_({drums, bass}) - 6.5f - together_({want[0], want[1], want[2]}); short_ > 0) for (float& x : want) x += x < -90 ? 0.f : std::min(short_, 6.f);
     const float most_ = together_({drums, bass, want[0], want[1], want[2]});
@@ -481,12 +588,12 @@ void Composer::seatBand() {
     for (int who = 0; who <= n; ++who) {
         float loud = 0;
         for (auto* p : chosen) if (p->who == who) loud += power(p->loud);
-        now_.body[who] = loud > 0 ? clampf(want[who] + softer - 10 * std::log10(loud), -9, 10) : 0.f;
+        now_.body[who] = loud > 0 ? clampf(want[who] + softer - 10 * std::log10(loud), accord ? -18.f : -9.f, 10) : 0.f;
         want[who] += softer;
     }
     now_.rest = together_({drums, bass, want[0], want[1], want[2]});
     now_.bass = deep > -90 && bass > -90 ? clampf(bass - deep, -8, 8) : 0.f;
-    now_.lead = clampf(now_.rest - kFull + 1, 0, 4);
+    now_.lead = clampf(now_.rest - kFull + 1, 0, 4) + tiltAt(now_.tilt[0], CLead);
     layout = now_;
 }
 
@@ -585,6 +692,7 @@ void Composer::unite(BarOut& o) {
             }
             const float tune_ = count > 3 ? 4.9f * std::log10(hold / seconds + .01f) + 2 * (high / count - 60) / 12 : -2.5f;
             voice = clampf(layout.rest - below - layout.base - loudnessOf(visit.voice[0].slots[CLead].patch, "solo ") - tune_, -24, 14);
+            voice += tiltAt(layout.tilt[soloist], CCounter);
             if (plan.rests[CCounter] && (plan.way != Way::Front || turn)) std::erase_if(o.notes, [](const NoteOut& x) { return x.ch / 2 == CCounter; });
         }
         // Nobody plays a tune over somebody's words.
@@ -602,7 +710,6 @@ void Composer::unite(BarOut& o) {
     }
 
     // Everybody on his chair.
-    struct Heard { NoteOut note; int who, from; };
     std::vector<Heard> all;
     const bool stop = k < (int)plan.stops.size() && plan.stops[(size_t)k];                 // the band falls silent for the soloist, everybody does
     for (auto& x : o.notes) {
@@ -627,6 +734,12 @@ void Composer::unite(BarOut& o) {
             all.push_back({x, c.who, c.from});
         }
     }
+    const BarOut* const sheets[3] = {&o, &part[1], &part[2]};
+    if (generation >= AccordGeneration) if (const int from = sheet(sheets); from != beat) {
+        const std::string& kit = beat ? (beat == 2 ? other : visit).desk[CKick].bank : slots[CKick].bank;
+        const bool all_ = !beat || chairs[CKick].who == beat;  // his kit is there already
+        if (all_) readSheet(all, *sheets[from], kit.starts_with("syn:"));
+    }
     // There is one bass player. A piano without its left hand, but a guitar keeps its low strings.
     std::erase_if(all, [&](const Heard& x) {
         const int ch = x.note.ch / 2;
@@ -642,6 +755,11 @@ void Composer::unite(BarOut& o) {
         if (std::fabs(near) > .055f && std::fabs(near) < .14f) x.note.beat += near;
     }
     for (auto& x : g.notes) { x.ch = CCounter * 2; all.push_back({x, soloist, CLead}); }
+    if (generation >= AccordGeneration) {
+        int patch[ChanCount];
+        for (int ch = 0; ch < ChanCount; ++ch) patch[ch] = chairs[ch].who ? (chairs[ch].who == 2 ? other : visit).desk[chairs[ch].from].patch : slots[ch].patch;
+        agree(all, sheets, patch, spoken_);
+    }
     // Two of them a semitone apart: whoever has the tune is right, then what a genre is known by.
     auto rank = [&](const Heard& x) {
         const int ch = x.note.ch / 2;
@@ -663,7 +781,7 @@ void Composer::unite(BarOut& o) {
     const float mine = shareIn(w, cast.leader);
     auto lift = [&](int who, int ch) {
         const int genre = genreOf(who);
-        return book()[(size_t)genre].level - layout.base + (ch == CBass ? layout.bass : ch > CBass && ch <= CStab ? layout.body[who] : kFull - weightOf(genre).band);
+        return book()[(size_t)genre].level - layout.base + (ch == CBass ? layout.bass : ch > CBass && ch <= CStab ? layout.body[who] : kFull - weightOf(genre).band + tiltAt(layout.tilt[who], ch));
     };
     bool wanted[ChanCount]{};
     for (int ch = 0; ch < ChanCount; ++ch) if (chairs[ch].who) wanted[ch] = true;
@@ -697,11 +815,13 @@ void Composer::unite(BarOut& o) {
             const Singer& s = singers()[(size_t)x.note.singer];
             const Block* b = s.block((int)std::lround(x.note.key));
             const float home = weightOf(genreOf(x.note.guest)).voice, stands = clampf(home < -90 ? -5.f : home, s.sings() ? -6.f : -5.f, -3.5f);
-            x.note.loud = layout.rest + stands - layout.base - kVoice - s.level + (!s.sings() || !b ? 0.f : b->use == 'h' ? .9f : -.9f);
+            x.note.loud = tiltAt(layout.tilt[x.note.guest], CVoice) + layout.rest + stands - layout.base - kVoice - s.level + (!s.sings() || !b ? 0.f : b->use == 'h' ? .9f : -.9f);
         }
         if (table && ch == CPerc) x.note.vel *= .85f;
         o.notes.push_back(x.note);
     }
+
+    if (generation >= AccordGeneration) for (int who = 0; who <= n; ++who) o.mix.genres[who] = genreOf(who), o.mix.tilt[who] = layout.tilt[who];
 
     // One record: the pump of the drummer's genre, and a room somewhere between those of all of them.
     MixState& mix = o.mix;
@@ -743,15 +863,16 @@ void Composer::unite(BarOut& o) {
 
 // The players of the leading genre leave the balance of their own band as well, and take it up again when they are alone.
 void Composer::rebalance(BarOut& o) {
-    for (const int ch : {(int)CBass, (int)CComp, (int)CComp2, (int)CPad, (int)CArp, (int)CStab, (int)CLead, (int)CCounter}) {
+    for (const int ch : {(int)CKick, (int)CSnare, (int)CHats, (int)CCym, (int)CPerc, (int)CBass, (int)CComp, (int)CComp2, (int)CPad, (int)CArp, (int)CStab, (int)CLead, (int)CCounter}) {
         const bool own = !seats[ch].taken;
-        const float want = together() && own && layout.sec != ~size_t(0) ? ch == CLead || ch == CCounter ? layout.lead : ch == CBass ? layout.bass : layout.body[0] : 0.f;
+        if (ch < CBass && generation < AccordGeneration) continue;
+        const float want = together() && own && layout.sec != ~size_t(0) ? ch < CBass ? tiltAt(layout.tilt[0], ch) : ch == CLead || ch == CCounter ? layout.lead : ch == CBass ? layout.bass : layout.body[0] : 0.f;
         bool said = false;
         if (own && want != 0) {
             for (auto& s : o.sets) if (s.ch / 2 == ch) s.gain += want, said = true;
             for (auto& a : o.autos) if (a.chan == ch && a.kind == AutoKind::Gain) a.value += want, said = true;
         } else for (auto& s : o.sets) said |= s.ch / 2 == ch;
-        if (own && !said && std::fabs(want - trimmed[ch]) > .3f) o.autos.push_back({0, ch, AutoKind::Gain, seats[ch].own.gain + want, 1}), said = true;
+        if (own && !said && std::fabs(want - trimmed[ch]) > .3f) o.autos.push_back({0, ch, AutoKind::Gain, seats[ch].own.gain + want, generation >= AccordGeneration ? .1f : 1.f}), said = true;
         if (said || !own) trimmed[ch] = own ? want : 0.f;
     }
 }

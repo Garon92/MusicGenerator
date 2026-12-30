@@ -116,6 +116,7 @@ void Composer::replySinger(BarOut& o) {
             tune.push_back(n);
         }
     }
+    if (tune.empty()) return;                                  // whoever has just come in the middle of a piece may have nothing but words around here
     std::sort(tune.begin(), tune.end(), [](auto& a, auto& b) { return a.beat < b.beat; });
     auto chordAt = [&](float x) {
         const int k = (int)std::floor(x / beats + .001f);

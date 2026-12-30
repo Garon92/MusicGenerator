@@ -1,5 +1,19 @@
 # Jak se skládají žánry
 
+## Od verze 1.33: kapela, která se poslouchá
+
+Ve verzi 1.32 hráli všichni spolu, ale každý svůj part od začátku do konce a slov si nikdo nevšímal. Teď na sebe reagují.
+Řídí to soubor [accord.cpp](../../engine/src/accord.cpp).
+
+- **Rytmus mají společný.** Osm taktů ho udává jeden žánr a ostatní ho hrají svým zvukem. Potom ho převezme jiný a kdo má větší podíl, udává ho déle.
+- **Bubeník hraje rytmus toho, kdo ho zrovna udává,** na vlastní soupravu. Taneční žánry drží svůj beat celou skladbu.
+- **Pod slovy kapela ubere.** Hraje méně a tišeji a dvojkopák metalového bubeníka se chytí kytar.
+- **Když se rapper nadechne,** odpoví mu druhý žánr. Poslední slovo čtyř taktů zdůrazní všichni najednou a někdy se kapela na konci verše na chvíli zastaví.
+- **Rapper s malým podílem** má méně slok, první z nich ale dostane vždycky.
+- **Podíly** mění hlasitost žánrů hned pod prstem. Jakmile se prst zastaví, přeskupí se od dalšího taktu i kapela.
+
+[Test souhry](../../engine/tests/duet.h) porovnává stejné mixy s verzí 1.32: v taktu je o šestinu méně úderů a pod rapem o třetinu méně, a přitom v téměř každém taktu hrají všechny žánry.
+
 ## Od verze 1.32: jedna kapela
 
 Žánry z mixu tvoří jednu kapelu a hrají spolu od prvního taktu do konce, najednou až tři. Nikdo nečeká, až na něj přijde řada.

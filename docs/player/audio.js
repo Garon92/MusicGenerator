@@ -45,7 +45,7 @@ export function player(receive) {
   function prepare(track, bar = 0, cue = 'beat') {
     try {
       if (!worker) {
-        worker = new Worker(new URL('./worker.js?v=1320', import.meta.url), {type: 'module'});
+        worker = new Worker(new URL('./worker.js?v=1330', import.meta.url), {type: 'module'});
         worker.onmessage = message;
         worker.onerror = reset;
       }
@@ -59,7 +59,7 @@ export function player(receive) {
   }
 
   async function connect(ctx, target) {
-    await ctx.audioWorklet.addModule(new URL('./output.js?v=1320', import.meta.url));
+    await ctx.audioWorklet.addModule(new URL('./output.js?v=1330', import.meta.url));
     if (ctx !== context) return;
     output = new AudioWorkletNode(ctx, 'music-output', {numberOfInputs: 0, outputChannelCount: [2]});
     output.onprocessorerror = reset;
@@ -107,7 +107,9 @@ export function player(receive) {
     volume = value;
     if (gain) gain.gain.setTargetAtTime(volume, context.currentTime, .015);
   }
+  /** Shares under a finger, heard at once. null: only a finger that comes (held) or goes. */
+  function lean(mix, held = true) { worker?.postMessage({type: 'lean', mix, held}); }
   /** Whether the next pieces may rap and sing. */
   function sing(on) { voices = on; }
-  return {prepare, play, pause, silence, level, sing, heard};
+  return {prepare, play, pause, silence, level, lean, sing, heard};
 }

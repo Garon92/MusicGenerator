@@ -148,7 +148,8 @@ void Composer::castPiece() {
     for (int ch = 0; ch < ChanCount; ++ch) if (seats[ch].taken) slots[ch].side = seats[ch].side, seats[ch].taken = false;
     plan = {};
     visit = Visit{}, other = Visit{}, layout = Layout{};
-    beat = low = 0, drummer = -1, regrouped = false;
+    beat = low = bassist = 0, drummer = -1, regrouped = reshared = false;
+    rules.clear(), stopped = -2;
     timing = Clock{};
     cast = {};
     if (generation < GuestGeneration || byHand(have)) return;
@@ -1084,7 +1085,7 @@ void Composer::take(BarOut& o, int chan, int from, float gain, bool solo) {
     Seat& seat = seats[chan];
     const ChannelSet& desk = visit.desk[from];
     if (seat.taken && seat.from == from && seat.patch == desk.patch && seat.bank == desk.bank) {
-        if (std::fabs(gain - seat.gain) > .4f) { seat.gain = gain; o.autos.push_back({0, chan, AutoKind::Gain, gain, 1}); }
+        if (std::fabs(gain - seat.gain) > .4f) { seat.gain = gain; o.autos.push_back({0, chan, AutoKind::Gain, gain, generation >= AccordGeneration ? .1f : 1.f}); }
         return;
     }
     seat.side = sideNow(chan) ^ 1, seat.back = false;

@@ -282,6 +282,28 @@ class PlayerTest {
         }
     }
 
+    /** A finger that rests is heard before it leaves, and the divide stays under it. */
+    @Test
+    fun aRestingFingerIsHeard() {
+        val piece = freshPiece(duo)
+        until("a bar passes") { heardBar() >= 1 }
+        val rest = duo.divided(0, 0.8f)
+        val end = duo.divided(0, 0.35f)
+        main { for (t in listOf(duo.divided(0, 0.65f), rest)) playback.drag(t) }
+        until("the shares under the finger reach the piece") { playback.audible.value == rest && playback.piece.value?.changes?.singleOrNull()?.tuning == rest }
+        main {
+            playback.drag(end)
+            assertEquals(end, playback.library.tuning.value)
+            playback.settle()
+        }
+        until("the last shares reach the piece") { playback.audible.value == end && playback.piece.value?.changes?.getOrNull(1)?.tuning == end }
+        // There and back again changes nothing.
+        main { for (t in listOf(rest, end)) playback.drag(t); playback.settle() }
+        SystemClock.sleep(2500)
+        assertEquals(listOf(rest, end), main { playback.piece.value!!.changes.map { it.tuning } })
+        assertEquals(piece.seed, main { playback.piece.value!!.seed })
+    }
+
     /** The ring gets every note at the moment when it leaves the speaker. */
     @Test
     fun theRingHearsTheNotes() {

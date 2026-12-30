@@ -337,14 +337,14 @@ static void oneBand() {
         }
         full += here_;
         ++pieces, long_ += longest > 6, alone_ += here_ * 10 < length * 8;
-        // The bigger share has the beat more often, among those who have one at all.
+        // Whoever has more of the mix has the beat, unless it is hardly there at his home.
         if (genres == 2 && drummer >= 0 && mannerOf(a).kit > -90 && mannerOf(b).kit > -90) ++kits, ++drums[who[drummer] == a ? 0 : 1];
     });
     printf("  %d mixů, všichni hrají v %.1f %% taktů, tření %.2f %%, bubnuje větší podíl %d a menší %d\n", pieces.load(), 100. * full / bars, 100. * (double)rubbed / (double)sounding, drums[0].load(), drums[1].load());
     CHECK(full * 100 > bars * 94 && late * 25 < pieces && long_ * 50 < pieces && alone_ * 50 < pieces, "žánr chybí: %d taktů z %d, na začátku %d, dlouho %d, většinou %d", bars - full, bars.load(), late.load(), long_.load(), alone_.load());
     CHECK(rubbed * 100 < sounding * 1, "žánry se o sebe třou v %.2f %% času", 100. * (double)rubbed / (double)sounding);
     CHECK(wrong * 1000 < bars * 10 && strange == 0, "mimo rozsah nástroje %d not, %d nástrojů se předem nenačetlo", wrong.load(), strange.load());
-    CHECK(drums[0] > drums[1] && drums[1] * 5 > kits, "větší podíl bubnuje %dkrát, menší %dkrát", drums[0].load(), drums[1].load());
+    CHECK(drums[0] * 10 > kits * 9 && drums[1] > 0, "větší podíl bubnuje %dkrát, menší %dkrát", drums[0].load(), drums[1].load());
 }
 
 // Somebody comes or goes in the middle of a piece. The others play on.
@@ -393,4 +393,124 @@ static void comeAndGo() {
     CHECK(cut * 6 < n, "změna výběru přerušila skladbu %dkrát", cut.load());
 }
 
-static void duets() { turns(); oneBand(); comeAndGo(); visits(); reliefs(); }
+// They listen to one another. Before, everybody played his own part: the same pieces with both composers.
+// The beats of a bar with words of a rapper in them, none of them = he does not rap here.
+static std::vector<char> rapped(const BarOut& o) {
+    std::vector<char> said;
+    for (auto& x : o.notes) {
+        const Block* b = x.ch / 2 == CVoice && x.singer >= 0 && !singers()[(size_t)x.singer].sings() ? singers()[(size_t)x.singer].block((int)std::lround(x.key)) : nullptr;
+        for (int q = (int)std::ceil(x.from * 4 - .01f); b && (float)q / 4 < x.from + x.dur * x.stride; ++q) {
+            const float at = x.beat + ((float)q / 4 - x.from) / x.stride;
+            if (syllableAt(*b, q).strength > 0 && at > -.02f && at < o.beats - .02f) said.resize((size_t)std::ceil(o.beats)), said[(size_t)(at + .02f)] = 1;
+        }
+    }
+    return said;
+}
+static void listening() {
+    const int n = (int)styles().size();
+    struct Sum { std::atomic<int64_t> strokes{0}, places{0}, bars{0}, wordy{0}, wordBeats{0}, quiet{0}, quietBeats{0}; } sum[2];
+    auto raps = std::vector<int>();
+    for (int i = 0; i < n; ++i) if (std::any_of(singers().begin(), singers().end(), [&](auto& s) { return !s.sings() && s.performs(styles()[(size_t)i].id, CurrentGeneration); })) raps.push_back(i);
+    std::atomic<int> alone{0}, both{0};
+    spread(n + (int)raps.size(), [&](int i) {
+        Rng r(2700 + (uint64_t)i);
+        const int a = i < n ? i : raps[(size_t)(i - n)], b = (a + 1 + r.i(n - 1)) % n;
+        Settings s;
+        s.styles = {{a, .5f}, {b, .5f}};
+        for (int now = 0; now < 2; ++now) {
+            Composer band(1);
+            band.set(s);
+            band.replay(band.seedOf(0) + (uint64_t)i * 64, -1, SkippedIntro, 0, now ? AccordGeneration : BandGeneration);
+            for (int k = 0, length = 1; k < length; ++k) {
+                const BarOut o = band.next();
+                length = o.info.pieceBars;
+                if (std::strchr("ioe", o.info.section)) continue;
+                std::vector<std::pair<int, float>> strokes;        // of the players who have chords
+                std::vector<float> places;                         // where anybody of the band strikes, the kick and the bass, too
+                bool here[2]{};
+                for (auto& x : o.notes) {
+                    const int ch = x.ch / 2;
+                    if (x.vel < .08f || !(ch == CKick || (ch >= CBass && ch <= CArp) || ch == CStab)) continue;
+                    here[x.guest] = true;
+                    if (std::none_of(places.begin(), places.end(), [&](float y) { return std::fabs(y - x.beat) < .07f; })) places.push_back(x.beat);
+                    if (ch > CBass && std::none_of(strokes.begin(), strokes.end(), [&](auto& y) { return y.first == ch && std::fabs(y.second - x.beat) < .07f; })) strokes.push_back({ch, x.beat});
+                }
+                if (now) both += here[0] && here[1], ++alone;
+                sum[now].strokes += (int64_t)strokes.size(), sum[now].places += (int64_t)places.size(), ++sum[now].bars;
+                // Under words, and where he takes a breath.
+                const auto said = rapped(o);
+                if (said.empty() || std::strchr("bd", o.info.section)) continue;
+                for (int beat = 0; beat < (int)o.beats; ++beat) {
+                    const int64_t count = std::count_if(strokes.begin(), strokes.end(), [&](auto& x) { return x.second >= (float)beat - .04f && x.second < (float)beat + .96f; });
+                    if (said[(size_t)beat]) sum[now].wordy += count, ++sum[now].wordBeats; else sum[now].quiet += count, ++sum[now].quietBeats;
+                }
+            }
+        }
+    });
+    auto mean = [](const std::atomic<int64_t>& x, const std::atomic<int64_t>& of) { return (double)x / (double)std::max<int64_t>(1, of); };
+    const double strokes[] = {mean(sum[0].strokes, sum[0].bars), mean(sum[1].strokes, sum[1].bars)}, places[] = {mean(sum[0].places, sum[0].bars), mean(sum[1].places, sum[1].bars)};
+    const double under[] = {mean(sum[0].wordy, sum[0].wordBeats), mean(sum[1].wordy, sum[1].wordBeats)}, breath = mean(sum[1].quiet, sum[1].quietBeats);
+    printf("  v taktu mixu je %.1f úderů (dřív %.1f) na %.1f místech (dřív %.1f), pod rapem %.2f na dobu (dřív %.2f) a mezi slovy %.2f\n", strokes[1], strokes[0], places[1], places[0], under[1], under[0], breath);
+    CHECK(strokes[1] < .85 * strokes[0] && places[1] < .95 * places[0], "kapela se neposlouchá: %.1f úderů místo %.1f, na %.1f místech místo %.1f", strokes[1], strokes[0], places[1], places[0]);
+    CHECK(under[1] < .75 * under[0] && under[1] < .95 * breath, "pod rapem hraje kapela %.2f úderu na dobu místo %.2f, mezi slovy %.2f", under[1], under[0], breath);
+    CHECK(both * 100 > alone * 90, "jen v %d taktech z %d hrají v kapele oba žánry", both.load(), alone.load());
+
+    // The feet of a metal drummer run in the gaps. Under a line without a breath they would run it over.
+    std::atomic<int> lines{0}, over{0}, free{0};
+    spread(12, [&](int i) {
+        static constexpr const char* heavy[] = {"metal", "deathmetal", "metalcore"};
+        Composer band(1);
+        band.set(mixOf({{heavy[i % 3], .5f}, {"rap", .5f}}));
+        band.replay(band.seedOf(0) + (uint64_t)i * 64, -1, FullIntro, 0, AccordGeneration);
+        for (int k = 0, length = 1; k < length; ++k) {
+            const BarOut o = band.next();
+            length = o.info.pieceBars;
+            if (std::strchr("bd", o.info.section)) continue;
+            const auto said = rapped(o);
+            const bool runs = (double)std::count_if(o.notes.begin(), o.notes.end(), [](auto& x) { return x.ch / 2 == CKick; }) > 3.8 * o.beats * 60 / o.bpm;
+            if (said.empty()) free += runs; else if (std::all_of(said.begin(), said.end(), [](char x) { return x; })) ++lines, over += runs;
+        }
+    });
+    CHECK(lines > 100 && over * 50 < lines && free > 0, "dvojkopák běží v %d z %d taktů plných slov, beze slov v %d", over.load(), lines.load(), free.load());
+}
+
+// What a share does: how loud somebody is, whose rhythm it is, and all of it at once under a finger.
+static void sharing() {
+    CHECK(tiltOf(.5f, 1) == 0 && std::fabs(tiltOf(1 / 3.f, 2)) < .01f, "stejné podíly nejsou stejně hlasité");
+    for (int others = 1; others < 3; ++others) for (float x = .05f; x < .94f; x += .05f) CHECK(tiltOf(x + .05f, others) > tiltOf(x, others), "větší podíl není hlasitější");
+    CHECK(tiltOf(.8f, 1) - tiltOf(.2f, 1) > 8 && tiltOf(.6f, 1) - tiltOf(.4f, 1) > 2, "podíl není slyšet");
+
+    // The same people and the same piece, and nothing but the shares is different.
+    Settings even = mixOf({{"metal", .5f}, {"rap", .5f}}), more = mixOf({{"metal", .8f}, {"rap", .2f}});
+    constexpr int rate = 24000, tick = rate / 20;                  // 50 ms
+    auto run = [&](const Settings* lean, const Settings* wish, int at, int ticks) {
+        Engine e(reader(), rate, 5);
+        e.set(even);
+        std::vector<float> out((size_t)(2 * tick * ticks));
+        for (int k = 0; k < ticks; ++k) {
+            if (k == at && lean) e.lean(lean->styles);
+            if (k == at && wish) e.set(*wish, 1);
+            e.render(out.data() + 2 * tick * k, tick);
+        }
+        return out;
+    };
+    constexpr int at = 160, ticks = 340;
+    std::vector<float> still, same, moved, sent, both;
+    std::vector<std::pair<std::vector<float>*, std::function<std::vector<float>()>>> jobs = {
+        {&still, [&] { return run(nullptr, nullptr, at, ticks); }}, {&same, [&] { return run(&even, nullptr, at, ticks); }}, {&moved, [&] { return run(&more, nullptr, at, ticks); }},
+        {&sent, [&] { return run(nullptr, &more, at, ticks); }}, {&both, [&] { return run(&more, &more, at, ticks); }}};
+    spread((int)jobs.size(), [&](int i) { *jobs[(size_t)i].first = jobs[(size_t)i].second(); });
+    // The difference of two of them in decibels against the music.
+    auto apart = [&](const std::vector<float>& x, const std::vector<float>& y, int from, int to) {
+        double gap = 1e-12, all = 1e-12;
+        for (size_t i = (size_t)(2 * tick * from); i < (size_t)(2 * tick * to); ++i) gap += (x[i] - y[i]) * (x[i] - y[i]), all += x[i] * x[i];
+        return 10 * std::log10(gap / all);
+    };
+    CHECK(still == same, "podíly, které už platí, změnily zvuk");
+    CHECK(std::equal(still.begin(), still.begin() + 2 * tick * at, moved.begin()), "posun podílů je slyšet dřív, než přišel");
+    CHECK(apart(still, moved, at + 2, at + 6) > -16, "posun podílů není hned slyšet: %.1f dB", apart(still, moved, at + 2, at + 6));
+    CHECK(apart(still, sent, at, at + 4) < -40, "nové podíly bez prstu se ozvaly uprostřed taktu");
+    CHECK(apart(sent, both, ticks - 60, ticks) < -30, "po posunu prstem hraje kapela jinak hlasitě než bez něj: %.1f dB", apart(sent, both, ticks - 60, ticks));
+}
+
+static void duets() { turns(); oneBand(); listening(); sharing(); comeAndGo(); visits(); reliefs(); }

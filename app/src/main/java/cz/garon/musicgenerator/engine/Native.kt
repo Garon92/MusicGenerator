@@ -27,6 +27,9 @@ object Native {
     /** True = a genre that was not there before, and with it a new piece. */
     external fun set(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray, revision: Int = 0): Boolean
 
+    /** Shares under a finger: how loud the genres are against one another follows at once. What they play waits for [set]. */
+    external fun lean(handle: Long, styles: IntArray, weights: FloatArray)
+
     /** The three genres that play the music that was asked for last, the one that wrote it first, -1 = nobody. */
     external fun coming(handle: Long): IntArray
 

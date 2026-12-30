@@ -1,13 +1,14 @@
-import {byId, least, most, sign} from './genres.js?v=1320';
+import {byId, least, most, sign} from './genres.js?v=1330';
 
 const narrow = 42;   // px, the capsule of the smallest share (.capsule in ui.css)
 
 /**
  * The mix as one neon tube: every genre lights a piece as long as its share. Dragging moves the nearest divide.
- * remove(id) puts a genre out, moving(mix) reports shares under the finger, balance(mix) the final ones, add() the empty slot.
+ * remove(id) puts a genre out, add() is the empty slot. hold(on) says that a finger comes or goes, moving(mix) where it is
+ * and balance(mix) where it stays, for good or for a moment.
  */
-export function tube(box, {remove, moving, balance, add}) {
-  let mix = [], held, dragged = false, keys;
+export function tube(box, {remove, hold, moving, balance, add}) {
+  let mix = [], held, dragged = false, rests, settled;
   const room = new ResizeObserver(entries => {
     for (const {target} of entries) {
       const name = target.children[1];
@@ -40,9 +41,8 @@ export function tube(box, {remove, moving, balance, add}) {
       const step = {ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5}[event.key];
       if (!step) return;
       event.preventDefault();
+      settled ??= mix;
       shift(i, mix, step);
-      clearTimeout(keys);
-      keys = setTimeout(() => balance(mix), 350);
     };
     return el;
   }
@@ -54,6 +54,14 @@ export function tube(box, {remove, moving, balance, add}) {
     mix = from.map(([id, share], k) => [id, k === i ? value : k === i + 1 ? left + right - value : share]);
     values();
     moving(mix);
+    // The band goes by the new shares as soon as the finger rests, even if it is still there.
+    clearTimeout(rests);
+    rests = setTimeout(settle, 350);
+  }
+  function settle() {
+    clearTimeout(rests);
+    if (settled && String(mix) !== String(settled)) balance(mix);
+    settled = held ? mix : null;
   }
 
   function values() {
@@ -78,6 +86,8 @@ export function tube(box, {remove, moving, balance, add}) {
       return Math.abs(left + width / 2 - event.clientX);
     });
     const wide = [...box.querySelectorAll('.capsule')].reduce((sum, el) => sum + el.offsetWidth, 0);
+    settled = mix;
+    hold(true);
     held = {
       pointer: event.pointerId, x: event.clientX, from: mix, divide: away.indexOf(Math.min(...away)),
       // Five genres on a small phone leave little room. Do not let one pixel jump over several percent.
@@ -100,13 +110,16 @@ export function tube(box, {remove, moving, balance, add}) {
     if (held?.pointer !== event.pointerId) return;
     const {from} = held;
     held = null;
+    hold(false);
     if (!dragged) return;
     box.classList.remove('dragging');
     box.querySelector('.held')?.classList.remove('held');
-    if (event.type === 'pointerup') return balance(mix);
-    mix = from;
-    values();
-    moving(mix);
+    if (event.type !== 'pointerup') {
+      mix = from;
+      values();
+      moving(mix);
+    }
+    settle();
   };
   box.addEventListener('pointerup', drop);
   box.addEventListener('pointercancel', drop);

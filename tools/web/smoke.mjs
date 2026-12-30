@@ -231,6 +231,25 @@ for (const mix of ['piano 60 rock 40', 'jazz 100']) {
   m = usual;
 }
 
+// Shares under a finger: the same notes in another balance, from the next block on. The ones that are true already change nothing.
+{
+  const mix = 'rock 50 jazz 50', { names } = await prepare(mix), moved = 6;
+  await loadBanks(names);
+  const play = shares => {
+    m._mg_start(rate, 8);
+    return Array.from({ length: 12 }, (_, i) => {
+      if (i === moved && shares) m.ccall('mg_lean', null, ['string'], [shares]);
+      const ptr = m._mg_audio(frames);
+      return Buffer.from(m.HEAPU8.slice(ptr, ptr + frames * 8));
+    });
+  };
+  const still = play(), same = play(mix), other = play('rock 85 jazz 15');
+  still.forEach((block, i) => {
+    assert.ok(block.equals(same[i]), 'Shares that were true already changed the sound');
+    assert.equal(block.equals(other[i]), i < moved, `Shares under a finger, block ${i} of ${still.length}`);
+  });
+}
+
 const songs = [];
 for (const mix of [...styles.map(style => `${style.id} 100`), ...mixes]) songs.push(await prepare(mix));
 songs.sort((a, b) => a.group.localeCompare(b.group));

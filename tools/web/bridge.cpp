@@ -228,6 +228,15 @@ EMSCRIPTEN_KEEPALIVE void mg_start(int rate, int bar) {
     player->sing(voices);
     player->replay(seed, -1, mg::SkippedIntro, 0, score, 1, generation, bar);
 }
+// Shares under a finger, "reggae 70 bossa 30". What is rendered from now on follows at once.
+EMSCRIPTEN_KEEPALIVE void mg_lean(const char* mix) {
+    if (!player) return;
+    std::vector<std::pair<int, float>> shares;
+    std::istringstream input(mix);
+    std::string id;
+    for (float amount; input >> id >> amount;) shares.emplace_back(mg::styleIndex(id), amount / 100);
+    player->lean(shares);
+}
 EMSCRIPTEN_KEEPALIVE float* mg_audio(int frames) {
     output.resize(2 * frames);
     player->render(output.data(), frames);

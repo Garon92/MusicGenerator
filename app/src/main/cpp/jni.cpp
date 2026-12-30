@@ -73,6 +73,7 @@ NATIVE(jlong, create)(JNIEnv* env, jobject, jobject assets, jint sampleRate, jlo
 }
 NATIVE(void, destroy)(JNIEnv* env, jobject, jlong h) { jobject k = of(h)->keep; delete of(h); env->DeleteGlobalRef(k); }
 NATIVE(jboolean, set)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w, jfloatArray p, jint revision) { return of(h)->engine->set(settingsOf(env, s, w, p), revision); }
+NATIVE(void, lean)(JNIEnv* env, jobject, jlong h, jintArray s, jfloatArray w) { of(h)->engine->lean(settingsOf(env, s, w, nullptr).styles); }
 // The genres of a piece, -1 = nobody.
 static jintArray companyOf(JNIEnv* env, const Cast& cast) {
     const jint three[] = {cast.leader, cast.guest, cast.third};
