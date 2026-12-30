@@ -24,9 +24,11 @@ struct Singer {
     int key;                                                   // of a tune, -1 for somebody who speaks and fits any key
     bool minor;
     float level;                                               // dB against everybody else who performs
+    int since, until;                                          // generations of the composer. Whoever has been published stays as he is: a saved song keeps its words
     std::vector<Block> blocks;
 
     bool knows(std::string_view genre) const;
+    bool performs(std::string_view genre, int generation) const { return generation >= since && generation <= until && knows(genre); }
     bool sings() const { return key >= 0; }
     const Block* block(int index) const { return index >= 0 && index < (int)blocks.size() ? &blocks[(size_t)index] : nullptr; }
 };

@@ -1,6 +1,10 @@
-"""pack.py — puts the chosen blocks of every performer into an instrument file and writes engine/src/singers.inc.
-cast.json: {id: {genres, bpm, level, key, minor, takes: [names], drop: ["text of a first line", ..], want: number of verses}}"""
-import sys, os, json, glob, unicodedata, numpy as np, soundfile as sf, soxr, pathlib
+"""pack.py [--again] — puts the chosen blocks of every performer into an instrument file and writes engine/src/singers.inc.
+cast.json: {id: {genres, bars, level, takes: [names], drop: ["text of a first line", ..], sung: true for a song}}
+
+Whoever has been published stays exactly as he is, because a saved song keeps its words. When he learns something new, his old
+entry ends with the generation that was published and another one begins: the same blocks in the same places, the new ones after them.
+blocks.json remembers where every block was cut from. --again writes the instrument files even if nothing has changed."""
+import sys, os, re, json, glob, unicodedata, numpy as np, soundfile as sf, soxr, pathlib
 here = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), '.local', 'vox'); repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))); sys.path.insert(0, repo + '/tools/samples'); SR = 32000
 from build_bank import write_mgi
 from difflib import SequenceMatcher
@@ -12,8 +16,10 @@ def cut(v, b):
     # the true beginning and end of the voice around the words that were heard
     a = int((down + b['inn'] * P) * 200); lo = max(0, a - int(.22 * 200)); quiet = [k for k in range(a + 8, lo, -1) if k < len(env) and env[k] < .045 * loud]; begin = (quiet[0] if quiet else lo + int(np.argmin(env[lo:a + 1]))) / 200
     z = int((down + b['out'] * P) * 200); hi = min(len(env) - 1, z + int(.45 * 200)); quiet = [k for k in range(max(0, z - 12), hi) if env[k] < .045 * loud]; end = (quiet[0] if quiet else z + int(np.argmin(env[z:hi + 1])) if hi > z else z) / 200
+    fade = .045
+    if b.get('hold'): end = min(end, down + (4 * b['bars'] + 1) * P); fade = .3      # a last note that is held far into the next line dies away where that one begins
     first = min(down, begin) - .012; last = end + .05; x = v[max(0, at(first)):at(last)].copy(); pad = max(0, -at(first)); x = np.concatenate([np.zeros(pad, 'float32'), x]); start = at(down) - at(first)
-    g = np.ones(len(x), 'float32'); s = max(0, at(begin) - at(first)); f = int(.010 * sr); g[:max(0, s - f)] = 0; g[max(0, s - f):s] = np.linspace(0, 1, s - max(0, s - f)); t = int(.045 * sr); g[-t:] *= np.linspace(1, 0, t) ** .5; x *= g
+    g = np.ones(len(x), 'float32'); s = max(0, at(begin) - at(first)); f = int(.010 * sr); g[:max(0, s - f)] = 0; g[max(0, s - f):s] = np.linspace(0, 1, s - max(0, s - f)); t = int(fade * sr); g[-t:] *= np.linspace(1, 0, t) ** .5; x *= g
     n = b['bars'] * 16; lev = []; hits = []
     y = x - np.convolve(x, np.ones(64) / 64, 'same'); q = P / 4 * sr
     for k in range(n):
@@ -74,53 +80,88 @@ def foreign(b):
     for op, i1, i2, j1, j2 in SequenceMatcher(None, want, have, autojunk=False).get_opcodes():
         if op in ('insert', 'replace') and (j2 - j1) - (i2 - i1) >= 3: out += [h for h in have[j1:j2] if max((SequenceMatcher(None, h, w).ratio() for w in near), default=0) < .7]
     return out
+RELEASED = 16                                                  # the last generation of the composer (compose.h) that people have
+
+def book():
+    """what stands in singers.inc now"""
+    out = []
+    for m in re.finditer(r'^\{"(\w+)", "vox_\w+", "([^"]*)", ([\d.]+)f, (-?\d+), (true|false), (-?[\d.]+)f, (\d+), (\d+), \{\n(.*?)^\}\},\n', open(repo + '/engine/src/singers.inc').read(), re.M | re.S):
+        out.append(dict(id=m[1], genres=m[2], bpm=float(m[3]), key=int(m[4]), minor=m[5] == 'true', level=float(m[6]), since=int(m[7]), until=int(m[8]), lines=m[9].splitlines()))
+    return out
+def entry(e): return f'{{"{e["id"]}", "vox_{e["id"]}", "{e["genres"]}", {e["bpm"]:.1f}f, {e["key"]}, {str(e["minor"]).lower()}, {e["level"]:.1f}f, {e["since"]}, {e["until"]}, {{\n' + ''.join(l + '\n' for l in e['lines']) + '}},\n'
+def line(r): return f"    {{{r['start']}, {r['beat']:.2f}f, {r['in']:.2f}f, {r['mid']:.2f}f, {r['out']:.2f}f, {r['bars']}, '{r['use']}', \"{r['words']}\"" + (f", \"{r['chords']}\", \"{r['tune']}\"" if r['chords'] else '') + '},'
+
+def blocks_of(name, c):
+    """everything place.py found in a take, with its words and its chords"""
+    f = f'{here}/stems/{name}'
+    if not os.path.exists(f + '.blocks.json'): return []
+    words = json.load(open(f + '.words.json')); harmony = json.load(open(f + '.chords.json')) if c.get('sung') else None; out = json.load(open(f + '.blocks.json'))
+    for i, b in enumerate(out):
+        b['words'] = words; b['chords'] = harmony['blocks'][i]['chords'] if harmony else ''
+        if harmony: c['key'], c['minor'] = harmony['key'], harmony['minor']
+        while b['inn'] > 2.6 and b['bars'] == 8:               # it began a bar later than the beat counter thought
+            b['down'] += 4 * b['beat']; b['inn'] -= 4; b['out'] -= 4; b['split'] = [x - 4 for x in b['split']] if b.get('split') else None
+        b['hold'] = bool(c.get('sung')) and b['out'] > 4 * b['bars'] + 1.4
+    return out
+def usable(who, c, b):
+    """are these words clear, in time and at their place in the bar"""
+    if b['text'] in c.get('drop', []): return False
+    if c.get('sung'):
+        run = [abs(z) for z in b.get('drift', [])]
+        ok = b['bars'] in (4, 8) and b['acc'] >= c.get('acc', .78) and run and sum(z > 40 for z in run) <= .2 * len(run) and -3.2 < b['inn'] < 2.7 and b['out'] <= 4 * b['bars'] + 8
+    else:
+        ok = b['bars'] in ((c.get('bars', 4), 8) if b['hook'] else (c.get('bars', 4),)) and b['acc'] >= c.get('acc', .8) and b['low'] >= c.get('low', .45)
+        ok = ok and b['spread'] <= (1.4 if b['bars'] == 4 else 4.4) and -3 < b['inn'] < 2.2 and b['out'] <= 4 * b['bars'] + 1.3 and b['steady'] >= .6
+    if ok and (alien := foreign(b)): print(f"{who}: {b['name']} left out, nobody wrote these words: {' '.join(alien)} ({b['text']})"); ok = False
+    return ok
+def choose(who, c, kept, bpm):
+    """the best recording of every four lines that he does not have yet: verses first, then hooks; a song in its own order"""
+    worth = lambda b: b['acc'] - .08 * b['spread'] + .05 * min(1, b['sure']); best = {}; have = {b['text'] for b in kept}
+    for name in c['takes']:
+        for b in blocks_of(name, c):
+            if b['text'] not in have and usable(who, c, b) and (b['text'] not in best or worth(b) > worth(best[b['text']])): best[b['text']] = b
+    out = [b for b in best.values() if not b['hook']] + [b for b in best.values() if b['hook']]
+    # the tempo of a performer is the one of most of his recordings; whatever is further than a small bend away stays out
+    if out and not bpm: bpm = float(np.median([60 / b['beat'] for b in out]))
+    out = [b for b in out if abs(np.log2(60 / b['beat'] / bpm)) < .052]
+    return (sorted(out, key=lambda b: (b['hook'], b['down'])) if c.get('sung') else out), bpm
+def render(c, blocks):
+    """the audio of his blocks, one after another, and what the engine has to know about each"""
+    voices, zones, parts, rows, at = {}, [], [], [], 256
+    for k, b in enumerate(blocks):
+        n = b['name']
+        if n not in voices: v, sr = sf.read(f'{here}/stems/{n}.vox.flac', dtype='float32', always_2d=True); voices[n] = soxr.resample(v.mean(1), sr, SR).astype('float32')
+        x, start, i, m, o, sign = cut(voices[n], b)
+        # everybody equally loud while he speaks, and single shouts rounded off
+        e = np.array([rms(x[j:j + 1600]) for j in range(0, len(x), 1600)]); x = x * (.11 / np.sqrt(np.mean(e[e > .12 * e.max()] ** 2))); x = np.where(np.abs(x) > .7, np.sign(x) * (.7 + .28 * np.tanh((np.abs(x) - .7) / .28)), x)
+        parts.append(x[:, None].astype('float32')); zones.append(dict(key_lo=k, key_hi=k, vel_lo=0, vel_hi=127, rr=0, rr_n=1, root=60, gain=1, block=k, start=0, length=len(x), loop=0, loop_len=0))
+        rows.append({'start': at + start, 'beat': b['beat'] * SR, 'in': i, 'mid': m, 'out': o, 'bars': b['bars'], 'use': 'h' if b['hook'] else 'v', 'words': sign, 'chords': b['chords'] if c.get('sung') else '',
+                     'tune': melody(voices[n], {**b, 'minor': c.get('minor')}, sign, c['key']) if c.get('sung') else ''}); at += len(x) + 256
+    return zones, parts, rows
+
 if __name__ == '__main__':
-    RECIPE = []
-    trial = '--trial' in sys.argv; home = here + '/sung' if trial else repo; banks = home + '/bank' if trial else repo + '/app/src/main/assets/bank'; cast = json.load(open(repo + '/tools/voices/cast.json')); cast.update(json.load(open(here + '/later.json')) if trial else {});      # --trial: with everybody who is still being tried out
-    inc = []; stat = 0; only = [a for a in sys.argv[1:] if not a.startswith('--')]
+    banks = repo + '/app/src/main/assets/bank'; cast = json.load(open(repo + '/tools/voices/cast.json')); source = json.load(open(repo + '/tools/voices/blocks.json')); now = book(); done = []; total = 0
+    published = [e for e in now if e['since'] <= RELEASED]; fresh = []
     for who, c in cast.items():
-        B = []
-        for name in c['takes']:
-            if not os.path.exists(f'{here}/stems/{name}.blocks.json'): continue
-            W = json.load(open(f'{here}/stems/{name}.words.json')); H = json.load(open(f'{here}/stems/{name}.chords.json')) if c.get('sung') else None
-            for i, b in enumerate(json.load(open(f'{here}/stems/{name}.blocks.json'))):
-                b['words'] = W; b['chords'] = H['blocks'][i]['chords'] if H else ''
-                if H: c['key'], c['minor'] = H['key'], H['minor']
-                while b['inn'] > 2.6 and b['bars'] == 8: b['down'] += 4 * b['beat']; b['inn'] -= 4; b['out'] -= 4; b['split'] = [x - 4 for x in b['split']] if b.get('split') else None      # it began a bar later than the beat counter thought
-                B.append(b)
-        best = {}; worth = lambda b: b['acc'] - .08 * b['spread'] + .05 * min(1, b['sure'])
-        for b in B:
-            if c.get('sung'):
-                run = [abs(z) for z in b.get('drift', [])]
-                if b['text'] in c.get('drop', []) or b['bars'] not in (4, 8) or b['acc'] < c.get('acc', .78) or not run or sum(z > 40 for z in run) > .2 * len(run) or not -3.2 < b['inn'] < 2.7 or b['out'] > 4 * b['bars'] + 1.4: continue
-                if b['text'] not in best or worth(b) > worth(best[b['text']]): best[b['text']] = b
-                continue
-            if b['text'] in c.get('drop', []) or b['bars'] not in ((c.get('bars', 4), 8) if b['hook'] else (c.get('bars', 4),)) or b['acc'] < c.get('acc', .8) or b['low'] < c.get('low', .45): continue
-            if b['spread'] > (1.4 if b['bars'] == 4 else 4.4) or not -3 < b['inn'] < 2.2 or b['out'] > 4 * b['bars'] + 1.3 or b['steady'] < .6: continue
-            if alien := foreign(b): print(f"{who}: {b['name']} left out, nobody wrote these words: {' '.join(alien)} ({b['text']})"); continue
-            if b['text'] not in best or worth(b) > worth(best[b['text']]): best[b['text']] = b
-        if not best: print(who + ': nothing usable yet'); pathlib.Path(banks + f'/vox_{who}.mgi').unlink(missing_ok=True); continue
-        chosen = [b for b in best.values() if not b['hook']] + [b for b in best.values() if b['hook']]
-        # the tempo of a performer is the one of most of his recordings; whatever is further than a small bend away stays out
-        c['bpm'] = float(np.median([60 / b['beat'] for b in chosen])); chosen = [b for b in chosen if abs(np.log2(60 / b['beat'] / c['bpm'])) < .052]
-        if c.get('sung'): chosen.sort(key=lambda b: (b['hook'], b['down']))
-        taken = globals().setdefault('TAKEN', {}); taken[who] = [b['text'] for b in chosen]; where = globals().setdefault('WHERE', {}); where[who] = [(b['text'], b['name'], b['down'], b['beat'], b['bars'], b['inn'], b['out']) for b in chosen]; json.dump(where, open(here + '/chosen_takes.json', 'w'), ensure_ascii=False); RECIPE.extend(b['name'] for b in chosen); json.dump(taken, open(here + '/chosen.json', 'w'), ensure_ascii=False)
-        V, zones, parts, rows = {}, [], [], []; at = 256
-        for k, b in enumerate(chosen):
-            n = b['name']
-            if n not in V: v, sr = sf.read(f'{here}/stems/{n}.vox.flac', dtype='float32', always_2d=True); V[n] = soxr.resample(v.mean(1), sr, SR).astype('float32')
-            x, start, i, m, o, sign = cut(V[n], b); e = np.array([rms(x[j:j + 1600]) for j in range(0, len(x), 1600)]); act = np.sqrt(np.mean(e[e > .12 * e.max()] ** 2)); x = x * (.11 / act); x = np.where(np.abs(x) > .7, np.sign(x) * (.7 + .28 * np.tanh((np.abs(x) - .7) / .28)), x)
-            parts.append(x[:, None].astype('float32')); zones.append(dict(key_lo=k, key_hi=k, vel_lo=0, vel_hi=127, rr=0, rr_n=1, root=60, gain=1, block=k, start=0, length=len(x), loop=0, loop_len=0)); rows.append((at + start, b['beat'] * SR, i, m, o, b['bars'], 'h' if b['hook'] else 'v', sign, b['text'], b['name'], b.get('chords', '') if c.get('sung') else '', melody(V[n], {**b, 'minor': c.get('minor')}, sign, c['key']) if c.get('sung') else '')); at += len(x) + 256
-        path = pathlib.Path(banks + f'/vox_{who}.mgi')
-        if parts and (not only or who in only): write_mgi(path, SR, 1, zones, parts, 0.0, c.get('q', .3))
-        size = path.stat().st_size if path.exists() else 0; stat += size
-        print(f"{who}: {sum(r[6] == 'v' for r in rows)} verses, {sum(r[6] == 'h' for r in rows)} hooks, {at / SR:.0f} s, {size / 1e6:.2f} MB")
-        for r in rows: print(f"   {r[6]} in {r[2]:5.2f} mid {r[3]:5.2f} out {r[4]:5.2f}  {r[9]:12s} {r[8][:44]:44s} {r[7]}")
-        inc.append(f'{{"{who}", "vox_{who}", "{c["genres"]}", {c["bpm"]:.1f}f, {c.get("key", -1)}, {str(bool(c.get("minor", False))).lower()}, {c.get("level", 0):.1f}f, {{\n' + ''.join(f'    {{{r[0]}, {r[1]:.2f}f, {r[2]:.2f}f, {r[3]:.2f}f, {r[4]:.2f}f, {r[5]}, \'{r[6]}\', "{r[7]}"' + (f', "{r[10]}", "{r[11]}"' if r[10] else '') + '},\n' for r in rows) + '}},\n')
-    if not trial:                                # the recipe of every recording a performer has words from
-        book, J = {}, []
-        for f in [repo + '/tools/voices/takes.json', *sorted(glob.glob(here + '/jobs*.json'))]:
-            for j in json.load(open(f)) if os.path.exists(f) else []: book.update({f"{j['id']}-{z}": {**j, 'seeds': [z]} for z in j['seeds']})
-        for n in sorted({r for r in RECIPE}): J.append({k: os.path.basename(v)[:-5] if k == 'reference' and v.endswith('.flac') else round(v, 2) if k == 'seconds' else v for k, v in book[n].items()})
-        json.dump(J, open(repo + '/tools/voices/takes.json', 'w'), ensure_ascii=False, indent=1)
-    open(home + '/engine/src/singers.inc', 'w').write('// Written by the voice tools: every performer and where the words are in the recording.\n' + ''.join(inc)); print(f'together {stat / 1e6:.1f} MB')
+        was = next((e for e in published if e['id'] == who and e['until'] >= RELEASED), None); kept = []
+        for text, take, down, *_ in source.get(who, [])[:len(was['lines'])] if was else []: kept.append(next(b for b in blocks_of(take, c) if b['text'] == text and abs(b['down'] - down) < .002))
+        more, bpm = choose(who, c, kept, was and was['bpm']); path = pathlib.Path(f'{banks}/vox_{who}.mgi'); blocks = kept + more
+        if not blocks: print(who + ': nothing usable yet'); path.unlink(missing_ok=True); continue
+        zones, parts, rows = render(c, blocks); e = dict(id=who, genres=c['genres'], bpm=bpm, key=c.get('key', -1) if c.get('sung') else -1, minor=bool(c.get('minor')), level=c.get('level', 0), since=RELEASED + 1, until=99, lines=[line(r) for r in rows])
+        if was:
+            if e['lines'][:len(kept)] != was['lines']: sys.exit(f'{who}: the blocks that people already have would change')
+            same = len(blocks) == len(kept) and e['genres'] == was['genres'] and abs(e['level'] - was['level']) < .05; was['until'] = 99 if same else RELEASED
+            if same: e = was
+        if e is not was: fresh.append(e)
+        if '--again' in sys.argv or not path.exists() or not any(x['lines'] == e['lines'] for x in now if x['id'] == who): write_mgi(path, SR, 1, zones, parts, 0.0, c.get('q', .3))
+        source[who] = [[b['text'], b['name'], b['down'], b['beat'], b['bars'], b['inn'], b['out']] for b in blocks]; done += [b['name'] for b in blocks]; size = path.stat().st_size; total += size
+        print(f"{who}: {sum(r['use'] == 'v' for r in rows)} verses, {sum(r['use'] == 'h' for r in rows)} hooks, {len(more)} new, {sum(len(x) for x in parts) / SR:.0f} s, {size / 1e6:.2f} MB")
+        for r, b in zip(rows, blocks): print(f"   {r['use']} in {r['in']:5.2f} mid {r['mid']:5.2f} out {r['out']:5.2f}  {b['name']:12s} {b['text'][:44]:44s} {r['words']}")
+    # the recipe of every recording that somebody has words from
+    recipe = {}
+    for f in [repo + '/tools/voices/takes.json', *sorted(glob.glob(here + '/jobs*.json'))]:
+        for j in json.load(open(f)) if os.path.exists(f) else []: recipe.update({f"{j['id']}-{z}": {**j, 'seeds': [z]} for z in j['seeds']})
+    tidy = lambda k, v: os.path.basename(v)[:-5] if k == 'reference' and v.endswith('.flac') else round(v, 2) if k == 'seconds' else v
+    json.dump([{k: tidy(k, v) for k, v in recipe[n].items()} for n in sorted(set(done))], open(repo + '/tools/voices/takes.json', 'w'), ensure_ascii=False, indent=1)
+    open(repo + '/tools/voices/blocks.json', 'w').write('{\n' + ',\n'.join(f' "{who}": [\n  ' + ',\n  '.join(json.dumps(b, ensure_ascii=False) for b in B) + '\n ]' for who, B in source.items() if who in cast) + '\n}\n')
+    open(repo + '/engine/src/singers.inc', 'w').write('// Written by the voice tools: every performer and where the words are in the recording.\n' + ''.join(entry(e) for e in published + fresh)); print(f'together {total / 1e6:.1f} MB')

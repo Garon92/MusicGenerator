@@ -219,9 +219,14 @@ uint64_t Composer::seedOf(int piece, const Settings& s) const {
     // Where somebody performs, the last bits of a seed count the pieces of one listening, so that the words can be dealt
     // out like cards.
     const bool deals = newest >= VoiceGeneration && std::any_of(s.styles.begin(), s.styles.end(), [this](auto& x) {
-        return x.second > 0 && std::any_of(singers().begin(), singers().end(), [&](auto& who) { return who.knows(book()[(size_t)x.first].id); });
+        return x.second > 0 && std::any_of(singers().begin(), singers().end(), [&](auto& who) { return who.performs(book()[(size_t)x.first].id, newest); });
     });
-    auto counted = [&](uint64_t seed) { return !deals ? seed : (seed & ~kDeals) | ((combine(root, hashStr("deal")) + (uint64_t)piece) & kDeals); };
+    const uint64_t asked = newest >= SongGeneration && (piece <= 0 || chosen || s.styles != want.styles) ? kAsked : 0;
+    auto counted = [&](uint64_t seed) {
+        if (!deals) return seed;
+        if (newest >= SongGeneration) seed = (seed & ~kAsked) | asked;
+        return (seed & ~kDeals) | ((combine(root, hashStr("deal")) + (uint64_t)piece) & kDeals);
+    };
     const uint64_t drawn = combine(root, (uint64_t)piece + 1), base = counted(drawn);
     if (newest < GuestGeneration || byHand(s) || sharesOf(s.styles).size() < 2) return base;
     const Cast wanted = turnOf(piece, s);

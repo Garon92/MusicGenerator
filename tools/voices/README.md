@@ -1,11 +1,15 @@
 # Jak vznikly hlasy
 
-Rappeři v aplikaci jsou vymyšlení. Jejich hlasy jsme vyrobili předem na jednom počítači a aplikace si z nich vybírá
+Rappeři a zpěváci v aplikaci jsou vymyšlení. Jejich hlasy jsme vyrobili předem na jednom počítači a aplikace si z nich vybírá
 hotové sloky a refrény. Žádná nahrávka nepatří skutečnému člověku a nic se při tom nikam neposílá.
 
 Texty jsou napsané pro tuhle aplikaci. Úplné zadání každé použité nahrávky, tedy text, popis hlasu, tempo i počáteční
-číslo, je v [takes.json](takes.json). Kdo rapuje v kterém žánru a ze kterých nahrávek se vybírá, určuje
-[cast.json](cast.json).
+číslo, je v [takes.json](takes.json). Kdo rapuje nebo zpívá v kterém žánru a ze kterých nahrávek se vybírá,
+určuje [cast.json](cast.json).
+
+Koho už vydaná verze zná, ten se nemění, aby uložená skladba měla pořád stejná slova. Když se někdo naučí něco nového,
+jeho starý záznam v [singers.inc](../../engine/src/singers.inc) skončí generací skladatele, ve které vyšel, a nový začne
+stejnými slokami a pokračuje novými. Odkud je která sloka vystřižená, si pamatuje [blocks.json](blocks.json).
 
 ## Postup
 
@@ -17,7 +21,8 @@ Modely, nahrávky a mezivýsledky jsou v `.local/vox`, který se do repozitáře
    a najde doby.
 3. [words.py](words.py) zapíše, co je slyšet a kdy, modelem [Whisper](https://github.com/SYSTRAN/faster-whisper).
 4. [fit.py](fit.py) porovná slyšené s napsaným. Sloka, které není rozumět, se nepoužije.
-5. [place.py](place.py) najde pod každou slokou první dobu a tempo bicích.
+5. [place.py](place.py) najde pod každou slokou první dobu a tempo bicích. U zpívaných nahrávek pak [tune.py](tune.py)
+   s pomocí [chords.py](chords.py) zapíše tóninu, akordy pod zpěvem a noty, které se zpívají.
 6. [pack.py](pack.py) vybere nejlepší pokus od každé sloky, uloží banky `vox_*.mgi` a zapíše je do
    [singers.inc](../../engine/src/singers.inc).
 7. [level.py](level.py) změří, jak hlasitě hlas stojí před kapelou, a zapíše to do
@@ -26,5 +31,6 @@ Modely, nahrávky a mezivýsledky jsou v `.local/vox`, který se do repozitáře
 Kroky 2 až 5 projede najednou [line.sh](line.sh).
 
 Kdo ve skladbě vystoupí, kdy rapuje a jak mu kapela udělá místo, určuje [vocals.cpp](../../engine/src/vocals.cpp).
-Pro kontrolu vypíše [who.cpp](who.cpp) průběh skladby a [session.cpp](session.cpp) spočítá, za kolik skladeb se sloka vrátí.
-[hear.py](hear.py) zapíše, čemu je rozumět v hotové skladbě, a [timbre.py](timbre.py) porovná barvu hlasu mezi nahrávkami.
+Zpívaná píseň s sebou nese tóninu, akordy i tempo a kapela se jí drží. Pro kontrolu vypíše [who.cpp](who.cpp) průběh skladby a [session.cpp](session.cpp) spočítá, za kolik skladeb se sloka vrátí.
+[hear.py](hear.py) zapíše, čemu je rozumět v hotové skladbě, [agree.py](agree.py) ověří, že zpěvák ladí s kapelou,
+a [timbre.py](timbre.py) porovná barvu hlasu mezi nahrávkami.

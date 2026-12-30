@@ -29,7 +29,7 @@ data class TuningChange(val bar: Int, val tuning: Tuning)
  * The guest brings a band of its own and gets its share of the piece in 1.27.
  * People rap and sing in 1.28.
  */
-const val CURRENT_GENERATION = 15
+const val CURRENT_GENERATION = 16
 
 /** Since this version a mix has a leader and a guest. Before it all the genres played at once. */
 const val GUEST_GENERATION = 13

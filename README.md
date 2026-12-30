@@ -9,13 +9,18 @@
 
 **Music Generator skládá a hraje hudbu přímo v prohlížeči nebo na Androidu.**
 Vyber si jeden ze **150 žánrů** nebo smíchej až pět. Po dohrání jedné skladby následuje další.
-V rapových žánrech rapují vymyšlení rappeři, česky i anglicky.
+V rapových žánrech rapují vymyšlení rappeři a v popu zpívají vymyšlení zpěváci, česky i anglicky.
 Obě verze jsou zdarma, bez účtu a reklam.
 
 Na počítači otevři [webový přehrávač](https://garon.cz/musicgenerator/) a stiskni **Přehrát**.
 Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hraje přímo na počítači.
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
+
+**Verze 1.29** přidala do popu zpěv. V **popu**, **synth-popu**, **elektropopu**, **akustickém popu** a **dance-popu** uslyšíš
+první čtyři zpívané písničky, dvě české a dvě anglické. V elektropopu a dance-popu se zatím zpívá jen anglicky.
+Kapela hraje ve stejné tónině, na stejné akordy a v tempu, na které se zpívá, a refrén občas zahraje i sama.
+Když se písnička vrátí, má jiný doprovod a může začít jinou slokou nebo rovnou refrénem.
 
 **Verze 1.28** přidala opravdový rap. Rappera uslyšíš v **boom bapu**, **rapu**, **jazz rapu**, **pop rapu**, **gangsta
 rapu**, **west coast rapu**, **drillu**, **grimu**, **trapu** i **moderním hip-hopu**. Drží se bicích, melodie mu udělá místo
@@ -53,7 +58,7 @@ Akordy se na hlavní obrazovce i na webu píšou česky, tedy H a B.
 
 Ve všech žánrech se teď skladby víc liší. K základnímu obsazení si občas přisedne jiný nástroj
 a každá skladba má trochu jinou barvu zvuku, jako by se natáčela jiný den.
-Zpívané styly, třeba pop, soul nebo opera, zatím hrají bez zpěvu.
+Soul, rock, opera a další zpívané styly zatím hrají bez zpěvu.
 V hindustánské klasice uslyšíš [modely sitáru a tanpúry a nahrané údery na tabla](docs/fidelity/bank.md).
 
 Oblíbené skladby zůstávají v telefonu. Aplikace je při přehrávání znovu skládá, takže po
@@ -161,7 +166,7 @@ Zvuk vzniká z nahraných tónů a syntézy. Počet nahrávek jednoho úhozu je 
 obraty se můžou opakovat. V tangu hraje part bandoneonu akordeon. V sambě zastupují
 brazilské bubny surdo velký buben a tom. Industrial vychází hlavně z tanečního směru EBM.
 
-**Rappeři** jsou vymyšlení a texty jsou napsané pro tuhle aplikaci. Hlasy vyrobil předem počítač zpívajícím modelem
+**Rappeři a zpěváci** jsou vymyšlení a texty jsou napsané pro tuhle aplikaci. Hlasy vyrobil předem počítač zpívajícím modelem
 [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) a aplikace si z nich vybírá sloky a refrény.
 Je jich omezený počet, takže se některé časem vrátí.
 
@@ -287,7 +292,7 @@ Pro hlavní tóny vybírá z právě znějícího akordu, u ostatních má vět�
 která zachová tvar melodie v rozsahu nástroje a omezí velké skoky mezi sousedními tóny.
 Při změně tóniny vychází z původního motivu, takže se po několika změnách neztratí.
 
-**Zvuk** kombinuje [52 bank nástrojů a 10 bank hlasů](app/src/main/assets/bank) s vlastními syntezátory.
+**Zvuk** kombinuje [52 bank nástrojů a 14 bank hlasů](app/src/main/assets/bank) s vlastními syntezátory.
 Přehrávač mixuje jednotlivé party v reálném čase s kompresí, dozvukem, ozvěnou a limiterem na výstupu.
 U klavíru plynule přechází mezi sousedními dynamikami. U dlouhých tónů smyčců a dechů hledá
 [skript pro přípravu nahrávek](tools/samples/build_bank.py) místo spojení smyčky až po kompresi do Vorbisu.
@@ -472,10 +477,14 @@ Since version 1.24, 92 genres play from scores written for them, and guest instr
 make the pieces differ more from one another. Version 1.25.1 reworks phonk, big beat, folk rock and folk,
 the four genres that used to measure furthest from released recordings.
 
+Version 1.29 brings the first sung songs to pop, synth-pop, electropop, acoustic pop and dance-pop, two in English and two in Czech.
+Electropop and dance-pop have only the English ones so far. The band follows the singer's key, chords and tempo.
+When a song comes back it has another arrangement and may start with another verse or straight with the chorus.
+
 Version 1.28 brings real rap, in English and Czech. The rappers keep to the drums, the tune makes room for them and answers
 in the gaps. In a mix a rapper can be the guest of a jazz band. The **Voice** button leaves just the music.
 The performers are invented, the words were written for this app and the voices were made ahead by a computer
-with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5). Genres that are usually sung still play without a singer.
+with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5). Soul, rock, opera and other sung genres still play without a singer.
 
 The app uses similar sounds for instruments missing from the bank.
 
@@ -533,7 +542,7 @@ and the genres below it. The controls stay at the bottom.
 5. **Clear all** silences the music. It starts again as soon as you choose something.
 6. The **Random** dice in the bottom left corner picks another mix and plays it. Next to it are the previous piece,
    **Play** and the next piece from the same mix. The **Save** heart on the right keeps the piece.
-7. The **Voice** button under the wave appears when somebody raps in the piece. It turns the rapper off and on.
+7. The **Voice** button under the wave appears when somebody raps or sings in the piece. It turns the voice off and on.
 8. Drag along the wave and release to jump within a piece. In the app, **Map and chords** lets you pick a particular bar.
 
 ### How genre percentages work
@@ -589,7 +598,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.28.0** uses [composer generation 15](engine/src/compose.h) for new pieces, with [rappers](engine/src/vocals.cpp), and
+Version **1.29.0** uses [composer generation 16](engine/src/compose.h) for new pieces, with [rappers and singers](engine/src/vocals.cpp), and
 [one genre leads and another visits](engine/src/duet.cpp) with [a whole band of its own](engine/src/storyboard.cpp). The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in

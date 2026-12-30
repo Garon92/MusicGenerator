@@ -95,7 +95,9 @@ static void visits() {
         const std::string pair = styles()[(size_t)cast.leader].id + " + " + styles()[(size_t)cast.guest].id;
         BarOut o = duo.next(), own = lonely.next();
         // The guest may not know the metre, and for one who raps the band moves to a tempo in which he can.
-        const bool moved = o.info.voiced && o.bpm != own.bpm, same = o.info.metre == own.info.metre && !moved;
+        // A song leaves its chords to the band as soon as the guest has the stage (vocals.h).
+        const bool song = std::any_of(singers().begin(), singers().end(), [&](auto& who) { return who.sings() && who.performs(styles()[(size_t)cast.leader].id, CurrentGeneration); });
+        const bool moved = o.info.voiced && o.bpm != own.bpm, same = o.info.metre == own.info.metre && !moved && !song;
         const Style& home = scenes()[(size_t)cast.leader];
         CHECK(!moved || (o.bpm > home.bpmLo * .98 && o.bpm < home.bpmHi * 1.02), "%s: kvůli rapperovi hraje kapela %.0f", pair.c_str(), o.bpm);
         int guests = 0, tune = 0, silence = 0, length = o.info.pieceBars, here[8]{};

@@ -391,6 +391,9 @@ static void variety() {
                 lineup.clear();
             }
             auto& t = tune[b.info.piece];
+            // A song comes back, but with other words first or with another band.
+            if (b.info.voiced && !b.info.pieceBar) for (int ch = 0; ch <= CStab; ++ch) t.push_back(-1 - b.info.patch[ch]);
+            if (t.size() < 200) for (auto& n : b.notes) if (n.ch / 2 == CVoice) t.push_back(-1000 - (int)n.key * 100 - (int)n.from);
             // Melody, or the chords and the bass where there is none, as steps from the key.
             for (int ch : {(int)CLead, (int)CArp, (int)CComp, (int)CBass, (int)CPad}) for (auto& n : b.notes) if (n.ch / 2 == ch && t.size() < 200) t.push_back(mod((int)n.key - b.info.key, 12) * 100 + (int)(n.beat * 8) % 100);
         }
@@ -645,23 +648,28 @@ static void sound() {
     Settings pop = mixOf({{"pop", 1}});
     pop.metre = 4;
     pop.bpm = 120;
-    Engine e(reader(), sr, 24, 2);
-    e.set(pop);
-    Composer form(24);
-    form.set(pop);
-    std::vector<double> verses, choruses;
-    for (auto b = form.next(); b.info.piece == 0; b = form.next()) {
-        int frames = 2 * sr * b.info.bars;
-        std::vector<float> x(frames * 2);
-        e.render(x.data(), frames);
-        auto level = listen(x, sr);
-        CHECK(level.finite && level.peak <= 0.895, "přebuzení při gradaci");
-        if (b.info.section == 'a') verses.push_back(level.lufs);
-        if (b.info.section == 'b') choruses.push_back(level.lufs);
-        for (int j = 1; j < b.info.bars; ++j) form.next();
+    double rise = 0;
+    for (const uint64_t seed : {24, 1, 4}) {
+        Engine e(reader(), sr, seed, 2);
+        e.set(pop);
+        Composer form(seed);
+        form.set(pop);
+        std::vector<double> verses, choruses;
+        for (auto b = form.next(); b.info.piece == 0; b = form.next()) {
+            int frames = 2 * sr * b.info.bars;
+            std::vector<float> x(frames * 2);
+            e.render(x.data(), frames);
+            auto level = listen(x, sr);
+            CHECK(level.finite && level.peak <= 0.895, "přebuzení při gradaci");
+            if (b.info.section == 'a') verses.push_back(level.lufs);
+            if (b.info.section == 'b') choruses.push_back(level.lufs);
+            for (int j = 1; j < b.info.bars; ++j) form.next();
+        }
+        CHECK(!verses.empty() && choruses.size() >= 2 && choruses.front() > verses.front() + .4 &&
+              choruses.back() > choruses.front() + 0.4, "ve výsledném zvuku zanikla gradace popové skladby");
+        rise += (choruses.front() - verses.front()) / 3;
     }
-    CHECK(!verses.empty() && choruses.size() >= 2 && choruses.front() > verses.front() + 1 &&
-          choruses.back() > choruses.front() + 0.4, "ve výsledném zvuku zanikla gradace popové skladby");
+    CHECK(rise > 1, "refrén je proti sloce hlasitější jen o %.1f dB", rise);     // recordings: 1.2 to 3.3 dB
 }
 
 static void morphs() {

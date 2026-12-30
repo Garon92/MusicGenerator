@@ -1,17 +1,17 @@
-import {player} from './audio.js?v=128a';
-import {chance, dice} from './dice.js?v=128a';
-import {castOf, claimed, rotation} from './cast.js?v=128b';
-import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=128a';
-import {orbit, strokes, apart} from './orbit.js?v=128a';
-import {picker} from './picker.js?v=128a';
-import {read, write} from './store.js?v=128a';
-import {tube} from './tube.js?v=128a';
-import {wave} from './wave.js?v=128a';
+import {player} from './audio.js?v=129a';
+import {chance, dice} from './dice.js?v=129a';
+import {castOf, claimed, rotation} from './cast.js?v=129a';
+import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=129a';
+import {orbit, strokes, apart} from './orbit.js?v=129a';
+import {picker} from './picker.js?v=129a';
+import {read, write} from './store.js?v=129a';
+import {tube} from './tube.js?v=129a';
+import {wave} from './wave.js?v=129a';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
                   k:'Zklidnění', u:'Gradace', d:'Vrchol', o:'Závěr', e:'Konec'};
-const generation = 15, guests = 13;     // of the composer in the engine, and the first one with a leader and a guest
+const generation = 16, guests = 13;     // of the composer in the engine, and the first one with a leader and a guest
 const turns = rotation();
 /** One genre leads a song and another one comes as its guest. `asked` leads now, otherwise they take turns by their shares. */
 const newTrack = (mix, asked) => ({seed: turns.seed(mix, asked), mix, gen: generation});

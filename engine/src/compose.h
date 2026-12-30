@@ -100,7 +100,8 @@ inline constexpr int SceneGeneration = 12;
 inline constexpr int GuestGeneration = 13;
 inline constexpr int ShareGeneration = 14;
 inline constexpr int VoiceGeneration = 15;
-inline constexpr int CurrentGeneration = VoiceGeneration;
+inline constexpr int SongGeneration = 16;
+inline constexpr int CurrentGeneration = SongGeneration;
 
 // Several genres never play all at once. One leads the piece with its whole band and another one visits it. The shares
 // are odds: a genre with 60 % leads six pieces out of ten. The same seed and shares always give the same two, and a
@@ -402,6 +403,7 @@ private:
     struct Vocal {
         int singer = -1, genre = -1;
         float stride = 1, shift = 0;                           // beats of the performer in one of the band's, semitones
+        int version = 0;                                       // a song that comes back begins with other words
     };
     struct Span { float begin, in, out; };                     // of a turn, in beats of the recorded block
     Vocal vocal[2];                                            // the band's own performer and the one who came with the guest
@@ -410,8 +412,10 @@ private:
     bool speaking = false;                                     // the turn of this bar is being performed
     int microphone[2] = {-1, -1};                              // who stands at the two microphones
     float met = 1;                                             // how far the band has moved its tempo towards a visitor
-    static constexpr uint64_t kDeals = 31;
+    static constexpr uint64_t kDeals = 31, kAsked = 32;        // bits of a seed: which piece of a listening it is, and that these genres have just been chosen
+    bool chosen = false;                                       // since the last piece began
     std::vector<int> deal(const std::vector<int>& all, uint64_t pack, int hand) const;
+    bool singsWith(const Singer& who, int genre) const;          // a song for a band of this genre
     Vocal audition(int genre, bool visitor) const;
     const Singer* tuneful() const;                             // the singer whose tune the whole piece is built on
     void compSong();

@@ -1,4 +1,5 @@
 // Form, harmony, tempo and the slow turning of one music into another. The parts themselves are in parts.cpp.
+#include <utility>
 #include "compose.h"
 #include "singers.h"
 
@@ -48,6 +49,7 @@ void Composer::set(const Settings& s) {
     for (float& x : w) x /= sum;
     welcome(s, w);
     to = w;
+    chosen |= s.styles != want.styles;
     want = s;
     if (!started) { now = from = to; have = want; morphLeft = 0; return; }
     from = now;
@@ -102,6 +104,7 @@ void Composer::newPiece() {
     wantSkip = false;
     pieceNo++;
     pieceSeed = forced ? forced : seedOf(pieceNo);
+    chosen = false;
     int wantKey = again ? forcedKey : -1;
     forced = 0;
     now = to;
@@ -132,7 +135,12 @@ void Composer::newPiece() {
         }
     }
     metre = sharedMetre(metre);
-    castSingers();
+    if (generation >= SongGeneration && metre != 4 && have.metre <= 0) {      // every song with words is in four
+        const float tempo = spec.bpm;
+        const int drawn = std::exchange(metre, 4);
+        castSingers();
+        if (!tuneful()) spec.bpm = tempo, metre = drawn, castSingers();
+    } else castSingers();
     beats = metre == 6 || metre == 3 ? 3.f : (metre == 7 ? 3.5f : (float)metre);
 
     if (have.key >= 0) key = have.key;
@@ -624,6 +632,7 @@ BarOut Composer::play() {
         double goal = generation >= GenreGeneration ? phraseTempo(spec.bpm) : spec.bpm;
         double d = std::log(goal / bpm);
         double step = std::clamp(std::fabs(d) / std::max(1, morphLeft + 1), 0.03, 0.085);
+        if (generation >= SongGeneration && tuneful() && turnIn(pieceBar)) step = std::fabs(d);      // nobody can sing in a tempo that is still on its way
         bpm *= std::exp(std::clamp(d, -step, step));
     } else {
         double goal = spec.bpm, k = 1;

@@ -117,5 +117,33 @@
   ],
   "acc": 0.74,
   "low": 0.38
+ },
+ "pops1": {
+  "sung": true,
+  "genres": "pop dancepop synthpop electropop acousticpop",
+  "takes": [
+   "pops-41"
+  ]
+ },
+ "pops2": {
+  "sung": true,
+  "genres": "pop dancepop synthpop electropop acousticpop",
+  "takes": [
+   "pops-42"
+  ]
+ },
+ "czpop1": {
+  "sung": true,
+  "genres": "pop acousticpop synthpop electropop",
+  "takes": [
+   "czpop-41"
+  ]
+ },
+ "czpop2": {
+  "sung": true,
+  "genres": "pop acousticpop synthpop electropop",
+  "takes": [
+   "czpop-42"
+  ]
  }
 }

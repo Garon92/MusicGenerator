@@ -1,5 +1,5 @@
 // Written by the voice tools: every performer and where the words are in the recording.
-{"boom", "vox_boom", "hiphop jazzrap rap gangsterrap", 90.0f, -1, false, 0.0f, {
+{"boom", "vox_boom", "hiphop jazzrap rap gangsterrap", 90.0f, -1, false, 0.0f, 15, 99, {
     {4202, 21759.04f, -0.16f, 7.94f, 15.41f, 4, 'v', "i-i-hg-gh.fi-fifh-f.b-ifhghgi-d-gei-i-.cgeffii-hifigihiehf-fig.."},
     {363869, 21624.00f, -1.02f, 7.19f, 15.23f, 4, 'v', "hdiei-gfh-ghf.ihhe-f-fie-fghf-hf-g-h--gfh-eff-iei-eg-fhig-gge..."},
     {707293, 21535.68f, -0.55f, 7.57f, 15.29f, 4, 'v', ".i-eigi-.ehefih.fcifih-fi-hdih.e--idffifgehfg-..igheii-fif-ff..."},
@@ -20,7 +20,7 @@
     {5794822, 21339.84f, -1.15f, 7.44f, 14.44f, 4, 'h', "ifg-gd-i-fif-gg-heigicfh-dfdfc..ifh-he.i-fig-hg-ighf-ehdd-......"},
     {6119823, 21410.24f, -0.69f, 7.35f, 15.12f, 4, 'h', "h-igi-d-igigi-ccfi-eggig-fhggdigi-hgh--cieii-cc-hieg-difig-h...."},
 }},
-{"praha", "vox_praha", "hiphop rap jazzrap", 90.0f, -1, false, 0.0f, {
+{"praha", "vox_praha", "hiphop rap jazzrap", 90.0f, -1, false, 0.0f, 15, 99, {
     {640, 21581.12f, 1.57f, 8.67f, 16.76f, 4, 'v', ".......diehfh--..hgii-id...hi-ch--.ch-fi-hi-ici--...g-gi--eciigi"},
     {364541, 21587.20f, 0.48f, 8.63f, 16.43f, 4, 'v', "..hcii-g-fddh-ih-he.gg-g--hei-fi-ic.i-eg-fihhih-.e..iii-fgghi-fi"},
     {732573, 21657.60f, -0.51f, 7.58f, 15.23f, 4, 'v', "fi-i---f-hh-ih-fff-fih-h-fgei-d-ffhei-d-iidhi-dff-fgidhiif---..."},
@@ -39,7 +39,7 @@
     {5199938, 21322.56f, -0.95f, 7.44f, 15.11f, 4, 'h', "eh---ccgi-di--h-fhgfg-ig--ei-fde-gi----fg-fi-cige-ii-hfifi-i-..."},
     {5524399, 21392.96f, 1.14f, 7.68f, 16.18f, 4, 'h', "....cgfi-ceiefi-ff-gi-efhg-ei-ffi-fgi-h-h-hfh--dffdfh-gf--f--g--"},
 }},
-{"lady", "vox_lady", "hiphop rap jazzrap modernhiphop", 91.0f, -1, false, 0.0f, {
+{"lady", "vox_lady", "hiphop rap jazzrap modernhiphop", 91.0f, -1, false, 0.0f, 15, 99, {
     {15075, 21565.44f, -0.67f, 7.34f, 14.43f, 4, 'v', "egfefi-d-iggig---gefi---i-gfig-ehi---.fg-gg--h-ggi---ddfih......"},
     {328480, 21102.08f, 0.05f, 7.49f, 15.21f, 4, 'v', "..gfghhfhfhdigie-gii-i-hefhhif.i-hig-h-hg-eh--g--ig--gi-ggi--d.."},
     {655833, 21075.84f, -0.20f, 7.11f, 15.77f, 4, 'v', "dgii-h-eii-i-cifh-gi-iidf---ccgh-fh---ggg-fh-cig-h-h--ifigh--cid"},
@@ -49,7 +49,7 @@
     {2060669, 21091.52f, -0.80f, 7.35f, 15.17f, 4, 'h', "h.i---dgfidi-fehfgiigd-ggfief.hbg.i--f-fhgi--cfeefh--ggg-hi--..."},
     {2386320, 21241.92f, -0.16f, 7.99f, 15.96f, 4, 'h', "b-igigi--cigi-ih--hi-h-h-g-hi--f.hhh-i---fih---h-hgh---g-e-e-i--"},
 }},
-{"fem", "vox_fem", "hiphop poprap rap modernhiphop westcoastrap", 93.7f, -1, false, 0.0f, {
+{"fem", "vox_fem", "hiphop poprap rap modernhiphop westcoastrap", 93.7f, -1, false, 0.0f, 15, 99, {
     {22717, 20571.20f, -1.07f, 6.53f, 15.00f, 4, 'v', "f--hhfigg-..ighgifhgiggfi-.dighfecg.ieif-fii--igegcdhfigi-ih...."},
     {354768, 20463.36f, -1.03f, 7.42f, 14.78f, 4, 'v', "fei-ihieih-fiec-fe-e-fidhfgdifcg-ghefghgi-ei-fc-deffgfgfi--d...."},
     {662762, 20434.56f, -0.16f, 8.03f, 16.03f, 4, 'v', "fggdi-gdfg-h---dghgei--gg-ggf--dh-fdg-dgfifih-c-gfi-f-dei-..i-ih"},
@@ -62,7 +62,7 @@
     {2965991, 20645.12f, 0.15f, 8.01f, 16.06f, 4, 'h', ".fihi-ggii-hihg-d-hfi--eih-di-f----gi-fhi-ehihg-deg-h-c-hgg-h-g-"},
     {3312231, 20430.40f, -0.61f, 7.52f, 15.92f, 4, 'h', "fi-eh-h-fdhgihi-gi-..cihh-hdifg.eifei-ggg-g-i-i-ge-ficgehggdii--"},
 }},
-{"gang", "vox_gang", "gangsterrap westcoastrap rap", 87.9f, -1, false, 0.0f, {
+{"gang", "vox_gang", "gangsterrap westcoastrap rap", 87.9f, -1, false, 0.0f, 15, 99, {
     {15405, 21834.24f, -0.68f, 7.47f, 15.39f, 4, 'v', "ifh-heh-ih-bigh-e-iefgfgiggeigg--eiehg-h-fhcgdg-igiei-egifhggd.."},
     {376122, 22131.52f, -1.01f, 7.37f, 15.67f, 4, 'v', "he-i.fehighcigh-i-hghggh-fig-f-fg-g-e-dg-h-ghh-h-iidh-hgeiifii-."},
     {735072, 21886.40f, -0.45f, 7.48f, 15.25f, 4, 'v', "gf-fhi-eggf-eh-gfhhegfieg-ch-f--hidg-i-f.d-fefii-ei-ig-chefi-..."},
@@ -79,7 +79,7 @@
     {4592793, 21936.00f, -0.74f, 7.47f, 15.28f, 4, 'h', "i-eggd....eghfhfi-hfhg...cehg-ehf-hei-gfdhg---g-heii--geii-ii-.."},
     {4941171, 21821.44f, -0.51f, 7.81f, 17.08f, 4, 'h', "feifie-dh-ddi-cg-.icgffeifei-ef-f-iei-.c-cd-eg-f-efe.efcedhedfi-"},
 }},
-{"west", "vox_west", "westcoastrap gangsterrap rap", 93.0f, -1, false, 0.0f, {
+{"west", "vox_west", "westcoastrap gangsterrap rap", 93.0f, -1, false, 0.0f, 15, 99, {
     {14112, 20645.12f, -0.65f, 7.88f, 16.41f, 4, 'v', "gfhgi-....dfgfi-fei-he..bgbiffidfg-gedfhg-ii-ci-..if..f-hgificif"},
     {355200, 20634.56f, 0.48f, 0.00f, 16.95f, 4, 'v', "..if-fidighghhi-ihihg-hfi-f-hgii--i--eii-eggi-cg-d-fgghh-fifhhfg"},
     {708237, 20648.96f, -0.05f, 7.41f, 15.54f, 4, 'v', "hg-ghcffhf-gi--ci-ifgg-df-i-if--gefh-fgf-cig-gfeibififgiidih-f.."},
@@ -91,7 +91,7 @@
     {2654915, 20435.52f, -0.38f, 7.69f, 15.92f, 4, 'h', "iif-i-gebi-fii-fhi-d-egfgehei-fgihgi---g-i--i-c-g-i----..ceei--."},
     {2982553, 20643.52f, 0.95f, 8.49f, 16.28f, 4, 'h', "....ihi-i-cffh-h--.df-heii-fhidg-..cigigifee-fch-...eh-ei-ffefei"},
 }},
-{"pop", "vox_pop", "poprap modernhiphop rap", 102.5f, -1, false, 0.0f, {
+{"pop", "vox_pop", "poprap modernhiphop rap", 102.5f, -1, false, 0.0f, 15, 99, {
     {640, 18673.28f, 0.50f, 8.84f, 16.83f, 4, 'v', "..d-g-fh-fg-hgfi-h----ifi.hgggeii--.dehchh-gi-fdi-he-gie-ff-ifgf"},
     {333161, 18645.12f, -0.86f, 7.49f, 15.82f, 4, 'v', "eegfeeghi-hfii--h-hdifg-ggbi-h-f-effidghiggfi-ecgf-fi-efgf-gef-b"},
     {649619, 18848.64f, -1.02f, 7.36f, 15.86f, 4, 'v', "fe-e--efihi-ifg--egfhg-egfididg--ehfifhgiigig.g-ehfghffhhf-fii--"},
@@ -109,7 +109,7 @@
     {4293622, 18734.40f, -0.58f, 7.51f, 15.27f, 4, 'h', "ffi-i--.feigig..g-hfiff-fh--if..eeifiggehef.ig..heiei.hdef-h-..."},
     {4593981, 18640.64f, -0.65f, 0.00f, 16.97f, 4, 'h', "hi-i-dfdhfih--h-gi-i-cifif-ch-h-igih-cfdh--h-h-i-fiii-gfi-fgi-e-"},
 }},
-{"modern", "vox_modern", "modernhiphop poprap", 93.0f, -1, false, 0.0f, {
+{"modern", "vox_modern", "modernhiphop poprap", 93.0f, -1, false, 0.0f, 15, 99, {
     {640, 20639.36f, 0.48f, 9.16f, 16.31f, 4, 'v', "..igi-hfi-ggi--f-f...bhfi-ghd-ifhg-hc.igii-f-h-eigifii.di-hhhfgf"},
     {339658, 20658.56f, -0.01f, 6.76f, 14.46f, 4, 'v', "..hei-hf-eih-h--hg-dg-ffgffdihi-ge-fi---fchh-gi-i-ihi-gdf-......"},
     {650336, 20472.96f, -0.47f, 0.00f, 16.02f, 4, 'v', "c-ffggigfhi-ii----gghgiihfigi-i-.fh-ifgge-def-dcf-gii-f-g-i-g-f-"},
@@ -117,7 +117,7 @@
     {1334826, 20512.96f, -1.02f, 7.99f, 17.06f, 4, 'h', "f-ihifhfffedgfh-e-h-hef-fg--gehg-ci-h-g-hh-gggifh-g-c-ii-f--b.ge"},
     {1690138, 20641.92f, -0.15f, 15.07f, 30.49f, 8, 'h', "b.ech-ggh--...i-..c.igggi---d-h-.c--iggeigi--.i---giffe-..g...g-iigi-f-i--i-..edi-fi-gi--i---.e-i-gi--gi-hgc-..e--e-c.cf-......."},
 }},
-{"grime", "vox_grime", "grime drill - rap", 140.0f, -1, false, 0.0f, {
+{"grime", "vox_grime", "grime drill - rap", 140.0f, -1, false, 0.0f, 15, 99, {
     {14643, 13715.52f, -1.02f, 7.54f, 15.70f, 4, 'v', "efifhdh-g-f-ii--g-fehei-heifi-de--ffieii-ggfi-c-i-gghf-iifigi--."},
     {241894, 13718.40f, -0.71f, 6.91f, 14.70f, 4, 'v', "fi-gf-h---..gei.gggfhgfeg-.....e-fie-chii---fbifihidi-i-i--....."},
     {445760, 13644.16f, 0.08f, 8.22f, 15.98f, 4, 'v', "....ggfifh-g-i--....ei--i-i-i--c....g-e.i-ghfi--....f-fhi-g----c"},
@@ -128,7 +128,7 @@
     {1606026, 13715.52f, -2.02f, 12.83f, 27.62f, 8, 'h', "gefhi-.chfihii-.e-..i--.i-..h-feh-d.ieiehf-fi--.....i-.big.dhfifgeegi-..i-ifi--.f-..i-.bi-.ei--g--e-he-.fdgdi-.................."},
     {1987082, 13714.24f, 0.94f, 16.07f, 28.91f, 8, 'h', "....ii--ii--d-i-i---c-..f-........dghi-gifih-fi------.c.d-d-f-......h-gei-f.bci-f--.d-c.c--.f-......f.gdiei-hei-----............"},
 }},
-{"drill", "vox_drill", "drill trap grime", 142.0f, -1, false, 0.0f, {
+{"drill", "vox_drill", "drill trap grime", 142.0f, -1, false, 0.0f, 15, 99, {
     {2230, 13531.20f, -0.12f, 14.45f, 27.27f, 8, 'v', "..cfg-hh---gi-g-i-i-h-f-i-d........fgihgi--f--hchdgg----c..c-.c....cieg-i-..i---gd-.ieifi--.i-..ff.bi-ggi---c..................."},
     {373440, 13521.28f, 1.05f, 16.57f, 29.79f, 8, 'v', "....b..ei-..h-f-g--chei--fifi-e-i--..cid-dgfi-h---..gdhfihfg---ci-...dih--g-hgg-g---hd-.idi--if-i--chii-i-g----f----igi-........"},
     {778464, 13524.48f, 2.03f, 0.00f, 29.54f, 8, 'v', "..........igih-hi--ce...h-.ci-eeh--g--fbg-f-ie-g-i--f...hi-e-e-.g--g-f-.h---gd--i-------g-.ci--di-i-ie-cigigigiii--di-.........."},
@@ -139,4 +139,24 @@
     {2838022, 13716.48f, 0.21f, 16.07f, 28.51f, 8, 'h', "....h--.....i-......hf-.gdi--gi-...ei-c.h-.ci-c.if..fe-fi-..e.if....h--....ci-e.c...hi--gi--edge...di-..h-.di-c-h-.............."},
     {3236307, 13520.96f, -0.37f, 15.69f, 30.54f, 8, 'h', "...dig-hh-gdi-.....efhi-..d-i-......ii-fh-i--hhfh---f--f--e-f-......iiihh-hdh-.....g-hi-..efg-......iiigi-i---igi--f-fh-i-......"},
     {3651708, 13520.96f, -0.02f, 14.73f, 30.53f, 8, 'h', "eg--ie-cg-..h.ifi-f-g-..h-..i---f--eh-hfg--eide.i--c--h-i-..g---g---ie-ch--eigiei--fh---f-.di---g---iii-gi-fgd-.h-..e-..g-......"},
+}},
+{"pops1", "vox_pops1", "pop dancepop synthpop electropop acousticpop", 115.0f, 0, false, 0.0f, 16, 99, {
+    {640, 16696.32f, 0.67f, 16.68f, 32.54f, 8, 'v', "..bei-h--------f---g-hh--e-......d-i-f-i-----g------d-d-i-d-fg--c..b--i-g-i----ei-g-i-f---d.....ce-i--g-----hi----feh--ei-dci--g", "0M0M27275j5j5M7M0M0M2M2M5j5j5M7M", "...Ta-c---a----Y---X--a--a-..........c-c--a--a----Y-Y--.a-V-VVY--.....a-c-c-----c-a-a-Y-a-a........c--c---Y-YY----aYY---c---a---"},
+    {564029, 16847.36f, -1.06f, 13.23f, 29.25f, 8, 'v', "hfh-ggi----..........d-f--dci----.d-i-f-h--dcg----.......c-di-i---ffi-g--fii-i--g--....c-f-i---ei---h--di--fi--ch-c--...........", "2M2M2m2m5M5M0M0M2m2m2s5M2n2n0M0M", "caa-aYa----............V----a----...a-Y-a----X-Y--..........a-c---aaa-a--afh-f--f--........hf---f-a-a---d---a---Y-Yk-..........."},
+    {1059040, 16692.16f, 1.32f, 16.74f, 32.41f, 8, 'h', ".....fi-i-i-i---cci-chhh---f-f--.....g--h---fh---ei-ef--e-ih--i-e....e.hi-h-ehh--hi-h-----h--i--h---.d.fii--gi---fhehh-h---f-eh-", "0M0M5M2n9n9n5M4n0M0M5M770M0M2n2n", "........h-f-f-----h--fff---a-a--.....h--h----f----h-fh---.ca--c-c.......h--.-ff--hh-h-----c--d--d---.....h--ff----h--f-f---a--Y-"},
+}},
+{"pops2", "vox_pops2", "pop dancepop synthpop electropop acousticpop", 113.9f, 0, false, 0.0f, 16, 99, {
+    {950, 16788.16f, -0.02f, 14.42f, 25.80f, 8, 'v', "fg-gh---i-fg--ef---..........d-g-dii--f----g--ed----.......c.d-g--ii---di-f-g-f----..........d-g--i-ii-d........................", "0M0M0M0M2m2m5M770M0M0M0M2m2m5M5M", "ac-cc---c-aa---Y---...............dd--c----a--YY----.......f...a--ff----c-a-a-Y----............f--h-hh--........................"},
+    {436320, 16889.28f, 0.49f, 14.50f, 33.00f, 8, 'v', "..hh-h-di-h-.ei-gg---.......b-e---dci-hi---e--i-egh--........c.f--i----h--g---ii-egd-....b-gii-h--i-----h--fdei--febe-.........f", "4n4n0M7s2m2m2n2n0M0M0M0M2m2m5M5M", "..cc-c-cc-a-.ca-YY---.........a-----d-cc---a--a---Y--..........c--f-c--c--a---aa-YYY-.......cd-f--h---f-fd--c-c---Y-Y-.........."},
+    {1017404, 16851.52f, -1.28f, 0.00f, 30.48f, 8, 'h', "hi---ei-.c-ehh-i-f-eh-c..d-g-i-i--h-i--.d-.dg-g-.di-bchdf-ih---hi--g-f-hi-g--g----f-h-d..d-f-hii---f--..cf--g-ii---f-beg--......", "0M0M0j0j2m2m2n2n0M0M0M0M2n2n7s7s", ".f----c-.....f--.-.--.-....f-j-j---.fh-.....a-a-..a---Y--.Yf---ff--f-f-ff-c--c--Y-Y-Y-Y......hff---d--...a--a-YYa--Y---Y--......"},
+}},
+{"czpop1", "vox_czpop1", "pop acousticpop synthpop electropop", 108.1f, 2, false, 0.0f, 16, 99, {
+    {21555, 17754.88f, -1.18f, 13.70f, 29.34f, 8, 'v', "ihi-----..i---f-h--f-c...e--e---f-f-c.....dfg-g--fi--ee-igi-----i-ii...ci----gf-h-e-....c--ggfi---i--h-defg-f-ifi-e---..........", "0M0M2n2n7m7m5M5M0M0M2n2n0M0M5M5M", "YYY-----..V---T-T---.-...T--R----.T-T.....R--.V---V----.Y-Y-----Y-YY....XY-----.T--.........RRT---V--T-T--R-T-VTV-V---.........."},
+    {591949, 17777.60f, -2.66f, 15.11f, 33.64f, 8, 'v', "f..e-----fg-d-c-h-ii----e-gceegce-h-g-f--fh-i---........................ce--igi-fi---i--df--iihi--d-.....bhfi--i--hh--fi--igh--i", "0M0M2n2najaj5M5M0M0M5M5M0M0M2n2n", "...V---T-TT-T--.d-ffh----.f---Y-Y-X-V-V---R-T-V-.........................Y--ccd--fh--k---h--fddf---.......a-c--d---c--cd--cYY--V"},
+    {1192160, 17754.24f, 2.48f, 17.69f, 33.51f, 8, 'h', "..........i-d-i-----f-i-i-i--fi---d-.....e-hhh----i--....g-f--ig----....cfi-i--f----i--f.e-g-f-g-----c.c-.i-bi---..ei-.di-ef-f-e", "7n5M5M5M0s0s5M5M0M0M5M5M0M0M5M0s", "..........d-d-h------.f-h-f---d-a--.........ddh-f-f--....h-f--df----......d-d--f----f--f.f-f-d-c------....f--f---...h-..c--T-T-T"},
+}},
+{"czpop2", "vox_czpop2", "pop acousticpop synthpop electropop", 108.0f, 2, false, 0.0f, 16, 99, {
+    {640, 17773.12f, 1.41f, 15.24f, 31.05f, 8, 'v', ".....ei--hi---g-----g-f---e-...c-e--ii--h-i-g-....hdg--fh---......cei-------h--e.dg--ff-h---..dffg--ifg-i--e--ehh-h---fh--g--...", "5M5M0M0M5M5MaMaM5M0M0M0M5M5M2n2n", ".....TVY-YY---V-----R-RT---......R--TT---.Y-Y-....T-R---T---........Y-------Y--Y..T----.T---....TT--VV-.Y--Y-----.V-T-RR---....."},
+    {575533, 17914.24f, -1.17f, 12.96f, 31.93f, 8, 'v', "ih--i-f-i-i-fg----......i-i-----h..dh-gf-i-g-----e-..bde--ihi-i----h-..d-h--iigf--e-........fhf-hh---e-g---c.dg-----..ce-i-gh-id", "5M5M0M0M5M5M0M0M5M5M0M0Majaj7n7n", "YY--Y-V-Y-Y-TVT---......T-V-----Y...Y-VY-V-X---T-T-....T--TTV-VY---Y-....Y--Y--T---.........Q-R-TV----.TV--T..T---T-...V-T-R-.--"},
+    {1187229, 17751.04f, -2.11f, 13.52f, 25.24f, 8, 'h', "ee-..........ci---i-iei---ghhh----fg-gh-fg--i------....b-h---hi---f-cg-g-g-gi--g--e-ici--gh-i--di----...........................", "5M5M0M0M9m9m5M5M5M5M0M0M5M5M5M5M", "d-............hf--f-d-df--cdff-h--cc--c-c-..f---d--......f----d---Y--Y-Y--.-h--f---.d-c--cc-d---d----..........................."},
 }},
