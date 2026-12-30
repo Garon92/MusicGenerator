@@ -1,6 +1,6 @@
 import {player} from './audio.js?v=128a';
 import {chance, dice} from './dice.js?v=128a';
-import {castOf, claimed, rotation} from './cast.js?v=128a';
+import {castOf, claimed, rotation} from './cast.js?v=128b';
 import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=128a';
 import {orbit, strokes, apart} from './orbit.js?v=128a';
 import {picker} from './picker.js?v=128a';

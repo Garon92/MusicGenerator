@@ -36,15 +36,17 @@ export function claimed(before, after, leader) {
   return grown.sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
-/** Deals the lead so that the shares hold over a handful of songs. */
+/** Deals the lead so that the shares hold over a handful of songs. The last five bits of a seed count the songs of one
+ * listening: whoever raps deals out his verses by them like cards, so that they come back as late as possible (vocals.cpp). */
 export function rotation() {
   const owed = new Map(), calls = new Map();
+  let count = Math.floor(Math.random() * 32);
   const most = (mix, debts, weight) => mix.map(([id, n]) => [id, n * weight / 100 + (debts.get(id) ?? 0) + .03 * Math.random()])
     .sort((a, b) => b[1] - a[1])[0]?.[0];
   return {
     /** A seed whose song is led by `asked`, or by the one whose turn it is. */
     seed(mix, asked) {
-      const random = () => Math.floor(Math.random() * 2147483647) + 1;
+      const random = () => Math.floor(Math.random() * 0x3FFFFFE) * 32 + 32 + count % 32;
       if (mix.length < 2) return random();
       const leader = mix.some(([id]) => id === asked) ? asked : most(mix, owed, 1);
       const others = mix.filter(([id]) => id !== leader);
@@ -60,6 +62,7 @@ export function rotation() {
     },
     /** A song has begun. */
     heard(mix, seed) {
+      count++;
       const [leader, guest] = castOf(mix, seed);
       const settle = (debts, list, weight, id) => {
         for (const key of debts.keys()) if (!list.some(([x]) => x === key)) debts.delete(key);
