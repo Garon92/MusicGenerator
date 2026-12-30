@@ -55,11 +55,25 @@ std::vector<Sung> tuneOf(const Block& block, int bar, int key) {
     }
     return out;
 }
-std::vector<std::pair<float, Chord>> chordsUnder(const Block& block, int bar, int key) {
+uint16_t sungOver(const Block& block, float from, float to, int key) {
+    const std::string_view signs = block.tune;
+    uint16_t held = 0;
+    for (size_t k = (size_t)std::max(0L, std::lround(from * 4)); k < signs.size() && (long)k < std::lround(to * 4); ++k) {
+        size_t begin = k, end = k + 1;
+        while (begin > 0 && signs[begin] == '-') --begin;
+        while (end < signs.size() && signs[end] == '-') ++end;
+        const char c = signs[begin];
+        if (c == '.' || c == '-' || end - begin < 2) continue;       // a sixteenth only passes by
+        held |= (uint16_t)(1u << mod(key + (c <= 'Z' ? c - 'A' : c - 'a' + 26), 12));
+    }
+    return held;
+}
+std::vector<std::pair<float, Chord>> chordsUnder(const Block& block, int bar, int key) { return chordsUnder(block, (float)bar * 4, 1, key); }
+std::vector<std::pair<float, Chord>> chordsUnder(const Block& block, float from, float stride, int key) {
     std::vector<std::pair<float, Chord>> out;
-    const std::string_view signs = block.chords;
-    for (size_t half = 0; half < 2; ++half) {
-        const size_t at = ((size_t)bar * 2 + half) * 2;
+    const std::string_view signs = block.chords;                 // two signs for every half of a bar
+    for (int half = std::max(0, (int)std::floor(from / 2 + .01f)); (float)half * 2 < from + 4 * stride - .01f; ++half) {
+        const size_t at = (size_t)half * 2;
         if (at + 1 >= signs.size()) break;
         Chord c;
         c.root = c.bass = mod(key + (signs[at] <= '9' ? signs[at] - '0' : signs[at] - 'a' + 10), 12);
@@ -72,7 +86,7 @@ std::vector<std::pair<float, Chord>> chordsUnder(const Block& block, int bar, in
             case 's': c.third = 5; break;
             default: break;
         }
-        if (out.empty() || !(out.back().second == c)) out.push_back({(float)half * 2, c});
+        if (out.empty() || !(out.back().second == c)) out.push_back({std::max(0.f, ((float)half * 2 - from) / stride), c});
     }
     return out;
 }

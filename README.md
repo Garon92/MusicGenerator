@@ -9,13 +9,21 @@
 
 **Music Generator skládá a hraje hudbu přímo v prohlížeči nebo na Androidu.**
 Vyber si jeden ze **150 žánrů** nebo smíchej až pět. Po dohrání jedné skladby následuje další.
-V rapových žánrech rapují vymyšlení rappeři a v popu zpívají vymyšlení zpěváci, česky i anglicky.
+Ve víc než polovině žánrů rapují nebo zpívají vymyšlení rappeři a zpěváci, každý v jazyce, který k žánru patří.
 Obě verze jsou zdarma, bez účtu a reklam.
 
 Na počítači otevři [webový přehrávač](https://garon.cz/musicgenerator/) a stiskni **Přehrát**.
 Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hraje přímo na počítači.
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
+
+**Verze 1.30** naučila zpívat dalších 73 žánrů. Uslyšíš zpěv v **soulu**, **R&B**, **rocku**, **punku**, **metalu**, **folku**,
+**country**, **disku**, **reggae** i **housu**. **Salsa**, **mariachi** a **reggaeton** zpívají španělsky, **samba**, **bossa nova** a **fado**
+portugalsky, **K-pop** korejsky, **J-pop** japonsky, **Bollywood** hindsky a **dangdut** indonésky. Česky se zpívá v popu, pop rocku, folku a polce.
+Kapela hraje akordy písničky po svém, takže punk je drží na holých kvintách a neo-soul je zjemní.
+V mixu může zpěvák přijít i jako host k jiné kapele. Když vybereš žánr, který se běžně zpívá, začne
+písničkou. V jazzu nebo housu, kde se zpívá jen někdy, přijde zpěvák až časem. Většina žánrů má zatím písničku jednu,
+a tak kapela mezi zpívanými skladbami hraje i sama, aby se hned neopakovala.
 
 **Verze 1.29** přidala do popu zpěv. V **popu**, **synth-popu**, **elektropopu**, **akustickém popu** a **dance-popu** uslyšíš
 první čtyři zpívané písničky, dvě české a dvě anglické. V elektropopu a dance-popu se zatím zpívá jen anglicky.
@@ -58,7 +66,7 @@ Akordy se na hlavní obrazovce i na webu píšou česky, tedy H a B.
 
 Ve všech žánrech se teď skladby víc liší. K základnímu obsazení si občas přisedne jiný nástroj
 a každá skladba má trochu jinou barvu zvuku, jako by se natáčela jiný den.
-Soul, rock, opera a další zpívané styly zatím hrají bez zpěvu.
+Opera, folk rock, banda, arabský a turecký pop a pár dalších zpívaných stylů zatím hrají bez zpěvu.
 V hindustánské klasice uslyšíš [modely sitáru a tanpúry a nahrané údery na tabla](docs/fidelity/bank.md).
 
 Oblíbené skladby zůstávají v telefonu. Aplikace je při přehrávání znovu skládá, takže po
@@ -292,7 +300,7 @@ Pro hlavní tóny vybírá z právě znějícího akordu, u ostatních má vět�
 která zachová tvar melodie v rozsahu nástroje a omezí velké skoky mezi sousedními tóny.
 Při změně tóniny vychází z původního motivu, takže se po několika změnách neztratí.
 
-**Zvuk** kombinuje [52 bank nástrojů a 14 bank hlasů](app/src/main/assets/bank) s vlastními syntezátory.
+**Zvuk** kombinuje [52 bank nástrojů a 73 bank hlasů](app/src/main/assets/bank) s vlastními syntezátory.
 Přehrávač mixuje jednotlivé party v reálném čase s kompresí, dozvukem, ozvěnou a limiterem na výstupu.
 U klavíru plynule přechází mezi sousedními dynamikami. U dlouhých tónů smyčců a dechů hledá
 [skript pro přípravu nahrávek](tools/samples/build_bank.py) místo spojení smyčky až po kompresi do Vorbisu.
@@ -477,6 +485,12 @@ Since version 1.24, 92 genres play from scores written for them, and guest instr
 make the pieces differ more from one another. Version 1.25.1 reworks phonk, big beat, folk rock and folk,
 the four genres that used to measure furthest from released recordings.
 
+Version 1.30 teaches 73 more genres to sing, among them soul, R&B, rock, punk, metal, folk, country, disco, reggae and house.
+Everybody sings in the language of the genre: salsa, mariachi and reggaeton in Spanish, samba, bossa nova and fado in Portuguese,
+K-pop in Korean, J-pop in Japanese, Bollywood in Hindi and dangdut in Indonesian. The band spells the chords of the song
+in its own way, and in a mix a singer can visit another band. A genre that is usually sung
+starts with its song when you pick it. Most of them have a single song so far, so the band plays on its own in between.
+
 Version 1.29 brings the first sung songs to pop, synth-pop, electropop, acoustic pop and dance-pop, two in English and two in Czech.
 Electropop and dance-pop have only the English ones so far. The band follows the singer's key, chords and tempo.
 When a song comes back it has another arrangement and may start with another verse or straight with the chorus.
@@ -484,7 +498,7 @@ When a song comes back it has another arrangement and may start with another ver
 Version 1.28 brings real rap, in English and Czech. The rappers keep to the drums, the tune makes room for them and answers
 in the gaps. In a mix a rapper can be the guest of a jazz band. The **Voice** button leaves just the music.
 The performers are invented, the words were written for this app and the voices were made ahead by a computer
-with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5). Soul, rock, opera and other sung genres still play without a singer.
+with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5). Opera, folk rock, banda and a few other sung genres still play without a singer.
 
 The app uses similar sounds for instruments missing from the bank.
 
@@ -598,7 +612,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.29.0** uses [composer generation 16](engine/src/compose.h) for new pieces, with [rappers and singers](engine/src/vocals.cpp), and
+Version **1.30.0** uses [composer generation 17](engine/src/compose.h) for new pieces, with [rappers and singers](engine/src/vocals.cpp), and
 [one genre leads and another visits](engine/src/duet.cpp) with [a whole band of its own](engine/src/storyboard.cpp). The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in

@@ -2,7 +2,13 @@
 import sys, os, re, json, glob, unicodedata, numpy as np, soundfile as sf
 from difflib import SequenceMatcher
 here = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), '.local', 'vox')
-def norm(w): return re.sub(r"[^a-z0-9]", '', unicodedata.normalize('NFKD', w.lower()).encode('ascii', 'ignore').decode())
+def norm(w):
+    """the bare letters: without accents in Latin script, all of them in any other"""
+    d = unicodedata.normalize('NFKD', w.lower()); a = re.sub(r"[^a-z0-9]", '', d.encode('ascii', 'ignore').decode())
+    return a if a or all(ord(c) < 0x370 for c in d) else ''.join(c for c in d if unicodedata.category(c)[0] in 'LNM')
+def parts(w):
+    """Chinese and Japanese are written without spaces, so every sign counts for itself there"""
+    return list(w) if any('\u3040' <= c <= '\u9fff' for c in w) else re.split(r"[\s-]+", w)
 NUM = {'3': 'three', '10': 'ten', '2': 'two', '4': 'four', '1': 'one', '99': 'ninetynine', '63': 'sixtythree', '100': 'hundred', '12': 'twelve'}
 def grid(beats, bpm, drums, sr):
     """a steady pulse through the tracked beats, sharpened on the drums themselves"""
@@ -28,8 +34,9 @@ def fit(name, jobs):
         raw = raw.strip()
         if raw.startswith('['): sect = raw.strip('[]').split(' -')[0]; continue
         if raw: lines.append((sect, raw))
-    want = [(norm(w), i) for i, (s, l) in enumerate(lines) for w in re.split(r"[\s-]+", l) if norm(w)]
-    got = [(NUM.get(norm(w['w']), norm(w['w'])), w) for w in W for _ in [0] if norm(w['w'])]
+    want = [(norm(w), i) for i, (s, l) in enumerate(lines) for w in parts(l) if norm(w)]
+    W = [dict(w, w=c, a=w['a'] + (w['b'] - w['a']) * k / n, b=w['a'] + (w['b'] - w['a']) * (k + 1) / n) for w in W for n, k, c in [(len(parts(w['w'])), k, c) for k, c in enumerate(parts(w['w']))]]
+    got = [(NUM.get(norm(w['w']), norm(w['w'])), w) for w in W if norm(w['w'])]
     hit = {}
     # word by word, close spellings count
     A, G = [w for w, _ in want], [w for w, _ in got]; n, m = len(A), len(G); D = np.zeros((n + 1, m + 1)); D[:, 0] = np.arange(n + 1); D[0] = np.arange(m + 1); sim = lambda a, b: 0 if a == b else 1 - SequenceMatcher(None, a, b).ratio()
@@ -40,7 +47,8 @@ def fit(name, jobs):
     x, y = n, m
     while x and y:
         c = C[(A[x - 1], G[y - 1])]
-        if abs(D[x, y] - D[x - 1, y - 1] - 1.4 * c) < 1e-9: 
+        if abs(D[x, y] - D[x, y - 1] - 1) < 1e-9: y -= 1        # a line that is sung twice counts the first time
+        elif abs(D[x, y] - D[x - 1, y - 1] - 1.4 * c) < 1e-9:
             if c < .45: hit[x - 1] = (got[y - 1][1], 1 - c)
             x, y = x - 1, y - 1
         elif abs(D[x, y] - D[x - 1, y] - 1) < 1e-9: x -= 1

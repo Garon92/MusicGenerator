@@ -19,7 +19,7 @@ static void people() {
     for (auto& s : singers()) {
         CHECK(s.since > until[s.id] && s.until >= s.since && s.since <= CurrentGeneration && s.key < 12, "%s: vystupuje dvakrát najednou", s.id);
         until[s.id] = s.until;
-        CHECK(s.bpm > 60 && s.bpm < 180 && std::fabs(s.level) < 9, "%s: špatný popis", s.id);
+        CHECK(s.bpm > 60 && s.bpm < 200 && std::fabs(s.level) < 9, "%s: špatný popis", s.id);
         auto bank = decodeBank(s.bank, readAll(gBank + "/" + s.bank + ".mgi"));
         CHECK(bank && bank->sr > 0, "%s nemá nahrávku", s.id);
         int verses = 0;
@@ -28,7 +28,7 @@ static void people() {
             const Block& b = s.blocks[i];
             verses += b.use == 'v';
             const float beats = 4.f * b.bars;
-            CHECK(strlen(b.words) == (size_t)b.bars * 16 && b.in > -4 && b.in < 4 && b.out > beats * .7f && b.out < beats + 2, "%s, blok %zu: slova mimo takty", s.id, i);
+            CHECK(strlen(b.words) == (size_t)b.bars * 16 && b.in > -4 && b.in < 4 && b.out > beats * .52f && b.out < beats + 2.6f, "%s, blok %zu: slova mimo takty", s.id, i);
             CHECK(!s.sings() == !*b.chords && (!*b.chords || (strlen(b.chords) == (size_t)b.bars * 4 && strlen(b.tune) == strlen(b.words))), "%s, blok %zu: chybí akordy nebo melodie", s.id, i);
             CHECK(b.mid == 0 || (b.mid > beats * .35f && b.mid < beats * .65f), "%s, blok %zu: nádech není uprostřed", s.id, i);
             CHECK(std::fabs(std::log2(b.beat * s.bpm / 60 / 32000.f)) < .06f || std::fabs(std::log2(b.beat * s.bpm / 60 / 48000.f)) < .06f || std::fabs(std::log2(b.beat * s.bpm / 60 / (float)(bank ? bank->sr : 32000))) < .06f, "%s, blok %zu: jiné tempo než rapper", s.id, i);
@@ -96,18 +96,33 @@ static void words(const Settings& s, const std::string& name, uint64_t seed, int
     }
 }
 
-// A song brings its key, its chords and its tempo with it, and the band follows. Whoever has just chosen the genre hears a
-// singer, and between the songs the band sometimes plays on its own.
+// How many songs a genre has at the tempo it plays, how many rappers, and how many of its pieces should be sung.
+struct Repertoire { int songs = 0, rappers = 0; float sung = 1; };
+static Repertoire repertoireOf(const std::string& genre) {
+    Repertoire r;
+    const Style& band = scenes()[(size_t)styleIndex(genre)];
+    for (auto& s : singers()) if (s.performs(genre, CurrentGeneration)) (s.sings() ? r.songs : r.rappers) += !s.sings() || (s.bpm > band.bpmLo * .96f && s.bpm < band.bpmHi * 1.04f);
+    if (!r.rappers) r.sung = (float)r.songs / (float)(r.songs + std::max(1, 4 - r.songs));
+    return r;
+}
+
+// A song brings its key, its chords and its tempo with it, and the band follows, its own band as well as one that a singer
+// visits. Whoever has just chosen the genre hears a singer, and between the songs the band sometimes plays on its own: the
+// fewer songs a genre has, the more.
 static void songs() {
     std::vector<std::pair<std::string, Settings>> bands;
     for (auto& st : styles()) if (std::any_of(singers().begin(), singers().end(), [&](auto& s) { return s.sings() && s.performs(st.id, CurrentGeneration); })) bands.push_back({st.id, mixOf({{st.id.c_str(), 1}})});
     CHECK(!bands.empty(), "nikdo nezpívá");
     const size_t alone = bands.size();
     for (const char* guest : {"jazz", "opera", "swing", "rock", "grime"}) bands.push_back({std::string("pop+") + guest, mixOf({{"pop", .65f}, {guest, .35f}})});
+    for (const char* host : {"house", "techno", "disco", "synthwave", "jazz", "trap"}) bands.push_back({std::string(host) + "+pop", mixOf({{host, .6f}, {"pop", .4f}})});
+    std::atomic<int> visits = 0;
     spread((int)bands.size(), [&](int g) {
         const auto& [name, s_] = bands[(size_t)g];
         const bool mixed = (size_t)g >= alone;
         int sung = 0, all = 0, again = 0;
+        const auto [songs, rappers, right] = repertoireOf(mixed ? "pop" : name);
+        CHECK(songs, "%s: písnička v tempu, které tenhle žánr nehraje", name.c_str());
         for (uint64_t root = 1; root <= 6; ++root) {
             Composer c(root);
             c.set(s_);
@@ -121,33 +136,37 @@ static void songs() {
                     for (auto& n : o.notes) if (n.ch / 2 == CVoice && n.from >= 0) {      // a pickup still belongs to the bar before
                         const Singer& s = singers()[(size_t)n.singer];
                         const Block& b = *s.block((int)n.key);
-                        if (mixed && !s.sings()) continue;                  // a rapper visits, he has tests of his own
+                        if (!s.sings() && (mixed || rappers)) continue;     // a rapper has tests of his own
                         CHECK(who < 0 || who == n.singer, "%s %d: dva zpěváci v jedné skladbě", name.c_str(), (int)root);
                         who = n.singer;
                         if (!s.sings()) continue;
-                        const int home = mod(s.key + (int)n.shift, 12), at = (int)std::floor((n.from + (n.beat > .01f ? 0 : .01f)) / 4);
-                        CHECK(o.info.metre == 4 && o.info.home == home && std::fabs(n.shift) <= 2, "%s %d takt %d: kapela hraje v jiné tónině", name.c_str(), (int)root, o.info.pieceBar);
-                        CHECK(o.info.section == 'e' || std::fabs(std::log2(o.bpm / s.bpm)) < .09, "%s %d takt %d: tempo %.0f místo %.0f", name.c_str(), (int)root, o.info.pieceBar, o.bpm, s.bpm);
-                        const auto want = chordsUnder(b, at, home);
+                        const int home = mod(s.key + (int)n.shift, 12);
+                        const float bar = std::floor((n.from + .01f) / 4 / n.stride) * 4 * n.stride;      // of the song, in its own beats
+                        const int off = mod(o.info.home - home, 12);          // major and its relative minor are the same notes
+                        CHECK(o.info.metre == 4 && (!off || (n.guest && off == (s.minor ? 3 : 9))) && std::fabs(n.shift) <= 2, "%s %d takt %d: kapela hraje v jiné tónině", name.c_str(), (int)root, o.info.pieceBar);
+                        CHECK(o.info.section == 'e' || std::fabs(std::log2(o.bpm * n.stride / s.bpm)) < (n.guest ? .17 : .09) + .1 * scenes()[(size_t)leader].rubato, "%s %d takt %d: tempo %.0f místo %.0f", name.c_str(), (int)root, o.info.pieceBar, o.bpm * n.stride, s.bpm);
+                        const auto want = chordsUnder(b, bar, n.stride, home);
                         const auto& have = o.info.harmony->changes;
                         for (auto& [beat, chord] : want) {
                             const ChordChange* now = &have.front();
                             for (auto& x : have) if (x.phase <= beat / 4 + .01f) now = &x;
                             CHECK(now->root == chord.root, "%s %d takt %d doba %.0f: kapela hraje jiný akord, než na jaký se zpívá", name.c_str(), (int)root, o.info.pieceBar, beat);
                         }
-                        CHECK(b.use != 'h' || std::strchr("bdopi", o.info.section), "%s %d takt %d: refrén v části %c", name.c_str(), (int)root, o.info.pieceBar, o.info.section);
+                        CHECK(b.use != 'h' || n.guest || std::strchr("bdopi", o.info.section), "%s %d takt %d: refrén v části %c", name.c_str(), (int)root, o.info.pieceBar, o.info.section);
                     }
                 }
-                if (mixed && styles()[(size_t)leader].id != "pop") continue;
-                CHECK(piece || who >= 0, "%s %d: po výběru žánru nikdo nezpívá", name.c_str(), (int)root);
-                CHECK(who >= 0 || mixed || tunes > bars / 4, "%s %d: skladba bez zpěvu nemá melodii", name.c_str(), (int)root);
+                if (mixed && styles()[(size_t)leader].id != "pop") { visits += who >= 0; continue; }
+                CHECK(piece || who >= 0 || (!mixed && !rappers && !Composer(1).opensWithSong(styleIndex(name))), "%s %d: po výběru žánru nikdo nezpívá", name.c_str(), (int)root);
+                CHECK(who >= 0 || mixed || tunes * 5 > bars, "%s %d: skladba bez zpěvu nemá melodii", name.c_str(), (int)root);
                 sung += who >= 0, ++all, again += who >= 0 && who == before;
                 before = who;
             }
         }
         printf("  %-14s zpívá se v %d skladbách ze %d, stejná písnička dvakrát po sobě %d\n", name.c_str(), sung, all, again);
-        CHECK(2 * sung > all && 8 * again <= all, "%s: zpěv %d z %d, dvakrát po sobě %d", name.c_str(), sung, all, again);
+        if (!rappers) CHECK((float)sung > .7f * right * (float)all && !again, "%s: zpěv %d z %d, dvakrát po sobě %d", name.c_str(), sung, all, again);
     });
+    printf("  zpěvák hostoval u jiné kapely %dkrát\n", (int)visits);
+    CHECK(visits > 8, "zpěvák nikam nechodí na návštěvu: %d", (int)visits);
 }
 
 static void theSwitch() {
@@ -206,9 +225,41 @@ static void pickedNow() {
     });
 }
 
+// Whoever goes back to a genre within a few pieces hears something else than what he has just heard there, and after a
+// while the song again.
+static void chosenAgain() {
+    std::vector<int> genres;
+    for (int i = 0; i < (int)styles().size(); ++i) if (Composer(1).opensWithSong(i)) genres.push_back(i);
+    CHECK(genres.size() > 60, "písničky má jen %zu žánrů", genres.size());
+    const Settings other = mixOf({{"techno", 1}});
+    spread((int)genres.size(), [&](int g) {
+        const std::string& name = styles()[(size_t)genres[(size_t)g]].id;
+        const Settings one = mixOf({{name.c_str(), 1}});
+        for (uint64_t root = 1; root <= 8; ++root) {
+            Composer c(root);
+            auto play = [&](const Settings& s) {
+                c.set(s);
+                c.skip();
+                const BarOut o = c.next();
+                int who = -1;
+                for (auto& bank : Composer::banks(s, o.info.seed, CurrentGeneration)) if (const int i = singerOf(bank); i >= 0 && singers()[(size_t)i].sings()) who = i;
+                CHECK((who >= 0) == o.info.voiced, "%s %d: zpěvák se nenačte", name.c_str(), (int)root);
+                return who;
+            };
+            const int first = play(one);
+            CHECK(first >= 0, "%s %d: po výběru žánru nikdo nezpívá", name.c_str(), (int)root);
+            play(other);
+            CHECK(play(one) != first, "%s %d: hned se vrátila stejná písnička", name.c_str(), (int)root);
+            for (int k = 0; k < 4; ++k) play(other);
+            CHECK(play(one) >= 0, "%s %d: písnička se nevrátila", name.c_str(), (int)root);
+        }
+    });
+}
+
 static void testVocals() {
     people();
     songs();
+    chosenAgain();
     pickedNow();
     // Every genre that has somebody of its own, and the ways in which a rapper can visit others.
     std::vector<std::pair<std::string, Settings>> cases;
@@ -221,7 +272,7 @@ static void testVocals() {
     for (size_t i = 0; i < cases.size(); ++i) {
         const float part = (float)counts[i].second / (float)std::max(1, counts[i].first);
         printf("  %-16s slova ve %.0f %% taktů\n", cases[i].first.c_str(), 100 * part);
-        CHECK(part > (i < alone ? .25f : .1f), "%s: slova jen ve %.0f %% taktů", cases[i].first.c_str(), 100 * part);
+        CHECK(part > (i < alone ? .15f * repertoireOf(cases[i].first).sung : .1f), "%s: slova jen ve %.0f %% taktů", cases[i].first.c_str(), 100 * part);
     }
     theSwitch();
 

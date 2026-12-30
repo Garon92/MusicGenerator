@@ -725,7 +725,8 @@ std::vector<std::string> Composer::banks(const Settings& s, uint64_t pieceSeed, 
         if (invited(now.guest)) c.cast.guest = now.guest;
     }
     c.spec = resolve(s, c.now, pieceSeed, generation);
-    c.castSingers(now.bpm);
+    if (now.key >= 0) c.key = now.key, c.mats['a'].mode = now.minor ? Aeolian : Ionian;
+    c.castSingers(now.bpm, now.key >= 0);
     BarOut o;
     c.pickInstruments(o, true);
     c.pack(o);

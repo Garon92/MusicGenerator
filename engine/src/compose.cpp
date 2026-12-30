@@ -104,6 +104,7 @@ void Composer::newPiece() {
     wantSkip = false;
     pieceNo++;
     pieceSeed = forced ? forced : seedOf(pieceNo);
+    dealt = (int)(pieceSeed & kDeals) - pieceNo;
     chosen = false;
     int wantKey = again ? forcedKey : -1;
     forced = 0;
@@ -141,6 +142,8 @@ void Composer::newPiece() {
         castSingers();
         if (!tuneful()) spec.bpm = tempo, metre = drawn, castSingers();
     } else castSingers();
+    std::erase_if(sungLately, [&](auto& x) { return x.second < pieceNo - 3; });
+    for (auto& v : vocal) if (v.singer >= 0 && singers()[(size_t)v.singer].sings()) sungLately.push_back({v.singer, pieceNo});
     beats = metre == 6 || metre == 3 ? 3.f : (metre == 7 ? 3.5f : (float)metre);
 
     if (have.key >= 0) key = have.key;
@@ -170,6 +173,12 @@ void Composer::newPiece() {
     if (startMode != FullIntro && form[0].letter == 'i') {
         if (startMode == SkippedIntro && form.size() > 1) form.erase(form.begin());
         else form[0].bars = std::min(form[0].bars, 4.f * beats * 60.f / spec.bpm > 9.f ? 2 : 4);
+    }
+    // A piece takes its key from a song that a guest will sing in it, whichever of the two is in minor.
+    if (const Singer* s = songster()) {
+        const bool minor = isMinor(material(form[0].letter).mode);
+        key = prevKey = mod(s->key + (int)vocal[1].shift + (minor == s->minor ? 0 : minor ? -3 : 3), 12);
+        mats.clear();
     }
     pieceBars = 0;
     std::map<char, int> total;

@@ -143,7 +143,7 @@ std::vector<std::string> Engine::wanted() {
     auto banks = Composer::banks(s, wantReplay ? wantReplay : seed, version, now);
     // The next guest needs its instruments before it comes.
     if (const int next = goesOn && !hasPending ? composer.expected() : -1; next >= 0)
-        for (auto& b : Composer::banks(s, seed, version, {now.leader, next, 0, now.bpm})) if (std::find(banks.begin(), banks.end(), b) == banks.end()) banks.push_back(b);
+        for (auto& b : Composer::banks(s, seed, version, composer.casting(next))) if (std::find(banks.begin(), banks.end(), b) == banks.end()) banks.push_back(b);
     // At a jump the original score may be mid-transition or in a solo.
     if (jump) for (auto& change : jump->first.sets) if (!change.bank.empty()) banks.push_back(change.bank);
     return banks;

@@ -22,15 +22,21 @@ Modely, nahrávky a mezivýsledky jsou v `.local/vox`, který se do repozitáře
 3. [words.py](words.py) zapíše, co je slyšet a kdy, modelem [Whisper](https://github.com/SYSTRAN/faster-whisper).
 4. [fit.py](fit.py) porovná slyšené s napsaným. Sloka, které není rozumět, se nepoužije.
 5. [place.py](place.py) najde pod každou slokou první dobu a tempo bicích. U zpívaných nahrávek pak [tune.py](tune.py)
-   s pomocí [chords.py](chords.py) zapíše tóninu, akordy pod zpěvem a noty, které se zpívají.
+   s pomocí [chords.py](chords.py) zapíše tóninu, akordy pod zpěvem a noty, které se zpívají. Když zpěvák v pomalé písničce
+   zpomalí nebo se opozdí, srovná ho zpátky na doby.
 6. [pack.py](pack.py) vybere nejlepší pokus od každé sloky, uloží banky `vox_*.mgi` a zapíše je do
-   [singers.inc](../../engine/src/singers.inc).
+   [singers.inc](../../engine/src/singers.inc). Jedna písnička se může složit z několika pokusů téhož hlasu. Sloka, které by
+   se useklo poslední slovo, se zkrátí na první dva verše nebo se nepoužije. Vyřadí se i ta, ve které je slyšet sprosté slovo,
+   které nikdo nenapsal.
 7. [level.py](level.py) změří, jak hlasitě hlas stojí před kapelou, a zapíše to do
    [microphones.inc](../../engine/src/microphones.inc).
 
 Kroky 2 až 5 projede najednou [line.sh](line.sh).
 
 Kdo ve skladbě vystoupí, kdy rapuje a jak mu kapela udělá místo, určuje [vocals.cpp](../../engine/src/vocals.cpp).
-Zpívaná píseň s sebou nese tóninu, akordy i tempo a kapela se jí drží. Pro kontrolu vypíše [who.cpp](who.cpp) průběh skladby a [session.cpp](session.cpp) spočítá, za kolik skladeb se sloka vrátí.
+Kdo si vybere žánr, začne písničkou. Kolikátá skladba poslechu to je, stojí v posledních pěti bitech jejího čísla, a web
+si proto po každém sestavení zapíše pořadí písniček do [songs.js](../../docs/player/songs.js).
+Zpívaná píseň s sebou nese tóninu, akordy i tempo a kapela se jí drží. Akordy ale hraje po svém: v punku jako holé kvinty,
+v neo-soulu s nónami. V mixu může zpěvák přijít i jako host doprostřed skladby, když mu sedí tónina a tempo. Pro kontrolu vypíše [who.cpp](who.cpp) průběh skladby a [session.cpp](session.cpp) spočítá, za kolik skladeb se sloka vrátí.
 [hear.py](hear.py) zapíše, čemu je rozumět v hotové skladbě, [agree.py](agree.py) ověří, že zpěvák ladí s kapelou,
 a [timbre.py](timbre.py) porovná barvu hlasu mezi nahrávkami.

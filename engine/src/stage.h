@@ -77,6 +77,12 @@ struct Stage {
     const Composer::BarChords& harmony() const { return c.chordsAt(bar); }
     Chord chord(float beat) const { return c.chordAt(harmony(), beat); }
     Chord next() const { return c.chordsAfter().front().second; }
+    // A song may bring a chord in the middle of a bar, where the genre's own charts have none. Everybody arrives with it.
+    bool arrives(float beat) const {
+        if (beat < 0.1f || c.generation < RepertoireGeneration || !(c.tuneful() || c.songster())) return false;
+        for (const auto& [at, chord] : harmony()) if (std::fabs(at - beat) < 0.01f) return true;
+        return false;
+    }
     uint16_t key() const { return c.keyMask(c.material(part.letter).mode); }
     uint16_t scale(const Chord& ch, bool five = false) const {
         if (!five) return chordScale(key(), ch);
@@ -143,6 +149,7 @@ struct Stage {
             float key = (float)root, vel = v, dur = d * gate;
             // Where the harmony moves inside the bar, the bass says so.
             if (at > 0.01f && std::strchr("234567hsv", k) && std::any_of(harmony().begin(), harmony().end(), [&](auto& x) { return std::fabs(x.first - at) < 0.02f; })) k = '1';
+            if (std::strchr("abw", k) && arrives(at)) k = '1';
             switch (k) {
             case '8': case 'O': key += 12; break;
             case '9': key = (float)degree(9); break;
@@ -366,7 +373,9 @@ struct Stage {
             const Chord h = chord(at);
             const uint16_t m = how.onChord ? scale(h) : key();
             const int root = how.onChord ? nearestInMask(centre, (uint16_t)(1u << mod(h.root, 12))) : home;
-            const int pitch = stepInMask(root, m, degree - 1) + bend + 12 * octave;
+            int pitch = stepInMask(root, m, degree - 1) + bend + 12 * octave;
+            // A riff stays in its key while chords pass above it.
+            if (!how.onChord && !h.has(pitch) && arrives(at)) pitch = nearestInMask(pitch, (uint16_t)(1u << mod(h.bass, 12)));
             for (int top : {0, 7, 12}) {
                 if (top && (palm > 0 || how.stack < (top == 7 ? 1 : 2))) continue;
                 auto* q = put(ch, at, dur, (float)(pitch + top), vel * (top ? 0.9f : 1.f), how.ms + 0.25f * (float)top);

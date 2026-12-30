@@ -7,6 +7,7 @@ static void testPunk122() {
     for (int i = 0; i < 8; ++i) {
         Composer player(975731 + 7919 * i);
         player.set(mixOf({{"punk", 1}}));
+        instrumental(player, i);
         for (auto bar = player.next(); bar.info.piece == 0; bar = player.next()) {
             const auto& info = bar.info;
             if (info.section != 'a' && info.section != 'b') continue;

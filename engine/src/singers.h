@@ -13,7 +13,7 @@ struct Block {
     float beat;                                                // how many frames a beat takes there
     float in, mid, out;                                        // beats from there to the first word, below 0 a pickup, to the breath in the middle (0: none) and to the end of the last word
     uint8_t bars;
-    char use;                                                  // v a verse, h a hook
+    char use;                                                  // v a verse, h a hook, - words that only saved songs know
     const char* words;                                         // one sign for every sixteenth: . nobody, a–i a syllable, the later the louder, - it goes on
     const char* chords = "";                                   // sung: two signs for every half bar, semitones above the key note (0–b) and M major, m minor, 7, n minor 7, j major 7, d diminished, s suspended
     const char* tune = "";                                     // sung: one sign for every sixteenth: . nobody, - it goes on, A–Z and a–z semitones from two octaves below the middle key note
@@ -40,6 +40,8 @@ struct Syllable { float strength = 0; bool begins = false; };
 Syllable syllableAt(const Block& block, int sixteenth);
 struct Sung { float beat, dur; int pitch; float strength; };
 std::vector<Sung> tuneOf(const Block& block, int bar, int key);     // the notes of a bar, for the same key
+uint16_t sungOver(const Block& block, float from, float to, int key);     // the tones held between two beats of a block, bit 0 = C
 std::vector<std::pair<float, Chord>> chordsUnder(const Block& block, int bar, int key);     // of a bar of a sung block, for a tune in this key
+std::vector<std::pair<float, Chord>> chordsUnder(const Block& block, float from, float stride, int key);     // of a bar of a band that counts its beat in halves or doubles
 
 }  // namespace mg

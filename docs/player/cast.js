@@ -1,3 +1,5 @@
+import {songs} from './songs.js?v=130a';
+
 // Who leads the next song and who comes as a guest. The engine draws both from the seed and the shares, so the draw is
 // repeated here bit by bit (Composer::castOf in engine/src/duet.cpp) and a seed is looked for that gives the right two.
 const whole = 0xFFFFFFFFFFFFFFFFn, golden = 0x9E3779B97F4A7C15n;
@@ -37,18 +39,30 @@ export function claimed(before, after, leader) {
 }
 
 /** Deals the lead so that the shares hold over a handful of songs. The last five bits of a seed count the songs of one
- * listening: whoever raps deals out his verses by them like cards, so that they come back as late as possible (vocals.cpp). */
+ * listening: whoever raps deals out his verses by them like cards, so that they come back as late as possible (vocals.cpp).
+ * The sixth says that these genres have just been chosen. */
 export function rotation() {
   const owed = new Map(), calls = new Map();
-  let count = Math.floor(Math.random() * 32);
+  let count = Math.floor(Math.random() * 32), lately = [];
+  // Whoever has just chosen a genre hears it sung, unless he has just heard its songs (Composer::placeFor).
+  const place = leader => {
+    let rest;
+    for (let k = 0; songs[leader] && k < 32; k++) {
+      const singer = songs[leader][(count + k) % 32];
+      if (singer < 0) rest ??= count + k;
+      else if (!lately.includes(singer)) return count + k;
+    }
+    return rest ?? count;
+  };
   const most = (mix, debts, weight) => mix.map(([id, n]) => [id, n * weight / 100 + (debts.get(id) ?? 0) + .03 * Math.random()])
     .sort((a, b) => b[1] - a[1])[0]?.[0];
   return {
     /** A seed whose song is led by `asked`, or by the one whose turn it is. */
-    seed(mix, asked) {
-      const random = () => Math.floor(Math.random() * 0x3FFFFFE) * 32 + 32 + count % 32;
+    seed(mix, asked, chosen) {
+      const leader = mix.length < 2 ? mix[0]?.[0] : mix.some(([id]) => id === asked) ? asked : most(mix, owed, 1);
+      const at = (chosen ? 32 : 0) + (chosen ? place(leader) : count) % 32;
+      const random = () => (Math.floor(Math.random() * 0x1FFFFFF) + 1) * 64 + at;
       if (mix.length < 2) return random();
-      const leader = mix.some(([id]) => id === asked) ? asked : most(mix, owed, 1);
       const others = mix.filter(([id]) => id !== leader);
       const guest = most(others, calls, 1 / (1 - share(mix, leader)));
       let half;
@@ -62,8 +76,9 @@ export function rotation() {
     },
     /** A song has begun. */
     heard(mix, seed) {
-      count++;
+      count = seed % 32 + 1;
       const [leader, guest] = castOf(mix, seed);
+      lately = [...lately, songs[leader]?.[seed % 32] ?? -1].slice(-3);
       const settle = (debts, list, weight, id) => {
         for (const key of debts.keys()) if (!list.some(([x]) => x === key)) debts.delete(key);
         for (const [key, n] of list) {

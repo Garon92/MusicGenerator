@@ -1,20 +1,21 @@
-import {player} from './audio.js?v=129a';
-import {chance, dice} from './dice.js?v=129a';
-import {castOf, claimed, rotation} from './cast.js?v=129a';
-import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=129a';
-import {orbit, strokes, apart} from './orbit.js?v=129a';
-import {picker} from './picker.js?v=129a';
-import {read, write} from './store.js?v=129a';
-import {tube} from './tube.js?v=129a';
-import {wave} from './wave.js?v=129a';
+import {player} from './audio.js?v=130a';
+import {chance, dice} from './dice.js?v=130a';
+import {castOf, claimed, rotation} from './cast.js?v=130a';
+import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=130a';
+import {orbit, strokes, apart} from './orbit.js?v=130a';
+import {picker} from './picker.js?v=130a';
+import {read, write} from './store.js?v=130a';
+import {tube} from './tube.js?v=130a';
+import {wave} from './wave.js?v=130a';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
                   k:'Zklidnění', u:'Gradace', d:'Vrchol', o:'Závěr', e:'Konec'};
-const generation = 16, guests = 13;     // of the composer in the engine, and the first one with a leader and a guest
+const generation = 17, guests = 13;     // of the composer in the engine, and the first one with a leader and a guest
 const turns = rotation();
-/** One genre leads a song and another one comes as its guest. `asked` leads now, otherwise they take turns by their shares. */
-const newTrack = (mix, asked) => ({seed: turns.seed(mix, asked), mix, gen: generation});
+/** One genre leads a song and another one comes as its guest. `asked` leads now, otherwise they take turns by their shares.
+ * A mix that has just been `chosen` begins with a song that is sung, if it has one. */
+const newTrack = (mix, asked, chosen) => ({seed: turns.seed(mix, asked, chosen), mix, gen: generation});
 /** [leader, first guest]. In songs from before version 1.26 all the genres played at once. */
 const cast = song => song.gen >= guests && song.mix.length > 1 ? castOf(song.changes?.[0][1] ?? song.mix, song.seed) : [];
 const same = (a,b) => a.seed === b.seed && JSON.stringify(a.changes ?? a.mix) === JSON.stringify(b.changes ?? b.mix);
@@ -43,7 +44,7 @@ const line = wave($('wave'));
 const audio = player(receive);
 const stored = read('mix', []);
 const empty = () => !track.mix.length;
-let track = newTrack(validMix(stored) ? stored : []);
+let track = newTrack(validMix(stored) ? stored : [], undefined, true);
 let past = loadTracks('recent'), likes = loadTracks('likes');
 let own = read('mixes', []);
 own = Array.isArray(own) ? own.filter(m => typeof m?.name === 'string' && validMix(m.mix)) : [];
@@ -106,7 +107,7 @@ function toggle(id) {
 /** A new choice brings a new song, and a choice is meant to be heard. */
 function change(mix, sound = true) {
   if (!mix.length) return hush();
-  select(newTrack(mix, claimed(track.mix, mix, cast(track)[0])));
+  select(newTrack(mix, claimed(track.mix, mix, cast(track)[0]), true));
   if (sound && !playing) setPlaying(true);
 }
 /** The way back to exactly what is playing now. */

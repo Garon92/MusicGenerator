@@ -36,6 +36,34 @@ def sway(o, sr, s, P, a, b):
         w = s + g[i:i + 8] * P; v = np.array([(o[np.clip(((w + d) * sr / HOP).astype(int), 0, len(o) - 1)].mean() + .35 * o[np.clip(((w + P / 2 + d) * sr / HOP).astype(int), 0, len(o) - 1)].mean()) for d in D]); v = np.convolve(v, [.25, .5, .25], 'same'); near = np.abs(D) < min(.13, P / 4 * .8); j = np.argmax(np.where(near, v, -1))
         if v[j] > 1.6 * np.median(v): out.append(D[j] * 1000)
     return out
+def path(drums, band, sr, s, P, bars):
+    """the way of the recorded band around the steady pulse, in windows of two bars: the smoothest one through the strokes. Where the drums are silent the others know the beat."""
+    top = 1.15 * P / 4; D = np.arange(-round(top / .01), round(top / .01) + 1) * .01; V = []; Q = list(range(-4, 4 * bars + 5, 4)); nd, nb = np.percentile(drums, 97) + 1e-9, np.percentile(band, 97) + 1e-9
+    def look(o, i, n):
+        w = s + np.arange(i, i + 8) * P; at = lambda d: np.minimum(o[np.clip(((w + d) * sr / HOP).astype(int), 0, len(o) - 1)] / n, 1.5).mean()
+        return np.array([max(at(d + e) + .35 * at(d + e + P / 2) for e in (-.006, 0, .006)) for d in D])
+    for i in Q:
+        a, b = look(drums, i, nd), look(band, i, nb); v = a if a.max() > .45 else b; h = np.median(v); V.append(np.clip((v - h) / (max(v.max(), .3) - h + 1e-9), 0, 1) * min(1, (v.max() - h) / .25))
+    cost = .5 * np.minimum(np.abs(D[:, None] - D[None]) / .05, 2.2); S = V[0] - .25 * np.abs(D) / .1; back = []
+    for v in V[1:]: T = S[None] - cost; back.append(T.argmax(1)); S = T.max(1) + v
+    j = int(S.argmax()); way = [j]
+    for b in reversed(back): j = int(b[j]); way.append(j)
+    return [(q + 3.5, round(float(D[j]), 3)) for q, j in zip(Q, way[::-1])]
+def together(voice, sr, b, way=None):
+    """how surely the syllables fall on the eighths, sixteenths or triplets of the steady pulse, from 0 to 1, when the voice follows the way of the band or not"""
+    P, i0, i1 = b['beat'], *(int((b['down'] + x * b['beat']) * sr / HOP) for x in (b['inn'], min(b['out'], 4 * b['bars']))); t = np.arange(i0, min(i1, len(voice))) * HOP / sr; w = np.minimum(voice[i0:i0 + len(t)] / (np.percentile(voice, 98) + 1e-9), 1) ** 2; g = (t - b['down']) / P
+    if way: g = g - np.interp(g, *zip(*way)) / P
+    return max(float(abs((w * np.exp(2j * np.pi * m * g)).sum() / (w.sum() + 1e-9))) for m in (2, 3, 4))
+def gain(voice, sr, b, way):
+    """where the band is off the steady pulse: do the syllables there agree better with those before when they are moved along with the band? From -2 to 2"""
+    P, i0, i1 = b['beat'], *(int((b['down'] + x * b['beat']) * sr / HOP) for x in (b['inn'], min(b['out'], 4 * b['bars']))); t = np.arange(i0, min(i1, len(voice))) * HOP / sr; w = np.minimum(voice[i0:i0 + len(t)] / (np.percentile(voice, 98) + 1e-9), 1) ** 2; g = (t - b['down']) / P
+    off = np.interp(g, *zip(*way)); moved = np.abs(off) > .025; best = (0, 0.)
+    if w[moved].sum() < .1 * w.sum(): return 0.
+    for m in (2, 3, 4):
+        turn = lambda x, k: (w[k] * np.exp(2j * np.pi * m * x[k])).sum() / (w[k].sum() + 1e-9); home = turn(g, ~moved) if w[~moved].sum() > .15 * w.sum() else 0; still, along = turn(g, moved), turn(g - off / P, moved)
+        d = float(((along - still) * np.conj(home / abs(home))).real) if home else abs(along) - abs(still); size = (abs(home) if home else max(abs(still), abs(along))) * abs(1 - np.exp(2j * np.pi * m * off[moved].mean() / P))      # a sixteenth later is another sixteenth: that tells nothing
+        if size > best[0]: best = (size, d)
+    return best[1]
 def notes(v, sr, a, b):
     """the sung pitch in 10 ms steps between two moments, nan where nobody sings"""
     y = v[int(a * sr):int(b * sr)]
@@ -57,7 +85,8 @@ def song(name, talk=True):
     hi = ch.chroma(f, Z, 160, 2200, c); lo = ch.chroma(f, Z, 40, 170, c); w = hi.sum(0); K = hi.sum(1) / w.sum() + .5 * lo.sum(1) / lo.sum()
     key = max(((np.corrcoef(np.roll(p, r), K)[0, 1], r, mi) for r in range(12) for mi, p in ((False, ch.MAJ), (True, ch.MIN)))); r, mi = key[1], key[2]; end = len(x) / 22050
     d, sr = sf.read(S + '.drums.flac', dtype='float32', always_2d=True); d = d.mean(1); kick, snare, allo = onsets(d, sr, 35, 120), onsets(d, sr, 900, 6000), onsets(d, sr, 30, 12000)
-    v, sv = sf.read(S + '.vox.flac', dtype='float32', always_2d=True); v = soxr.resample(v.mean(1), sv, 16000); groups = {}
+    v, sv = sf.read(S + '.vox.flac', dtype='float32', always_2d=True); says = onsets(v.mean(1), sv, 200, 6000); v = soxr.resample(v.mean(1), sv, 16000); groups = {}
+    y, sy = sf.read(S + '.band.flac', dtype='float32', always_2d=True); others = onsets(soxr.resample(y.mean(1), sy, sr), sr, 60, 12000)
     for b in B:
         P, s0, kept = pulse(allo, sr, beats, b['a'] - .5, b['b'] + .3, b['beat']); k = round((b['down'] - s0) / P); b['P'], b['s'], b['kept'] = P, s0 + k * P, kept; w = sway(allo, sr, s0, P, b['a'] - .5, b['b'] + .3); b['drift'] = [round(float(z)) for z in w]
         q, m = notes(v, 16000, max(0, b['a'] - .6), min(len(v) / 16000, b['b'] + .8)); b['q'], b['m'] = (q - b['s']) / P, m - c / 100; groups.setdefault(b['text'], []).append(b)
@@ -89,6 +118,12 @@ def song(name, talk=True):
                 e += 7 * chord + 3 * change + 1.2 * bass + .5 * np.tanh(back) + .3 * np.tanh(boom) + .9 * track
             vote.append((e / len(team) - (.25 if abs(one) == 2 else 0), one))
         vote.sort(key=lambda z: -z[0]); one = vote[0][1]; sure = vote[0][0] - next((z[0] for z in vote[1:] if (z[1] - one) % 4), 0); H = []
+        # which of the bars is the first one: the words begin at its start or a little before it
+        begins, ends = (((lead['down'] + lead[z] * lead['beat']) - at(lead, one + lead['shift'])) / lead['P'] for z in ('inn', 'out')); bar = 0
+        while begins - bar > 2.6: bar += 4
+        while begins - bar < -3.2 and ends - bar + 4 <= 4 * bars + 6: bar -= 4
+        one += bar
+        if bars == 4 and ends - bar > 17.6: bars = 8             # four lines that take five bars or six: the rest of eight belongs to the band
         for i in range(2 * bars):                              # the chords, by half bars, of all repeats together
             h = l = u = 0
             for b in team: q = one + b['shift'] + 2 * i; hh, ll = span(hi, b, q + .1, q + 2), span(lo, b, q, q + 2); h = h + hh / (np.linalg.norm(hh) + 1e-9); l = l + ll / (ll.sum() + 1e-9); u = u + sung(b, q, q + 2)
@@ -101,13 +136,19 @@ def song(name, talk=True):
         for b in team:
             first = one + b['shift']; P, s0 = b['P'], at(b, first); total = good = bad = 0; e = {z: b[z] for z in b if z not in ('q', 'm', 'P', 's', 'shift')}
             for i, (a, kd) in enumerate(seq): u = sung(b, first + 2 * i, first + 2 * i + 2); T = {(a + z) % 12 for z in SHAPE[kd]}; total += u.sum(); good += sum(u[z] for z in T); bad += sum(u[(z + 1) % 12] for z in T if (z + 1) % 12 not in T)
-            e.update(down=round(s0, 4), beat=round(P, 5), bpm=round(60 / P, 2), inn=round((b['down'] + b['inn'] * b['beat'] - s0) / P, 2), out=round((b['down'] + b['out'] * b['beat'] - s0) / P, 2), moved=round((b['down'] - s0) / P, 2), kept=round(b['kept'], 2), line=round(float(sure), 2), chords=code, names=names, inside=round(float(good / (total + 1e-9)), 2), rubs=round(float(bad / (total + 1e-9)), 2))
+            e.update(bars=bars, down=round(s0, 4), beat=round(P, 5), bpm=round(60 / P, 2), inn=round((b['down'] + b['inn'] * b['beat'] - s0) / P, 2), out=round((b['down'] + b['out'] * b['beat'] - s0) / P, 2), moved=round((b['down'] - s0) / P, 2), kept=round(b['kept'], 2), line=round(float(sure), 2), chords=code, names=names, inside=round(float(good / (total + 1e-9)), 2), rubs=round(float(bad / (total + 1e-9)), 2))
+            # A made song stumbles now and then or slows down. Where the voice goes with the band it will be put back on the beat, phrase by phrase.
+            # Nobody sings against his own band, so a slow drift counts for him unless his syllables say otherwise. A leap may be the beat counter's mistake.
+            way = path(allo, others, sr, s0, P, bars); far_ = max(abs(z) for _, z in way); leap = max(abs(y[1] - z[1]) for y, z in zip(way, way[1:])); alone, along = together(says, sv, e), together(says, sv, e, way)
+            better = gain(says, sv, e, way); follows = far_ > .03 and (better > .1 or (leap < .035 and better > -.05)); e['gain'] = round(better, 2)
+            e['tight'] = round(max(alone, along) if follows else alone, 2); e['stray'] = 0 if follows else round(far_ * 1000)
+            if follows: e['way'] = way
             if b.get('split'): e['split'] = [round((b['down'] + z * b['beat'] - s0) / P, 2) for z in b['split']]
             out.append(e)
     out.sort(key=lambda e: e['down']); json.dump(out, open(S + '.blocks.json', 'w'), indent=1, ensure_ascii=False); json.dump(dict(name=name, key=r, minor=mi, sure=round(float(key[0]), 2), cents=round(c, 1), blocks=[dict(text=e['text'], chords=e['chords']) for e in out]), open(S + '.chords.json', 'w'), indent=1, ensure_ascii=False)
     if talk:
         print(f"{name}: {ch.N[r]} {'minor' if mi else 'major'} ({key[0]:.2f}) {c:+.0f} cents")
-        for e in out: print(f"   {'hook ' if e['hook'] else 'verse'} {e['bars']} at {e['down']:6.2f} moved {e['moved']:5.2f} line {e['line']:5.2f} {e['bpm']:6.2f} bpm kept {e['kept']:.2f} drift {min(e['drift'] or [0]):4d}..{max(e['drift'] or [0]):3d} ({len(e['drift'])}) words {e['inn']:5.2f}..{e['out']:5.2f} acc {e['acc']:.2f} in chord {e['inside']:.2f} rubs {e['rubs']:.2f} {'same ' + str(e.get('same')) if e.get('same') else '':9s} {e['names']:46s} {e['text'][:26]}")
+        for e in out: print(f"   {'hook ' if e['hook'] else 'verse'} {e['bars']} at {e['down']:6.2f} moved {e['moved']:5.2f} line {e['line']:5.2f} {e['bpm']:6.2f} bpm kept {e['kept']:.2f} {'goes with the band' if 'way' in e else 'band strays %3d ms' % e['stray']} tight {e['tight']:.2f} gain {e['gain']:5.2f} words {e['inn']:5.2f}..{e['out']:5.2f} acc {e['acc']:.2f} in chord {e['inside']:.2f} rubs {e['rubs']:.2f} {'same ' + str(e.get('same')) if e.get('same') else '':9s} {e['names']:46s} {e['text'][:26]}")
 if __name__ == '__main__':
     for f in sorted(glob.glob(here + '/stems/*.fit.json')):
         name = os.path.basename(f)[:-9]

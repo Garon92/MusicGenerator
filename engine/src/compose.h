@@ -101,7 +101,9 @@ inline constexpr int GuestGeneration = 13;
 inline constexpr int ShareGeneration = 14;
 inline constexpr int VoiceGeneration = 15;
 inline constexpr int SongGeneration = 16;
-inline constexpr int CurrentGeneration = SongGeneration;
+// A singer visits other bands, too, and a genre that has few songs plays more on its own.
+inline constexpr int RepertoireGeneration = 17;
+inline constexpr int CurrentGeneration = RepertoireGeneration;
 
 // Several genres never play all at once. One leads the piece with its whole band and another one visits it. The shares
 // are odds: a genre with 60 % leads six pieces out of ten. The same seed and shares always give the same two, and a
@@ -110,6 +112,8 @@ struct Cast {
     int leader = -1, guest = -1;
     float share = 0;                                           // of the guest, between the two of them
     float bpm = 0;                                             // of a piece that plays already
+    int key = -1;                                              // and its key, for somebody who comes into it in the middle
+    bool minor = false;
     bool operator==(const Cast& o) const { return leader == o.leader && guest == o.guest && share == o.share; }
 };
 Cast castOf(const std::vector<std::pair<int, float>>& styles, uint64_t seed);
@@ -209,9 +213,11 @@ public:
     std::vector<std::string> openingBanks(const Settings& s) const; // actually played on a manual skip
     uint64_t seedOf(int piece) const { return seedOf(piece, want); }
     uint64_t seedOf(int piece, const Settings& s) const;       // of a piece that would begin with these settings
+    bool opensWithSong(int genre) const;                       // whoever chooses it hears it sung first. Where somebody raps there are words all the time
+    int songAt(int genre, const Settings& s, int count) const; // the singer of the piece with this number of a listening, -1 when the band has it for itself
     int version() const { return generation; }
     int pieceIndex() const { return pieceNo; }
-    Cast casting() const { Cast c = cast; c.bpm = started ? spec.bpm : 0; return c; }               // who leads this piece and who visits it
+    Cast casting(int comes = -1) const;                                                             // who leads this piece and who visits it, now or when somebody else comes
     int expected() const { return visit.next >= 0 && visit.until - pieceBar <= 12 ? visit.next : -1; }   // the guest who takes over soon
     bool enabledChannel(int chan) const { return slots[chan].on || seats[chan].taken || (chan == CVoice && (vocal[0].singer >= 0 || vocal[1].singer >= 0)); }
     bool turnsOver(const Settings& s) const;                   // these shares put another genre in the lead
@@ -410,17 +416,26 @@ private:
     std::vector<BarChords> chart;                              // what the band plays under a sung tune, by the bars of the piece
     std::vector<Turn> turns, echoes;                           // where somebody performs, and where the band plays the sung tune without him
     bool speaking = false;                                     // the turn of this bar is being performed
+    bool joined = false;                                       // the visitor has come into the middle of this piece
     int microphone[2] = {-1, -1};                              // who stands at the two microphones
     float met = 1;                                             // how far the band has moved its tempo towards a visitor
     static constexpr uint64_t kDeals = 31, kAsked = 32;        // bits of a seed: which piece of a listening it is, and that these genres have just been chosen
     bool chosen = false;                                       // since the last piece began
+    int dealt = 0;                                             // how far the count of a listening is ahead of the pieces
+    std::vector<std::pair<int, int>> sungLately;               // singers and the pieces in which they had their song
+    int placeFor(int genre, const Settings& s, int count, int piece) const;
     std::vector<int> deal(const std::vector<int>& all, uint64_t pack, int hand) const;
     bool singsWith(const Singer& who, int genre) const;          // a song for a band of this genre
-    Vocal audition(int genre, bool visitor) const;
+    bool visits(const Singer& who, float stride, bool amid) const;             // a song for another band, now or when the piece begins
+    int shiftTo(const Singer& who) const;                      // from where he recorded it to the key of the piece
+    Vocal audition(int genre, bool visitor, bool amid = false) const;
     const Singer* tuneful() const;                             // the singer whose tune the whole piece is built on
+    const Singer* songster() const;                            // the one who came with the guest
+    int lost(const Turn& t, int block, int half) const;          // syllables that the next words would cut off
     void compSong();
+    void spell(BarChords& chords, const Block& b, float from, float stride, int home, bool minor) const;
     void playTune(BarOut& o);
-    void castSingers(float tempo = 0);                         // the tempo of a piece that has begun already
+    void castSingers(float tempo = 0, bool amid = false);      // the tempo of a piece that has begun already, and whether the visitor comes only now
     float meets(float tempo) const;
     float paced(float tempo) const;
     void planWords();

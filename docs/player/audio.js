@@ -45,7 +45,7 @@ export function player(receive) {
   function prepare(track, bar = 0, cue = 'beat') {
     try {
       if (!worker) {
-        worker = new Worker(new URL('./worker.js?v=129a', import.meta.url), {type: 'module'});
+        worker = new Worker(new URL('./worker.js?v=130a', import.meta.url), {type: 'module'});
         worker.onmessage = message;
         worker.onerror = reset;
       }
@@ -59,7 +59,7 @@ export function player(receive) {
   }
 
   async function connect(ctx, target) {
-    await ctx.audioWorklet.addModule(new URL('./output.js?v=129a', import.meta.url));
+    await ctx.audioWorklet.addModule(new URL('./output.js?v=130a', import.meta.url));
     if (ctx !== context) return;
     output = new AudioWorkletNode(ctx, 'music-output', {numberOfInputs: 0, outputChannelCount: [2]});
     output.onprocessorerror = reset;

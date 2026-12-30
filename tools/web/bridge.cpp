@@ -84,6 +84,15 @@ EMSCRIPTEN_KEEPALIVE const char* mg_cast(uint32_t piece, const char* weights) {
     report = name(cast.leader) + " " + name(cast.guest);
     return report.c_str();
 }
+// Which song a genre brings in each of the 32 pieces that a listening counts, -1 for one without words. Nothing for a
+// genre that need not begin with a song.
+EMSCRIPTEN_KEEPALIVE const char* mg_songs(const char* id) {
+    const mg::Composer c(1);
+    const int genre = mg::styleIndex(id);
+    report.clear();
+    if (c.opensWithSong(genre)) for (int k = 0; k < 32; ++k) report += (k ? " " : "") + std::to_string(c.songAt(genre, {}, k));
+    return report.c_str();
+}
 // Walk the notes once without rendering PCM. Record when instruments actually
 // enter so that a late solo never delays the first bar. The mix can change on
 // the way: "0 reggae 60 bossa 40;24 reggae 70 bossa 30". The second line says who

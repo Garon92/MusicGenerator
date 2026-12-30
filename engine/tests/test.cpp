@@ -16,6 +16,12 @@ static std::mutex gPrint;
 static std::vector<uint8_t> readAll(const std::string& p) { std::ifstream f(p, std::ios::binary); return {std::istreambuf_iterator<char>(f), {}}; }
 static ReadFile reader() { return [](const std::string& n) { return readAll(gBank + "/" + n); }; }
 static Settings mixOf(std::initializer_list<std::pair<const char*, float>> v) { Settings s; for (auto& [n, w] : v) s.styles.push_back({styleIndex(n), w}); return s; }
+// Starts with a piece from the middle of a listening that the band has for itself. The first one is a song.
+static void instrumental(Composer& c, int count) {
+    const Settings s = c.settings();
+    while (c.songAt(s.styles.front().first, s, count) >= 0) ++count;
+    c.replay((c.seedOf(0) & ~63ull) | (uint64_t)(count & 31), -1, FirstPiece);
+}
 // Several checks describe the generic band. A genre that got a written score (see scenes.h) keeps to them in its older pieces.
 static int bandOf(std::string_view id) { return scenes()[(size_t)styleIndex(id)].scene ? GenreGeneration : CurrentGeneration; }
 // Until version 1.25 all the genres of a mix played at once. The checks of that way of mixing keep to it, see duet.h for the new one.
@@ -254,6 +260,7 @@ static void phrases() {
         s.traits[Melody] = 1; s.variety = 0.9f; s.metre = 4;
         Composer c(seed);
         c.set(s);
+        instrumental(c, seed);
         std::array<LeadLine, 16> bars;
         int length = 1;
         for (int i = 0; i < length; i++) {
@@ -391,11 +398,11 @@ static void variety() {
                 lineup.clear();
             }
             auto& t = tune[b.info.piece];
-            // A song comes back, but with other words first or with another band.
+            // A song comes back, but with other words first or with another band, which may show only later in the piece.
             if (b.info.voiced && !b.info.pieceBar) for (int ch = 0; ch <= CStab; ++ch) t.push_back(-1 - b.info.patch[ch]);
             if (t.size() < 200) for (auto& n : b.notes) if (n.ch / 2 == CVoice) t.push_back(-1000 - (int)n.key * 100 - (int)n.from);
             // Melody, or the chords and the bass where there is none, as steps from the key.
-            for (int ch : {(int)CLead, (int)CArp, (int)CComp, (int)CBass, (int)CPad}) for (auto& n : b.notes) if (n.ch / 2 == ch && t.size() < 200) t.push_back(mod((int)n.key - b.info.key, 12) * 100 + (int)(n.beat * 8) % 100);
+            for (int ch : {(int)CLead, (int)CArp, (int)CComp, (int)CBass, (int)CPad}) for (auto& n : b.notes) if (n.ch / 2 == ch && t.size() < (b.info.voiced ? 900 : 200)) t.push_back(mod((int)n.key - b.info.key, 12) * 100 + (int)(n.beat * 8) % 100);
         }
         std::set<std::vector<int>> all;
         for (auto& [k, t] : tune) CHECK(all.insert(t).second, "%s: skladba %d se zopakovala", styles()[(size_t)i].id.c_str(), k);

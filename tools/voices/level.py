@@ -7,7 +7,11 @@ import re
 now = {m[0]: float(m[1]) for m in re.findall(r'\{"(\w+)", (-?[\d.]+)f?\}', open(INC).read())}
 opt = dict(a[2:].split('=') for a in sys.argv[1:] if a.startswith('--') and '=' in a); lo, hi = map(int, opt.get('seeds', '1-6').split('-'))
 want = [a for a in sys.argv[1:] if not a.startswith('--')] or sorted({g for m in re.findall(r'^\{"\w+", "vox_\w+", "([\w \-]+)"', open(repo + '/engine/src/singers.inc').read(), re.M) for g in m.split() if g != '-'})
-def goal(g): return float(np.clip(SHARE.get(g, [1, -5, 1])[1] + 1.2, -6.2, 0.0))
+def goal(g):
+    """the middle of the recordings, a little louder for the speaker of a phone. Where half of them have no singer it says nothing about those that have"""
+    sung, level, _ = SHARE.get(g, [1, -5, 1])
+    if sung <= .5: return -2.5 if g in ('swing', 'bigband', 'jazz', 'jazzballad', 'dixieland') else -5.0
+    return float(np.clip(level + 1.2, -6.2, 0.0))
 def render(g, seed, solo, out): subprocess.run(["nice", "-n", "8", MG, '--bank', repo + '/app/src/main/assets/bank', '--styles', g, '--seed', str(seed), '--sec', '75', '--sr', '32000', '--solo', solo, '--out', out], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 def one(a):
     g, seed = a

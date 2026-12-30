@@ -222,14 +222,19 @@ uint64_t Composer::seedOf(int piece, const Settings& s) const {
         return x.second > 0 && std::any_of(singers().begin(), singers().end(), [&](auto& who) { return who.performs(book()[(size_t)x.first].id, newest); });
     });
     const uint64_t asked = newest >= SongGeneration && (piece <= 0 || chosen || s.styles != want.styles) ? kAsked : 0;
+    const Shares list = sharesOf(s.styles);
+    const bool alone = newest < GuestGeneration || byHand(s) || list.size() < 2;
+    const Cast wanted = alone ? Cast{} : turnOf(piece, s);
+    uint64_t count = (started && newest >= RepertoireGeneration ? (uint64_t)dealt : combine(root, hashStr("deal"))) + (uint64_t)piece;
+    if (deals && asked && newest >= RepertoireGeneration && !list.empty())
+        count = (uint64_t)placeFor(alone ? list.front().first : wanted.leader, s, (int)(count & kDeals), piece);
     auto counted = [&](uint64_t seed) {
         if (!deals) return seed;
         if (newest >= SongGeneration) seed = (seed & ~kAsked) | asked;
-        return (seed & ~kDeals) | ((combine(root, hashStr("deal")) + (uint64_t)piece) & kDeals);
+        return (seed & ~kDeals) | (count & kDeals);
     };
     const uint64_t drawn = combine(root, (uint64_t)piece + 1), base = counted(drawn);
-    if (newest < GuestGeneration || byHand(s) || sharesOf(s.styles).size() < 2) return base;
-    const Cast wanted = turnOf(piece, s);
+    if (alone) return base;
     uint64_t half = 0;
     for (uint64_t k = 0; k < 900; ++k) {
         const uint64_t seed = k ? counted(combine(drawn, k)) : base;

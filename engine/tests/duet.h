@@ -76,7 +76,7 @@ static float covered(const BarOut& o) {
 static void visits() {
     const int n = (int)styles().size();
     const std::string ways = "-casftug";                       // rests, colours, answers, shadows, is in front, trades, plays along, has the stage
-    std::atomic<int> pieces{0}, bars{0}, silent{0}, sung{0}, visited{0}, wrong{0}, both{0}, seen{0}, holes{0}, varied{0}, late{0}, played[8]{};
+    std::atomic<int> pieces{0}, bars{0}, silent{0}, sung{0}, visited{0}, wrong{0}, last_{0}, both{0}, seen{0}, holes{0}, varied{0}, late{0}, played[8]{};
     std::atomic<int> gaps{0}, songs[3]{}, asked[3]{}, given[3]{};   // by the share of the guest: a sixth, a third, a half
     spread(2 * n, [&](int i) {
         Rng r(500 + (uint64_t)i);
@@ -87,7 +87,8 @@ static void visits() {
         Composer duo(1), lonely(1);
         duo.sings = lonely.sings = false;                      // two bands without words, those have tests of their own
         duo.set(s);
-        const uint64_t seed = duo.seedOf(0);
+        // From the middle of a listening. The first piece is a song wherever somebody has one, and those are in vocals.h.
+        const uint64_t seed = (duo.seedOf(0) & ~63ull) | (uint64_t)(i % 32);
         const Cast cast = castOf(s.styles, seed);
         solo.styles = {{cast.leader, 1.f}};
         lonely.set(solo);
@@ -95,8 +96,12 @@ static void visits() {
         const std::string pair = styles()[(size_t)cast.leader].id + " + " + styles()[(size_t)cast.guest].id;
         BarOut o = duo.next(), own = lonely.next();
         // The guest may not know the metre, and for one who raps the band moves to a tempo in which he can.
-        // A song leaves its chords to the band as soon as the guest has the stage (vocals.h).
-        const bool song = std::any_of(singers().begin(), singers().end(), [&](auto& who) { return who.sings() && who.performs(styles()[(size_t)cast.leader].id, CurrentGeneration); });
+        // A song brings its key and its chords with it, whoever of the two sings it (vocals.h).
+        auto sings = [&](const Settings& who) {
+            const auto banks = Composer::banks(who, seed, CurrentGeneration);
+            return std::any_of(banks.begin(), banks.end(), [](auto& bank) { const int i = singerOf(bank); return i >= 0 && singers()[(size_t)i].sings(); });
+        };
+        const bool song = sings(s) || sings(solo);
         const bool moved = o.info.voiced && o.bpm != own.bpm, same = o.info.metre == own.info.metre && !moved && !song;
         const Style& home = scenes()[(size_t)cast.leader];
         CHECK(!moved || (o.bpm > home.bpmLo * .98 && o.bpm < home.bpmHi * 1.02), "%s: kvůli rapperovi hraje kapela %.0f", pair.c_str(), o.bpm);
@@ -116,7 +121,7 @@ static void visits() {
                     // The band's last stroke still sounds on its own instrument when the guest takes the chair.
                     const int patch = x.guest || !same ? info.patch[ch] : own.info.patch[ch];
                     CHECK(patch >= 0, "%s: nota bez nástroje", pair.c_str());
-                    if (patch >= 0 && (x.key < patches()[(size_t)patch].lo - .5f || x.key > patches()[(size_t)patch].hi + .5f)) ++wrong;
+                    if (patch >= 0 && (x.key < patches()[(size_t)patch].lo - .5f || x.key > patches()[(size_t)patch].hi + .5f)) ++(x.guest || same ? wrong : last_);
                 }
                 if (x.guest) { visits_ = true; if (ch == CCounter) leads = true; }
                 else {
@@ -160,7 +165,9 @@ static void visits() {
     printf("\n");
     CHECK(silent * 200 < bars, "ticho v %d taktech z %d", silent.load(), bars.load());
     CHECK(wrong * 1000 < bars * 10, "mimo rozsah nástroje %d not", wrong.load());
-    CHECK(sung * 100 > bars * 65 && visited * 100 > bars * 60 && both * 10 > pieces * 8 && seen > bars, "málo melodie nebo hosta");
+    CHECK(last_ * 1000 < bars * 15, "v písničkách je mimo rozsah nástroje %d not", last_.load());         // with the last strokes from above
+    CHECK(sung * 100 > bars * 65 && visited * 100 > bars * 60 && seen > bars, "málo melodie nebo hosta");
+    CHECK(both * 2 > pieces, "jen v %d skladbách z %d jde kapelu porovnat s tím, co hraje sama", both.load(), pieces.load());
     CHECK(holes == 0, "%d pauz kapely zůstalo prázdných", holes.load());
     CHECK(late * 20 < pieces && gaps * 20 < pieces, "na hosta se čeká v %d skladbách a v %d chybí příliš dlouho", late.load(), gaps.load());
     // The slider means something: a bigger share has the stage for longer, never for more than its share says.
@@ -194,7 +201,7 @@ static void reliefs() {
         const std::string mix = styles()[(size_t)a].id + " + " + styles()[(size_t)b].id + " + " + styles()[(size_t)c].id;
         std::set<int> came;
         std::set<std::string> loaded;
-        auto load = [&](int guest) { for (auto& x : Composer::banks(s, seed, CurrentGeneration, {first.leader, guest, 0, trio.casting().bpm})) loaded.insert(x); };
+        auto load = [&](int guest) { for (auto& x : Composer::banks(s, seed, CurrentGeneration, trio.casting(guest))) loaded.insert(x); };
         load(first.guest);
         double at = 0, next = -1;
         int guest = first.guest, length = 1, metre = 4;

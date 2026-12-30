@@ -4,6 +4,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { circles, families, styles } from '../../docs/player/catalog.js';
 import { signs } from '../../docs/player/signs.js';
 import { castOf, rotation } from '../../docs/player/cast.js';
+import { songs as repertoire } from '../../docs/player/songs.js';
 import { strokes } from '../../docs/player/orbit.js';
 import create from '../../docs/player/generator.js';
 
@@ -161,6 +162,21 @@ for (const mix of mixes) {
   for (const [id, share] of entries(mix)) assert.ok(Math.abs((leads.get(id) ?? 0) - share / 5) <= 1.5, `${id} leads ${leads.get(id)} of 20 songs in ${mix}`);
   const asked = entries(mix).at(-1)[0];
   assert.equal(castOf(entries(mix), turns.seed(entries(mix), asked))[0], asked, 'A new genre does not lead');
+}
+// A genre that somebody chooses begins with a song, the band has the next one for itself, and what has just been sung
+// does not come back at once.
+for (const { id } of styles) assert.equal(m.ccall('mg_songs', 'string', ['string'], [id]), (repertoire[id] ?? []).join(' '), `Run tools/web/songs.mjs, ${id} has other songs`);
+for (const id of Object.keys(repertoire)) {
+  const turns = rotation(), mix = [[id, 100]], singer = piece => repertoire[id][piece % 32];
+  const play = chosen => { const piece = turns.seed(mix, undefined, chosen); turns.heard(mix, piece); return singer(piece); };
+  const first = play(true);
+  assert.ok(first >= 0, `Nobody sings when ${id} is chosen`);
+  assert.notEqual(play(false), first, `The same song twice in ${id}`);
+  assert.notEqual(play(true), first, `The song of ${id} comes back at once`);
+}
+for (const [id, voice] of [['salsa', 'vox_salsaa'], ['fado', 'vox_fadoa']]) {
+  const [, cast, instruments] = compose(id + ' 100', { piece: rotation().seed([[id, 100]], undefined, true) }).split('\n');
+  assert.ok(cast.endsWith(' voice') && instruments.includes(voice), `The first song of ${id}: ${cast}, ${instruments}`);
 }
 // Shares changed on the way keep what has been played. Songs from before the leaders stay as they were.
 {

@@ -1,8 +1,8 @@
-import createGenerator from './generator.js?v=129a';
+import createGenerator from './generator.js?v=130a';
 
 // No shared memory, server-side render, or dependence on foreground tab timers.
 // A small queue in the worklet provides backpressure, even in a hidden tab.
-const wasm = new URL('generator.wasm?v=129a', import.meta.url);
+const wasm = new URL('generator.wasm?v=130a', import.meta.url);
 const code = WebAssembly.compileStreaming(fetch(wasm))
   .catch(async () => WebAssembly.compile(await (await fetch(wasm)).arrayBuffer()));
 const engine = code.then(module => createGenerator({
@@ -56,7 +56,7 @@ async function hire() {
   const count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 3) - 2));
   const module = await code;
   for (let i = helpers.length; i < count; i++) {
-    const worker = new Worker(new URL('helper.js?v=129a', import.meta.url), {type: 'module'});
+    const worker = new Worker(new URL('helper.js?v=130a', import.meta.url), {type: 'module'});
     const helper = {worker, task: null, name: null};
     worker.postMessage({module});
     worker.onmessage = ({data}) => {
@@ -86,8 +86,9 @@ function work() {
   }
 }
 
+const renewed = {vox_pops2: 130};      // banks that have changed since they were first published
 async function open(job) {
-  const response = await fetch(new URL('bank/' + job.name + '.mgi?v=123', import.meta.url), {signal: job.abort.signal});
+  const response = await fetch(new URL('bank/' + job.name + '.mgi?v=' + (renewed[job.name] || 123), import.meta.url), {signal: job.abort.signal});
   if (!response.ok) throw new Error(job.name + ' HTTP ' + response.status);
   job.data = new Uint8Array(await response.arrayBuffer());
   await hire();

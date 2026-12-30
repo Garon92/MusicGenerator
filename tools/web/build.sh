@@ -9,3 +9,4 @@ cp "$build"/generator.{js,wasm} docs/player/
 chmod 644 docs/player/generator.wasm
 cp app/src/main/assets/bank/*.mgi docs/player/bank/
 python3 tools/web/catalog.py
+node tools/web/songs.mjs
