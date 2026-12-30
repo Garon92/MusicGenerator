@@ -232,7 +232,7 @@
     <string name="timer_left">Hudba skončí za %1$s</string>
     <string name="timer_left_end">Hudba skončí s touhle skladbou.</string>
     <string name="more">O aplikaci</string>
-    <string name="about_text">Skladby vznikají přímo v telefonu podle vybraných žánrů. Aplikace sama volí tempo, nástroje i doprovod. Hudba funguje i bez připojení k internetu.</string>
+    <string name="about_text">Skladby vznikají přímo v telefonu podle vybraných žánrů. Aplikace sama volí tempo, nástroje i doprovod. Rappeři jsou vymyšlení a jejich hlasy vyrobil počítač. Hudba funguje i bez připojení k internetu.</string>
     <string name="about_version">Verze %1$s</string>
     <string name="about_more">Další věci od Garona</string>
     <string name="about_source">Zdrojový kód a všechny verze</string>
@@ -319,5 +319,8 @@
     <string name="timer_short">Časovač</string>
     <string name="chord_now">akord %1$s</string>
     <string name="map_button">Mapa a akordy</string>
+    <string name="voice">Hlas</string>
+    <string name="voice_off">Vypnout rap a zpěv</string>
+    <string name="voice_on">Zapnout rap a zpěv</string>
     <string name="now_composing">Skládám…</string>
 </resources>

@@ -24,6 +24,7 @@ struct Note {
     bool outgoing = false;  // queued before a manual jump
     double tape = 0, pace = 0;       // a recorded performance: the frame that belongs to the start of this note and how fast the beat runs through the recording
     float crowd = 0;                 // how much of it is heard a second time from the sides
+    float loud = 0;                  // dB, how far in front of this band the performer stands
 };
 
 class Voice {
@@ -78,7 +79,7 @@ private:
     float palmLoss = 0, palmCut = 0;
     float layer = 0, layerTravel = 0;
     double head = 0, before = 0, beat = 0, pace = 0;        // where a performance is read, where it was read before it jumped, and where the beat of the band is
-    float cross = 1, crowd = 0;
+    float cross = 1, crowd = 0, goal = 1;
     int calm = 0;
     bool damping = false;
     Rng rng;

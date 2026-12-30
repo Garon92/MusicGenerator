@@ -19,6 +19,9 @@ Smyčce, dechy, varhany, zvonky, tympány a další: Versilian Community Sample 
 
 Jednotlivé údery na tabla nahrál dio_333. Vzorky pocházejí ze Sonic Pi pod CC0 1.0 (github.com/sonic-pi-net/sonic-pi/tree/dev/etc/samples).
 
+HLASY
+Rappeři jsou vymyšlení a texty jsou napsané pro tuhle aplikaci. Hlasy vyrobil počítač modelem ACE-Step 1.5, ACE Studio a StepFun, licence MIT (github.com/ace-step/ACE-Step-1.5)
+
 PÍSMA
 Unbounded © The Unbounded Project Authors a Manrope © The Manrope Project Authors, SIL Open Font License 1.1 (openfontlicense.org)
 

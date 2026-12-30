@@ -1,0 +1,121 @@
+{
+ "boom": {
+  "genres": "hiphop jazzrap rap gangsterrap",
+  "bpm": 89.2,
+  "takes": [
+   "boom-11",
+   "boomb-31",
+   "boomc-51",
+   "boome-71",
+   "boomf-81",
+   "boomg-91"
+  ]
+ },
+ "praha": {
+  "genres": "hiphop rap jazzrap",
+  "bpm": 89,
+  "takes": [
+   "czech-12",
+   "czech-11",
+   "czechb-31",
+   "czechc-51",
+   "czeche-71",
+   "czechf-81",
+   "czechg-91"
+  ]
+ },
+ "lady": {
+  "genres": "hiphop rap jazzrap modernhiphop",
+  "bpm": 92,
+  "takes": [
+   "ladye-71",
+   "ladyf-81"
+  ]
+ },
+ "fem": {
+  "genres": "hiphop poprap rap modernhiphop westcoastrap",
+  "bpm": 93.2,
+  "takes": [
+   "fem-11",
+   "femb-31",
+   "femc-51",
+   "feme-71",
+   "femf-81",
+   "femg-91"
+  ]
+ },
+ "gang": {
+  "genres": "gangsterrap westcoastrap rap",
+  "bpm": 88,
+  "takes": [
+   "gang-21",
+   "gangc-51",
+   "gangd-61",
+   "gange-71",
+   "gangf-81",
+   "gangg-91"
+  ]
+ },
+ "west": {
+  "genres": "westcoastrap gangsterrap rap",
+  "bpm": 93,
+  "takes": [
+   "west-21",
+   "westc-51",
+   "westd-61",
+   "weste-71",
+   "westf-81",
+   "westg-91"
+  ]
+ },
+ "pop": {
+  "genres": "poprap modernhiphop rap",
+  "bpm": 102.6,
+  "takes": [
+   "pop-21",
+   "popc-51",
+   "popd-61",
+   "pope-71",
+   "popf-81"
+  ]
+ },
+ "modern": {
+  "genres": "modernhiphop poprap",
+  "bpm": 93,
+  "takes": [
+   "modern-21",
+   "modernc-51",
+   "modernd-61",
+   "moderne-71",
+   "modernf-81"
+  ]
+ },
+ "grime": {
+  "genres": "grime drill - rap",
+  "bpm": 140,
+  "takes": [
+   "grime-21",
+   "grimec-51",
+   "grimed-61",
+   "grimee-71",
+   "grimef-81",
+   "grimeg-91"
+  ],
+  "acc": 0.7,
+  "low": 0.45
+ },
+ "drill": {
+  "genres": "drill trap grime",
+  "bpm": 142,
+  "bars": 8,
+  "takes": [
+   "drill-21",
+   "drillc-51",
+   "drilld-61",
+   "drille-71",
+   "drillf-81"
+  ],
+  "acc": 0.74,
+  "low": 0.38
+ }
+}

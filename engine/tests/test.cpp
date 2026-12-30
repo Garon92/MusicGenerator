@@ -589,7 +589,7 @@ static void anySettings() {
             for (auto& n : o.notes) ring = std::max(ring, n.beat + n.dur);
             bool ok = std::isfinite(o.bpm) && o.bpm > 25 && o.bpm < 300 && (ring > 0.4f * o.beats || (o.info.section == 'e' && o.info.bar == o.info.bars - 1));
             ring -= o.beats;
-            for (auto& n : o.notes) ok &= std::isfinite(n.beat) && std::isfinite(n.dur) && std::isfinite(n.vel) && std::isfinite(n.key) && n.key > 10 && n.key < 125 && n.ch >= 0 && n.ch < ChanCount * 2;
+            for (auto& n : o.notes) ok &= std::isfinite(n.beat) && std::isfinite(n.dur) && std::isfinite(n.vel) && std::isfinite(n.key) && (n.ch / 2 == CVoice ? n.key >= 0 : n.key > 10) && n.key < 125 && n.ch >= 0 && n.ch < ChanCount * 2;
             CHECK(ok, "náhodné nastavení %d (%s), takt %d (%c %d/%d): tempo %.1f, %zu not, zní %.1f", i, names(c.settings()).c_str(), k, o.info.section, o.info.bar, o.info.bars, o.bpm, o.notes.size(), ring + o.beats);
             if (!ok) break;
         }
@@ -831,6 +831,7 @@ static void replayTimeline(int generation) {
 #include "atomic_skip.h"
 #include "priority.h"
 #include "prompt.h"
+#include "vocals.h"
 
 static void testSwitches() {
     testAtomicSkip();
@@ -1003,7 +1004,7 @@ static void little() {
 int main(int argc, char** argv) {
     gBank = argc > 1 ? argv[1] : "app/src/main/assets/bank";
     std::string only = argc > 2 ? argv[2] : "";
-    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"duets", duets}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testSwitches}, {"live", live}, {"little", little}, {"scenes", testScenes}};
+    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"duets", duets}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testSwitches}, {"live", live}, {"little", little}, {"scenes", testScenes}, {"vocals", testVocals}};
     bool ran = false;
     for (auto& [name, f] : all) {
         if (!only.empty() && only != name) continue;

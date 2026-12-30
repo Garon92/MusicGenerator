@@ -131,6 +131,7 @@ class Playback private constructor(private val context: Context) {
 
     init {
         native = Native.create(context.assets, speaker.rate, Random.nextLong(), 3, memory(), false)
+        Native.sing(native, library.voices.value)
         if (!library.tuning.value.empty) {
             send(library.tuning.value)
             Native.prepare(native)
@@ -233,6 +234,12 @@ class Playback private constructor(private val context: Context) {
         val bar = if (song != null && now(now)) now.pieceBar else 0
         val sound = _phase.value.wanted
         return { if (song != null) replay(song, bar) else selectGenres(tuning, sound) }
+    }
+
+    /** The same song with its rapper or singer, or the band alone. Heard from the next bar. */
+    fun sing(on: Boolean) {
+        library.sing(on)
+        Native.sing(native, on)
     }
 
     /** A mix out of the blue. */

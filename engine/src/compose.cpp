@@ -1,5 +1,6 @@
 // Form, harmony, tempo and the slow turning of one music into another. The parts themselves are in parts.cpp.
 #include "compose.h"
+#include "singers.h"
 
 namespace mg {
 
@@ -131,8 +132,7 @@ void Composer::newPiece() {
         }
     }
     metre = sharedMetre(metre);
-    castSinger();
-    spec.bpm = paced(spec.bpm);
+    castSingers();
     beats = metre == 6 || metre == 3 ? 3.f : (metre == 7 ? 3.5f : (float)metre);
 
     if (have.key >= 0) key = have.key;
@@ -150,6 +150,8 @@ void Composer::newPiece() {
         for (int i = 0; i < 9; i++) l.add((uint64_t)i, w[i]);
         key = mod(prevKey + step[l.winner], 12);
     }
+    // A tune is sung where it was recorded, or a step or two away.
+    if (const Singer* s = tuneful()) key = mod(s->key + (int)vocal[0].shift, 12);
     prevKey = key;
 
     form.clear();
@@ -241,7 +243,7 @@ void Composer::newPiece() {
     motif.clear();
     if (generation >= MotifGeneration && spec.src[RLead] >= 0) makeMotif();
     ringing = false;
-    planWords();
+    if (cast.guest < 0) planWords();                           // with a guest the board comes first
 }
 
 Composer::Material& Composer::material(char letter) {
@@ -268,6 +270,7 @@ void Composer::planHarmony(Material& m, char letter) {
     int hs = spec.src[RHarm] >= 0 ? spec.src[RHarm] : spec.lead;
     m.harmSrc = hs;
     m.lockedHarmony = spec.locked[BandHarmony];
+    if (singHarmony(m, letter)) return;
     const Style& s = st[(size_t)hs];
     const bool idiomatic = generation >= StyleGeneration;
     const bool ownHarmony = spec.produced && !spec.blend && !m.lockedHarmony && have.mode < 0;
@@ -462,12 +465,14 @@ void Composer::planHarmony(Material& m, char letter) {
 }
 
 const Composer::BarChords& Composer::chordsAt(int b) {
-    Material& m = material(form[sec].letter);
-    return m.chords[(size_t)b % m.chords.size()];
+    return under(material(form[sec].letter), b);
 }
 Composer::BarChords Composer::chordsAfter() {
     if (bar + 1 < form[sec].bars) return chordsAt(bar + 1);
-    if (sec + 1 < form.size()) return material(form[sec + 1].letter).chords[0];
+    if (sec + 1 < form.size()) {
+        const Material& next = material(form[sec + 1].letter);
+        return pieceBar + 1 < (int)chart.size() && !chart[(size_t)pieceBar + 1].empty() ? chart[(size_t)pieceBar + 1] : next.chords[0];
+    }
     return chordsAt(bar);
 }
 Chord Composer::chordAt(const BarChords& b, float beat) const {
@@ -738,6 +743,7 @@ BarOut Composer::play() {
     }
     o.mix.v[MSide] *= layer[RKick] > 0 ? 1.f : 0.f;
     if (spec.produced) balance(o.mix);
+    if (generation >= VoiceGeneration && vocal[0].genre != (cast.leader >= 0 ? cast.leader : spec.lead)) wordsAgain();
     makeRoom(o);
     float beatSec = 60.f / (float)o.bpm;
     o.mix.delayBeats = beatSec > 0.62f ? 0.5f : (metre == 4 ? 0.75f : 0.5f);
@@ -769,6 +775,7 @@ BarOut Composer::play() {
 
     I.leader = cast.leader;
     I.guest = cast.guest;
+    I.voiced = !turns.empty();
 
     if (generation >= PlayerGeneration) interpret(o);
     words(o);

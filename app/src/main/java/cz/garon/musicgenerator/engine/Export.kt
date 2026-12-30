@@ -23,13 +23,14 @@ object Export {
 
     suspend fun save(
         context: Context, catalog: Catalog, piece: Piece, to: Uri,
-        mix: ListeningMix = ListeningMix(), progress: (Float) -> Unit,
+        mix: ListeningMix = ListeningMix(), voices: Boolean = true, progress: (Float) -> Unit,
     ) = withContext(Dispatchers.Default) {
         val recording = Recording(catalog)
         if (mix.changed) require(!mix.silent && recording.map(piece)?.audible(mix) == true)
         val handle = Native.create(context.assets, RATE, piece.seed, 3, 170, true)
         try {
             Native.mix(handle, mix)
+            Native.sing(handle, voices)
             recording.play(handle, piece)
             context.contentResolver.openFileDescriptor(to, "rwt")!!.use { file ->
                 val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, RATE, 2).apply {

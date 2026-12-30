@@ -122,6 +122,9 @@ main { display: grid; grid-template-columns: minmax(330px,5fr) minmax(430px,6fr)
 .times > span:last-child { text-align: right }
 .extras button { width: 38px; height: 38px; border-radius: 50% }
 .extras svg { width: 18px; height: 18px }
+/* The lit microphone says that somebody raps or sings. */
+.extras #voice { width: auto; height: 34px; gap: 6px; padding: 0 13px 0 10px; margin-right: 4px; border-radius: 20px; font-size: 13px; font-weight: 700; color: var(--muted) }
+#voice[aria-pressed=true] { color: var(--ink); background: color-mix(in srgb,var(--lead) 30%,transparent) }
 .extras #volume { --lead: #b9bacb; --h: 4px; --size: 11px; width: 92px }
 input[type=range] {
   --h: 6px;

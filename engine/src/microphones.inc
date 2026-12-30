@@ -1,0 +1,10 @@
+// Measured by tools/voices/level.py: what brings the voice to its place in every genre.
+{"drill", -2.3f},
+{"gangsterrap", -7.3f},
+{"grime", -7.0f},
+{"hiphop", -7.1f},
+{"jazzrap", -2.8f},
+{"modernhiphop", -7.1f},
+{"poprap", -6.0f},
+{"rap", -5.2f},
+{"westcoastrap", -1.3f},

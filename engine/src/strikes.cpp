@@ -18,7 +18,7 @@ std::vector<Strike> strikesOf(const BarOut& bar) {
     for (auto& n : bar.notes) {
         const Role& r = roles[n.ch / 2];
         if (n.ch / 2 == CVoice) {                              // every syllable is a stroke of its own
-            const Block* words = bar.info.singer < 0 ? nullptr : singers()[(size_t)bar.info.singer].block((int)std::lround(n.key));
+            const Block* words = n.singer < 0 ? nullptr : singers()[(size_t)n.singer].block((int)std::lround(n.key));
             for (int i = (int)std::ceil(n.from * 4 - .01f); words && (float)i / 4 < n.from + n.dur * n.stride; ++i)
                 if (const float at = n.beat + ((float)i / 4 - n.from) / n.stride; at < bar.beats - .02f)
                     if (const auto s = syllableAt(*words, i); s.begins) all.push_back({at, 0, .45f + .55f * s.strength, r.kind, 64, n.guest});

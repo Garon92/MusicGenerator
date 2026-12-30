@@ -95,6 +95,7 @@ NATIVE(void, startOver)(JNIEnv*, jobject, jlong h) { of(h)->engine->startOver();
 NATIVE(void, setLevels)(JNIEnv*, jobject, jlong h, jint drums, jint bass, jint backing, jint lead) {
     of(h)->engine->setLevels(drums, bass, backing, lead);
 }
+NATIVE(void, sing)(JNIEnv*, jobject, jlong h, jboolean on) { of(h)->engine->sing(on); }
 NATIVE(jlong, reserveJump)(JNIEnv*, jobject, jlong h) { return (jlong)of(h)->engine->reserveJump(); }
 // One row per change: bar, style count, (index, weight) pairs, Tuning.params().
 static Timeline readScore(JNIEnv* env, jobjectArray rows) {
@@ -180,7 +181,7 @@ NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray ou
     if (!of(h)->engine->at(frame, &m, &q)) return false;
     constexpr int band = 17;                                   // the instruments, everything before the voice
     static_assert(band == CVoice);
-    float v[75 + RoleCount]; int n = 0;
+    float v[76 + RoleCount]; int n = 0;
     for (int ch = 0; ch < band; ++ch) v[n++] = q.chan[ch];
     v[n++] = q.low; v[n++] = q.mid;
     v[n++] = barPhase(m, frame, of(h)->engine->rate());
@@ -194,6 +195,7 @@ NATIVE(jboolean, now)(JNIEnv* env, jobject, jlong h, jlong frame, jfloatArray ou
     for (int x : m.info.assigned) v[n++] = (float)x;
     v[n++] = (float)m.info.generation;
     v[n++] = (float)m.info.leader; v[n++] = (float)m.info.guest;
+    v[n++] = m.info.voiced;
     env->SetFloatArrayRegion(out, 0, std::min(n, (int)env->GetArrayLength(out)), v);
     return true;
 }

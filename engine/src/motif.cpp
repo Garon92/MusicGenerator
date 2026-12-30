@@ -113,7 +113,7 @@ int Composer::recallMotif(Material& m, const Style& style, const Patch& patch, i
     const int turn = section.turn;
     const int transposeBy = mod(m.key - m.themeKey + 6, 12) - 6;
     const uint16_t scale = scaleMask(m.key, m.mode);
-    const auto& changes = m.chords[(size_t)first % m.chords.size()];
+    const auto& changes = under(m, first);
     const Chord chord = chordAt(changes, motif.front().pos);
     int centre = std::clamp((patch.lo + patch.hi) / 2 - 1, 62, 73);
     const int lift = peak ? 2 : -1;

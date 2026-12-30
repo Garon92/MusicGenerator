@@ -1,17 +1,17 @@
-import {player} from './audio.js?v=127a';
-import {chance, dice} from './dice.js?v=127a';
-import {castOf, claimed, rotation} from './cast.js?v=127a';
-import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=127a';
-import {orbit, strokes, apart} from './orbit.js?v=127a';
-import {picker} from './picker.js?v=127a';
-import {read, write} from './store.js?v=127a';
-import {tube} from './tube.js?v=127a';
-import {wave} from './wave.js?v=127a';
+import {player} from './audio.js?v=128a';
+import {chance, dice} from './dice.js?v=128a';
+import {castOf, claimed, rotation} from './cast.js?v=128a';
+import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=128a';
+import {orbit, strokes, apart} from './orbit.js?v=128a';
+import {picker} from './picker.js?v=128a';
+import {read, write} from './store.js?v=128a';
+import {tube} from './tube.js?v=128a';
+import {wave} from './wave.js?v=128a';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
                   k:'Zklidnění', u:'Gradace', d:'Vrchol', o:'Závěr', e:'Konec'};
-const generation = 14, guests = 13;     // of the composer in the engine, and the first one with a leader and a guest
+const generation = 15, guests = 13;     // of the composer in the engine, and the first one with a leader and a guest
 const turns = rotation();
 /** One genre leads a song and another one comes as its guest. `asked` leads now, otherwise they take turns by their shares. */
 const newTrack = (mix, asked) => ({seed: turns.seed(mix, asked), mix, gen: generation});
@@ -50,6 +50,7 @@ own = Array.isArray(own) ? own.filter(m => typeof m?.name === 'string' && validM
 let playing = false, started = false, repeat = false, dragging = false;
 let currentBar = 0, score, elapsed = 0, status = '', slow, noted, dealt;
 let skilled = read('skilled', false);   // has already moved a divide in the mix
+let voices = read('voices', true) !== false;   // wants to hear rap and singing
 // The library is ordered by recency. Going back must not put a just-replayed
 // song ahead of its own predecessor in the transport history.
 const back = [...past].reverse();
@@ -315,6 +316,7 @@ function receive(data) {
       $('seek').max = data.duration;
       $('seek').disabled = false;
       line.score(data.bars.map(bar => ({...bar, colors: colorsOf(bar)})), data.duration);
+      $('voice').hidden = !data.voiced;
       position(score.bars[data.bar].start);
       saveButton();
       break;
@@ -397,6 +399,19 @@ $('dice').onclick = roll;
 $('next').onclick = next;
 $('previous').onclick = previous;
 $('play').onclick = () => setPlaying(!playing);
+// The same song with its rapper or singer, or the band alone.
+function voice(on) {
+  voices = on;
+  audio.sing(on);
+  $('voice').setAttribute('aria-pressed', on);
+  button('voice', on ? 'Vypnout rap a zpěv' : 'Zapnout rap a zpěv', on ? 'voice' : 'silent');
+}
+voice(voices);
+$('voice').onclick = () => {
+  voice(!voices);
+  write('voices', voices);
+  if (track.mix.length) select(track, {bar: currentBar, cue: 'bar'});
+};
 $('repeat').onclick = () => {
   repeat = !repeat;
   $('repeat').setAttribute('aria-pressed', repeat);

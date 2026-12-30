@@ -160,7 +160,7 @@ class LibraryTest {
     fun allComposerGenerationsCoexistInTheSameLibraryFormat() {
         val drums = Tuning.of("dub" to 1).toggle("house")
         val current = piece(42).copy(changes = listOf(TuningChange(8, drums)))
-        assertEquals(14, current.generation)
+        assertEquals(15, current.generation)
         val older = (1 until CURRENT_GENERATION).map { current.copy(generation = it) }
         val history = older.mapIndexed { index, p -> p.copy(seed = current.seed + index) }
 
@@ -273,6 +273,15 @@ class LibraryTest {
         assertFalse(open().skilled.value)
         open().run { learned(); write() }
         assertTrue(open().skilled.value)
+    }
+
+    @Test
+    fun theVoiceStaysOffUntilItIsWantedAgain() {
+        assertTrue(open().voices.value)
+        open().run { sing(false); write() }
+        assertFalse(open().voices.value)
+        open().run { sing(true); write() }
+        assertTrue(open().voices.value)
     }
 
     @Test

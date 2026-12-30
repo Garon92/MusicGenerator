@@ -15,6 +15,7 @@ std::vector<float> output;
 Timeline score;
 uint32_t seed;
 int generation;
+bool voices;                                                   // the listener wants to hear rap and singing
 std::string report;
 std::map<std::string,int> firstUse;
 
@@ -85,8 +86,9 @@ EMSCRIPTEN_KEEPALIVE const char* mg_cast(uint32_t piece, const char* weights) {
 }
 // Walk the notes once without rendering PCM. Record when instruments actually
 // enter so that a late solo never delays the first bar. The mix can change on
-// the way: "0 reggae 60 bossa 40;24 reggae 70 bossa 30".
-EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char* mixes) {
+// the way: "0 reggae 60 bossa 40;24 reggae 70 bossa 30". The second line says who
+// leads, who visits, and whether anybody raps or sings when voices are wanted.
+EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char* mixes, int sing) {
     if (!piece || version < 1 || version > mg::CurrentGeneration) return "";
     mg::Timeline changes;
     std::istringstream parts(mixes);
@@ -108,8 +110,10 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char
     if (changes.empty()) return "";
     seed = piece;
     generation = version;
+    voices = sing;
     score = std::move(changes);
     mg::Composer composer(0);
+    composer.sings = voices;
     composer.set(score[0].settings);
     composer.replay(seed, -1, mg::SkippedIntro, 0, generation);
     std::string bank[mg::ChanCount * 2], title, cast;
@@ -117,6 +121,7 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char
     bars.precision(11);
     firstUse.clear();
     size_t cue = 1;
+    bool voiced = false;
     // A stroke is five characters: two for its place in the bar, then what it was and who played it, its key and strength.
     auto digit = [](int x) { return "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"[std::clamp(x, 0, 63)]; };
     for (int i = 0; ; ++i) {
@@ -126,6 +131,7 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char
             title = b.info.title;
             for (int who : {b.info.leader, b.info.guest}) cast += (cast.empty() ? "" : " ") + (who < 0 ? "-" : std::string(mg::styles()[(size_t)who].id));
         }
+        voiced |= b.info.voiced;
         for (auto& s : b.sets) bank[s.ch] = s.bank;
         for (auto& note : b.notes) {
             const auto& name = bank[note.ch];
@@ -149,7 +155,7 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char
         if (!banks.empty()) banks += ' ';
         banks += name + ":" + std::to_string(bar);
     }
-    report = title + "\n" + cast + "\n" + banks + "\n" + bars.str();
+    report = title + "\n" + cast + (voiced ? " voice" : " -") + "\n" + banks + "\n" + bars.str();
     trimCache();
     return report.c_str();
 }
@@ -210,6 +216,7 @@ EMSCRIPTEN_KEEPALIVE void mg_start(int rate, int bar) {
     trimCache();
     player = std::make_unique<mg::Engine>(mg::ReadFile{}, rate, seed, 0);
     player->slack = [] { return .5; };
+    player->sing(voices);
     player->replay(seed, -1, mg::SkippedIntro, 0, score, 1, generation, bar);
 }
 EMSCRIPTEN_KEEPALIVE float* mg_audio(int frames) {

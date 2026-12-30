@@ -107,6 +107,8 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
         head = beat = n.tape;
         pace = n.pace;
         crowd = n.crowd;
+        amp *= dbToGain(n.loud);
+        goal = amp;
         cross = 1;
         calm = 0;
         base = n.bend;
@@ -246,6 +248,7 @@ void Voice::follow(const Note& n, int delay) {
     beat = n.tape - delay * n.pace;
     pace = n.pace;
     crowd = n.crowd;
+    goal = dbToGain(n.loud - (1.f - clamp01(n.vel)) * p->dyn);
     gate = n.gate + delay;
     gate0 = std::max(gate0, gate);
 }
@@ -306,6 +309,7 @@ void Voice::perform(float* L, float* R, int n) {
     const float e0 = n1 > 0 ? n1 : env, e1 = envelope();
     n1 = std::max(e1, 1e-9f);
     float gain = amp * e0 / 32768.f;
+    amp += (goal - amp) * .02f;
     const float ramp = (amp * e1 / 32768.f - gain) / (float)n;
     for (int i = 0; i < n; ++i) {
         const float x = cross < 1 ? .5f - .5f * kSin(.25f + .5f * cross) : 1.f;

@@ -27,8 +27,9 @@ data class TuningChange(val bar: Int, val tuning: Tuning)
  * Written scenes for the genres that sounded alike in 1.24.
  * One genre leads and another one visits it in 1.26.
  * The guest brings a band of its own and gets its share of the piece in 1.27.
+ * People rap and sing in 1.28.
  */
-const val CURRENT_GENERATION = 14
+const val CURRENT_GENERATION = 15
 
 /** Since this version a mix has a leader and a guest. Before it all the genres played at once. */
 const val GUEST_GENERATION = 13
@@ -64,6 +65,7 @@ class Library(
     private val _favourites = MutableStateFlow(emptyList<Piece>())
     private val _history = MutableStateFlow(emptyList<Piece>())
     private val _skilled = MutableStateFlow(false)
+    private val _voices = MutableStateFlow(true)
     val tuning: StateFlow<Tuning> = _tuning
     val presets: StateFlow<List<Preset>> = _presets
     val favourites: StateFlow<List<Piece>> = _favourites
@@ -71,6 +73,9 @@ class Library(
 
     /** The listener has already moved a share in the mix and needs no hint. */
     val skilled: StateFlow<Boolean> = _skilled
+
+    /** The listener wants to hear people rap and sing. */
+    val voices: StateFlow<Boolean> = _voices
     private var saving: Job? = null
 
     init {
@@ -85,6 +90,11 @@ class Library(
     fun learned() {
         if (_skilled.value) return
         _skilled.value = true
+        save()
+    }
+
+    fun sing(on: Boolean) {
+        _voices.value = on
         save()
     }
 
@@ -149,6 +159,7 @@ class Library(
             .put("favourites", pieces(_favourites.value))
             .put("history", pieces(_history.value))
             .put("skilled", _skilled.value)
+            .put("voices", _voices.value)
         runCatching {
             // A new file first, then the swap: half a file is never left behind.
             val new = File(file.path + ".new")
@@ -175,6 +186,7 @@ class Library(
         }
         _history.value = pieces(o.optJSONArray("history")).take(HISTORY)
         _skilled.value = o.optBoolean("skilled")
+        _voices.value = o.optBoolean("voices", true)
     }
 
     private fun pieces(list: List<Piece>) = JSONArray().also { a ->

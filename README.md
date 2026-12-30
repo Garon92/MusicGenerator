@@ -7,14 +7,20 @@
 [![Testy](https://github.com/Garon92/MusicGenerator/actions/workflows/android.yml/badge.svg)](https://github.com/Garon92/MusicGenerator/actions/workflows/android.yml)
 [![Vydání](https://github.com/Garon92/MusicGenerator/actions/workflows/release.yml/badge.svg)](https://github.com/Garon92/MusicGenerator/actions/workflows/release.yml)
 
-**Music Generator skládá a hraje instrumentální hudbu přímo v prohlížeči nebo na Androidu.**
+**Music Generator skládá a hraje hudbu přímo v prohlížeči nebo na Androidu.**
 Vyber si jeden ze **150 žánrů** nebo smíchej až pět. Po dohrání jedné skladby následuje další.
+V rapových žánrech rapují vymyšlení rappeři, česky i anglicky.
 Obě verze jsou zdarma, bez účtu a reklam.
 
 Na počítači otevři [webový přehrávač](https://garon.cz/musicgenerator/) a stiskni **Přehrát**.
 Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hraje přímo na počítači.
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
+
+**Verze 1.28** přidala opravdový rap. Rappera uslyšíš v **boom bapu**, **rapu**, **jazz rapu**, **pop rapu**, **gangsta
+rapu**, **west coast rapu**, **drillu**, **grimu**, **trapu** i **moderním hip-hopu**. Drží se bicích, melodie mu udělá místo
+a ozve se jen v pauzách mezi verši. V mixu může hostovat, takže **jazz s rapem** je jazzová kapela, ke které přijde rapper.
+Kdo chce jen hudbu, vypne ho tlačítkem **Hlas** a kapela hraje dál.
 
 **Verze 1.27** pustí druhý žánr ke slovu hned od začátku. Host teď hraje s celou svou kapelou, vrací se podle svého
 podílu a při 35 % mu patří zhruba třetina skladby. Hlasitá kapela mu udělá místo, takže v metalu nezapadne ani klavír.
@@ -47,7 +53,7 @@ Akordy se na hlavní obrazovce i na webu píšou česky, tedy H a B.
 
 Ve všech žánrech se teď skladby víc liší. K základnímu obsazení si občas přisedne jiný nástroj
 a každá skladba má trochu jinou barvu zvuku, jako by se natáčela jiný den.
-Všechny styly včetně rapu a opery hrají instrumentálně.
+Zpívané styly, třeba pop, soul nebo opera, zatím hrají bez zpěvu.
 V hindustánské klasice uslyšíš [modely sitáru a tanpúry a nahrané údery na tabla](docs/fidelity/bank.md).
 
 Oblíbené skladby zůstávají v telefonu. Aplikace je při přehrávání znovu skládá, takže po
@@ -113,7 +119,8 @@ Ovládání zůstává dole.
 5. Tlačítkem **Vyhodit vše** hudba utichne. Jakmile něco vybereš, zase začne hrát.
 6. Kostka **Náhoda** vlevo dole vybere jiný mix a hned ho pustí. Vedle ní je předchozí skladba, **Hrát** a další
    skladba ze stejného mixu. Srdce **Uložit** vpravo si skladbu zapamatuje.
-7. Táhni po vlně skladby a pusť ji v místě, odkud chceš poslouchat. V aplikaci vybereš i přesný takt
+7. Tlačítko **Hlas** pod vlnou se ukáže u skladeb, ve kterých někdo rapuje. Vypne ho a zase pustí.
+8. Táhni po vlně skladby a pusť ji v místě, odkud chceš poslouchat. V aplikaci vybereš i přesný takt
    v [mapě skladby](#jak-najít-skladbu-a-pustit-si-ji-od-konkrétního-taktu) pod tlačítkem **Mapa a akordy**.
 
 ## Co znamenají procenta v mixu
@@ -153,7 +160,10 @@ a místa ve frázi. Elektronické beaty drží přesnější rytmus.
 Zvuk vzniká z nahraných tónů a syntézy. Počet nahrávek jednoho úhozu je omezený a některé
 obraty se můžou opakovat. V tangu hraje part bandoneonu akordeon. V sambě zastupují
 brazilské bubny surdo velký buben a tom. Industrial vychází hlavně z tanečního směru EBM.
-Aplikace neskládá texty ani nezpívá.
+
+**Rappeři** jsou vymyšlení a texty jsou napsané pro tuhle aplikaci. Hlasy vyrobil předem počítač zpívajícím modelem
+[ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) a aplikace si z nich vybírá sloky a refrény.
+Je jich omezený počet, takže se některé časem vrátí.
 
 Podrobnější poznámky z poslechu obsahují nastavení skladeb, hudební podklady i omezení jednotlivých stylů.
 
@@ -255,7 +265,8 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.27.0** používá pro nové skladby [14. generaci skladatele](engine/src/compose.h).
+**Verze 1.28.0** používá pro nové skladby [15. generaci skladatele](engine/src/compose.h).
+Kdo ve skladbě rapuje, kdy a jak mu kapela udělá místo, určuje [vocals.cpp](engine/src/vocals.cpp).
 Souhru vedoucího žánru s hostem řídí [duet.cpp](engine/src/duet.cpp), rozvržení skladby mezi ně
 [storyboard.cpp](engine/src/storyboard.cpp).
 Ve skladateli má 92 žánrů [vlastní partituru](engine/src/scenes.cpp) s rytmem, basou, doprovodem i melodií. Je v ní také
@@ -276,7 +287,7 @@ Pro hlavní tóny vybírá z právě znějícího akordu, u ostatních má vět�
 která zachová tvar melodie v rozsahu nástroje a omezí velké skoky mezi sousedními tóny.
 Při změně tóniny vychází z původního motivu, takže se po několika změnách neztratí.
 
-**Zvuk** kombinuje [52 zvukových bank](app/src/main/assets/bank) s vlastními syntezátory.
+**Zvuk** kombinuje [52 bank nástrojů a 10 bank hlasů](app/src/main/assets/bank) s vlastními syntezátory.
 Přehrávač mixuje jednotlivé party v reálném čase s kompresí, dozvukem, ozvěnou a limiterem na výstupu.
 U klavíru plynule přechází mezi sousedními dynamikami. U dlouhých tónů smyčců a dechů hledá
 [skript pro přípravu nahrávek](tools/samples/build_bank.py) místo spojení smyčky až po kompresi do Vorbisu.
@@ -443,7 +454,7 @@ Hudbu, kterou si uložíš, můžeš používat podle svého.
 
 **[Play in your browser](https://garon.cz/musicgenerator/)** · **[Download the APK for Android 8 or later](https://github.com/Garon92/MusicGenerator/releases/latest/download/MusicGenerator.apk)**
 
-**Music Generator** composes and plays instrumental music in your browser or on Android. Choose one of **150 genres**
+**Music Generator** composes and plays music in your browser or on Android. Choose one of **150 genres**
 or combine up to five. A new piece starts when the last one ends. The web player loads instrument samples on demand
 and stores favorites locally in your browser. The Android app also works offline. Both are free of ads and require no account.
 
@@ -460,7 +471,13 @@ With everything off, the music falls silent and waits. Changes are heard from th
 Since version 1.24, 92 genres play from scores written for them, and guest instruments
 make the pieces differ more from one another. Version 1.25.1 reworks phonk, big beat, folk rock and folk,
 the four genres that used to measure furthest from released recordings.
-All genres are instrumental. The app uses similar sounds for instruments missing from the bank.
+
+Version 1.28 brings real rap, in English and Czech. The rappers keep to the drums, the tune makes room for them and answers
+in the gaps. In a mix a rapper can be the guest of a jazz band. The **Voice** button leaves just the music.
+The performers are invented, the words were written for this app and the voices were made ahead by a computer
+with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5). Genres that are usually sung still play without a singer.
+
+The app uses similar sounds for instruments missing from the bank.
 
 The app regenerates favourites when you play them. A saved piece can sound different
 after the update. Export it first if you want to keep the exact performance.
@@ -516,7 +533,8 @@ and the genres below it. The controls stay at the bottom.
 5. **Clear all** silences the music. It starts again as soon as you choose something.
 6. The **Random** dice in the bottom left corner picks another mix and plays it. Next to it are the previous piece,
    **Play** and the next piece from the same mix. The **Save** heart on the right keeps the piece.
-7. Drag along the wave and release to jump within a piece. In the app, **Map and chords** lets you pick a particular bar.
+7. The **Voice** button under the wave appears when somebody raps in the piece. It turns the rapper off and on.
+8. Drag along the wave and release to jump within a piece. In the app, **Map and chords** lets you pick a particular bar.
 
 ### How genre percentages work
 
@@ -571,7 +589,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.27.0** uses [composer generation 14](engine/src/compose.h) for new pieces, in which
+Version **1.28.0** uses [composer generation 15](engine/src/compose.h) for new pieces, with [rappers](engine/src/vocals.cpp), and
 [one genre leads and another visits](engine/src/duet.cpp) with [a whole band of its own](engine/src/storyboard.cpp). The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in

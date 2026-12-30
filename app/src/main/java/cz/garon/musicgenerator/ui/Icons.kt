@@ -39,6 +39,8 @@ object Icons {
     val Refresh = icon("refresh", "M19 8.6A8 8 0 1 0 20 12.6M19.6 4v5h-5")
     val Piano = icon("piano", "M5 4.5h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM9 13v6.5M15 13v6.5M7.5 4.5V13h3V4.5M13.5 4.5V13h3V4.5")
     val Map = icon("songMap", "M3 13v-2M7.5 17V7M12 20V4M16.5 16V8M21 13v-2")
+    val Voice = icon("voice", "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21")
+    val Silent = icon("silent", "M9 9v2a3 3 0 0 0 5 2.2M15 10V6a3 3 0 0 0-5.8-1M5.5 11a6.5 6.5 0 0 0 11 4.7M18.5 11a6.5 6.5 0 0 1-.4 2.3M12 17.5V21M4 3.5l16 17")
     val Back = icon("back", "M20 12H4M11 5l-7 7 7 7")
     val Out = icon("out", "M7 17 17 7M9 7h8v8")
 }

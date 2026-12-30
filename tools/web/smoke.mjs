@@ -44,8 +44,8 @@ const frames = 4096;
 
 // The page plays the newest composer in the engine. changes: '24 rock 30 orchestra 70', the shares from another bar on.
 const newest = Number(/const generation = (\d+)/.exec(await readFile(new URL('app.js', player), 'utf8'))[1]);
-function compose(mix, { generation = newest, changes = '', piece = seed } = {}) {
-  return m.ccall('mg_plan', 'string', ['number', 'number', 'string'], [piece, generation, `0 ${mix}${changes && ';' + changes}`]);
+function compose(mix, { generation = newest, changes = '', piece = seed, voices = true } = {}) {
+  return m.ccall('mg_plan', 'string', ['number', 'number', 'string', 'number'], [piece, generation, `0 ${mix}${changes && ';' + changes}`, +voices]);
 }
 const entries = mix => mix.split(' ').flatMap((id, i, all) => i % 2 ? [] : [[id, +all[i + 1]]]);
 
@@ -54,7 +54,7 @@ async function prepare(mix) {
   const [title, cast, instruments, ...bars] = plan.split('\n').slice(0, -1);
   assert.ok(title && bars.length > 1, `Missing song or bars for ${mix}`);
   const [leader, guest = '-'] = castOf(entries(mix), seed);
-  assert.equal(cast, `${leader} ${guest}`, `Another leader or guest than the page shows for ${mix}`);
+  assert.match(cast, new RegExp(`^${leader} ${guest} (voice|-)$`), `Another leader or guest than the page shows for ${mix}`);
   const played = [0, 0];
   for (const bar of bars) {
     const [section, bpm, seconds, chord, , , lead, visitor, way, notes] = bar.split(' ');
@@ -169,7 +169,16 @@ for (const mix of mixes) {
   assert.equal(compose(mix, { changes: '0 rock 50 orchestra 50' }), '', 'Two changes in one bar');
   assert.equal(compose(mix, { generation: newest + 1 }), '', 'A song from the future');
   const old = compose(mix, { generation: 12 }).split('\n');
-  assert.ok(old[1] === '- -' && old.length > 20, 'An old song has got a leader');
+  assert.ok(old[1] === '- - -' && old.length > 20, 'An old song has got a leader');
+}
+// The voice switch: the same song, without the recordings of the people in it.
+for (const mix of ['hiphop 100', 'jazz 55 rap 45', 'techno 100']) {
+  const [, cast, banks, ...bars] = compose(mix).split('\n'), [, still, silent, ...others] = compose(mix, { voices: false }).split('\n');
+  assert.equal(cast.endsWith(' voice'), mix !== 'techno 100', `Who raps in ${mix}`);
+  assert.equal(still, cast, 'The switch would vanish with the voice');
+  assert.ok(/\bvox_/.test(banks) === (mix !== 'techno 100') && !/\bvox_/.test(silent), `Voices to load for ${mix}`);
+  const frame = bar => bar.split(' ').slice(0, 5).join(' ');
+  assert.deepEqual(others.map(frame), bars.map(frame), 'Without the voice it is another song');
 }
 
 // Parts and a single pass must give the same samples.

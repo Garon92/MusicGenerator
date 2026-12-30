@@ -1,8 +1,8 @@
-import createGenerator from './generator.js?v=127a';
+import createGenerator from './generator.js?v=128a';
 
 // No shared memory, server-side render, or dependence on foreground tab timers.
 // A small queue in the worklet provides backpressure, even in a hidden tab.
-const wasm = new URL('generator.wasm?v=127a', import.meta.url);
+const wasm = new URL('generator.wasm?v=128a', import.meta.url);
 const code = WebAssembly.compileStreaming(fetch(wasm))
   .catch(async () => WebAssembly.compile(await (await fetch(wasm)).arrayBuffer()));
 const engine = code.then(module => createGenerator({
@@ -25,11 +25,11 @@ function fail(id, error) {
 }
 
 // mixes: [[bar, mix], …], the shares can change on the way. Songs from before version 1.26 do not say their generation.
-function prepare({id, seed, gen = 12, mixes, bar, cue}) {
-  const score = api.ccall('mg_plan', 'string', ['number', 'number', 'string'],
-    [seed, gen, mixes.map(([from, mix]) => [from, ...mix.flat()].join(' ')).join(';')]);
+function prepare({id, seed, gen = 12, mixes, voices, bar, cue}) {
+  const score = api.ccall('mg_plan', 'string', ['number', 'number', 'string', 'number'],
+    [seed, gen, mixes.map(([from, mix]) => [from, ...mix.flat()].join(' ')).join(';'), +voices]);
   if (!score) throw new Error('Empty score');
-  const [title, , banks, ...rows] = score.split('\n').slice(0, -1);
+  const [title, cast, banks, ...rows] = score.split('\n').slice(0, -1);
   let duration = 0;
   const bars = rows.map(row => {
     const [section, bpm, seconds, chord, energy, activity, leader, guest, way, notes] = row.split(' ');
@@ -44,7 +44,7 @@ function prepare({id, seed, gen = 12, mixes, bar, cue}) {
     if (!api.ccall('mg_cached', 'number', ['string'], [name])) pending.set(name, +first);
   }
   bar = Math.min(bar, bars.length - 1);
-  postMessage({type: 'score', id, title, bars, duration, bar});
+  postMessage({type: 'score', id, title, bars, duration, bar, voiced: cast.endsWith(' voice')});
   return {id, pending, bars, duration, bar, cue};
 }
 
@@ -56,7 +56,7 @@ async function hire() {
   const count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 3) - 2));
   const module = await code;
   for (let i = helpers.length; i < count; i++) {
-    const worker = new Worker(new URL('helper.js?v=127a', import.meta.url), {type: 'module'});
+    const worker = new Worker(new URL('helper.js?v=128a', import.meta.url), {type: 'module'});
     const helper = {worker, task: null, name: null};
     worker.postMessage({module});
     worker.onmessage = ({data}) => {

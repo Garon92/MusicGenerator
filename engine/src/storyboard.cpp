@@ -154,6 +154,7 @@ void Composer::drawBoard() {
     int others = 0;
     for (int k = start; k < total; ++k) if (at(k) == 'l') ++others; else stage += at(k) == 'g' ? kStage : kBoth;
     visit.along = others ? clampf((want - stage) / (float)others / kAlong, .25f, 1.f) : 1.f;
+    wordsAgain();
 }
 
 void Composer::tellStory() {

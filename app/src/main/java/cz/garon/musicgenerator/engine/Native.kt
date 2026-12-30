@@ -21,6 +21,9 @@ object Native {
         mix.effective(MixPart.Backing), mix.effective(MixPart.Lead),
     )
 
+    /** Whether anybody may rap and sing, heard from the next bar. */
+    external fun sing(handle: Long, on: Boolean)
+
     /** True = these shares put another genre in the lead, with a piece of its own. */
     external fun set(handle: Long, styles: IntArray, weights: FloatArray, params: FloatArray, revision: Int = 0): Boolean
 
@@ -94,6 +97,9 @@ class Now(val v: FloatArray = FloatArray(SIZE)) {
     val leader get() = v[73 + ROLES].toInt()
     val guest get() = v[74 + ROLES].toInt()
 
+    /** Somebody raps or sings in this piece, or would if the listener wanted it. */
+    val voiced get() = v[75 + ROLES] > 0
+
     fun level(part: Int) = v[part]
     fun patch(part: Int) = v[35 + part].toInt()
     fun source(role: Int) = v[52 + role].toInt()
@@ -102,7 +108,7 @@ class Now(val v: FloatArray = FloatArray(SIZE)) {
     companion object {
         const val PARTS = 17
         const val ROLES = 14
-        const val SIZE = 72 + ROLES + 3
+        const val SIZE = 72 + ROLES + 4
         const val KICK = 0
         const val SNARE = 1
         const val HATS = 2

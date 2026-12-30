@@ -231,7 +231,7 @@
     <string name="timer_left">The music stops in %1$s</string>
     <string name="timer_left_end">The music stops with this piece.</string>
     <string name="more">About</string>
-    <string name="about_text">Your phone creates each piece from your chosen genres. Tempo, instruments and accompaniment adapt automatically. Music plays offline.</string>
+    <string name="about_text">Your phone creates each piece from your chosen genres. Tempo, instruments and accompaniment adapt automatically. The rappers are invented and a computer made their voices. Music plays offline.</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_more">More from Garon</string>
     <string name="about_source">Source code and all versions</string>
@@ -318,5 +318,8 @@
     <string name="timer_short">Timer</string>
     <string name="chord_now">chord %1$s</string>
     <string name="map_button">Map and chords</string>
+    <string name="voice">Voice</string>
+    <string name="voice_off">Turn rap and singing off</string>
+    <string name="voice_on">Turn rap and singing on</string>
     <string name="now_composing">Composing…</string>
 </resources>

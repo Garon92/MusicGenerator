@@ -45,6 +45,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -251,7 +252,7 @@ fun PlayerScreen(playback: Playback, still: Boolean) {
             val ring: @Composable (Dp, (() -> Unit)?) -> Unit = { size, onClick -> Ring(lit, cast, rainbow, pulse, size, still || sheet != null, onClick) }
             val top: @Composable () -> Unit = { TopBar(playback) { sheet = it } }
             val headline: @Composable (Boolean) -> Unit = { centered -> Headline(piece, phase, tuning.empty, pulse, centered) }
-            val timeline: @Composable (Dp) -> Unit = { Timeline(playback, piece, place, colors, { i -> catalog.styles[i].color }, it) { sheet = Sheet.Map } }
+            val timeline: @Composable (Dp) -> Unit = { Timeline(playback, piece, place, colors, { i -> catalog.styles[i].color }, it, pulse.voiced) { sheet = Sheet.Map } }
             val transport: @Composable (Dp) -> Unit = { Transport(playback, phase, piece, tuning.empty, pulse.waiting && phase.wanted, die, it, ::roll) }
             if (wide) {
                 val largest = min(maxWidth * 0.42f, maxHeight * 0.5f)
@@ -689,7 +690,7 @@ private fun rememberPlace(playback: Playback, piece: Piece?, pulse: Pulse): Plac
 /** Scrub locally, and ask the composer to seek only when the touch ends. */
 @Composable
 private fun Timeline(
-    playback: Playback, piece: Piece?, place: Place, colors: List<Pair<Color, Float>>, genre: (Int) -> Color, tall: Dp, openMap: () -> Unit,
+    playback: Playback, piece: Piece?, place: Place, colors: List<Pair<Color, Float>>, genre: (Int) -> Color, tall: Dp, voiced: Boolean, openMap: () -> Unit,
 ) {
     val elapsed by remember(place) { derivedStateOf { place.clock(place.value) } }
     val length = place.clock(1f)
@@ -702,16 +703,37 @@ private fun Timeline(
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             val style = MaterialTheme.typography.bodySmall
             Text(elapsed, Modifier.width(52.dp).clearAndSetSemantics { }, color = Ink.quiet, style = style)
-            Row(
-                Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).clickable(enabled = piece != null, role = Role.Button, onClickLabel = stringResource(R.string.open_map), onClick = openMap).padding(horizontal = 14.dp),
-                Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
-            ) {
-                val tint = if (piece != null) Ink.quiet else Ink.quiet.copy(alpha = 0.35f)
-                Icon(Icons.Map, null, Modifier.size(17.dp), tint = tint)
-                Text(stringResource(R.string.map_button), color = tint, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (voiced && piece != null) VoiceSwitch(playback)
+                Row(
+                    Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).clickable(enabled = piece != null, role = Role.Button, onClickLabel = stringResource(R.string.open_map), onClick = openMap)
+                        .padding(horizontal = if (voiced) 11.dp else 14.dp),
+                    Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
+                ) {
+                    val tint = if (piece != null) Ink.quiet else Ink.quiet.copy(alpha = 0.35f)
+                    Icon(Icons.Map, null, Modifier.size(17.dp), tint = tint)
+                    Text(stringResource(R.string.map_button), color = tint, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                }
             }
             Text(length, Modifier.width(52.dp).clearAndSetSemantics { }, color = Ink.quiet, style = style, textAlign = TextAlign.End)
         }
+    }
+}
+
+/** The lit microphone says that somebody raps or sings in this song. A tap leaves the band alone, the song goes on. */
+@Composable
+private fun VoiceSwitch(playback: Playback) {
+    val on by playback.library.voices.collectAsStateWithLifecycle()
+    val label = stringResource(if (on) R.string.voice_off else R.string.voice_on)
+    val glow by animateColorAsState(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f) else Color.Transparent, label = "voice")
+    val tint = if (on) Ink.paper else Ink.quiet
+    Row(
+        Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(glow).toggleable(on, role = Role.Switch, onValueChange = playback::sing)
+            .semantics(mergeDescendants = true) { contentDescription = label }.padding(start = 10.dp, end = 13.dp),
+        Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+    ) {
+        Icon(if (on) Icons.Voice else Icons.Silent, null, Modifier.size(18.dp), tint = tint)
+        Text(stringResource(R.string.voice), Modifier.clearAndSetSemantics { }, color = tint, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
 

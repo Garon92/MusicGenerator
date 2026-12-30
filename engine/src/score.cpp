@@ -49,7 +49,8 @@ std::vector<ChordBar> Engine::chordChart(uint64_t seed, int key, int mode, doubl
     return out;
 }
 
-Engine::Jump::Jump(uint64_t seed, int key, int mode, double tempo, const Timeline& timeline, int generation, int target) {
+Engine::Jump::Jump(uint64_t seed, int key, int mode, double tempo, const Timeline& timeline, int generation, int target, bool sings) {
+    score.sings = sings;
     ChannelSet active[ChanCount]{};
     std::vector<NoteOut> held;
     walk(score, seed, key, mode, tempo, timeline, generation, target, [&](BarOut& b, int index, bool last) {
@@ -97,9 +98,12 @@ void Composer::resume(Composer&& prepared, BarOut& entry) {
         prepared.slots[i].side = side ^ (int)prepared.seats[i].taken;
         entry.sets[i].ch = i * 2 + side;
     }
+    prepared.microphone[0] = prepared.microphone[1] = -1;
+    entry.sets.resize(CVoice);                                 // the last one: people keep to their own microphones
+    prepared.microphones(entry);
     std::erase_if(entry.sets, [&](const ChannelSet& s) { return !prepared.enabledChannel(s.ch / 2); });
     std::erase_if(entry.notes, [&](const NoteOut& n) { return !prepared.enabledChannel(n.ch / 2); });
-    for (auto& n : entry.notes) n.ch = n.ch / 2 * 2 + prepared.sideNow(n.ch / 2);
+    for (auto& n : entry.notes) if (n.ch / 2 != CVoice) n.ch = n.ch / 2 * 2 + prepared.sideNow(n.ch / 2);
     *this = std::move(prepared);
 }
 }  // namespace mg

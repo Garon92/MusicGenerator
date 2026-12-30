@@ -52,6 +52,10 @@ class Pulse {
     var facts by mutableStateOf<Facts?>(null)
         private set
 
+    /** Somebody raps or sings in this piece, unless the listener does not want it. */
+    var voiced by mutableStateOf(false)
+        private set
+
     /** A choice is on its way to the speaker. */
     var turning by mutableStateOf(false)
         private set
@@ -77,6 +81,7 @@ class Pulse {
                 bars = now.pieceBars
                 inBar = now.phase.coerceIn(0f, 1f)
                 facts = Facts(now.section, now.bpm.roundToInt(), playback.chord())
+                voiced = now.voiced
             }
         }
         if (!moving) return

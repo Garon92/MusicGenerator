@@ -19,6 +19,8 @@ inline constexpr BandPart roleBand[RoleCount] = {
 };
 bool supportsBandPart(const Style& style, BandPart part);
 
+struct Singer;
+
 struct Settings {
     std::vector<std::pair<int, float>> styles;                 // style index and weight
     float bpm = 0;                                             // 0 = automatic
@@ -29,7 +31,6 @@ struct Settings {
     int key = -1, mode = -1, metre = -1;
     uint32_t families = 0;                                     // allowed instrument families, 0 = all
     int band[BandCount]{-1, -1, -1, -1, -1};                   // pinned style indices, -1 = automatic
-    bool words = true;                                         // somebody may rap or sing
     bool operator==(const Settings&) const = default;
 };
 const std::vector<const char*>& familyNames();                 // order of the bits in Settings::families
@@ -49,6 +50,8 @@ struct NoteOut {
     bool guest = false;          // played by the genre that visits the piece, see duet.cpp
     float from = 0, stride = 1;  // words: beats into the block (key) of the performer, and how many of its beats pass in one of the band's
     float shift = 0, crowd = 0;  // words: semitones, and how much of a crowd joins in
+    float loud = 0;              // words: dB against the desk
+    int singer = -1;             // words: who performs them
 };
 struct ChannelSet { int ch; int patch; std::string bank; float gain, pan, rev, dly, low = 0, high = 0, corner = 5000; int strokes = -1; float tune = 0; bool solo = false; };   // solo: heard like the tune, on any channel
 // How the drums of a given kit begin and die away in one genre, against the bare recording.
@@ -96,8 +99,8 @@ inline constexpr int GenreGeneration = 11;
 inline constexpr int SceneGeneration = 12;
 inline constexpr int GuestGeneration = 13;
 inline constexpr int ShareGeneration = 14;
-inline constexpr int VoiceGeneration = 15;                     // not yet
-inline constexpr int CurrentGeneration = ShareGeneration;
+inline constexpr int VoiceGeneration = 15;
+inline constexpr int CurrentGeneration = VoiceGeneration;
 
 // Several genres never play all at once. One leads the piece with its whole band and another one visits it. The shares
 // are odds: a genre with 60 % leads six pieces out of ten. The same seed and shares always give the same two, and a
@@ -105,6 +108,7 @@ inline constexpr int CurrentGeneration = ShareGeneration;
 struct Cast {
     int leader = -1, guest = -1;
     float share = 0;                                           // of the guest, between the two of them
+    float bpm = 0;                                             // of a piece that plays already
     bool operator==(const Cast& o) const { return leader == o.leader && guest == o.guest && share == o.share; }
 };
 Cast castOf(const std::vector<std::pair<int, float>>& styles, uint64_t seed);
@@ -149,6 +153,7 @@ struct Info {
     int leader = -1, guest = -1;                               // who leads the piece and who visits it, -1 = nobody
     char way = 0;                                              // what the guest does in this bar, a letter of duet.cpp
     int singer = -1;                                           // who raps or sings in this bar, see singers.h
+    bool voiced = false;                                       // somebody does so in this piece, or would if the listener wanted it
 };
 
 struct BarOut {
@@ -205,11 +210,12 @@ public:
     uint64_t seedOf(int piece, const Settings& s) const;       // of a piece that would begin with these settings
     int version() const { return generation; }
     int pieceIndex() const { return pieceNo; }
-    const Cast& casting() const { return cast; }               // who leads this piece and who visits it
+    Cast casting() const { Cast c = cast; c.bpm = started ? spec.bpm : 0; return c; }               // who leads this piece and who visits it
     int expected() const { return visit.next >= 0 && visit.until - pieceBar <= 12 ? visit.next : -1; }   // the guest who takes over soon
-    bool enabledChannel(int chan) const { return slots[chan].on || seats[chan].taken; }
+    bool enabledChannel(int chan) const { return slots[chan].on || seats[chan].taken || (chan == CVoice && (vocal[0].singer >= 0 || vocal[1].singer >= 0)); }
     bool turnsOver(const Settings& s) const;                   // these shares put another genre in the lead
     std::function<bool(const std::string&)> ready;             // asked before an instrument changes; empty = always
+    bool sings = true;                                         // the listener wants to hear people rap and sing. No part of a score, it can change in any bar
 
 private:
     struct Section {
@@ -255,7 +261,9 @@ private:
     void setSlot(BarOut& o, int chan, int patch, const std::string& bank, float gainDb);
     Material& material(char letter);
     void planHarmony(Material& m, char letter);
+    bool singHarmony(Material& m, char letter);
     const BarChords& chordsAt(int barInSection);
+    const BarChords& under(const Material& m, int barInSection) const;    // the chords of the section, or those of a tune that somebody sings there
     BarChords chordsAfter();
     Chord chordAt(const BarChords& b, float beat) const;
     std::vector<Mel> makeTheme(const std::vector<BarChords>& ch, uint64_t seed, char letter, int bars, float dens, float leap, int lo, int hi, float centre, LeadKind kind, const std::vector<Pattern>& cells, float stretch, Mode mode);
@@ -386,23 +394,43 @@ private:
     int sideNow(int chan) const { return seats[chan].taken ? seats[chan].side : slots[chan].side; }
 
     // ---- somebody who raps or sings (vocals.cpp)
-    struct Turn { int bar = 0, block = 0; float crowd = 0; };  // a block of words begins in this bar of the piece
+    struct Turn {                                              // words that begin in this bar of the piece
+        int bar = 0, bars = 0, who = 0;                        // for so many bars of the band; 0 its own performer, 1 the guest's
+        int block = 0, half = 0;                               // all of a block (0) or one half of it (1, 2)
+        float crowd = 0;
+    };
     struct Vocal {
         int singer = -1, genre = -1;
         float stride = 1, shift = 0;                           // beats of the performer in one of the band's, semitones
-        bool visitor = false;                                  // came with the guest
-        bool on = false;                                       // is performing now
-        std::vector<Turn> turns;
     };
-    Vocal vocal;
-    void castSinger();
+    struct Span { float begin, in, out; };                     // of a turn, in beats of the recorded block
+    Vocal vocal[2];                                            // the band's own performer and the one who came with the guest
+    std::vector<BarChords> chart;                              // what the band plays under a sung tune, by the bars of the piece
+    std::vector<Turn> turns, echoes;                           // where somebody performs, and where the band plays the sung tune without him
+    bool speaking = false;                                     // the turn of this bar is being performed
+    int microphone[2] = {-1, -1};                              // who stands at the two microphones
+    float met = 1;                                             // how far the band has moved its tempo towards a visitor
+    static constexpr uint64_t kDeals = 31;
+    std::vector<int> deal(const std::vector<int>& all, uint64_t pack, int hand) const;
+    Vocal audition(int genre, bool visitor) const;
+    const Singer* tuneful() const;                             // the singer whose tune the whole piece is built on
+    void compSong();
+    void playTune(BarOut& o);
+    void castSingers(float tempo = 0);                         // the tempo of a piece that has begun already
+    float meets(float tempo) const;
     float paced(float tempo) const;
     void planWords();
+    void wordsAgain();                                         // after the guest or the shares have changed
     const Turn* turnIn(int at) const;
     const Block& blockOf(const Turn& t) const;
-    int lengthOf(const Turn& t) const;                         // in bars of the band
-    bool mayPerform() const;
+    Span spanOf(const Turn& t) const;
+    int lengthOf(int who, const Block& b, bool half) const;    // in bars of the band
+    bool performs(int who) const;
+    bool loaded(int who) const;
+    std::vector<char> spokenIn() const;                        // the sixteenths of this bar that belong to the words
+    void makeRoom(std::vector<NoteOut>& notes, const std::vector<char>& taken, int patch, bool voices) const;
     void makeRoom(BarOut& o);
+    void microphones(BarOut& o);
     void words(BarOut& o);
 
     struct Lent { int piece = -1; size_t sec = 0; char letter = 'a'; };

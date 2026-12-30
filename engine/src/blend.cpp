@@ -689,8 +689,7 @@ void Composer::pickInstruments(BarOut& o, bool all) {
         if (spec.src[r] >= 0 && styles()[(size_t)spec.src[r]].timp > 0) timp = true;
     }
     setSlot(o, CTimp, timp ? patchIndex("timpani") : -1, "timpani", kLevel[CTimp]);
-    const Singer* who = vocal.singer >= 0 ? &singers()[(size_t)vocal.singer] : nullptr;
-    setSlot(o, CVoice, who ? patchIndex("words") : -1, who ? who->bank : "", kLevel[CVoice] + (who ? who->level + book()[(size_t)vocal.genre].fader[CVoice] : 0.f));
+    microphones(o);
 }
 
 std::vector<std::string> Composer::openingBanks(const Settings& s) const {
@@ -703,7 +702,7 @@ std::vector<std::string> Composer::openingBanks(const Settings& s) const {
     const auto first = preview.next();
     std::vector<std::string> names;
     for (const auto& n : first.notes) {
-        const auto& bank = n.guest && preview.seats[n.ch / 2].taken ? preview.seats[n.ch / 2].bank : preview.slots[n.ch / 2].bank;
+        const std::string bank = n.singer >= 0 ? singers()[(size_t)n.singer].bank : n.guest && preview.seats[n.ch / 2].taken ? preview.seats[n.ch / 2].bank : preview.slots[n.ch / 2].bank;
         if (!bank.empty() && std::find(names.begin(), names.end(), bank) == names.end())
             names.push_back(bank);
     }
@@ -726,7 +725,7 @@ std::vector<std::string> Composer::banks(const Settings& s, uint64_t pieceSeed, 
         if (invited(now.guest)) c.cast.guest = now.guest;
     }
     c.spec = resolve(s, c.now, pieceSeed, generation);
-    c.castSinger();
+    c.castSingers(now.bpm);
     BarOut o;
     c.pickInstruments(o, true);
     c.pack(o);

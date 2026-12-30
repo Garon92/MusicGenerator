@@ -56,6 +56,7 @@ jobs:
           build-engine/mgtest app/src/main/assets/bank data
           build-engine/mgtest app/src/main/assets/bank blends
           build-engine/mgtest app/src/main/assets/bank duets
+          build-engine/mgtest app/src/main/assets/bank vocals
           build-engine/mgtest app/src/main/assets/bank scenes
           build-engine/mgtest app/src/main/assets/bank atomicSkip
 

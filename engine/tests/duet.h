@@ -85,6 +85,7 @@ static void visits() {
         const float x = r.range(.5f, .85f);
         s.styles = {{a, x}, {b, 1 - x}};
         Composer duo(1), lonely(1);
+        duo.sings = lonely.sings = false;                      // two bands without words, those have tests of their own
         duo.set(s);
         const uint64_t seed = duo.seedOf(0);
         const Cast cast = castOf(s.styles, seed);
@@ -93,7 +94,10 @@ static void visits() {
         duo.replay(seed), lonely.replay(seed);
         const std::string pair = styles()[(size_t)cast.leader].id + " + " + styles()[(size_t)cast.guest].id;
         BarOut o = duo.next(), own = lonely.next();
-        const bool same = o.info.metre == own.info.metre;      // the guest may not know the metre
+        // The guest may not know the metre, and for one who raps the band moves to a tempo in which he can.
+        const bool moved = o.info.voiced && o.bpm != own.bpm, same = o.info.metre == own.info.metre && !moved;
+        const Style& home = scenes()[(size_t)cast.leader];
+        CHECK(!moved || (o.bpm > home.bpmLo * .98 && o.bpm < home.bpmHi * 1.02), "%s: kvůli rapperovi hraje kapela %.0f", pair.c_str(), o.bpm);
         int guests = 0, tune = 0, silence = 0, length = o.info.pieceBars, here[8]{};
         double at = 0, heard = -1, gone = 0, longest = 0, stage = 0, whole = 0;
         for (int k = 0; k < length; ++k) {
@@ -188,7 +192,7 @@ static void reliefs() {
         const std::string mix = styles()[(size_t)a].id + " + " + styles()[(size_t)b].id + " + " + styles()[(size_t)c].id;
         std::set<int> came;
         std::set<std::string> loaded;
-        auto load = [&](int guest) { for (auto& x : Composer::banks(s, seed, CurrentGeneration, {first.leader, guest, 0})) loaded.insert(x); };
+        auto load = [&](int guest) { for (auto& x : Composer::banks(s, seed, CurrentGeneration, {first.leader, guest, 0, trio.casting().bpm})) loaded.insert(x); };
         load(first.guest);
         double at = 0, next = -1;
         int guest = first.guest, length = 1, metre = 4;

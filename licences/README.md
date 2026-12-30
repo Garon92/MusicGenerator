@@ -37,6 +37,13 @@ Tóny sitáru, tanpúry, údu, portugalské kytary a cavaquinha v bance vytvář
 
 Bicí automaty, syntezátory, syntetické basy a plochy, hlasy a ruchy počítá aplikace sama.
 
+## Hlasy
+
+Rapové hlasy v `app/src/main/assets/bank/vox_*.mgi` nepatří žádnému skutečnému člověku. Texty jsme napsali pro tuhle
+aplikaci a hlasy k nim vyrobil na našem počítači model [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5)
+(ACE Studio a StepFun, licence [MIT](https://github.com/ace-step/ACE-Step-1.5/blob/main/LICENSE)). Vybrané sloky a refrény
+jsme oddělili od doprovodu, sestříhali a srovnali s dobami.
+
 ## Písma
 
 - [Unbounded](https://github.com/googlefonts/unbounded), The Unbounded Project Authors, [SIL OFL 1.1](Unbounded-OFL.txt) (zmenšená sada znaků)

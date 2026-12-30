@@ -47,6 +47,7 @@ public:
     bool set(const Settings& s, int revision = 0);       // true if another genre takes the lead by it, with a piece of its own
     void setAndSkip(const Settings& s, int revision, bool prompt = false);
     void setLevels(int drums, int bass, int backing, int lead); // 0..150%, applied at the next audio block
+    void sing(bool on) { voices_ = on; }                   // rap and singing, heard from the next bar
     void planRadio(const Settings& s, int id, int bars); // one edit on a phrase boundary, 0 for the next ready bar
     bool cancelRadio();                                  // true if the edit was still cancellable
     int radioLeft();                                     // composer's bars until the edit, -1 if none queued
@@ -129,7 +130,7 @@ private:
         BarOut first;
         int cue = 0, startKey = 0, revision = 0;
         bool editAfter = false;
-        Jump(uint64_t seed, int key, int mode, double tempo, const Timeline& timeline, int generation, int target);
+        Jump(uint64_t seed, int key, int mode, double tempo, const Timeline& timeline, int generation, int target, bool sings);
     };
     std::unique_ptr<Jump> jump;
     uint64_t command = 0;
@@ -163,6 +164,7 @@ private:
     std::atomic<int64_t> pos{0};
     uint32_t solo_ = 0;
     std::atomic<uint32_t> levels{0x64646464u}; // four percentages, 100% each
+    std::atomic<bool> voices_{true};
     Smooth faders[4], effectReturn;
     bool movingFaders = false;
     double nextBar = 0;

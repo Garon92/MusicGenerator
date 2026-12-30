@@ -173,6 +173,7 @@ int main(int argc, char** argv) {
     }
     if (a.count("tweak")) { std::string t = a["tweak"]; size_t at = 0; while (at < t.size()) { size_t c = t.find('=', at); kTweak[std::stoi(t.substr(at, c - at))] = std::stof(t.substr(c + 1)); at = t.find(',', at); if (at == t.npos) break; at++; } }
     if (a.count("only")) kOnly = a["only"][0];
+    if (a.count("voices")) e.sing(a["voices"] != "0");
     if (a.count("solo")) { uint32_t m = 0; std::string t = a["solo"]; size_t at = 0; while (at < t.size()) { m |= 1u << std::stoi(t.substr(at)); at = t.find(',', at); if (at == t.npos) break; at++; } e.solo(m); }
     std::vector<std::pair<double, Settings>> plan;   // --then "sec=styles" changes the music on the way
     plan.push_back({0, parseSettings(a["styles"], a)});

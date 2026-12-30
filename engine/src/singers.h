@@ -4,19 +4,22 @@
 #include <cstdint>
 #include <string_view>
 #include <vector>
+#include "theory.h"
 
 namespace mg {
 
 struct Block {
     uint32_t start;                                            // frame of its first downbeat in the bank
     float beat;                                                // how many frames a beat takes there
-    float in, out;                                             // beats from there to the first word, below 0 a pickup, and to the end of the last one
+    float in, mid, out;                                        // beats from there to the first word, below 0 a pickup, to the breath in the middle (0: none) and to the end of the last word
     uint8_t bars;
     char use;                                                  // v a verse, h a hook
     const char* words;                                         // one sign for every sixteenth: . nobody, a–i a syllable, the later the louder, - it goes on
+    const char* chords = "";                                   // sung: two signs for every half bar, semitones above the key note (0–b) and M major, m minor, 7, n minor 7, j major 7, d diminished, s suspended
+    const char* tune = "";                                     // sung: one sign for every sixteenth: . nobody, - it goes on, A–Z and a–z semitones from two octaves below the middle key note
 };
 struct Singer {
-    const char *id, *bank, *genres;                            // genres: names with a space between them
+    const char *id, *bank, *genres;                            // genres: names with a space between them, his own first. A - leaves a place empty
     float bpm;                                                 // as the genre counts it
     int key;                                                   // of a tune, -1 for somebody who speaks and fits any key
     bool minor;
@@ -24,12 +27,17 @@ struct Singer {
     std::vector<Block> blocks;
 
     bool knows(std::string_view genre) const;
+    bool sings() const { return key >= 0; }
     const Block* block(int index) const { return index >= 0 && index < (int)blocks.size() ? &blocks[(size_t)index] : nullptr; }
 };
 const std::vector<Singer>& singers();
+float voiceLevel(std::string_view genre);                      // dB, how far in front of the band a voice stands there
 int singerOf(std::string_view bank);                           // -1 when it is an instrument
 // How loud the words are in a sixteenth of a block, 0–1, and whether a syllable begins there.
 struct Syllable { float strength = 0; bool begins = false; };
 Syllable syllableAt(const Block& block, int sixteenth);
+struct Sung { float beat, dur; int pitch; float strength; };
+std::vector<Sung> tuneOf(const Block& block, int bar, int key);     // the notes of a bar, for the same key
+std::vector<std::pair<float, Chord>> chordsUnder(const Block& block, int bar, int key);     // of a bar of a sung block, for a tune in this key
 
 }  // namespace mg

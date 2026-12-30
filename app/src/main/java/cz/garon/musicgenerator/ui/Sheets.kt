@@ -112,7 +112,7 @@ fun LibrarySheet(playback: Playback, snack: SnackbarHostState, onClose: () -> Un
         playback.scope.launch {
             playback.exporting.value = name to 0
             val ok = runCatching {
-                Export.save(context.applicationContext, playback.catalog, p, uri) {
+                Export.save(context.applicationContext, playback.catalog, p, uri, voices = playback.library.voices.value) {
                     playback.exporting.value = name to (it * 100).toInt()
                 }
             }.isSuccess

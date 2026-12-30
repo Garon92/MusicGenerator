@@ -20,7 +20,7 @@ void Composer::fitPhrase(std::vector<Mel>& notes, const Material& m, const Patch
     for (size_t i = 0; i < notes.size(); i++) {
         const auto& n = notes[i];
         int b = (int)(n.pos / beats + 0.001f);
-        const auto& chords = m.chords[(size_t)(start + b) % m.chords.size()];
+        const auto& chords = under(m, start + b);
         Chord c = chordAt(chords, n.pos - (float)b * beats);
         uint16_t mask = chordScale(scale, c);
         bool landing = cadence && i + 1 == notes.size();
@@ -253,7 +253,7 @@ void Composer::phrase(Material& m, const Style& style, const Patch& patch) {
             auto& last = line.back();
             auto& penult = line[line.size() - 2];
             const int bi = (int)(last.pos / beats + 0.001f);
-            const auto& changes = m.chords[(size_t)(first + bi) % m.chords.size()];
+            const auto& changes = under(m, first + bi);
             const Chord chord = chordAt(changes, last.pos - bi * beats);
             const int transposeBy = mod(m.key - m.themeKey + 6, 12) - 6;
             const bool release = (answer || cadence) && section.letter != 'p';
@@ -276,7 +276,7 @@ void Composer::phrase(Material& m, const Style& style, const Patch& patch) {
     if (spec.produced && !spec.blend && !solo && !riff && end >= 2*beats &&
         (section.letter == 'a' || section.letter == 'b')) {
         const int toWritten = mod(m.key - m.themeKey + 6, 12) - 6;
-        const auto& changes = m.chords[(first+1)%m.chords.size()];
+        const auto& changes = under(m, first + 1);
         const auto& next = changes.front().second;
         const auto& id = style.id;
         if (id == "baroque" && !answer && head >= 3 && !motif.empty()) {
@@ -300,7 +300,7 @@ void Composer::phrase(Material& m, const Style& style, const Patch& patch) {
             // their sounding chords even over the cadential six-four.
             const bool home = next.root == m.key;
             const int goal = home ? m.key : mod(m.key + 2, 12);
-            const auto& before = m.chords[first%m.chords.size()].back().second;
+            const auto& before = under(m, first).back().second;
             const int approach = home ? (pass % 2 ? 2 : -1) : 1;
             const float beat = metre == 6 ? 1.5f : 1.f;
             float pickup = beats - .5f*beat;
@@ -350,12 +350,12 @@ void Composer::phrase(Material& m, const Style& style, const Patch& patch) {
         n.dur = std::min(n.dur, gap * 0.985f);
         int b = (int)(n.pos / beats + 0.001f);
         float offset = n.pos - (float)b * beats;
-        const auto& chords = m.chords[(size_t)(first + b) % m.chords.size()];
+        const auto& chords = under(m, first + b);
         float available = beats - offset;
         // A held note can cross a barline in half time. Keep a common tone ringing,
         // but release it before the first chord where it would clash.
         for (int j = b; (float)j * beats < n.pos + n.dur; j++) {
-            const auto& changes = m.chords[(size_t)(first + j) % m.chords.size()];
+            const auto& changes = under(m, first + j);
             for (auto& [pos, chord] : changes) {
                 float until = (float)j * beats + pos - n.pos;
                 if (until <= 0.001f) continue;

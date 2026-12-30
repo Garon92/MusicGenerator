@@ -1,4 +1,4 @@
-// Look at the performed part, after the player and foreground passes.
+// Look at the performed part, after the player and foreground passes. The band on its own, a rapper has tests of his own.
 static void testRap123() {
     for (const char* genre : {"rap","gangsterrap","modernhiphop","poprap"}) {
         const std::string id=genre;
@@ -11,6 +11,7 @@ static void testRap123() {
         for (int seed : {3,7,28,87}) {
             Composer player(seed, bandOf(genre));
             player.set(mixOf({{genre,1.f}}));
+            player.sings=false;
             for (auto b=player.next(); !b.info.piece; b=player.next()) {
                 const bool verse=b.info.section=='a';
                 if (b.info.section=='c') {

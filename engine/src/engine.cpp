@@ -143,7 +143,7 @@ std::vector<std::string> Engine::wanted() {
     auto banks = Composer::banks(s, wantReplay ? wantReplay : seed, version, now);
     // The next guest needs its instruments before it comes.
     if (const int next = goesOn && !hasPending ? composer.expected() : -1; next >= 0)
-        for (auto& b : Composer::banks(s, seed, version, {now.leader, next, 0})) if (std::find(banks.begin(), banks.end(), b) == banks.end()) banks.push_back(b);
+        for (auto& b : Composer::banks(s, seed, version, {now.leader, next, 0, now.bpm})) if (std::find(banks.begin(), banks.end(), b) == banks.end()) banks.push_back(b);
     // At a jump the original score may be mid-transition or in a solo.
     if (jump) for (auto& change : jump->first.sets) if (!change.bank.empty()) banks.push_back(change.bank);
     return banks;
@@ -235,7 +235,7 @@ void Engine::replay(uint64_t pieceSeed, int key, int mode, double tempo, Timelin
     // Write only the notes, outside the render thread and the command lock.
     std::unique_ptr<Jump> entry;
     if (pieceSeed && fromBar > 0 && !score.empty())
-        entry = std::make_unique<Jump>(pieceSeed, key, mode, tempo, score, generation, fromBar);
+        entry = std::make_unique<Jump>(pieceSeed, key, mode, tempo, score, generation, fromBar, voices_.load());
     auto plan = score.empty() ? nullptr : std::make_shared<const Timeline>(std::move(score));
     std::lock_guard l(m);
     if (ticket && ticket != command) return;
@@ -428,6 +428,7 @@ void Engine::compose(bool early) {
                 scheduled = true;
             }
         }
+        composer.sings = voices_.load();
         if (!entered) b = composer.next();
         playingSeed = b.info.seed;
         if (b.info.pieceBar == 0) {
@@ -455,7 +456,7 @@ void Engine::compose(bool early) {
     int64_t at = (int64_t)std::llround(nextBar);
     if (manual) releaseOld(at);
     if (b.info.pieceBar == 0) for (auto& channel : ch) channel.takes.fill(0);
-    for (auto& s : b.sets) { configure(ch[s.ch], s); ch[s.ch].old = false; ch[s.ch ^ 1].old = true; }
+    for (auto& s : b.sets) { configure(ch[s.ch], s); ch[s.ch].old = false; if (s.ch / 2 != CVoice) ch[s.ch ^ 1].old = true; }      // two people may stand at two microphones
     // Removing a part sends no replacement setup. Retire both slots
     // after any queued attacks and tails, even if a slot was quiet before
     // the change. A player resting for a few bars still owns its slot.
@@ -494,7 +495,7 @@ void Engine::compose(bool early) {
             if (!block) continue;
             v.pace = block->beat * n.stride / bf;
             v.tape = block->start + n.from * block->beat + (double)(v.start - f) * v.pace;
-            v.bend = n.shift, v.crowd = n.crowd;
+            v.bend = n.shift, v.crowd = n.crowd, v.loud = n.loud;
         }
         // Alternate the takes of each string, key or drum independently.
         // A four-note chord must not use the same four recordings forever.

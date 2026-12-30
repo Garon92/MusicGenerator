@@ -3,7 +3,7 @@
 export function player(receive) {
   let worker, context, output, gain, ready, mark;
   let scoreReady = false, early = [];
-  let revision = 0, running = false, volume = .8;
+  let revision = 0, running = false, volume = .8, voices = true;
 
   function reset(error) {
     if (error) console.error(error);
@@ -45,7 +45,7 @@ export function player(receive) {
   function prepare(track, bar = 0, cue = 'beat') {
     try {
       if (!worker) {
-        worker = new Worker(new URL('./worker.js?v=127a', import.meta.url), {type: 'module'});
+        worker = new Worker(new URL('./worker.js?v=128a', import.meta.url), {type: 'module'});
         worker.onmessage = message;
         worker.onerror = reset;
       }
@@ -54,12 +54,12 @@ export function player(receive) {
       scoreReady = false;
       early = [];
       if (!run) output?.port.postMessage({clear: id - .5});
-      worker.postMessage({type: 'plan', id, seed: track.seed, gen: track.gen, mixes: track.changes ?? [[0, track.mix]], bar, cue, run});
+      worker.postMessage({type: 'plan', id, seed: track.seed, gen: track.gen, mixes: track.changes ?? [[0, track.mix]], voices, bar, cue, run});
     } catch (error) { reset(error); }
   }
 
   async function connect(ctx, target) {
-    await ctx.audioWorklet.addModule(new URL('./output.js?v=127a', import.meta.url));
+    await ctx.audioWorklet.addModule(new URL('./output.js?v=128a', import.meta.url));
     if (ctx !== context) return;
     output = new AudioWorkletNode(ctx, 'music-output', {numberOfInputs: 0, outputChannelCount: [2]});
     output.onprocessorerror = reset;
@@ -107,5 +107,7 @@ export function player(receive) {
     volume = value;
     if (gain) gain.gain.setTargetAtTime(volume, context.currentTime, .015);
   }
-  return {prepare, play, pause, silence, level, heard};
+  /** Whether the next pieces may rap and sing. */
+  function sing(on) { voices = on; }
+  return {prepare, play, pause, silence, level, sing, heard};
 }
