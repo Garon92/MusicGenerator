@@ -262,14 +262,20 @@ class PlayerTest {
         assertEquals(alone, main { playback.library.tuning.value })
     }
 
-    /** A finger on the divide: the piece goes on with the same band, whoever has the larger share. */
+    /** The duo with this [share] for the genre that has written the piece, the rest is for the other one. */
+    private fun author(share: Float): Tuning {
+        val writer = main { playback.cast.value!!.players.first().id }
+        return duo.divided(0, if (duo.mix[0].style == writer) share else 1 - share)
+    }
+
+    /** A finger on the divide: the piece goes on with the same band, also when the other genre has got a little more. */
     @Test
-    fun otherSharesNeverInterruptThePiece() {
+    fun otherSharesLetThePieceGoOn() {
         val piece = freshPiece(duo)
         val cast = main { playback.cast.value!! }
         assertEquals(cast.players.map { it.index }, heard().cast.filter { it >= 0 })
         until("a bar passes") { heardBar() >= 1 }
-        for ((n, wish) in listOf(duo.divided(0, 0.7f), duo.divided(0, 0.25f)).withIndex()) {
+        for ((n, wish) in listOf(author(0.75f), author(0.45f)).withIndex()) {
             main {
                 for (share in listOf(0.55f, 0.6f)) playback.drag(duo.divided(0, share))
                 playback.drag(wish)
@@ -282,13 +288,29 @@ class PlayerTest {
         }
     }
 
+    /** Tempo, chords and form belong to the one who has written the piece. Whoever gets clearly more than he has starts a piece of his own. */
+    @Test
+    fun aGenreThatOvertakesStartsItsOwnPiece() {
+        val piece = freshPiece(duo)
+        val cast = main { playback.cast.value!! }
+        until("a bar passes") { heardBar() >= 1 }
+        val wish = author(0.3f)
+        main { playback.tune(wish) }
+        until("a piece of the other genre", 25) { controller.isPlaying && playback.piece.value?.let { it.seed != piece.seed && it.tuning == wish && it.changes.isEmpty() } == true }
+        assertEquals(cast.players.reversed(), main { playback.cast.value!!.players })
+        assertEquals(cast.players.last().index, heard().cast[0])
+        assertEquals(wish, main { playback.library.tuning.value })
+        main { controller.seekToPrevious() }
+        until("the piece before returns", 25) { playback.piece.value?.seed == piece.seed }
+    }
+
     /** A finger that rests is heard before it leaves, and the divide stays under it. */
     @Test
     fun aRestingFingerIsHeard() {
         val piece = freshPiece(duo)
         until("a bar passes") { heardBar() >= 1 }
-        val rest = duo.divided(0, 0.8f)
-        val end = duo.divided(0, 0.35f)
+        val rest = author(0.8f)
+        val end = author(0.45f)
         main { for (t in listOf(duo.divided(0, 0.65f), rest)) playback.drag(t) }
         until("the shares under the finger reach the piece") { playback.audible.value == rest && playback.piece.value?.changes?.singleOrNull()?.tuning == rest }
         main {
@@ -465,7 +487,7 @@ class PlayerTest {
         val now = Now()
         // Leave time to observe the initial tuning on replay, even on a slow device.
         until("first bar completed") { playback.now(now) && now.pieceBar >= 1 }
-        val changed = duo.divided(0, 0.6f)
+        val changed = author(0.6f)
         main { playback.tune(changed) }
         until("change reaches the speaker") {
             playback.audible.value == changed && playback.piece.value?.changes?.lastOrNull()?.tuning == changed
@@ -508,9 +530,9 @@ class PlayerTest {
     @Test
     fun seekingWithinAFavouriteKeepsTheTimerAndEditingLeavesTheOriginalIntact() {
         val initial = freshPiece(duo)
-        val middle = duo.divided(0, 0.6f)
-        val later = duo.divided(0, 0.7f)
-        val manual = duo.divided(0, 0.8f)
+        val middle = author(0.6f)
+        val later = author(0.7f)
+        val manual = author(0.8f)
         val saved = initial.copy(changes = listOf(
             TuningChange(4, middle), TuningChange(12, later), TuningChange(24, initial.tuning),
         ))
@@ -568,8 +590,8 @@ class PlayerTest {
     @Test
     fun lastSeekWinsAndPauseSurvivesItsPreparation() {
         val original = freshPiece(duo)
-        val middle = duo.divided(0, 0.6f)
-        val edited = duo.divided(0, 0.65f)
+        val middle = author(0.6f)
+        val edited = author(0.65f)
         val target = original.copy(changes = listOf(TuningChange(4, middle), TuningChange(20, original.tuning)))
         main {
             playback.pause()
@@ -628,7 +650,7 @@ class PlayerTest {
 
     private fun checkEditedReplay(generation: Int) {
         val current = freshPiece(duo)
-        val target = duo.divided(0, 0.6f)
+        val target = author(0.6f)
         assertEquals(CURRENT_GENERATION, current.generation)
         val saved = current.copy(generation = generation)
         val now = Now()
