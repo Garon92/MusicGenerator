@@ -19,6 +19,8 @@ static void testRoots() {
         for (int seed : {13, 87}) {
             Composer player(seed, bandOf(genre));
             player.set(settings);
+            // In a song the soloist answers the singer, and the horns may land on the last note with him.
+            if (id == "salsa") instrumental(player, seed);
             for (int i = 0; i < 52; ++i) {
                 auto b = player.next();
                 const auto& info = b.info;
@@ -46,8 +48,7 @@ static void testRoots() {
                         return n.ch / 2 == ch && (key < 0 || n.key == key) && std::abs(n.beat - beat) < 0.1f;
                     });
                 };
-                // In a song the soloist answers the singer, and the section may land on the last note with him.
-                if ((id == "salsa" || id == "afrobeat") && !info.voiced) {
+                if (id == "salsa" || id == "afrobeat") {
                     for (const auto& n : b.notes) if (n.ch/2 == CStab) {
                         for (const auto& m : b.notes) if (m.ch/2 == CLead) {
                             CHECK(n.beat != m.beat, "%s: žestě nastoupily současně se sólem", genre);

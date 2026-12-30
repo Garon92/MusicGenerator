@@ -102,7 +102,7 @@ def foreign(b):
     for op, i1, i2, j1, j2 in SequenceMatcher(None, want, have, autojunk=False).get_opcodes():
         if op in ('insert', 'replace') and (j2 - j1) - (i2 - i1) >= 3: out += [h for h in have[j1:j2] if len(h) > 2 and max((SequenceMatcher(None, h, w).ratio() for w in near), default=0) < .7]
     return out
-RELEASED = 17                                                  # the last generation of the composer (compose.h) that people have
+RELEASED = 18                                                  # the last generation of the composer (compose.h) that people have
 
 def book():
     """what stands in singers.inc now"""
