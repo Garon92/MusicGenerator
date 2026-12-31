@@ -17,6 +17,12 @@ Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hr
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
 
+**Verze 1.37** rozdává v mixech podle procent i **rytmus**. Bicí a basa dávají skladbě ráz nejvíc ze všeho a dřív je
+v některých mixech hrál skoro pořád stejný žánr. Teď se v nich žánry střídají podle svých podílů, takže při 60 : 40 má ten první
+rytmus asi v šesti skladbách z deseti a písničky z jednoho mixu se od sebe víc liší. Žánr bez bicích má ve svých skladbách
+vlastní puls a vypůjčený bubeník se přidá, až když skladba zesílí. **Stejný rap** se vrací co nejpozději: slova se rozdávají
+jako karty a na řadě jsou vždycky ta, která zněla nejdávněji. Uložené skladby hrají beze změny.
+
 **Verze 1.36** zní **plněji a hlasitěji**, hlavně v mixech, které si namícháš. Když se potkaly dva žánry, mizely z jejich zvuku
 celé pruhy basů a středů. Teď zůstávají a hlasitost, barva i šířka zvuku každého žánru vycházejí ze skutečných nahrávek,
 takže mix hraje podobně nahlas jako jiná hudba, a přitom čistě. Hluboké **basy** mají k sobě vyšší tóny, které zahraje i malý reproduktor.
@@ -185,7 +191,9 @@ ze dvou nebo tří kapel:
 
 Tóninu, tempo, akordy a stavbu skladby píše jeden z nich a po skladbách se v tom střídají.
 
-**Procenta** určují, kdo v kapele bubnuje, jak dlouho který žánr udává rytmus, kolik má hráčů, jak často skladbu píše a jak je slyšet.
+**Procenta** určují, jak často který žánr skladbu píše a jak často má její rytmus, jak dlouho ho v ní udává, kolik má hráčů a jak je slyšet.
+Při 60 : 40 má ten větší rytmus asi v šesti skladbách z deseti. Většinou ho má ten, kdo skladbu napsal.
+Basa zůstává v taneční hudbě u svého kopáku, jinde ji často hraje druhý žánr.
 Hlasitost žánrů se mění hned, jak táhneš za předěl. Jakmile prst zastavíš, přeskupí se od dalšího taktu i kapela.
 Tempo, akordy a stavbu má ale skladba pořád od toho, kdo ji napsal. Když proto jiný žánr dostane jasně víc než on
 (z poměru 50 : 50 zhruba od 60 %), začne od dalšího taktu nová skladba, kterou napsal už ten větší.
@@ -313,7 +321,7 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.36.0** používá pro nové skladby [21. generaci skladatele](engine/src/compose.h).
+**Verze 1.37.0** používá pro nové skladby [22. generaci skladatele](engine/src/compose.h).
 Která kapela v žánru zahraje příště, je v [seznamu sestav](engine/src/lineups.inc). Program `mgen` umí jednu z nich pustit přepínačem `--lineup` a jednu skladbu podle jejího čísla přepínačem `--song`.
 Kdo ve skladbě rapuje nebo zpívá, kdy a jak mu kapela udělá místo, určuje [vocals.cpp](engine/src/vocals.cpp).
 Co mu mezi verši odpoví, píše [replies.cpp](engine/src/replies.cpp).
@@ -524,6 +532,12 @@ Since version 1.24, 92 genres play from scores written for them, and guest instr
 make the pieces differ more from one another. Version 1.25.1 reworks phonk, big beat, folk rock and folk,
 the four genres that used to measure furthest from released recordings.
 
+Version 1.37 deals out the **rhythm** of a mix by the percentages as well. The drums and the bass give a piece its character more than
+anything else, and in some mixes the same genre used to play them nearly all the time. Now the genres take turns by their shares: at 60 : 40
+the first one has the rhythm in about six pieces out of ten, and the pieces of one mix differ more from one another. Music without drums
+moves in its own pulse in the pieces it writes, and a borrowed drummer joins once the piece grows louder. **The same rap** comes back as late
+as it can: words are dealt like cards, and those heard the longest ago are next. Saved pieces play as before.
+
 Version 1.36 sounds **fuller and louder**, above all in the mixes you put together yourself. Where two genres met, whole bands of
 bass and middle used to vanish from their sound. Now they stay, and the loudness, the colour and the width of every genre follow real recordings,
 so a mix is about as loud as other music and still clean. Deep **basses** come with higher tones that a small speaker can play, too.
@@ -640,7 +654,9 @@ No two players do the same thing in the same register. They share one rhythm, wh
 A rapper or a singer performs over all of them, and they leave him room: fewer and softer strokes under his words, an answer
 when he takes a breath. Without words the soloists pass the tune around while everybody else goes on playing.
 
-The percentages say who plays the drums, how long a genre gives the rhythm, how many players it has, how often it writes the piece and how loud it is.
+The percentages say how often a genre writes the piece and how often it has the rhythm, how long it gives it, how many players it has and how loud it is.
+At 60 : 40 the bigger one has the rhythm in about six pieces out of ten. Mostly it belongs to whoever wrote the piece.
+In dance music the bass stays with its own kick, elsewhere the other genre often plays it.
 Up to three genres play at once. With more of them, the others come up in the next pieces.
 The neon ring shows who plays, and every note lights up in the colour of the genre that played it.
 
@@ -686,7 +702,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.35.0** uses [composer generation 21](engine/src/compose.h) for new pieces, takes the [line-ups](engine/src/lineups.inc) of each genre in turn, has [rappers and singers](engine/src/vocals.cpp),
+Version **1.37.0** uses [composer generation 22](engine/src/compose.h) for new pieces, takes the [line-ups](engine/src/lineups.inc) of each genre in turn, has [rappers and singers](engine/src/vocals.cpp),
 [seats the genres of a mix in one band](engine/src/together.cpp) and [makes them listen to one another](engine/src/accord.cpp). The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in

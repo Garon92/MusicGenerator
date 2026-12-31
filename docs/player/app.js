@@ -1,21 +1,26 @@
-import {player} from './audio.js?v=1360';
-import {chance, dice} from './dice.js?v=1360';
-import {castOf, claimed, overtaken, rotation} from './cast.js?v=1360';
-import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=1360';
-import {orbit, strokes, apart} from './orbit.js?v=1360';
-import {picker} from './picker.js?v=1360';
-import {read, write} from './store.js?v=1360';
-import {tube} from './tube.js?v=1360';
-import {wave} from './wave.js?v=1360';
+import {player} from './audio.js?v=1370';
+import {chance, dice} from './dice.js?v=1370';
+import {castOf, claimed, overtaken, rotation} from './cast.js?v=1370';
+import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=1370';
+import {orbit, strokes, apart} from './orbit.js?v=1370';
+import {picker} from './picker.js?v=1370';
+import {read, write} from './store.js?v=1370';
+import {tube} from './tube.js?v=1370';
+import {wave} from './wave.js?v=1370';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
                   k:'Zklidnění', u:'Gradace', d:'Vrchol', o:'Závěr', e:'Konec'};
-const generation = 21, guests = 13, bands = 19;     // of the composer in the engine, the first one with two genres in a song and the first one where they are one band
+const generation = 22, guests = 13, bands = 19;     // of the composer in the engine, the first one with two genres in a song and the first one where they are one band
 const turns = rotation();
 /** One genre writes a song and the others play in the same band. `asked` writes this one, otherwise they take turns by
  * their shares. A mix that has just been `chosen` begins with a song that is sung, if it has one. */
-const newTrack = (mix, asked, chosen) => ({seed: turns.seed(mix, asked, chosen), mix, gen: generation});
+function newTrack(mix, asked, chosen) {
+  const seeds = turns.seeds(mix, asked, chosen), song = {seed: seeds[0], mix, gen: generation};
+  if (seeds.length > 1) open.set(song, seeds);
+  return song;
+}
+const open = new WeakMap();     // new songs that can still have another seed, the engine knows whose words are the freshest
 /** The genres that play a song, up to three. In songs from before version 1.26 nobody can say who plays what. */
 const cast = song => song.gen >= guests && song.mix.length > 1 ? castOf(song.changes?.[0][1] ?? song.mix, song.seed, song.gen < bands ? 2 : 3) : [];
 const same = (a,b) => a.seed === b.seed && JSON.stringify(a.changes ?? a.mix) === JSON.stringify(b.changes ?? b.mix);
@@ -246,7 +251,7 @@ function select(next, {bar = 0, cue = 'beat', back: backStep = false} = {}) {
   if (playing) slow = setTimeout(() => setStatus('Načítám nástroje…'), cue === 'bar' ? 5000 : 700);
   write('mix', track.mix);
   saveButton();
-  audio.prepare(track, bar, cue);
+  audio.prepare(track, bar, cue, open.has(track) ? {seeds: open.get(track), lately: turns.lately()} : undefined);
 }
 // Nothing is chosen: silence, and the player waits.
 function hush() {
@@ -320,6 +325,8 @@ function receive(data) {
   switch (data.type) {
     case 'score':
       score = data;
+      track.seed = data.seed;
+      open.delete(track);
       track.title = data.title;
       $('title').textContent = $('now').textContent = data.title;
       $('duration').textContent = clock(data.duration);
@@ -335,7 +342,7 @@ function receive(data) {
       break;
     case 'started':
       started = true;
-      if (track.seed !== dealt && !navigatingBack && track.gen >= guests) turns.heard(track.mix, track.seed);
+      if (track.seed !== dealt && !navigatingBack && track.gen >= guests) turns.heard(track.mix, track.seed, score.words);
       dealt = track.seed;
       ring.score(score.bars.map(({start, notes}) => {
         let list;

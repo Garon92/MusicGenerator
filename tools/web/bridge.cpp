@@ -71,18 +71,39 @@ std::shared_ptr<Bank> BankStore::get(const std::string& name) {
 }
 } // namespace mg
 
-extern "C" {
-// The genres that play the piece of this seed, "first second third", - for nobody.
-EMSCRIPTEN_KEEPALIVE const char* mg_cast(uint32_t piece, const char* weights) {
-    std::istringstream input(weights);
+static std::vector<std::pair<int, float>> sharesIn(const char* text) {     // "reggae 60 bossa 40"
+    std::istringstream input(text);
     std::vector<std::pair<int, float>> styles;
     std::string id;
-    int amount;
-    while (input >> id >> amount) styles.emplace_back(mg::styleIndex(id), amount / 100.f);
-    const auto cast = mg::castOf(styles, piece);
+    for (int amount; input >> id >> amount;) styles.emplace_back(mg::styleIndex(id), amount / 100.f);
+    return styles;
+}
+
+extern "C" {
+// The genres that play the piece of this seed, "first second third", - for nobody, and the one whose rhythm it moves in.
+EMSCRIPTEN_KEEPALIVE const char* mg_cast(uint32_t piece, const char* weights) {
+    const auto cast = mg::castOf(sharesIn(weights), piece);
     auto name = [](int i) { return i < 0 ? std::string("-") : std::string(mg::styles()[(size_t)i].id); };
-    report = name(cast.leader) + " " + name(cast.guest) + " " + name(cast.third);
+    report = name(cast.leader) + " " + name(cast.guest) + " " + name(cast.third) + " " + name(cast.beat);
     return report.c_str();
+}
+// How much the drums of a genre carry the others. The strongest ones have the beat first.
+EMSCRIPTEN_KEEPALIVE float mg_drive(const char* id) { return mg::driveOf(mg::styleIndex(id)); }
+// Several seeds that deal the parts the same way, and the words of the last songs as "singer block songs-ago …". Finds
+// the seed whose words were heard the longest ago.
+EMSCRIPTEN_KEEPALIVE uint32_t mg_pick(const char* weights, const char* seeds, const char* lately) {
+    mg::Settings s;
+    s.styles = sharesIn(weights);
+    std::vector<mg::Composer::Said> heard;
+    std::istringstream words(lately), input(seeds);
+    for (int singer, block, ago; words >> singer >> block >> ago;) heard.push_back({singer, block, 0, -ago});
+    mg::Composer::Pick pick;
+    const bool speaks = !heard.empty() && mg::Composer::speaks(s);
+    for (uint32_t piece; !pick.done && input >> piece;) {
+        if (!speaks) return piece;
+        mg::Composer::weigh(pick, piece, s, heard, 0);
+    }
+    return (uint32_t)pick.best;
 }
 // Which song a genre brings in each of the 32 pieces that a listening counts, -1 for one without words. Nothing for a
 // genre that need not begin with a song.
@@ -97,6 +118,7 @@ EMSCRIPTEN_KEEPALIVE const char* mg_songs(const char* id) {
 // enter so that a late solo never delays the first bar. The mix can change on
 // the way: "0 reggae 60 bossa 40;24 reggae 70 bossa 30". The second line says who
 // leads, who visits, and whether anybody raps or sings when voices are wanted.
+// The fourth has the words, "singer block singer block …".
 EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char* mixes, int sing) {
     if (!piece || version < 1 || version > mg::CurrentGeneration) return "";
     mg::Timeline changes;
@@ -125,7 +147,7 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char
     composer.sings = voices;
     composer.set(score[0].settings);
     composer.replay(seed, -1, mg::SkippedIntro, 0, generation);
-    std::string bank[mg::ChanCount * 2], title, cast;
+    std::string bank[mg::ChanCount * 2], title, cast, words;
     std::ostringstream bars;
     bars.precision(11);
     firstUse.clear();
@@ -139,6 +161,7 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char
         if (!i) {
             title = b.info.title;
             for (int who : {b.info.leader, b.info.guest, b.info.third}) cast += (cast.empty() ? "" : " ") + (who < 0 ? "-" : std::string(mg::styles()[(size_t)who].id));
+            for (auto& w : composer.said()) words += (words.empty() ? "" : " ") + std::to_string(w.singer) + " " + std::to_string(w.block);
         }
         voiced |= b.info.voiced;
         for (auto& s : b.sets) bank[s.ch] = s.bank;
@@ -164,7 +187,7 @@ EMSCRIPTEN_KEEPALIVE const char* mg_plan(uint32_t piece, int version, const char
         if (!banks.empty()) banks += ' ';
         banks += name + ":" + std::to_string(bar);
     }
-    report = title + "\n" + cast + (voiced ? " voice" : " -") + "\n" + banks + "\n" + bars.str();
+    report = title + "\n" + cast + (voiced ? " voice" : " -") + "\n" + banks + "\n" + words + "\n" + bars.str();
     trimCache();
     return report.c_str();
 }

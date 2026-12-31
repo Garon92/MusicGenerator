@@ -81,3 +81,25 @@ export const songs = {
   neosoul: [15, 115, 27, -1, 114, 19, 115, 74, 15, 114, 27, -1, 74, 19, 115, 27, 15, 114, 19, -1, 74, 15, 115, 27, -1, 114, 19, 115, 74, 15, 114, 27],
   newjackswing: [75, -1, 95, -1, -1, 75, -1, 95, 75, -1, 95, -1, -1, 75, -1, 95, 75, -1, 75, -1, 95, 75, -1, 95, -1, -1, 75, -1, 95, 75, -1, 75],
 };
+// How much the drums of a genre carry the others in a mix, from 0 to 1.
+export const drive = {
+  pop: 0.715, dancepop: 0.941, electropop: 0.739, synthpop: 0.781, hyperpop: 0.795, indiepop: 0.772, bedroompop: 0.781, popballad: 0.758,
+  acousticpop: 0, poprock: 0.687, rock: 0.584, hardrock: 0.758, alternativerock: 0.659, indie: 0.711, grunge: 0.762, punk: 0.56,
+  poppunk: 0.8, newwave: 0.758, postrock: 0.607, progressiverock: 0.649, psychedelicrock: 0.602, metal: 0.654, alternativemetal: 0.772, numetal: 0.72,
+  metalcore: 0.772, deathmetal: 0.8, blackmetal: 0.8, symphonicmetal: 0.569, salsa: 0.551, bachata: 0, merengue: 0.772, cumbia: 0.659,
+  reggaeton: 0.941, traplatino: 1, latinpop: 0.739, latinrock: 0.753, tango: 0, mariachi: 0, ranchera: 0, corrido: 0,
+  norteno: 0.344, banda: 0, samba: 0.532, pagode: 0.795, sertanejo: 0.536, funkcarioca: 0.9, afrobeat: 0.508, afrobeats: 0.941,
+  highlife: 0.645, amapiano: 0.935, afrohouse: 0.918, kizomba: 0.781, soca: 0.676, dancehall: 0.906, ska: 0.696, reggae: 0.781,
+  dub: 0.72, folk: 0, folkrock: 0.245, indiefolk: 0.386, singersongwriter: 0, country: 0.546, countrypop: 0.64, bluegrass: 0,
+  polka: 0.254, celtic: 0, irishfolk: 0, flamenco: 0, fado: 0, turkishpop: 0.64, arabpop: 0.739, filmi: 0.744,
+  hindustaniclassical: 0, dangdut: 0.664, mandopop: 0, citypop: 0.635, jpop: 0.654, kpop: 0.776, house: 0.882, deephouse: 0.988,
+  techhouse: 0.776, progressivehouse: 0.818, electrohouse: 0.771, tropicalhouse: 0.347, garage: 0.518, edm: 0.765, bigroom: 0.953, hardstyle: 0.859,
+  techno: 1, trance: 0.965, psytrance: 0.947, electro: 1, industrial: 0.982, bigbeat: 1, electroswing: 0.935, dubstep: 0.876,
+  futurebass: 0.8, dnb: 0.829, jungle: 0.782, liquidfunk: 0.906, phonk: 1, synthwave: 0.8, vaporwave: 0.8, chiptune: 0.725,
+  triphop: 1, downtempo: 0.692, lofi: 0.8, ambient: 0, piano: 0, classical: 0, orchestra: 0, baroque: 0,
+  opera: 0, classicalguitar: 0, minimal: 0, newage: 0, film: 0, videogamemusic: 0, blues: 0.428, jazz: 0.273,
+  swing: 0.645, bigband: 0.16, bebop: 0.419, dixieland: 0.249, ragtime: 0, jazzballad: 0.056, smoothjazz: 0.753, bossa: 0,
+  latinjazz: 0.296, fusion: 0.579, acidjazz: 0.598, hiphop: 1, modernhiphop: 0.906, rap: 1, jazzrap: 1, poprap: 1,
+  gangsterrap: 1, westcoastrap: 0.976, trap: 0.741, drill: 1, grime: 1, funk: 0.734, disco: 0.8, nudisco: 1,
+  soul: 0.696, motown: 0.522, gospel: 0.758, rb: 0.8, neosoul: 0.725, newjackswing: 0.734,
+};

@@ -79,6 +79,8 @@ bool Composer::dances(int genre) const {
     return (mannerOf(genre).beat && s.family != "groove") || s.id == "nudisco" || s.id == "disco";
 }
 
+bool Composer::dancing() const { return dances(genreOf(beat)) && (generation < DealGeneration || beat == keeper || layout.rule == beat); }
+
 // ---- who gives the rhythm
 
 int Composer::unitOf(char letter, int at) { return letter * 2 + (at / 8 & 1); }
@@ -146,7 +148,7 @@ void Composer::shareRhythm() {
 
 // He reads the part of whoever gives the rhythm. A dance floor keeps its own, and so does somebody without a kick or a snare.
 int Composer::sheet(const BarOut* const parts[3]) const {
-    if (layout.rule == beat || dances(genreOf(beat)) || !drummerHas(CKick) || !drummerHas(CSnare)) return beat;
+    if (layout.rule == beat || dancing() || !drummerHas(CKick) || !drummerHas(CSnare)) return beat;
     const auto& notes = parts[layout.rule]->notes;
     return std::any_of(notes.begin(), notes.end(), [](auto& x) { return x.ch / 2 == CKick || x.ch / 2 == CSnare; }) ? layout.rule : beat;
 }
@@ -171,7 +173,7 @@ void Composer::readSheet(std::vector<Heard>& all, const BarOut& from, bool machi
 void Composer::halfTime(std::vector<Heard>& all) const {
     float stride = 0;
     for (auto& v : vocal) if (v.singer >= 0 && !singers()[(size_t)v.singer].sings()) stride = v.stride;
-    if (stride <= 0 || beats != 4 || dances(genreOf(beat))) return;
+    if (stride <= 0 || beats != 4 || dancing()) return;
     std::vector<float> back;
     if (stride == 1) back = {1, 3}; else if (stride < 1) back = {2}; else back = {.5f, 1.5f, 2.5f, 3.5f};
     auto main = [](const Heard& x) { const int k = (int)std::lround(x.note.key); return x.note.ch / 2 == CSnare && k >= Snare && k <= Flam && x.note.vel > .5f; };
@@ -289,7 +291,7 @@ void Composer::agree(std::vector<Heard>& all, const BarOut* const parts[3], cons
     const int rule = layout.rule;
     const BarChords chords = chordsAt(bar);
     const char l = form[sec].letter;
-    const bool peak = l == 'b' || l == 'd', floor_ = dances(genreOf(beat));
+    const bool peak = l == 'b' || l == 'd', floor_ = dancing();
     // Below, the kick and the bass of whoever gives the rhythm, and above, his figure.
     Figure deep, figure;
     {

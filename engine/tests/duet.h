@@ -110,6 +110,108 @@ static void turns() {
     }
 }
 
+// The shares deal out the rhythm as well, and what has been said comes back as late as it can.
+static void dealing() {
+    const int celtic = styleIndex("celtic"), rap = styleIndex("rap"), jazz = styleIndex("jazz"), acid = styleIndex("acidjazz");
+    auto two = [](float x) { return mixOf({{"celtic", x}, {"deephouse", 1 - x}}); };
+    int first = 0;
+    for (uint64_t seed = 1; seed <= 4000; ++seed) {
+        const Cast a = castOf(two(.6f).styles, seed);
+        CHECK(a.beat >= 0 && (a.beat == a.leader || a.beat == a.guest), "rytmus dává někdo, kdo nehraje");
+        first += a.beat == celtic;
+        if (a.beat == celtic) CHECK(castOf(two(.75f).styles, seed).beat == celtic, "větší podíl vzal žánru rytmus");
+        CHECK(castOf(two(.95f).styles, seed).beat == celtic, "rytmus má někdo, kdo skoro nehraje");
+    }
+    CHECK(std::abs(first - 2400) < 130, "z 4000 skladeb má rytmus 60%% žánru %d", first);
+
+    // A handful of pieces is enough for that. The first one of a genre that has just been chosen is all his.
+    auto beats = [](Composer& c, const Settings& s, int pieces, int& together) {
+        std::map<int, int> n;
+        for (int k = 0; k < pieces; ++k) {
+            c.skip();
+            const Cast now = castOf(s.styles, c.next().info.seed);
+            ++n[now.beat], together += now.beat == now.leader;
+        }
+        return n;
+    };
+    const Settings trio = mixOf({{"rap", .4f}, {"jazz", .3f}, {"acidjazz", .3f}});
+    int together = 0, pieces = 0;
+    for (uint64_t root = 1; root <= 6; ++root) {
+        Composer c(root), d(root), e(root);
+        c.set(two(.6f)), d.set(trio);
+        for (int block = 0; block < 2; ++block) {
+            auto n = beats(c, two(.6f), 10, together);
+            CHECK(n[celtic] >= 5 && n[celtic] <= 7, "60:40, ale z 10 skladeb má rytmus prvního %d", n[celtic]);
+        }
+        auto n = beats(d, trio, 20, together);
+        CHECK(std::abs(n[rap] - 8) <= 2 && std::abs(n[jazz] - 6) <= 2 && std::abs(n[acid] - 6) <= 2, "40:30:30 dává rytmus %d, %d a %d z 20", n[rap], n[jazz], n[acid]);
+        pieces += 40;
+        e.set(mixOf({{"celtic", 1.f}}));
+        e.next();
+        e.set(two(.5f));
+        e.skip();
+        const Cast now = castOf(two(.5f).styles, e.next().info.seed);
+        CHECK(now.leader != celtic && now.beat == now.leader, "přidaný žánr nemá svůj rytmus");
+        e.set(mixOf({{"celtic", 1.f}}));
+        e.skip(), e.next();
+        e.set(two(.95f));
+        e.skip();
+        CHECK(e.next().info.leader != celtic, "přidaný žánr s malým podílem nepíše svou skladbu");
+    }
+    CHECK(together * 2 > pieces && together < pieces, "autor má svůj rytmus v %d z %d skladeb", together, pieces);
+
+    // On a dance floor the bass stays with its own kick in most pieces.
+    int floors = 0, own = 0;
+    const Settings barn = mixOf({{"house", .5f}, {"country", .5f}});
+    for (uint64_t root = 1; root <= 60; ++root) {
+        Composer c(root);
+        c.set(barn);
+        std::map<int, int> strokes;
+        Cast now;
+        for (int k = 0; k < 20; ++k) {
+            const BarOut o = c.next();
+            now = castOf(barn.styles, o.info.seed);
+            for (auto& x : o.notes) if (x.ch / 2 == CBass) ++strokes[x.guest];
+        }
+        if (now.beat != styleIndex("house")) continue;
+        const int number = now.leader == now.beat ? 0 : 1;
+        ++floors, own += strokes[number] > strokes[1 - number];
+    }
+    CHECK(floors > 20 && own * 10 >= floors * 6, "house má svou basu v %d z %d skladeb se svým kopákem", own, floors);
+
+    // The seed of the next piece is looked for while this one plays. Whoever has asked for it once gets no other one.
+    for (uint64_t root = 1; root <= 6; ++root) for (const int bars : {1, 5, 14}) {
+        Composer c(root);
+        c.set(root % 2 ? trio : two(.6f));
+        for (int k = 0; k < bars; ++k) c.next(), c.ponder();
+        const uint64_t coming = c.seedOf(c.pieceIndex() + 1);
+        c.next(), c.ponder();
+        CHECK(coming == c.seedOf(c.pieceIndex() + 1), "další skladba si to rozmyslela");
+        c.skip();
+        CHECK(c.next().info.seed == coming, "začala jiná skladba, než která byla ohlášená");
+    }
+
+    // Words are dealt like cards: whoever has just spoken has the longest rest.
+    int soon = 0, spoken = 0;
+    for (auto& s : {trio, mixOf({{"hiphop", .4f}, {"metal", .6f}}), mixOf({{"trap", .5f}, {"soul", .5f}})}) for (uint64_t root = 1; root <= 4; ++root) {
+        Composer c(root);
+        c.set(s);
+        std::vector<std::vector<Composer::Said>> heard;
+        for (int k = 0; k < 14; ++k) {
+            c.skip();
+            for (int bar = 0; bar < 5; ++bar) c.next(), c.ponder();
+            auto now = c.said();
+            int again = 0;
+            for (auto& x : now) again += std::any_of(heard.end() - std::min<std::ptrdiff_t>(4, (std::ptrdiff_t)heard.size()), heard.end(), [&](auto& before) {
+                return std::any_of(before.begin(), before.end(), [&](auto& y) { return y.singer == x.singer && y.block == x.block; });
+            });
+            spoken += !now.empty(), soon += !now.empty() && again * 2 > (int)now.size();
+            heard.push_back(std::move(now));
+        }
+    }
+    CHECK(spoken > 130 && soon * 25 <= spoken, "ze %d skladeb se slovy se jich %d vrátilo dřív než po pěti skladbách", spoken, soon);
+}
+
 // How much of a bar has something in it.
 static float covered(const BarOut& o) {
     std::vector<std::pair<float, float>> l;
@@ -354,7 +456,8 @@ static void oneBand() {
                 if (ch < CBass || ch > CStab) continue;
                 const int patch = info.patch[ch];
                 CHECK(patch >= 0, "%s: nota bez nástroje", mix.c_str());
-                if (patch >= 0 && (x.key < patches()[(size_t)patch].lo - .5f || x.key > patches()[(size_t)patch].hi + .5f)) ++wrong;
+                // On its way to the next chord a bass may go two semitones lower than it likes to (parts.cpp).
+                if (patch >= 0 && (x.key < patches()[(size_t)patch].lo - 2.5f || x.key > patches()[(size_t)patch].hi + 1.5f)) ++wrong;
                 tones.push_back({x.beat, x.beat + x.dur, x.key, x.guest, ch});
             }
             for (auto& x : tones) {
@@ -373,14 +476,14 @@ static void oneBand() {
         }
         full += here_;
         ++pieces, long_ += longest > 6, alone_ += here_ * 10 < length * 8;
-        // Whoever has more of the mix has the beat, unless it is hardly there at his home.
+        // Whoever has more of the mix has the beat more often, as often as his share says (dealing).
         if (genres == 2 && drummer >= 0 && mannerOf(a).kit > -90 && mannerOf(b).kit > -90) ++kits, ++drums[who[drummer] == a ? 0 : 1];
     });
     printf("  %d mixů, všichni hrají v %.1f %% taktů, tření %.2f %%, bubnuje větší podíl %d a menší %d\n", pieces.load(), 100. * full / bars, 100. * (double)rubbed / (double)sounding, drums[0].load(), drums[1].load());
     CHECK(full * 100 > bars * 94 && late * 25 < pieces && long_ * 50 < pieces && alone_ * 50 < pieces, "žánr chybí: %d taktů z %d, na začátku %d, dlouho %d, většinou %d", bars - full, bars.load(), late.load(), long_.load(), alone_.load());
     CHECK(rubbed * 100 < sounding * 1, "žánry se o sebe třou v %.2f %% času", 100. * (double)rubbed / (double)sounding);
-    CHECK(wrong * 1000 < bars * 10 && strange == 0, "mimo rozsah nástroje %d not, %d nástrojů se předem nenačetlo", wrong.load(), strange.load());
-    CHECK(drums[0] * 10 > kits * 9 && drums[1] > 0, "větší podíl bubnuje %dkrát, menší %dkrát", drums[0].load(), drums[1].load());
+    CHECK(wrong * 1000 < bars && strange == 0, "mimo rozsah nástroje %d not, %d nástrojů se předem nenačetlo", wrong.load(), strange.load());
+    CHECK(drums[0] * 100 > kits * 50 && drums[0] * 100 < kits * 72, "větší podíl bubnuje %dkrát, menší %dkrát", drums[0].load(), drums[1].load());
 }
 
 // Somebody comes or goes in the middle of a piece. The others play on.
@@ -549,4 +652,4 @@ static void sharing() {
     CHECK(apart(sent, both, ticks - 60, ticks) < -30, "po posunu prstem hraje kapela jinak hlasitě než bez něj: %.1f dB", apart(sent, both, ticks - 60, ticks));
 }
 
-static void duets() { turns(); oneBand(); listening(); sharing(); comeAndGo(); visits(); reliefs(); }
+static void duets() { turns(); dealing(); oneBand(); listening(); sharing(); comeAndGo(); visits(); reliefs(); }

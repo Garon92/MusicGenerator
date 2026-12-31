@@ -133,7 +133,9 @@ inline constexpr int BandGeneration = 19;
 inline constexpr int AccordGeneration = 20;
 // Every piece of a genre has another line-up: who plays, in which studio and how fast. Each of them was listened to beforehand.
 inline constexpr int LineUpGeneration = 21;
-inline constexpr int CurrentGeneration = LineUpGeneration;
+// The shares deal out the beat as well, not only who writes a piece.
+inline constexpr int DealGeneration = 22;
+inline constexpr int CurrentGeneration = DealGeneration;
 
 // Who makes a piece when several genres were chosen. One of them writes the form and the chords, the others join it with
 // their players. The shares are odds: a genre with 60 % writes six pieces out of ten. The same seed and shares always
@@ -141,6 +143,7 @@ inline constexpr int CurrentGeneration = LineUpGeneration;
 struct Cast {
     int leader = -1, guest = -1, third = -1;
     float share = 0;                                           // of the guest, between the two of them
+    int beat = -1;                                             // whose rhythm the piece moves in, since DealGeneration. It may be somebody without a drummer
     float bpm = 0;                                             // of a piece that plays already
     int key = -1;                                              // and its key, for somebody who comes into it in the middle
     bool minor = false;
@@ -148,6 +151,8 @@ struct Cast {
     bool operator==(const Cast& o) const { return leader == o.leader && guest == o.guest && third == o.third && share == o.share; }
 };
 Cast castOf(const std::vector<std::pair<int, float>>& styles, uint64_t seed);
+int beatOf(const std::vector<std::pair<int, float>>& styles, const Cast& present, uint64_t seed);
+float driveOf(int genre);                                      // how much its drums carry the others, 0 for a genre that has none
 
 struct ChordChange {
     float phase;                     // position within the sounding bar, including swing
@@ -249,8 +254,18 @@ public:
     uint64_t lineUp(int genre) const;                          // the seed that everything about the players of a genre is drawn from
     uint64_t lineUp(const std::vector<float>& w) const { return lineUp((int)(std::max_element(w.begin(), w.end()) - w.begin())); }
     uint64_t seedOf(int piece, const Settings& s) const;       // of a piece that would begin with these settings
+    void ponder() const;                                       // looks for the next piece bit by bit while this one plays
     bool opensWithSong(int genre) const;                       // whoever chooses it hears it sung first. Where somebody raps there are words all the time
     int songAt(int genre, const Settings& s, int count) const; // the singer of the piece with this number of a listening, -1 when the band has it for itself
+    // What somebody says or sings in a piece: which of his blocks, and for how many bars. Of a seed it can be asked beforehand.
+    struct Said { int singer = -1, block = -1, bars = 0, piece = 0; };
+    std::vector<Said> said() const;
+    static std::vector<Said> wordsOf(const Settings& s, uint64_t pieceSeed);
+    static float worn(const std::vector<Said>& words, const std::vector<Said>& heard, int piece);       // how much of it was heard lately, 0–1
+    // Several seeds may be equally right for everything else. The one is taken whose words were heard the longest ago.
+    struct Pick { int tried = 0; float least = 9; uint64_t best = 0; bool done = false, sung = false; };
+    static void weigh(Pick& p, uint64_t seed, const Settings& s, const std::vector<Said>& heard, int piece);
+    static bool speaks(const Settings& s, int generation = CurrentGeneration);                          // whether there is anything to choose from
     int version() const { return generation; }
     int pieceIndex() const { return pieceNo; }
     Cast casting(int comes = -1) const;                                                             // who leads this piece and who visits it, now or when somebody else comes
@@ -411,6 +426,7 @@ private:
     Clock clock;
     Seat seats[ChanCount];
     std::vector<float> credit, calls;                          // what every genre is still owed of the lead and of the visits
+    std::map<std::pair<int, int>, float> turnsOfBeat;          // and of the beat, in all pieces (-1) and in those that one of them has written
     int fresh = -1;                                            // a genre just asked for leads the next piece
     std::vector<std::pair<int, float>> written;                // the shares this piece was written for
     BarOut play();
@@ -452,7 +468,8 @@ private:
         Page page[2];
         // Levels, LUFS and decibels: the fader everything is counted from, how much quieter so many players have to be, what
         // the players of every genre, the bass, what lies at the bottom and the band's own soloist add to their faders, and how loud it all is without a voice or a tune.
-        float base = 0, level = 0, body[3]{}, bass = 0, ground = 0, lead = 0, rest = -15;
+        // Since DealGeneration the drummer, too: he is hit harder or less often than at home when the rhythm is somebody else's.
+        float base = 0, level = 0, body[3]{}, bass = 0, ground = 0, lead = 0, rest = -15, kit = 0;
         // Since AccordGeneration: what everybody's share does to his level, the bars of the section this is meant for, whose
         // rhythm they have, the player whose figure the others take up, and where somebody else has the last word.
         float tilt[3]{};
@@ -460,6 +477,7 @@ private:
         float strokes[ChanCount]{};
         bool held[ChanCount]{};
         unsigned drums = 0;                                    // which channels of the drums are in his kit, some have only congas or no snare
+        bool bare = false;                                     // the borrowed drummer waits for a louder part
         int stop = -1;                                         // the bar in which the band leaves the last words alone, and from which beat
         float stopAt = 0;
     };
@@ -467,6 +485,7 @@ private:
     Layout layout;
     int beat = 0, low = 0, drummer = -1;                       // whose drummer and whose bass player this piece has, and the genre of the first
     int bassist = 0;                                           // since AccordGeneration somebody else may play the bass for a few bars, low
+    int keeper = 0;                                            // who keeps the time. Without drums of his own he borrows a drummer, who then only follows
     float groove = .5f;                                        // where their second half of a beat falls
     Clock timing;                                              // the time the drummer keeps, in beats of the leading genre
     bool regrouped = false;                                    // somebody has come or left
@@ -497,6 +516,7 @@ private:
     float portion(int who) const;                              // the share among those who play
     int rapper() const;                                        // which of the genres has the word, or -1
     bool dances(int genre) const;                              // its drummer never leaves his pattern
+    bool dancing() const;                                      // and he is the one whose beat these bars have
     static int unitOf(char letter, int bar);
     int ruleAt(size_t section, int at) const;
     void shareRhythm();
@@ -552,6 +572,20 @@ private:
     bool chosen = false;                                       // since the last piece began
     int dealt = 0;                                             // how far the count of a listening is ahead of the pieces
     std::vector<std::pair<int, int>> sungLately;               // singers and the pieces in which they had their song
+    std::vector<Said> heardLately;                             // and all words, since DealGeneration
+    // A search for the seed of a piece: the pieces are dealt out by their shares, and of several seeds that bring the right
+    // people the one is taken whose words were heard the longest ago.
+    struct Search {
+        int piece = -9; uint64_t before = 0; size_t heard = 0; bool chosen = false; Settings asked, wanted;     // what it was begun with
+        Cast cast; bool alone = false, speaks = false;
+        uint64_t mask = 0, bits = 0, drawn = 0, step = 0, half = 0;
+        Pick pick;
+    };
+    static constexpr int kTries = 24, kEnough = 8;             // seeds to compare, and those that do when somebody cannot wait
+    mutable Search searches[2];                                // for the piece that comes next and for the one that the radio plans
+    Search searchFor(int piece, const Settings& s) const;
+    Search& searching(int piece, const Settings& s) const;
+    void look(Search& l, int tries) const;
     int placeFor(int genre, const Settings& s, int count, int piece) const;
     std::vector<int> deal(const std::vector<int>& all, uint64_t pack, int hand) const;
     bool singsWith(const Singer& who, int genre) const;          // a song for a band of this genre
@@ -566,7 +600,9 @@ private:
     void playTune(BarOut& o);
     void castSingers(float tempo = 0, bool amid = false);      // the tempo of a piece that has begun already, and whether the visitor comes only now
     float meets(float tempo) const;
-    float agrees(float tempo, int rap) const;
+    float agrees(float tempo, int rap, const Vocal* whose = nullptr) const;
+    Vocal drawVoice(bool raps, int but, float lowest, float highest) const;
+    std::vector<float> songsFor(int but) const;
     bool raps(int genre) const;
     Vocal anybody(int genre) const;
     void castVoices(float tempo, bool amid);

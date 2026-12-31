@@ -32,8 +32,9 @@ data class TuningChange(val bar: Int, val tuning: Tuning)
  * Up to three genres play as one band, and people rap and sing over the others, in 1.32.
  * That band has one rhythm at a time and leaves room for the words in 1.33.
  * Every song of a genre has another line-up in 1.35.
+ * The shares deal out the rhythm of a mix, and words come back as late as they can, in 1.37.
  */
-const val CURRENT_GENERATION = 21
+const val CURRENT_GENERATION = 22
 
 /** Since this version every note of a mix belongs to one of its genres. */
 const val GUEST_GENERATION = 13

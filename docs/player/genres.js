@@ -1,5 +1,5 @@
-import {families, featured, moods, styles} from './catalog.js?v=1360';
-import {signs} from './signs.js?v=1360';
+import {families, featured, moods, styles} from './catalog.js?v=1370';
+import {signs} from './signs.js?v=1370';
 
 export {families, featured, moods, styles};
 export const byId = new Map(styles.map(style => [style.id, style]));

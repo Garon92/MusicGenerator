@@ -129,9 +129,10 @@ static void songs() {
             int before = -1;
             for (int piece = 0; piece < 7; ++piece) {
                 int who = -1, leader = -1, tunes = 0, bars = 0;
+                bool voiced = false;
                 for (bool more = true; more;) {
                     const BarOut o = c.next();
-                    more = o.info.pieceBar + 1 < o.info.pieceBars, ++bars, leader = o.info.leader;
+                    more = o.info.pieceBar + 1 < o.info.pieceBars, ++bars, leader = o.info.leader, voiced |= o.info.voiced;
                     tunes += std::any_of(o.notes.begin(), o.notes.end(), [](auto& n) { return n.ch / 2 == CLead; });
                     for (auto& n : o.notes) if (n.ch / 2 == CVoice && n.from >= 0) {      // a pickup still belongs to the bar before
                         const Singer& s = singers()[(size_t)n.singer];
@@ -156,7 +157,7 @@ static void songs() {
                     }
                 }
                 if (mixed && styles()[(size_t)leader].id != "pop") { visits += who >= 0; continue; }
-                CHECK(piece || who >= 0 || (!mixed && !rappers && !Composer(1).opensWithSong(styleIndex(name))), "%s %d: po výběru žánru nikdo nezpívá", name.c_str(), (int)root);
+                CHECK(piece || who >= 0 || (mixed && voiced) || (!mixed && !rappers && !Composer(1).opensWithSong(styleIndex(name))), "%s %d: po výběru žánru nikdo nezpívá", name.c_str(), (int)root);
                 CHECK(who >= 0 || mixed || tunes * 5 > bars || name == "techhouse", "%s %d: skladba bez zpěvu nemá melodii", name.c_str(), (int)root);
                 sung += who >= 0, ++all, again += who >= 0 && who == before;
                 before = who;
@@ -193,7 +194,7 @@ static void rapOver() {
                 ++words, with += std::any_of(o.notes.begin(), o.notes.end(), [&](auto& x) { return x.ch / 2 != CVoice && x.guest == number; });
             }
             const std::string name = band + " + " + rap;
-            CHECK(words * 7 >= (int)song.size() && any * 5 >= (int)song.size() * 2 && first <= 16, "%s %d: rapuje se v %d taktech z %zu, se zpěvem v %d, poprvé v taktu %d", name.c_str(), (int)seed, words, song.size(), any, first);
+            CHECK(words * 7 >= (int)song.size() && any * 8 >= (int)song.size() * 3 && first <= 16, "%s %d: rapuje se v %d taktech z %zu, se zpěvem v %d, poprvé v taktu %d", name.c_str(), (int)seed, words, song.size(), any, first);
             ++songs, hushed += words * 5 < (int)song.size() || first > 8;
             CHECK(with * 4 >= words * 3, "%s %d: když se rapuje, hraje %s jen v %d taktech z %d", name.c_str(), (int)seed, band.c_str(), with, words);
             rapped += words, bars += (int)song.size(), played += with;

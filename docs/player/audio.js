@@ -42,10 +42,11 @@ export function player(receive) {
   }
 
   // cue: when the running music gives way. 'now', at its next 'beat' or at its next 'bar'.
-  function prepare(track, bar = 0, cue = 'beat') {
+  // choice: seeds that a new song can have and the words that were heard lately. The score says which one it is.
+  function prepare(track, bar = 0, cue = 'beat', choice) {
     try {
       if (!worker) {
-        worker = new Worker(new URL('./worker.js?v=1360', import.meta.url), {type: 'module'});
+        worker = new Worker(new URL('./worker.js?v=1370', import.meta.url), {type: 'module'});
         worker.onmessage = message;
         worker.onerror = reset;
       }
@@ -54,12 +55,12 @@ export function player(receive) {
       scoreReady = false;
       early = [];
       if (!run) output?.port.postMessage({clear: id - .5});
-      worker.postMessage({type: 'plan', id, seed: track.seed, gen: track.gen, mixes: track.changes ?? [[0, track.mix]], voices, bar, cue, run});
+      worker.postMessage({type: 'plan', id, seed: track.seed, ...choice, gen: track.gen, mixes: track.changes ?? [[0, track.mix]], voices, bar, cue, run});
     } catch (error) { reset(error); }
   }
 
   async function connect(ctx, target) {
-    await ctx.audioWorklet.addModule(new URL('./output.js?v=1360', import.meta.url));
+    await ctx.audioWorklet.addModule(new URL('./output.js?v=1370', import.meta.url));
     if (ctx !== context) return;
     output = new AudioWorkletNode(ctx, 'music-output', {numberOfInputs: 0, outputChannelCount: [2]});
     output.onprocessorerror = reset;

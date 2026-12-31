@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { circles, families, styles } from '../../docs/player/catalog.js';
 import { signs } from '../../docs/player/signs.js';
-import { castOf, overtaken, rotation } from '../../docs/player/cast.js';
-import { songs as repertoire } from '../../docs/player/songs.js';
+import { beatOf, castOf, overtaken, rotation } from '../../docs/player/cast.js';
+import { drive, songs as repertoire } from '../../docs/player/songs.js';
 import { apart, strokes } from '../../docs/player/orbit.js';
 import create from '../../docs/player/generator.js';
 
@@ -59,8 +59,9 @@ const entries = mix => mix.split(' ').flatMap((id, i, all) => i % 2 ? [] : [[id,
 
 async function prepare(mix) {
   const plan = compose(mix);
-  const [title, cast, instruments, ...bars] = plan.split('\n').slice(0, -1);
+  const [title, cast, instruments, said, ...bars] = plan.split('\n').slice(0, -1);
   assert.ok(title && bars.length > 1, `Missing song or bars for ${mix}`);
+  assert.match(said, /^(\d+ \d+( |$))*$/, `The words of ${mix}`);
   const [first, second = '-', third = '-'] = castOf(entries(mix), seed), company = [first, second, third].filter(id => id !== '-').length;
   assert.match(cast, new RegExp(`^${first} ${second} ${third} (voice|-)$`), `Other genres than the page shows for ${mix}`);
   const played = [0, 0, 0], away = [0, 0, 0], longest = [0, 0, 0];
@@ -159,19 +160,27 @@ function render(bar) {
 // The page draws those who play itself, bit by bit like the engine.
 for (const mix of mixes) {
   for (let piece = 1; piece < 2147483647; piece = piece * 3 + 7) {
-    const [first, second, third = '-'] = castOf(entries(mix), piece);
-    assert.equal(m.ccall('mg_cast', 'string', ['number', 'string'], [piece, mix]), `${first} ${second} ${third}`, `Seed ${piece}, ${mix}`);
+    const [first, second, third = '-'] = castOf(entries(mix), piece), beat = beatOf(entries(mix), piece);
+    assert.equal(m.ccall('mg_cast', 'string', ['number', 'string'], [piece, mix]), `${first} ${second} ${third} ${beat}`, `Seed ${piece}, ${mix}`);
   }
-  // They take turns in writing the songs as the shares say.
-  const turns = rotation(), leads = new Map();
+  // They take turns in writing the songs and in giving them their rhythm as the shares say, the rhythm among those who play.
+  const turns = rotation(), leads = new Map(), beats = new Map(), due = new Map(), shares = new Map(entries(mix));
   for (let i = 0; i < 20; i++) {
-    const piece = turns.seed(entries(mix)), [leader] = castOf(entries(mix), piece);
+    const piece = turns.seed(entries(mix)), cast = castOf(entries(mix), piece), beat = beatOf(entries(mix), piece);
     turns.heard(entries(mix), piece);
-    leads.set(leader, (leads.get(leader) ?? 0) + 1);
+    leads.set(cast[0], (leads.get(cast[0]) ?? 0) + 1);
+    beats.set(beat, (beats.get(beat) ?? 0) + 1);
+    for (const id of cast) due.set(id, (due.get(id) ?? 0) + shares.get(id) / cast.reduce((n, x) => n + shares.get(x), 0));
   }
-  for (const [id, share] of entries(mix)) assert.ok(Math.abs((leads.get(id) ?? 0) - share / 5) <= 1.5, `${id} writes ${leads.get(id)} of 20 songs in ${mix}`);
-  const asked = entries(mix).at(-1)[0];
-  assert.equal(castOf(entries(mix), turns.seed(entries(mix), asked))[0], asked, 'A new genre does not write its song');
+  for (const [id, share] of entries(mix)) {
+    assert.ok(Math.abs((leads.get(id) ?? 0) - share / 5) <= 1.5, `${id} writes ${leads.get(id)} of 20 songs in ${mix}`);
+    assert.ok(Math.abs((beats.get(id) ?? 0) - (due.get(id) ?? 0)) <= 2, `${id} has the beat of ${beats.get(id)} of 20 songs in ${mix}`);
+  }
+  const asked = entries(mix).at(-1)[0], fresh = turns.seeds(entries(mix), asked);
+  for (const piece of fresh) {
+    assert.equal(castOf(entries(mix), piece)[0], asked, 'A new genre does not write its song');
+    assert.equal(beatOf(entries(mix), piece), asked, 'A new genre has somebody else\'s rhythm');
+  }
 }
 // Other shares are another balance of the same song, until somebody has clearly more than its author. The same cases as in
 // engine/tests/duet.h.
@@ -223,6 +232,23 @@ for (const id of Object.keys(repertoire)) {
   assert.notEqual(play(false), first, `The same song twice in ${id}`);
   assert.notEqual(play(true), first, `The song of ${id} comes back at once`);
 }
+// Words are dealt like cards. The page offers several seeds and the engine takes the one whose words were heard the longest ago.
+for (const [mix, most] of [['rap 50 jazz 50', 1], ['trap 50 techno 50', 5], ['hiphop 40 metal 60', 1]]) {
+  const turns = rotation(), heard = [];
+  let soon = 0;
+  for (let i = 0; i < 16; i++) {
+    const seeds = turns.seeds(entries(mix), undefined, !i);
+    const piece = m.ccall('mg_pick', 'number', ['string', 'string', 'string'], [mix, seeds.join(' '), turns.lately().flat().join(' ')]);
+    assert.ok(seeds.includes(piece), `Seed ${piece} was not offered for ${mix}`);
+    const words = (compose(mix, { piece }).split('\n')[3].match(/\d+ \d+/g) ?? []).map(word => word.split(' ').map(Number));
+    turns.heard(entries(mix), piece, words);
+    const last = heard.slice(-4).flat();
+    soon += words.length > 0 && words.filter(word => last.includes(word.join())).length * 2 > words.length;
+    heard.push(words.map(word => word.join()));
+  }
+  assert.ok(heard.filter(words => words.length).length >= 12, `Nobody raps in ${mix}`);
+  assert.ok(soon <= most, `The same words come back after less than five songs ${soon} times in 16 songs of ${mix}`);
+}
 for (const [id, voice] of [['salsa', 'vox_salsaa'], ['fado', 'vox_fadoa']]) {
   const [, cast, instruments] = compose(id + ' 100', { piece: rotation().seed([[id, 100]], undefined, true) }).split('\n');
   assert.ok(cast.endsWith(' voice') && instruments.includes(voice), `The first song of ${id}: ${cast}, ${instruments}`);
@@ -230,7 +256,7 @@ for (const [id, voice] of [['salsa', 'vox_salsaa'], ['fado', 'vox_fadoa']]) {
 // Shares changed on the way keep what has been played. Older songs stay as they were.
 {
   const mix = 'rock 60 orchestra 40', plain = compose(mix).split('\n'), other = compose(mix, { changes: '16 rock 55 orchestra 45' }).split('\n');
-  assert.deepEqual(other.slice(3, 19), plain.slice(3, 19), 'A later change reached the bars before it');
+  assert.deepEqual(other.slice(4, 20), plain.slice(4, 20), 'A later change reached the bars before it');
   assert.equal(compose(mix, { changes: '0 rock 50 orchestra 50' }), '', 'Two changes in one bar');
   assert.equal(compose(mix, { generation: newest + 1 }), '', 'A song from the future');
   const old = compose(mix, { generation: 12 }).split('\n');
@@ -240,7 +266,7 @@ for (const [id, voice] of [['salsa', 'vox_salsaa'], ['fado', 'vox_fadoa']]) {
 }
 // The voice switch: the same song, without the recordings of the people in it.
 for (const mix of ['hiphop 100', 'jazz 55 rap 45', 'techno 100']) {
-  const [, cast, banks, ...bars] = compose(mix).split('\n'), [, still, silent, ...others] = compose(mix, { voices: false }).split('\n');
+  const [, cast, banks, , ...bars] = compose(mix).split('\n'), [, still, silent, , ...others] = compose(mix, { voices: false }).split('\n');
   assert.equal(cast.endsWith(' voice'), mix !== 'techno 100', `Who raps in ${mix}`);
   assert.equal(still, cast, 'The switch would vanish with the voice');
   assert.ok(/\bvox_/.test(banks) === (mix !== 'techno 100') && !/\bvox_/.test(silent), `Voices to load for ${mix}`);

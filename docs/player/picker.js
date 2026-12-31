@@ -1,4 +1,4 @@
-import {byId, families, featured, lights, moods, most, neon, sameMix, sign, styles} from './genres.js?v=1360';
+import {byId, families, featured, lights, moods, most, neon, sameMix, sign, styles} from './genres.js?v=1370';
 
 const $ = id => document.getElementById(id);
 const fold = text => text.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');

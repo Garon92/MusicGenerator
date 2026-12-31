@@ -126,6 +126,8 @@ inline std::vector<float> only(int genre) {
 }
 inline bool byHand(const Settings& s) { return std::any_of(std::begin(s.band), std::end(s.band), [](int i) { return i >= 0; }); }
 using Shares = std::vector<std::pair<int, float>>;
+// What a stroke adds to how hard a kit is played. The foot and the snare are most of it.
+inline float poundOf(int chan, float vel) { return vel * vel * (chan == CKick ? 1.f : chan == CSnare ? .6f : .15f); }
 inline Shares sharesOf(const Shares& list) {
     Shares w;
     float sum = 0;

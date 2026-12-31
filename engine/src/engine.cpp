@@ -482,6 +482,7 @@ void Engine::compose(bool early) {
         bool warm = warmRadio() && (radio->banks.empty() || radio->seed != radioSeed());
         bool preload = left == 12 || left == 4 || ((scheduled || edited) && left < 12);
         if (preload) ahead = Composer::banks(composer.settings(), composer.seedOf(composer.pieceIndex() + 1));
+        else composer.ponder();
         const int next = composer.expected();
         const bool relief = next != nextGuest || (b.info.guest != guestNow && b.info.pieceBar > 0);
         nextGuest = next, guestNow = b.info.guest;

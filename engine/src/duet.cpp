@@ -41,7 +41,27 @@ Cast castOf(const std::vector<std::pair<int, float>>& styles_, uint64_t seed) {
         else if (t < last) last = t, c.third = i;
     }
     c.share = c.guest >= 0 ? b / (a + b) : 0;
+    c.beat = beatOf(styles_, c, seed);
     return c;
+}
+// Whose rhythm a piece moves in: one more race of the shares, among those who are here. The kick, the snare and the bass
+// are what one knows a genre by, more than by its chords, so the beat has to belong to all of them in their turn. Whoever
+// has hardly a share joins the beat of the others.
+int beatOf(const std::vector<std::pair<int, float>>& styles_, const Cast& present, uint64_t seed) {
+    const Shares w = sharesOf(styles_);
+    float whole = 0;
+    for (const int genre : {present.leader, present.guest, present.third}) whole += genre >= 0 ? shareIn(w, genre) : 0.f;
+    double first = std::numeric_limits<double>::infinity();
+    int winner = present.leader;
+    for (const int genre : {present.leader, present.guest, present.third}) {
+        if (genre < 0 || whole <= 0) continue;
+        const float x = shareIn(w, genre) / whole, weight = x * clamp01((x - .08f) / .12f);
+        if (weight <= 0) continue;
+        Rng r(combine(combine(seed, hashStr("beat")), hashStr(styles()[(size_t)genre].id)));
+        const double t = -std::log(std::max((double)r.f(), 1e-7)) / (double)weight;
+        if (t < first) first = t, winner = genre;
+    }
+    return winner;
 }
 
 // Who has just been asked for: a genre added to the ones that were there, or one that was given the largest share.
@@ -81,9 +101,36 @@ Cast Composer::turnOf(int piece, const Settings& s) const {
     if (newest < BandGeneration) return c;
     most = -9;
     for (auto& [i, x] : w) if (i != c.leader && i != c.guest) if (const float d = due(calls, i, x / others); d > most) most = d, c.third = i;
+    if (newest < DealGeneration) return c;
+    // The beat has accounts of its own: one for all pieces and one for those of each writer, so that every pair of them comes
+    // round. Mostly it stays with whoever writes: a genre is known by its drums first, and then by its chords. Whoever has
+    // just been asked for has it for sure, and the drums that carry the others best come first.
+    float whole = 0;
+    for (const int genre : {c.leader, c.guest, c.third}) whole += genre >= 0 ? shareIn(w, genre) : 0.f;
+    if (claimed(s) == c.leader && shareIn(w, c.leader) > .08f * whole) { c.beat = c.leader; return c; }
+    most = -9;
+    for (const int genre : {c.leader, c.guest, c.third}) {
+        if (genre < 0) continue;
+        const auto all = turnsOfBeat.find({-1, genre}), his = turnsOfBeat.find({c.leader, genre});
+        const float x = shareIn(w, genre) / whole;
+        if (x <= .08f) continue;
+        const float d = x + (all == turnsOfBeat.end() ? .3f * driveOf(genre) : all->second) + (his == turnsOfBeat.end() ? 0.f : .5f * his->second) + (genre == c.leader ? .5f : 0.f) +
+            .03f * Rng(combine(combine(root, (uint64_t)piece), (uint64_t)genre + 1000)).f();
+        if (d > most) most = d, c.beat = genre;
+    }
     return c;
 }
-uint64_t Composer::seedOf(int piece, const Settings& s) const {
+// Songs of a single genre are dealt out by the count of the listening (songAt). Everything else is drawn.
+bool Composer::speaks(const Settings& s, int generation) {
+    const auto list = sharesOf(s.styles);
+    return !byHand(s) && std::any_of(list.begin(), list.end(), [&](auto& x) {
+        return std::any_of(singers().begin(), singers().end(), [&](auto& who) { return (list.size() > 1 || !who.sings()) && who.performs(styles()[(size_t)x.first].id, generation); });
+    });
+}
+// Where the search for the seed of a piece begins, and what it has to bring.
+Composer::Search Composer::searchFor(int piece, const Settings& s) const {
+    Search l;
+    l.piece = piece, l.before = pieceSeed, l.heard = heardLately.size(), l.chosen = chosen, l.asked = s, l.wanted = want;
     // The last bits of a seed count the pieces of one listening, so that the words and the line-ups can be dealt out like
     // cards. Before LineUpGeneration only where somebody performs.
     const bool deals = newest >= LineUpGeneration || (newest >= VoiceGeneration && std::any_of(s.styles.begin(), s.styles.end(), [this](auto& x) {
@@ -91,38 +138,70 @@ uint64_t Composer::seedOf(int piece, const Settings& s) const {
     }));
     const uint64_t asked = newest >= SongGeneration && (piece <= 0 || chosen || s.styles != want.styles) ? kAsked : 0;
     const Shares list = sharesOf(s.styles);
-    const bool alone = newest < GuestGeneration || byHand(s) || list.size() < 2;
-    const Cast wanted = alone ? Cast{} : turnOf(piece, s);
+    l.alone = newest < GuestGeneration || byHand(s) || list.size() < 2;
+    l.cast = l.alone ? Cast{} : turnOf(piece, s);
     uint64_t count = (started && newest >= RepertoireGeneration ? (uint64_t)dealt : combine(root, hashStr("deal")) & kDeals) + (uint64_t)piece;
     const bool goes = started && generation >= LineUpGeneration;
     bool over = count > kDeals;
     if (deals && asked && newest >= RepertoireGeneration && !list.empty())
-        count = (uint64_t)placeFor(alone ? list.front().first : wanted.leader, s, (int)(count & kDeals), piece);
+        count = (uint64_t)placeFor(l.alone ? list.front().first : l.cast.leader, s, (int)(count & kDeals), piece);
     // After the last place of the round comes the first one again, and it can have the song that has just been sung.
     else if (deals && newest >= BandGeneration && !list.empty())
-        if (const int song = songAt(alone ? list.front().first : wanted.leader, s, (int)(count & kDeals)); song >= 0 && singers()[(size_t)song].sings() &&
+        if (const int song = songAt(l.alone ? list.front().first : l.cast.leader, s, (int)(count & kDeals)); song >= 0 && singers()[(size_t)song].sings() &&
             std::any_of(sungLately.begin(), sungLately.end(), [&](auto& x) { return x.first == song && x.second == piece - 1; })) ++count;
     // After the last place the scores are dealt from another pack. The round of line-ups goes on.
     over |= count > kDeals;
     uint64_t kept = goes ? pieceSeed : combine(root, hashStr("listening"));
     if (goes && over) kept = (kept & kRound << kRoundAt) | (combine(root, combine(hashStr("pack"), (uint64_t)piece)) & kPack << kPackAt);
-    auto counted = [&](uint64_t seed) {
-        if (!deals) return seed;
-        if (newest >= SongGeneration) seed = (seed & ~kAsked) | asked;
-        if (newest >= LineUpGeneration) seed = (seed & ~kKept) | (kept & kKept);
-        return (seed & ~kDeals) | (count & kDeals);
-    };
-    const uint64_t drawn = combine(root, (uint64_t)piece + 1), base = counted(drawn);
-    if (alone) return base;
-    uint64_t half = 0;
-    for (uint64_t k = 0; k < 900; ++k) {
-        const uint64_t seed = k ? counted(combine(drawn, k)) : base;
-        const Cast c = castOf(s.styles, seed);
-        if (c.leader != wanted.leader) continue;
-        if (newest < BandGeneration ? c.guest == wanted.guest : std::minmax(c.guest, c.third) == std::minmax(wanted.guest, wanted.third)) return seed;
-        if (!half) half = seed;
+    if (deals) l.mask = kDeals | (newest >= SongGeneration ? kAsked : 0) | (newest >= LineUpGeneration ? kKept : 0);
+    l.bits = ((count & kDeals) | asked | (kept & kKept)) & l.mask;
+    l.drawn = combine(root, (uint64_t)piece + 1);
+    l.pick.best = (l.drawn & ~l.mask) | l.bits;
+    l.speaks = newest >= DealGeneration && !heardLately.empty() && speaks(s, newest);
+    return l;
+}
+// Goes on with the search until so many seeds have been compared in all.
+void Composer::look(Search& l, int tries) const {
+    for (; !l.pick.done && l.pick.tried < tries && l.step < 900; ++l.step) {
+        const uint64_t seed = l.step ? (combine(l.drawn, l.step) & ~l.mask) | l.bits : l.pick.best;
+        if (!l.alone) {
+            const Cast c = castOf(l.asked.styles, seed);
+            if (c.leader != l.cast.leader || (newest >= DealGeneration && c.beat != l.cast.beat)) continue;
+            if (newest < BandGeneration ? c.guest != l.cast.guest : std::minmax(c.guest, c.third) != std::minmax(l.cast.guest, l.cast.third)) {
+                if (!l.pick.tried && !l.half) l.half = seed;
+                continue;
+            }
+        }
+        if (l.speaks) weigh(l.pick, seed, l.asked, heardLately, l.piece);
+        else l.pick = {1, 0, seed, true};
     }
-    return half ? half : base;
+    if (l.step >= 900 && !l.pick.tried && l.half) l.pick.best = l.half;
+    if (l.pick.tried >= kTries || l.step >= 900) l.pick.done = true;
+}
+Composer::Search& Composer::searching(int piece, const Settings& s) const {
+    auto same = [&](const Search& l) { return l.piece == piece && l.before == pieceSeed && l.heard == heardLately.size() && l.chosen == chosen && l.asked == s && l.wanted == want; };
+    if (same(searches[0])) return searches[0];
+    std::swap(searches[0], searches[1]);
+    if (!same(searches[0])) searches[0] = searchFor(piece, s);
+    return searches[0];
+}
+// Whoever loads the instruments of the next piece asks for its seed several times and has to get the same one.
+uint64_t Composer::seedOf(int piece, const Settings& s) const {
+    if (newest < DealGeneration) {
+        Search l = searchFor(piece, s);
+        look(l, 1);
+        return l.pick.best;
+    }
+    Search& l = searching(piece, s);
+    look(l, kEnough);
+    l.pick.done = true;
+    return l.pick.best;
+}
+// A little of it in every bar, so that a slow phone never has to do it all at once.
+void Composer::ponder() const {
+    if (newest < DealGeneration || !started) return;
+    Search& l = searching(pieceNo + 1, want);
+    look(l, l.pick.tried + 2);
 }
 bool Composer::turnsOver(const Settings& s) const {
     if (!started || generation < GuestGeneration || byHand(s) || !knows(sharesOf(s.styles), cast.leader)) return false;
@@ -181,6 +260,18 @@ void Composer::castPiece() {
     for (auto& [i, x] : w) {
         credit[(size_t)i] = clampf(credit[(size_t)i] + x - (i == cast.leader ? 1.f : 0.f), -2, 2);
         if (i != cast.leader) calls[(size_t)i] = clampf(calls[(size_t)i] + chairs * x / others - (i == cast.guest || i == cast.third ? 1.f : 0.f), -2, 2);
+    }
+    if (generation >= DealGeneration) {
+        std::erase_if(turnsOfBeat, [&](auto& x) { return (x.first.first >= 0 && !knows(w, x.first.first)) || !knows(w, x.first.second); });
+        float whole = 0;
+        for (const int genre : {cast.leader, cast.guest, cast.third}) whole += genre >= 0 ? shareIn(w, genre) : 0.f;
+        for (const int genre : {cast.leader, cast.guest, cast.third}) if (genre >= 0) {
+            const float change = shareIn(w, genre) / whole - (genre == cast.beat ? 1.f : 0.f);
+            for (const int writer : {-1, cast.leader}) {
+                float& owed = turnsOfBeat.try_emplace({writer, genre}, writer < 0 ? .3f * driveOf(genre) : 0.f).first->second;
+                owed = clampf(owed + change, -2, 2);
+            }
+        }
     }
     fresh = -1;
     written = have.styles;

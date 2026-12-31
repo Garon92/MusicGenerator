@@ -37,8 +37,10 @@ Spelling spellingOf(const Style& s) {
 // cards: the next piece goes on where this one ends, and nothing comes back before everything has been heard.
 // A hand is about as much as one piece needs.
 std::vector<int> Composer::deal(const std::vector<int>& all, uint64_t pack, int hand) const {
-    const int count = (int)all.size(), at = (int)(pieceSeed & kDeals) * hand;
+    const int count = (int)all.size();
     if (count < 2) return all;
+    // Since DealGeneration any order may come, and whoever looks for the next piece takes one whose words are the least worn.
+    const int at = generation >= DealGeneration ? Rng(combine(combine(pieceSeed, hashStr("verses")), pack)).i(8 * count) : (int)(pieceSeed & kDeals) * hand;
     std::vector<int> out;
     for (int round = at / count, from = at % count; (int)out.size() < count; ++round, from = 0) {
         auto cards = all;
@@ -93,7 +95,9 @@ Composer::Vocal Composer::audition(int genre, bool visitor, bool amid) const {
     }
     if (fit.empty()) return v;
     // Steps of the golden section round the list: everybody comes as often as he deserves, hardly ever twice in a row.
-    const double place = (double)(pieceSeed & kDeals) * .6180339887 + (visitor ? .37 : .13);
+    // Somebody who raps is drawn since DealGeneration, and the words that were heard lately decide between the seeds.
+    const bool drawn = generation >= DealGeneration && std::any_of(fit.begin(), fit.end(), [&](auto& f) { return !all[(size_t)f.singer].sings(); });
+    const double place = drawn ? (double)Rng(combine(combine(pieceSeed, hashStr("voice")), (uint64_t)visitor)).f() : (double)(pieceSeed & kDeals) * .6180339887 + (visitor ? .37 : .13);
     // Once everybody has sung his song the band plays one on its own, so that no song comes back too soon.
     const auto songs = std::count_if(fit.begin(), fit.end(), [&](auto& f) { return all[(size_t)f.singer].sings(); });
     // The fewer songs a genre has, the more it plays without words, so that each comes about every fourth time. Whoever
@@ -160,6 +164,11 @@ void Composer::castSingers(float tempo, bool amid) {
     }
     if (generation < VoiceGeneration || clock.on || metre != 4 || spec.blend || spec.pinned()) return;
     vocal[0] = audition(cast.leader >= 0 ? cast.leader : spec.lead, false);
+    // A genre with only one or two who rap in it borrows somebody who is as fast.
+    if (generation >= DealGeneration && cast.leader >= 0 && raps(cast.leader) && have.bpm <= 0) {
+        const Style& band = book()[(size_t)cast.leader];
+        if (const Vocal other_ = drawVoice(true, -1, band.bpmLo * .95f, band.bpmHi * 1.05f); other_.singer >= 0) vocal[0] = other_;
+    }
     if (const Vocal* v = stayer(cast.leader)) vocal[0] = *v;
     const float own = spec.bpm;
     if (vocal[0].singer < 0) met = meets(own) / own;
@@ -202,14 +211,25 @@ bool Composer::raps(int genre) const {
     return genre >= 0 && std::any_of(singers().begin(), singers().end(), [&](const Singer& s) { return !s.sings() && s.performs(book()[(size_t)genre].id, generation); });
 }
 // The tempo at which everybody is at home, or nearly: one that the genre which wrote the piece knows, close to those of the
-// others in their own count and to one at which somebody can rap or sing.
-float Composer::agrees(float own, int rap) const {
+// others in their own count and to one at which somebody can rap or sing. whose: he has been chosen already.
+float Composer::agrees(float own, int rap, const Vocal* whose) const {
     const Style& band = book()[(size_t)cast.leader];
     const float lowest = std::min(own, band.bpmLo * .97f), highest = std::max(own, band.bpmHi * 1.03f);
     float best = own, least = 1e9f;
+    const auto tunes = whose && whose->singer >= 0 && !singers()[(size_t)whose->singer].sings() ? songsFor(whose->genre) : std::vector<float>();
     for (float t = lowest; t <= highest; t *= 1.005f) {
         float cost = .5f * std::fabs(std::log2(t / own));
         for (const int genre : {cast.guest, cast.third}) if (genre >= 0) cost += std::max(0.f, strain(genre, t * paceAt(genre, t)) - .06f) + (paceAt(genre, t) == 1 ? 0.f : .04f);
+        if (whose && whose->singer >= 0) {
+            const Singer& s = singers()[(size_t)whose->singer];
+            const float off = std::fabs(std::log2(t * whose->stride / s.bpm));
+            cost += s.sings() ? off < .06f ? 0.f : off < .9f * kSung ? .03f : 9.f : 2.5f * std::max(0.f, off - .08f) + (off > kFar ? 9.f : 0.f);
+            float song = tunes.empty() ? 0.f : .12f;           // whether somebody can sing the chorus to it
+            for (const float x : tunes) if (const float far = std::fabs(std::log2(t / x)); far < .9f * kSung) song = std::min(song, far < .06f ? 0.f : .03f);
+            cost += song;
+            if (cost < least - 1e-5f) least = cost, best = t;
+            continue;
+        }
         float word = rap >= 0 ? 1.f : .06f, song = .06f;
         for (auto& s : singers()) for (const float stride : {1.f, 2.f, .5f}) {
             const float off = std::fabs(std::log2(t * stride / s.bpm));
@@ -249,6 +269,75 @@ Composer::Vocal Composer::anybody(int genre) const {
     v.singer = fit[who].singer, v.stride = fit[who].stride;
     return v;
 }
+// The tempos at which somebody from another genre of the piece than this one can sing, in beats of the band.
+std::vector<float> Composer::songsFor(int but) const {
+    std::vector<float> l;
+    if (have.key >= 0 || have.mode >= 0) return l;
+    for (auto& s : singers()) {
+        if (!s.sings() || generation < s.since || generation > s.until) continue;
+        bool known = false;
+        for (const int g : {cast.leader, cast.guest, cast.third}) known |= g >= 0 && g != but && s.knows(book()[(size_t)g].id);
+        if (known) for (const float stride : {1.f, 2.f, .5f}) l.push_back(s.bpm / stride);
+    }
+    return l;
+}
+// Since DealGeneration whoever performs is drawn before the tempo, from everybody whom the genre of the piece can reach
+// with one that it knows. Otherwise the same two or three would come in all songs of a mix, those who fit the one tempo
+// at which its genres meet. but: this genre has somebody already.
+Composer::Vocal Composer::drawVoice(bool raps_, int but, float lowest, float highest) const {
+    struct Fit { int singer, genre; float stride, weight; };
+    std::vector<Fit> fit;
+    std::vector<int> songs;
+    std::vector<float> tunes;
+    float sum = 0;
+    int asked = -1;
+    const auto& all = singers();
+    for (size_t i = 0; i < all.size(); ++i) {
+        const Singer& s = all[i];
+        if (s.sings() == raps_ || generation < s.since || generation > s.until || (!raps_ && (have.key >= 0 || have.mode >= 0))) continue;
+        int genre = -1;
+        float liking = 0;
+        for (const int g : {cast.leader, cast.guest, cast.third}) if (g >= 0 && g != but && (!raps_ || raps(g))) {
+            const std::string_view name = book()[(size_t)g].id;
+            const float x = (.35f + portion(numberOf(g))) * (s.knows(name) ? std::pow(raps_ ? .7f : .75f, (float)distance(s, name)) : raps_ ? .25f : 0.f);
+            if (x > liking) liking = x, genre = g;
+        }
+        if (genre < 0) continue;
+        Fit best{(int)i, genre, 1, 0};
+        for (const float stride : {1.f, 2.f, .5f}) {
+            const float t = clampf(s.bpm / stride, lowest, highest), off = std::fabs(std::log2(t * stride / s.bpm));
+            if (off > (!raps_ ? .9f * kSung : cast.guest < 0 ? .03f : kFar)) continue;
+            float cost = off * off / .02f;
+            for (const int g : {cast.guest, cast.third}) if (g >= 0) cost += 3 * std::max(0.f, strain(g, t * paceAt(g, t)) - .08f);
+            if (const float x = liking * std::exp(-cost) * (stride == 1 ? 1.f : .6f); x > best.weight) best.weight = x, best.stride = stride;
+        }
+        if (best.weight <= 0) continue;
+        // Verses that somebody raps and a chorus that somebody from another genre sings are the best of both.
+        if (raps_ && cast.guest >= 0) {
+            if (genre != asked) asked = genre, tunes = songsFor(genre);
+            const float right = s.bpm / best.stride, from = std::max(lowest, right * std::exp2(-kFar)), to = std::min(highest, right * std::exp2(kFar));
+            for (const float x : tunes) if (std::fabs(std::log2(clampf(x, from, to) / x)) < .9f * kSung) { best.weight *= 3; break; }
+        }
+        fit.push_back(best), sum += best.weight, songs.push_back((int)i);
+    }
+    Vocal v;
+    if (fit.empty()) return v;
+    Rng r(combine(combine(pieceSeed, hashStr("voice")), (uint64_t)raps_));
+    // Now and then the band has a piece for itself, the more often the fewer songs there are. Not right after somebody has
+    // chosen the genres, and seldom when somebody raps in it anyway.
+    const float alone = raps_ || pieceSeed & kAsked ? 0.f : sum * (float)std::max(1, 4 - (int)songs.size()) / (float)songs.size() * (but >= 0 ? .3f : 1.f);
+    float x = r.f() * (sum + alone);
+    if (x >= sum) return v;
+    size_t who = 0;
+    while (who + 1 < fit.size() && x >= fit[who].weight) x -= fit[who++].weight;
+    v.singer = fit[who].singer, v.genre = fit[who].genre, v.stride = fit[who].stride;
+    if (!raps_) {
+        Lottery step(combine(pieceSeed, hashStr("pitch")));
+        for (int k = -2; k <= 2; ++k) step.add((uint64_t)(k + 2), k == 0 ? 1.f : std::abs(k) == 1 ? .8f : .45f);
+        v.shift = (float)(step.winner - 2), v.version = r.i(8);
+    }
+    return v;
+}
 // Somebody who raps does it over the whole band, whichever genre he comes from, and when a song of another one fits his
 // tempo its singer has the chorus. Without a rapper it is the first of the genres that has a song for this piece.
 void Composer::castVoices(float tempo, bool amid) {
@@ -258,6 +347,14 @@ void Composer::castVoices(float tempo, bool amid) {
     int rap = -1;
     auto speaks = [&](int genre) { const Vocal* v = stayer(genre); return v && !singers()[(size_t)v->singer].sings(); };
     if (words) for (const bool already : {true, false}) for (const int genre : genres) if (rap < 0 && raps(genre) && speaks(genre) == already) rap = genre;
+    if (generation >= DealGeneration && words && tempo <= 0 && !amid) {
+        const Style& band = book()[(size_t)cast.leader];
+        const bool set = have.bpm > 0;
+        vocal[0] = drawVoice(rap >= 0, -1, set ? own : std::min(own, band.bpmLo * .97f), set ? own : std::max(own, band.bpmHi * 1.03f));
+        if (!set) met = agrees(own, rap, &vocal[0]) / own, spec.bpm = own * met;
+        if (vocal[0].singer >= 0 && !singers()[(size_t)vocal[0].singer].sings()) vocal[1] = drawVoice(false, vocal[0].genre, spec.bpm, spec.bpm);
+        return;
+    }
     if (tempo <= 0) met = have.bpm > 0 ? 1.f : agrees(own, rap) / own;
     spec.bpm = tempo > 0 ? tempo : own * met;
     if (!words) return;
@@ -270,6 +367,44 @@ void Composer::castVoices(float tempo, bool amid) {
         v = audition(genre, rap >= 0 || amid || genre != cast.leader, amid);
     }
     if (rap < 0 && tempo <= 0) spec.bpm = paced(own);
+}
+// ---- the same words not too soon again
+
+std::vector<Composer::Said> Composer::said() const {
+    std::vector<Said> l;
+    for (auto& t : turns) l.push_back({vocal[t.who].singer, t.block, t.bars, pieceNo});
+    return l;
+}
+// Only the beginning of a piece has to be written for that, which takes less than one of its bars.
+std::vector<Composer::Said> Composer::wordsOf(const Settings& s, uint64_t seed) {
+    Composer c(seed);
+    c.set(s), c.replay(seed, -1, SkippedIntro);
+    c.newPiece();
+    return c.said();
+}
+// Words heard in the piece before are the worst. After a dozen pieces nobody minds. The same voice with other words is a small thing.
+float Composer::worn(const std::vector<Said>& words, const std::vector<Said>& heard, int piece) {
+    float sum = 0, bars = 0;
+    for (auto& w : words) {
+        int text = 99, voice = 99;
+        for (auto& h : heard) if (h.singer == w.singer) voice = std::min(voice, piece - h.piece), text = h.block == w.block ? std::min(text, piece - h.piece) : text;
+        auto fades = [](int age, float half) { return age > 24 ? 0.f : std::exp2(-(float)std::max(0, age - 1) / half); };
+        sum += (float)w.bars * std::max(fades(text, 3), .3f * fades(voice, 1.2f)), bars += (float)w.bars;
+    }
+    return bars > 0 ? sum / bars : 0.f;
+}
+// The first seed says whether there are words at all and whether any of them are sung, or else the few songs would lose to
+// the many verses. When the best of the others would only repeat what has just been heard, the band has the piece for
+// itself, but not twice in a row, and not when somebody has just chosen these genres.
+void Composer::weigh(Pick& p, uint64_t seed, const Settings& s, const std::vector<Said>& heard, int piece) {
+    const bool silent = std::none_of(heard.begin(), heard.end(), [&](auto& x) { return x.piece == piece - 1; }), wanted = silent || seed & kAsked;
+    const auto words = wordsOf(s, seed);
+    const bool first = !p.tried++, sung = std::any_of(words.begin(), words.end(), [](auto& x) { return singers()[(size_t)x.singer].sings(); });
+    if (first) p.sung = sung;
+    if (first && words.empty() && !wanted) { p.best = seed, p.done = true; return; }
+    const float cost = words.empty() ? wanted ? .9f : .45f : worn(words, heard, piece) + (p.sung && !sung ? .35f : 0.f);
+    if (first || cost < p.least - .01f) p.least = cost, p.best = seed;
+    p.done = p.least < .03f;
 }
 // Who has the word in a bar of the piece: a rapper in the verses and a singer in the choruses, two rappers verse by verse.
 int Composer::speakerAt(int at) const {
@@ -473,6 +608,9 @@ void Composer::planWords() {
     }
     if (one && generation >= AccordGeneration) thinWords();
     compSong();
+    if (generation < DealGeneration) return;
+    std::erase_if(heardLately, [&](auto& x) { return x.piece == pieceNo || x.piece < pieceNo - 24; });
+    for (auto& w : Composer::said()) heardLately.push_back(w);
 }
 // The guest or the shares have changed in the middle of a piece, and the board with them.
 void Composer::wordsAgain() {
