@@ -22,6 +22,7 @@ varhany, basy a syntezátory už nepřidávají falešné tóny a špičky nepř
 Rappeři a zpěváci jsou víc vepředu, tak jako na nahrávkách svého žánru, a každý žánr si i v mixu nechá svou barvu zvuku.
 **Basy** jdou hlouběji a v žánrech i mixech, ke kterým patří, je jich víc. Dostane-li v mixu při posunu **podílů** některý žánr jasně nejvíc,
 začne od dalšího taktu rovnou jeho skladba.
+Verze 1.34.1 k tomu vrátila charakter šesti žánrům, kterým nový zvuk ubral: hip-hopu, country, dixielandu, sertaneju, highlife a cumbii.
 
 **Verze 1.33** naučila žánry v mixu **poslouchat se navzájem**. Rytmus mají společný: osm taktů ho udává jeden žánr,
 ostatní ho hrají svým zvukem a potom ho převezme jiný. Pod slovy celá kapela ubere, a když se rapper nadechne, odpoví mu.
@@ -299,7 +300,7 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.34.0** používá pro nové skladby [20. generaci skladatele](engine/src/compose.h).
+**Verze 1.34.1** používá pro nové skladby [20. generaci skladatele](engine/src/compose.h).
 Kdo ve skladbě rapuje nebo zpívá, kdy a jak mu kapela udělá místo, určuje [vocals.cpp](engine/src/vocals.cpp).
 Co mu mezi verši odpoví, píše [replies.cpp](engine/src/replies.cpp).
 Kapelu z několika žánrů skládá [together.cpp](engine/src/together.cpp) a jak se její hráči navzájem poslouchají, je v [accord.cpp](engine/src/accord.cpp). Hlasitost hráčů v ní vychází z [měření](tools/balance/README.md).
@@ -514,6 +515,7 @@ organs, basses and synthesizers add no false tones, and no peak goes over the ce
 Rappers and singers stand further in front of the band, as they do on recordings of their genre, and every genre keeps its own tone in a mix.
 The **bass** goes deeper, and there is more of it in the genres and mixes it belongs to. When moving the **shares** of a mix gives one genre clearly the most,
 a piece of its own starts from the next bar.
+Version 1.34.1 gives six genres their character back that the new sound had taken away: hip-hop, country, dixieland, sertanejo, highlife and cumbia.
 
 Version 1.33 teaches the genres of a mix to **listen to one another**. They share one rhythm: for eight bars one genre gives it and
 the others play it with their own sound, then another one takes over. Under words the whole band holds back, and when the rapper
@@ -658,7 +660,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.34.0** uses [composer generation 20](engine/src/compose.h) for new pieces, with [rappers and singers](engine/src/vocals.cpp),
+Version **1.34.1** uses [composer generation 20](engine/src/compose.h) for new pieces, with [rappers and singers](engine/src/vocals.cpp),
 [seats the genres of a mix in one band](engine/src/together.cpp) and [makes them listen to one another](engine/src/accord.cpp). The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in
