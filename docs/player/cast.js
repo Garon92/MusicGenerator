@@ -1,4 +1,4 @@
-import {songs} from './songs.js?v=1341';
+import {songs} from './songs.js?v=1350';
 
 // Which genres play the next song together. The engine draws them from the seed and the shares, so the draw is repeated
 // here bit by bit (castOf in engine/src/duet.cpp) and a seed is looked for that gives the right ones.
@@ -46,10 +46,12 @@ export function overtaken(author, written, before, after) {
 
 /** Deals the songs so that the shares hold over a handful of them. The last five bits of a seed count the songs of one
  * listening: whoever raps deals out his verses by them like cards, so that they come back as late as possible (vocals.cpp).
- * The sixth says that these genres have just been chosen. */
+ * The sixth says that these genres have just been chosen. The next four stay the same, they say where the round of
+ * line-ups began, so that every song has another band than the one before. After them comes the pack that beats and chords
+ * are dealt from, a new one after 32 songs (Composer::seedOf in duet.cpp, lineUp and card in blend.cpp). */
 export function rotation() {
-  const owed = new Map(), calls = new Map();
-  let count = Math.floor(Math.random() * 32), lately = [];
+  const owed = new Map(), calls = new Map(), dice = n => Math.floor(Math.random() * n), round = dice(16);
+  let count = dice(32), lately = [], packs = [dice(256), dice(256)];
   // Whoever has just chosen a genre hears it sung, unless he has just heard its songs (Composer::placeFor).
   const place = leader => {
     let rest;
@@ -68,8 +70,8 @@ export function rotation() {
     /** A seed whose song is written by `asked`, or by the one whose turn it is. */
     seed(mix, asked, chosen) {
       const leader = mix.length < 2 ? mix[0]?.[0] : mix.some(([id]) => id === asked) ? asked : due(mix, owed, 1)[0];
-      const at = (chosen ? 32 : 0) + (chosen ? place(leader) : next(leader)) % 32;
-      const random = () => (Math.floor(Math.random() * 0x1FFFFFF) + 1) * 64 + at;
+      const at = chosen ? place(leader) : next(leader), kept = packs[+(at > 31)] * 1024 + round * 64 + (chosen ? 32 : 0) + at % 32;
+      const random = () => (dice(8191) + 1) * 262144 + kept;
       if (mix.length < 2) return random();
       const others = mix.filter(([id]) => id !== leader);
       const wanted = due(others, calls, 1 / (1 - share(mix, leader))).slice(0, 2);
@@ -85,6 +87,7 @@ export function rotation() {
     /** A song has begun. */
     heard(mix, seed) {
       count = seed % 32 + 1;
+      if (Math.floor(seed / 1024) % 256 === packs[1]) packs = [packs[1], dice(256)];
       const [leader, ...rest] = castOf(mix, seed);
       lately = [...lately, songs[leader]?.[seed % 32] ?? -1].slice(-3);
       const settle = (debts, list, weight, ids) => {

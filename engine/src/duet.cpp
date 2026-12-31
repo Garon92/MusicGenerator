@@ -84,25 +84,32 @@ Cast Composer::turnOf(int piece, const Settings& s) const {
     return c;
 }
 uint64_t Composer::seedOf(int piece, const Settings& s) const {
-    // Where somebody performs, the last bits of a seed count the pieces of one listening, so that the words can be dealt
-    // out like cards.
-    const bool deals = newest >= VoiceGeneration && std::any_of(s.styles.begin(), s.styles.end(), [this](auto& x) {
+    // The last bits of a seed count the pieces of one listening, so that the words and the line-ups can be dealt out like
+    // cards. Before LineUpGeneration only where somebody performs.
+    const bool deals = newest >= LineUpGeneration || (newest >= VoiceGeneration && std::any_of(s.styles.begin(), s.styles.end(), [this](auto& x) {
         return x.second > 0 && std::any_of(singers().begin(), singers().end(), [&](auto& who) { return who.performs(book()[(size_t)x.first].id, newest); });
-    });
+    }));
     const uint64_t asked = newest >= SongGeneration && (piece <= 0 || chosen || s.styles != want.styles) ? kAsked : 0;
     const Shares list = sharesOf(s.styles);
     const bool alone = newest < GuestGeneration || byHand(s) || list.size() < 2;
     const Cast wanted = alone ? Cast{} : turnOf(piece, s);
-    uint64_t count = (started && newest >= RepertoireGeneration ? (uint64_t)dealt : combine(root, hashStr("deal"))) + (uint64_t)piece;
+    uint64_t count = (started && newest >= RepertoireGeneration ? (uint64_t)dealt : combine(root, hashStr("deal")) & kDeals) + (uint64_t)piece;
+    const bool goes = started && generation >= LineUpGeneration;
+    bool over = count > kDeals;
     if (deals && asked && newest >= RepertoireGeneration && !list.empty())
         count = (uint64_t)placeFor(alone ? list.front().first : wanted.leader, s, (int)(count & kDeals), piece);
     // After the last place of the round comes the first one again, and it can have the song that has just been sung.
     else if (deals && newest >= BandGeneration && !list.empty())
         if (const int song = songAt(alone ? list.front().first : wanted.leader, s, (int)(count & kDeals)); song >= 0 && singers()[(size_t)song].sings() &&
             std::any_of(sungLately.begin(), sungLately.end(), [&](auto& x) { return x.first == song && x.second == piece - 1; })) ++count;
+    // After the last place the scores are dealt from another pack. The round of line-ups goes on.
+    over |= count > kDeals;
+    uint64_t kept = goes ? pieceSeed : combine(root, hashStr("listening"));
+    if (goes && over) kept = (kept & kRound << kRoundAt) | (combine(root, combine(hashStr("pack"), (uint64_t)piece)) & kPack << kPackAt);
     auto counted = [&](uint64_t seed) {
         if (!deals) return seed;
         if (newest >= SongGeneration) seed = (seed & ~kAsked) | asked;
+        if (newest >= LineUpGeneration) seed = (seed & ~kKept) | (kept & kKept);
         return (seed & ~kDeals) | (count & kDeals);
     };
     const uint64_t drawn = combine(root, (uint64_t)piece + 1), base = counted(drawn);
@@ -216,6 +223,7 @@ void Composer::invite() {
     for (uint64_t k = 0; k < 6 && best < 2; ++k) {
         Composer c(pieceSeed, generation);                     // nothing may depend on what was played before
         c.set(alone);
+        c.joins = true;
         c.replay(k ? combine(pieceSeed, 900 + k) : pieceSeed, key, SkippedIntro, 0, generation);
         c.newPiece();
         BarOut desk;

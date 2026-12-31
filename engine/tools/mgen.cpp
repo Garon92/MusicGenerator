@@ -173,6 +173,7 @@ int main(int argc, char** argv) {
     }
     if (a.count("tweak")) { std::string t = a["tweak"]; size_t at = 0; while (at < t.size()) { size_t c = t.find('=', at); kTweak[std::stoi(t.substr(at, c - at))] = std::stof(t.substr(c + 1)); at = t.find(',', at); if (at == t.npos) break; at++; } }
     if (a.count("only")) kOnly = a["only"][0];
+    if (a.count("lineup")) kLineUp = std::stoi(a["lineup"]);          // listens to one line-up of a genre (engine/src/lineups.inc)
     if (a.count("voices")) e.sing(a["voices"] != "0");
     if (a.count("solo")) { uint32_t m = 0; std::string t = a["solo"]; size_t at = 0; while (at < t.size()) { m |= 1u << std::stoi(t.substr(at)); at = t.find(',', at); if (at == t.npos) break; at++; } e.solo(m); }
     std::vector<std::pair<double, Settings>> plan;   // --then "sec=styles" changes the music on the way
@@ -224,6 +225,10 @@ int main(int argc, char** argv) {
     auto t0 = std::chrono::steady_clock::now();
     size_t next = 0, level = 0;
     int peakVoices = 0;
+    if (a.count("song")) {                                             // one song by its own number. --seed begins a listening
+        e.set(plan[next++].second);
+        e.replay(std::stoull(a["song"]), -1, FirstPiece);
+    }
     for (size_t f = 0; f < x.size() / 2; f += 512) {
         while (next < plan.size() && plan[next].first * sr <= (double)f) e.set(plan[next++].second);
         while (level < mixes.size() && mixes[level].time * sr <= (double)f) {

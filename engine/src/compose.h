@@ -67,7 +67,7 @@ struct Session {
     uint64_t seed = 0;
     float low = 0, presence = 0, air = 0, spread = 0, room = 0, glue = 0;
     float fader[ChanCount]{}, weight[ChanCount]{}, shine[ChanCount]{}, tune[ChanCount]{};
-    static Session of(uint64_t seed);
+    static Session of(uint64_t seed, bool bold = false);
 };
 enum class AutoKind : uint8_t { Cut, Gain, Wobble };
 struct Auto { float beat; int chan; AutoKind kind; float value, beats; };   // chan = part, both slots follow
@@ -127,7 +127,9 @@ inline constexpr int ReplyGeneration = 18;
 inline constexpr int BandGeneration = 19;
 // They listen to one another: one rhythm for all of them at a time, room for whoever speaks, and shares that one can hear.
 inline constexpr int AccordGeneration = 20;
-inline constexpr int CurrentGeneration = AccordGeneration;
+// Every piece of a genre has another line-up: who plays, in which studio and how fast. Each of them was listened to beforehand.
+inline constexpr int LineUpGeneration = 21;
+inline constexpr int CurrentGeneration = LineUpGeneration;
 
 // Who makes a piece when several genres were chosen. One of them writes the form and the chords, the others join it with
 // their players. The shares are odds: a genre with 60 % writes six pieces out of ten. The same seed and shares always
@@ -206,7 +208,7 @@ struct Spec {   // the settings with everything automatic filled in
     float stretch[RoleCount]{};
     bool blend = false, pianoPop = false;
     float pianoShare = 0;
-    bool currentBook = false, produced = false, scenes = false;
+    bool currentBook = false, produced = false, scenes = false, bold = false;    // bold: the line-ups may differ more from one another
     int tune = -1;                          // phrasing can belong to a different style than the performer
     int colour = -1;                        // a smaller influence, expressed as phrasing or articulation
     float colourWeight = 0, rhythmLevel = 1;
@@ -220,6 +222,7 @@ extern bool kVisitors;               // tests only: false leaves the regular ban
 extern char kWay;                    // tools only: what the guest of a piece does all the time, 0 = as it fits
 extern char kOnly;                    // tools only: b plays just the leading genre of a piece, 1 and 2 one of the others, g all of those
 extern float kTweak[ChanCount];
+extern int kLineUp;                  // tools only: everybody plays in the line-up of this number, 0 = as the seed deals them
 
 struct Stage;
 struct Block;
@@ -238,6 +241,9 @@ public:
     static std::vector<std::string> banks(const Settings& s, uint64_t pieceSeed, int generation = CurrentGeneration, Cast now = {});  // recorded instruments a piece may use
     std::vector<std::string> openingBanks(const Settings& s) const; // actually played on a manual skip
     uint64_t seedOf(int piece) const { return seedOf(piece, want); }
+    bool joins = false;                                        // this band joins a piece that another genre has written
+    uint64_t lineUp(int genre) const;                          // the seed that everything about the players of a genre is drawn from
+    uint64_t lineUp(const std::vector<float>& w) const { return lineUp((int)(std::max_element(w.begin(), w.end()) - w.begin())); }
     uint64_t seedOf(int piece, const Settings& s) const;       // of a piece that would begin with these settings
     bool opensWithSong(int genre) const;                       // whoever chooses it hears it sung first. Where somebody raps there are words all the time
     int songAt(int genre, const Settings& s, int count) const; // the singer of the piece with this number of a listening, -1 when the band has it for itself
@@ -521,7 +527,24 @@ private:
     bool joined = false;                                       // the visitor has come into the middle of this piece
     int microphone[2] = {-1, -1}, strip[2] = {-1, -1};         // who stands at the two microphones, and the genre they are set up for
     float met = 1;                                             // how far the band has moved its tempo towards a visitor
-    static constexpr uint64_t kDeals = 31, kAsked = 32;        // bits of a seed: which piece of a listening it is, and that these genres have just been chosen
+    // Bits of a seed: which piece of a listening it is and that these genres have just been chosen. The next ones stay the same
+    // for a whole listening: where the round of line-ups began, and the pack that the choices of a score are dealt from.
+    static constexpr uint64_t kDeals = 31, kAsked = 32, kRound = 15, kPack = 255;
+    static constexpr int kRoundAt = 6, kPackAt = 10;
+    static constexpr uint64_t kKept = kRound << kRoundAt | kPack << kPackAt;
+    int card(int n, uint64_t salt) const;                      // one of n choices, dealt so that the next piece gets another one
+    // The seed of a draw with odds. When it says the same as in the piece before, there is one more draw. That one may well
+    // say the same again, so what a genre is known for still comes most often.
+    template <class F> uint64_t another(uint64_t salt, F&& draw) const {
+        const uint64_t pack = combine(pieceSeed >> kPackAt & kPack, salt);
+        uint64_t seed = combine(pack, 0);
+        for (uint64_t place = 1; place <= (pieceSeed & kDeals); ++place) {
+            const uint64_t next = combine(pack, place * 2);
+            seed = draw(next) == draw(seed) ? combine(pack, place * 2 + 1) : next;
+        }
+        return seed;
+    }
+    const Pattern& nextPattern(const std::vector<Pattern>& v, char letter, uint64_t salt, float target) const;
     bool chosen = false;                                       // since the last piece began
     int dealt = 0;                                             // how far the count of a listening is ahead of the pieces
     std::vector<std::pair<int, int>> sungLately;               // singers and the pieces in which they had their song

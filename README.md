@@ -17,6 +17,12 @@ Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hr
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
 
+**Verze 1.35** má v každém žánru **pestřejší písničky**. Každou další skladbu hraje jiná kapela. Podle toho, co žánr snese,
+se liší nástroji, bicími, tempem i tím, jak je nahrávka smíchaná. Pro každý žánr je takových kapel vybraných až šestnáct.
+Vybraly je rozpoznávače žánrů, které se učily na skutečných nahrávkách, takže k žánru patří, a jdou po sobě tak, aby se sousední
+lišily co nejvíc. Rytmus, basa a akordy se rozdávají jako karty, a proto se v dalších skladbách opakují méně.
+Melodie je pokaždé nová jako dřív a uložené skladby hrají beze změny.
+
 **Verze 1.34** má čistší zvuk, i když ho pustíš nahlas do dobrých beden. Sykavky zpěváků neřežou, nástroje při nástupu nelupají,
 varhany, basy a syntezátory už nepřidávají falešné tóny a špičky nepřelezou strop ani mezi vzorky.
 Rappeři a zpěváci jsou víc vepředu, tak jako na nahrávkách svého žánru, a každý žánr si i v mixu nechá svou barvu zvuku.
@@ -300,7 +306,8 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.34.1** používá pro nové skladby [20. generaci skladatele](engine/src/compose.h).
+**Verze 1.35.0** používá pro nové skladby [21. generaci skladatele](engine/src/compose.h).
+Která kapela v žánru zahraje příště, je v [seznamu sestav](engine/src/lineups.inc). Program `mgen` umí jednu z nich pustit přepínačem `--lineup` a jednu skladbu podle jejího čísla přepínačem `--song`.
 Kdo ve skladbě rapuje nebo zpívá, kdy a jak mu kapela udělá místo, určuje [vocals.cpp](engine/src/vocals.cpp).
 Co mu mezi verši odpoví, píše [replies.cpp](engine/src/replies.cpp).
 Kapelu z několika žánrů skládá [together.cpp](engine/src/together.cpp) a jak se její hráči navzájem poslouchají, je v [accord.cpp](engine/src/accord.cpp). Hlasitost hráčů v ní vychází z [měření](tools/balance/README.md).
@@ -510,6 +517,11 @@ Since version 1.24, 92 genres play from scores written for them, and guest instr
 make the pieces differ more from one another. Version 1.25.1 reworks phonk, big beat, folk rock and folk,
 the four genres that used to measure furthest from released recordings.
 
+Version 1.35 brings **more varied songs** to every genre. Another band plays each next piece. As far as the genre allows,
+the instruments, the drums, the tempo and the mix differ. There are up to sixteen such bands for every genre. Genre recognisers taught on real
+recordings picked them, so they belong to the genre, and they come in the order in which neighbours differ the most. Beats, bass lines
+and chords are dealt like cards, so they repeat less from piece to piece. The melody is new every time, as before, and saved pieces play unchanged.
+
 Version 1.34 sounds cleaner, also when it is played loud on good speakers. The s of the singers is not sharp any more, instruments start without a tick,
 organs, basses and synthesizers add no false tones, and no peak goes over the ceiling, not even between two samples.
 Rappers and singers stand further in front of the band, as they do on recordings of their genre, and every genre keeps its own tone in a mix.
@@ -660,7 +672,7 @@ once the instruments are ready. Held notes sound again on entry. M4A export incl
 trained on released recordings ranks each of the 150 genres before and after this update.
 Listener recognition remains unmeasured.
 
-Version **1.34.1** uses [composer generation 20](engine/src/compose.h) for new pieces, with [rappers and singers](engine/src/vocals.cpp),
+Version **1.35.0** uses [composer generation 21](engine/src/compose.h) for new pieces, takes the [line-ups](engine/src/lineups.inc) of each genre in turn, has [rappers and singers](engine/src/vocals.cpp),
 [seats the genres of a mix in one band](engine/src/together.cpp) and [makes them listen to one another](engine/src/accord.cpp). The rule-based
 [C++20 engine](engine) runs on the phone and in the desktop renderer. The [listening script](tools/listen/genres.py)
 produces stereo WAV files and JSON cue sheets for the examples above. The dated measurements in

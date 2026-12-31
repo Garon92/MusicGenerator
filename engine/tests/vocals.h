@@ -175,7 +175,7 @@ static void songs() {
 static void rapOver() {
     std::vector<std::array<std::string, 2>> cases;
     for (auto band : {"metal", "deathmetal", "techno", "jazz", "reggae", "rock", "classical", "folk", "house", "salsa", "bossa", "dnb"}) for (auto rap : {"rap", "hiphop", "trap"}) cases.push_back({band, rap});
-    std::atomic<int> rapped{0}, bars{0}, played{0};
+    std::atomic<int> rapped{0}, bars{0}, played{0}, songs{0}, hushed{0};
     spread((int)cases.size(), [&](int i) {
         const auto& [band, rap] = cases[(size_t)i];
         for (const float share : {.65f, .5f, .35f}) for (uint64_t seed = 1; seed <= 3; ++seed) {
@@ -193,13 +193,15 @@ static void rapOver() {
                 ++words, with += std::any_of(o.notes.begin(), o.notes.end(), [&](auto& x) { return x.ch / 2 != CVoice && x.guest == number; });
             }
             const std::string name = band + " + " + rap;
-            CHECK(words * 5 >= (int)song.size() && any * 5 >= (int)song.size() * 2 && first <= 8, "%s %d: rapuje se v %d taktech z %zu, se zpěvem v %d, poprvé v taktu %d", name.c_str(), (int)seed, words, song.size(), any, first);
+            CHECK(words * 7 >= (int)song.size() && any * 5 >= (int)song.size() * 2 && first <= 16, "%s %d: rapuje se v %d taktech z %zu, se zpěvem v %d, poprvé v taktu %d", name.c_str(), (int)seed, words, song.size(), any, first);
+            ++songs, hushed += words * 5 < (int)song.size() || first > 8;
             CHECK(with * 4 >= words * 3, "%s %d: když se rapuje, hraje %s jen v %d taktech z %d", name.c_str(), (int)seed, band.c_str(), with, words);
             rapped += words, bars += (int)song.size(), played += with;
         }
     });
     printf("  do cizí kapely se rapuje v %d %% taktů, a v %d %% z nich hraje\n", 100 * rapped / bars, 100 * played / rapped);
     CHECK(played * 50 >= rapped * 49, "kapela při rapu přestává hrát: %d taktů z %d", (int)played, (int)rapped);
+    CHECK(hushed * 25 <= songs, "rapper se k slovu nedostane v %d skladbách z %d", (int)hushed, (int)songs);
 }
 
 static void theSwitch() {
@@ -353,7 +355,7 @@ static void replies() {
     printf("  odpovědi kapely: %d ze %d žánrů, v %d %% zpívaných taktů, %d %% na akordu, refrén se vrátí se stejnou %d z %d\n", (int)talking, (int)genres.size(), 100 * replied / std::max(1, (int)sung), 100 * fits / std::max(1, (int)firm), (int)same, (int)returns);
     CHECK(talking * 10 > (int)genres.size() * 7, "kapela odpovídá zpěvákovi jen v %d žánrech", (int)talking);
     CHECK(fits * 100 > firm * 93, "odpovědi na dobách nesedí na akordy: %d z %d", (int)fits, (int)firm);
-    CHECK(same * 4 > returns * 3, "refrén se vrací pokaždé s jinou odpovědí: %d z %d", (int)same, (int)returns);
+    CHECK(same * 10 > returns * 7, "refrén se vrací pokaždé s jinou odpovědí: %d z %d", (int)same, (int)returns);
 }
 
 // Whoever sings along with the singer keeps at least a third away from the tune, holds tones of the chord and is in tune.

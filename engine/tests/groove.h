@@ -142,7 +142,7 @@ static void testGroove() {
         s.metre = 4;
         s.variety = 0;
         for (int generation : {PhraseGeneration, DrumGeneration}) {
-            Composer c(1701);
+            Composer c(1701, AccordGeneration);
             c.set(s);
             c.replay(c.seedOf(0), -1, FirstPiece, 0, generation);
             c.next(); c.next();

@@ -61,6 +61,13 @@ const Pattern& Composer::pickPattern(const std::vector<Pattern>& v, uint64_t see
     return v[(size_t)std::max(0, l.winner)];
 }
 
+// The pattern of a section. Since LineUpGeneration hardly ever the one that the piece before had there.
+const Pattern& Composer::nextPattern(const std::vector<Pattern>& v, char letter, uint64_t salt, float target) const {
+    if (generation < LineUpGeneration) return pickPattern(v, combine(combine(pieceSeed, (uint64_t)letter), salt), target);
+    // How busy a bar is meant to be changes on the way. Which draw counts must not, or the player would jump between two patterns.
+    return pickPattern(v, another(combine((uint64_t)letter, salt), [&](uint64_t seed) { return &pickPattern(v, seed, 6); }), target);
+}
+
 std::vector<Composer::Ev> Composer::events(const Pattern& p, int b, float stretch) const {
     std::vector<Ev> out;
     if (p.bars.empty()) return out;
@@ -141,9 +148,13 @@ void Composer::drums(BarOut& o) {
         std::vector<const Groove*> c;
         for (auto& x : g) if (std::abs(x.level - level) * 2 + (x.level > level) == best) c.push_back(&x);
         if (c.empty()) return nullptr;
-        Lottery l(combine(combine(pieceSeed, (uint64_t)(L == 'd' ? 'b' : L)), salt));
-        for (size_t i = 0; i < c.size(); i++) l.add(i + 1, 1);
-        return c[(size_t)l.winner];
+        auto draw = [&](uint64_t seed) {
+            Lottery l(seed);
+            for (size_t i = 0; i < c.size(); i++) l.add(i + 1, 1);
+            return c[(size_t)l.winner];
+        };
+        const uint64_t letter = (uint64_t)(L == 'd' ? 'b' : L);
+        return draw(generation >= LineUpGeneration ? another(combine(letter, salt), draw) : combine(combine(pieceSeed, letter), salt));
     };
     enum G { GK, GS, GH, GC };
     auto group = [](int k) { return k == 36 ? GK : (k == 38 || k == 39 || k == 37 || k == 40 ? GS : (k == 49 || k == 57 || k == 41 || k == 45 || k == 50 ? GC : GH)); };
@@ -398,7 +409,7 @@ void Composer::bass(BarOut& o) {
         }
         return;
     }
-    const Pattern& pat = pickPattern(s.part[RBass].pats, combine(combine(pieceSeed, (uint64_t)(L == 'd' ? 'b' : L)), 60), 2.f + 9.f * intensity * (0.5f + spec.traits[Density] * 0.5f));
+    const Pattern& pat = nextPattern(s.part[RBass].pats, L == 'd' ? 'b' : L, 60, 2.f + 9.f * intensity * (0.5f + spec.traits[Density] * 0.5f));
     if (pat.raw.rfind("walk", 0) == 0) {
         float step = pat.raw == "walk8" ? 0.5f : 1.f;
         int n = (int)(beats / step);
@@ -553,7 +564,7 @@ void Composer::chords(BarOut& o, Role role, int chan) {
         for (float b = 0; b < beats - 0.01f - (bar == S.bars - 1 ? 1.f : 0.f); b += step) strike(voice(chordAt(ch, b)), b, step * 0.6f, v0 * lerp(0.7f, 1.05f, (float)bar / (float)S.bars), false);
         return;
     }
-    const Pattern& pat = pickPattern(s.part[role].pats, combine(combine(pieceSeed, (uint64_t)(L == 'd' ? 'b' : L)), 70 + (uint64_t)role), 1.5f + 8.f * dens * (0.5f + 0.6f * intensity));
+    const Pattern& pat = nextPattern(s.part[role].pats, L == 'd' ? 'b' : L, 70 + (uint64_t)role, 1.5f + 8.f * dens * (0.5f + 0.6f * intensity));
     auto ev = events(pat, bar, spec.stretch[role]);
     if (role != RComp || s.antic <= 0) personal(ev, role, L == 'd' ? 'b' : L);
     bool sustain = p.s > 0.4f && p.kind != Kind::Pluck;
@@ -700,7 +711,7 @@ void Composer::stab(BarOut& o) {
     Rng q(combine(combine(pieceSeed, (uint64_t)S.letter), 81));
     int every = q.chance(0.5f) ? 2 : 4, at = every - 1;
     if (bar % every != at && !(bar == S.bars - 1)) return;       // answers, not a carpet
-    const Pattern& pat = pickPattern(s.part[RStab].pats, combine(combine(pieceSeed, (uint64_t)S.letter), 82), 3);
+    const Pattern& pat = nextPattern(s.part[RStab].pats, S.letter, 82, 3);
     const BarChords& ch = chordsAt(bar);
     for (auto& e : events(pat, 0, spec.stretch[RStab])) {
         auto v = voiceChord(chordAt(ch, e.pos), Voicing::Triad, 4, std::max(p.lo, 55), std::min(p.hi, 79), lastVoicing[CStab]);
@@ -946,7 +957,7 @@ void Composer::lead(BarOut& o) {
 
     // Solos and middle parts may go to another instrument.
     if (!pianist && !clock.on && (L == 's' || L == 'c')) {
-        uint64_t who = combine(pieceSeed, L == 's' ? 300 + (uint64_t)sec * 2 + (uint64_t)(S.bars >= 24 && bar >= S.bars / 2) : 299);
+        uint64_t who = combine(lineUp(spec.src[RLead]), L == 's' ? 300 + (uint64_t)sec * 2 + (uint64_t)(S.bars >= 24 && bar >= S.bars / 2) : 299);
         std::string b;
         int p = soloist(who, develop ? slots[CComp].planned : slots[CComp].patch, &b);
         if (p >= 0 && Rng(combine(who, 1)).chance(0.35f + 0.6f * spec.variety)) setSlot(o, CLead, p, b, -5.5f);

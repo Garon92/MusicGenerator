@@ -115,7 +115,7 @@ void Composer::newPiece() {
     mats.clear();
     Rng r(combine(pieceSeed, 3));
     Spec old = spec;
-    spec = resolve(have, now, pieceSeed, generation);
+    spec = resolve(have, now, lineUp(now), generation);
     if (first || old.bpm <= 0) old = spec;
     auto& st = book();
     const Style& fs = st[(size_t)(spec.src[RForm] >= 0 ? spec.src[RForm] : spec.lead)];
@@ -167,7 +167,8 @@ void Composer::newPiece() {
 
     form.clear();
     if (generation >= FormGeneration) {
-        for (auto [letter, count] : fs.arrange(pieceSeed, spec.variety, spec.bpm / beats))
+        const auto draw = [&](uint64_t seed) { return fs.arrange(seed, spec.variety, spec.bpm / beats); };
+        for (auto [letter, count] : draw(generation >= LineUpGeneration ? another(hashStr("form"), draw) : pieceSeed))
             form.push_back({letter, count, 0.5f, 0});
     } else legacyForm(fs, r);
     if (startMode != FullIntro && form[0].letter == 'i') {
@@ -320,8 +321,7 @@ void Composer::planHarmony(Material& m, char letter) {
         m.key = base.key;
         return;
     }
-    Lottery lot(combine(combine(pieceSeed, (uint64_t)letter), 22));
-    std::vector<const Progression*> c;
+    std::vector<std::pair<const Progression*, float>> c;
     float val = spec.traits[Valence], best = 0;
     const Material* base = nullptr;                              // the part that set the key of the piece
     for (auto& [k, o] : mats) if (k != letter && !o.chords.empty() && o.key == key) { base = &o; break; }
@@ -341,9 +341,8 @@ void Composer::planHarmony(Material& m, char letter) {
             if (home != here) w *= letter == 'c' ? 0.45f : 0.09f;
             if (loop && letter != 'c' && p.mode != base->mode) w *= 0.25f;
         }
-        c.push_back(&p);
+        c.push_back({&p, w});
         best = std::max(best, w);
-        lot.add(hashStr(modeName(p.mode)) + c.size() * 977, w);
     };
     for (auto& p : s.progs) {
         float w = 1;
@@ -353,7 +352,12 @@ void Composer::planHarmony(Material& m, char letter) {
         add(p, w);
     }
     if (have.mode >= 0 || (!spec.produced && best < 0.25f)) for (auto& p : commonProgressions()) add(p, 0.35f);
-    const Progression& p = *c[(size_t)std::max(0, lot.winner)];
+    auto draw = [&](uint64_t seed) {
+        Lottery lot(seed);
+        for (size_t i = 0; i < c.size(); ++i) lot.add(hashStr(modeName(c[i].first->mode)) + (i + 1) * 977, c[i].second);
+        return c[(size_t)std::max(0, lot.winner)].first;
+    };
+    const Progression& p = *draw(generation >= LineUpGeneration ? another(combine(hashStr(s.id), (uint64_t)letter), draw) : combine(combine(pieceSeed, (uint64_t)letter), 22));
     m.mode = p.mode;
     if (have.mode >= 0) m.mode = (Mode)have.mode;
     // Switch to the relative key between sections, but keep the tonic
@@ -534,7 +538,7 @@ BarOut Composer::play() {
     }
     bool changedHarmony = false;
     {
-        Spec t = resolve(have, now, pieceSeed, generation);
+        Spec t = resolve(have, now, lineUp(now), generation);
         auto slew = [](float& v, float x, float d) { v += clampf(x - v, -d, d); };
         for (int i = 0; i < TraitCount; i++) slew(spec.traits[i], t.traits[i], 0.16f);
         for (int i = 0; i < MixCount; i++) slew(spec.mix[i], t.mix[i], i == MDec ? 0.8f : 0.16f);
@@ -552,7 +556,7 @@ BarOut Composer::play() {
             if (arrive || bar % 2 == 0) spec.tune = t.tune;
         }
         spec.bpm = t.bpm;
-        if (morphLeft > 0) spec.bpm = resolve(have, to, pieceSeed, generation).bpm;
+        if (morphLeft > 0) spec.bpm = resolve(have, to, lineUp(to), generation).bpm;
         spec.bpm = paced(spec.bpm);
         if (clock.on) {                                        // a guest keeps the time of its host
             spec.s8 = clock.s8, spec.s16 = clock.s16, spec.hum = clock.hum, spec.lay = clock.lay;
@@ -801,6 +805,13 @@ BarOut Composer::play() {
     I.third = cast.third;
     I.voiced = !turns.empty();
 
+    if (generation >= LineUpGeneration) for (auto& n : o.notes) {      // rare players sit in more often, and a tune written for another one may run off their instrument
+        const int ch = n.ch / 2;
+        if (ch < CBass || ch > CStab || slots[ch].patch < 0) continue;
+        const Patch& p = patches()[(size_t)slots[ch].patch];
+        while (n.key > (float)p.hi + .5f && n.key - 12 >= (float)p.lo - .5f) n.key -= 12;
+        while (n.key < (float)p.lo - .5f && n.key + 12 <= (float)p.hi + .5f) n.key += 12;
+    }
     if (generation >= PlayerGeneration) interpret(o);
     words(o);
     return o;

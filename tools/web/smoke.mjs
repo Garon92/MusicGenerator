@@ -192,6 +192,26 @@ for (const mix of mixes) {
   }
   for (const [id] of mix) assert.ok(seen.get(id) >= 7 && seen.get(id) <= 11, `${id} plays in ${seen.get(id)} of 15 songs`);
 }
+// The next song has another band and other cards: its place in the listening goes up by one, sometimes by two, what
+// belongs to the listening stays, and after 32 songs there is a new pack.
+for (let run = 0; run < 20; run++) {
+  const turns = rotation(), mix = [['pop', 100]], packs = new Set();
+  let last;
+  for (let i = 0; i < 100; i++) {
+    const piece = turns.seed(mix, undefined, !i), now = { at: piece % 32, round: (piece >> 6) % 16, pack: (piece >> 10) % 256 };
+    assert.ok(Number.isInteger(piece) && piece >= 1 && piece <= 0x7fffffff, `Seed ${piece}`);
+    turns.heard(mix, piece);
+    packs.add(now.pack);
+    if (last) {
+      const step = (now.at - last.at + 32) % 32;
+      assert.ok(step === 1 || step === 2, `From place ${last.at} to ${now.at}`);
+      assert.equal(now.round, last.round, 'The round of line-ups began again');
+      if (now.at > last.at) assert.equal(now.pack, last.pack, 'Another pack in the middle of a deal');
+    }
+    last = now;
+  }
+  assert.ok(packs.size >= 3, `Only ${packs.size} packs in 100 songs`);
+}
 // A genre that somebody chooses begins with a song, the band has the next one for itself, and what has just been sung
 // does not come back at once.
 for (const { id } of styles) assert.equal(m.ccall('mg_songs', 'string', ['string'], [id]), (repertoire[id] ?? []).join(' '), `Run tools/web/songs.mjs, ${id} has other songs`);

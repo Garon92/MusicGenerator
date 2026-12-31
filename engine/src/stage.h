@@ -59,10 +59,16 @@ struct Stage {
         for (const char* x = close; *x; ++x) if (has(s, *x)) return *x;
         return letter;
     }
+    bool dealt() const { return c.generation >= LineUpGeneration; }   // the choices below go round like cards
     // Choices that last the whole piece, or one section wherever it returns.
-    int pick(int n, int salt) const { return Rng(combine(seed, 7000 + (uint64_t)salt)).i(n); }
+    int pick(int n, int salt) const {
+        if (dealt()) return c.card(n, combine(hashStr(style.id), 7000 + (uint64_t)salt));
+        return Rng(combine(seed, 7000 + (uint64_t)salt)).i(n);
+    }
     int vary(int n, int salt) const {
-        return Rng(combine(combine(seed, 8000 + (uint64_t)salt), (uint64_t)l * 16 + (uint64_t)(turn % 2))).i(n);
+        const uint64_t part = (uint64_t)l * 16 + (uint64_t)(turn % 2);
+        if (dealt()) return c.card(n, combine(combine(hashStr(style.id), 8000 + (uint64_t)salt), part));
+        return Rng(combine(combine(seed, 8000 + (uint64_t)salt), part)).i(n);
     }
     const char* any(std::initializer_list<const char*> v, int salt) const { return v.begin()[pick((int)v.size(), salt)]; }
     const char* each(std::initializer_list<const char*> v, int salt) const { return v.begin()[vary((int)v.size(), salt)]; }

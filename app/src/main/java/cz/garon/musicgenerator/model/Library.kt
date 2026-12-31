@@ -31,8 +31,9 @@ data class TuningChange(val bar: Int, val tuning: Tuning)
  * The band answers the singer and second voices join the chorus in 1.31.
  * Up to three genres play as one band, and people rap and sing over the others, in 1.32.
  * That band has one rhythm at a time and leaves room for the words in 1.33.
+ * Every song of a genre has another line-up in 1.35.
  */
-const val CURRENT_GENERATION = 20
+const val CURRENT_GENERATION = 21
 
 /** Since this version every note of a mix belongs to one of its genres. */
 const val GUEST_GENERATION = 13

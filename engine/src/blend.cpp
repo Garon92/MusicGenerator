@@ -202,6 +202,7 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
     o.currentBook = generation >= StyleGeneration;
     o.produced = generation >= GenreGeneration;
     o.scenes = generation >= SceneGeneration;
+    o.bold = generation >= LineUpGeneration;
     float sum = 0;
     for (size_t i = 0; i < w.size(); i++) { sum += w[i]; if (w[i] > w[(size_t)o.lead]) o.lead = (int)i; }
     if (sum <= 0) sum = 1;
@@ -240,7 +241,7 @@ Spec Composer::resolve(const Settings& s, const std::vector<float>& w, uint64_t 
             rate[i] = fold(ratio);
         lg += w[i] / sum * std::log2(source.bpm * rate[i]);
     }
-    float u = plain ? 0.f : tr.gauss() * 0.33f;
+    float u = plain ? 0.f : tr.gauss() * (o.bold ? 0.6f : 0.33f);
     o.bpm = std::exp2(lg);
     float span = u > 0 ? lead.bpmHi / lead.bpm : lead.bpm / lead.bpmLo;
     if (o.currentBook && sum > 0 && !w.empty()) {
@@ -375,7 +376,7 @@ int Composer::choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t se
         for (const auto& x : options)
             add(x.patch, x.w * worth(x.patch), (uint64_t)sp.src[r]);
         if (alone && kVisitors) for (const auto& x : source.guests[r])
-            add(x.patch, x.w * worth(x.patch), (uint64_t)sp.src[r]);
+            add(x.patch, x.w * (sp.bold ? 2.f : 1.f) * worth(x.patch), (uint64_t)sp.src[r]);
     }
     // When the user asks for other instruments than the style knows, these stand in.
     struct Alt { Role r; const char* ids; };
@@ -403,7 +404,7 @@ int Composer::choosePatch(const Settings& s, const Spec& sp, Role r, uint64_t se
     return p;
 }
 
-static std::string chooseKit(const Settings& s, const Style& style, uint64_t seed, const char* salt, bool spare) {
+static std::string chooseKit(const Settings& s, const Style& style, uint64_t seed, const char* salt, bool spare, bool bold) {
     Lottery lot(combine(seed, hashStr(salt)));
     std::vector<std::string> ids;
     auto add = [&](const std::string& id, float w) {
@@ -413,7 +414,7 @@ static std::string chooseKit(const Settings& s, const Style& style, uint64_t see
         lot.add(hashStr(id), w);
     };
     for (auto& k : style.kits) add(k.id, spare ? k.w * style.worthOf(k.id) : k.w);
-    if (spare && kVisitors) for (auto& k : style.spareKits) add(k.id, k.w * style.worthOf(k.id));
+    if (spare && kVisitors) for (auto& k : style.spareKits) add(k.id, k.w * (bold ? 2.f : 1.f) * style.worthOf(k.id));
     if (s.traits[Acoustic] >= 0) { add("kit_rock", 0.05f); add("909", 0.05f); }
     std::string id = lot.winner < 0 ? "kit_rock" : ids[(size_t)lot.winner];
     // Specialise after the lottery so a shared palette keeps its original
@@ -589,21 +590,70 @@ void Composer::setSlot(BarOut& o, int chan, int patch, const std::string& bank, 
 
 float kSession = 1;
 bool kVisitors = true;
-Session Session::of(uint64_t seed) {
+int kLineUp = 0;
+
+// Sixteen line-ups of every genre in a circle, found by listening: each of them hits the genre, and neighbours are as far
+// apart as the genre allows. The pieces of a listening go round it. Where fewer than sixteen were good enough, the best ones
+// stand in the circle twice, on opposite sides.
+struct Round { const char* id; uint8_t of[16]; };
+static constexpr Round rounds[] = {
+#include "lineups.inc"
+};
+uint64_t Composer::lineUp(int genre) const {
+    if (generation < LineUpGeneration || genre < 0) return pieceSeed;
+    static const auto table = [] {
+        std::vector<const Round*> t(styles().size());
+        for (auto& x : rounds) if (const int i = styleIndex(x.id); i >= 0) t[(size_t)i] = &x;
+        return t;
+    }();
+    const std::string& id = styles()[(size_t)genre].id;
+    const uint64_t home = combine(hashStr("line-up"), hashStr(id));
+    if (kLineUp > 0) return combine(home, (uint64_t)kLineUp);
+    const Round* round = table[(size_t)genre];
+    if (!round) return combine(home, combine(pieceSeed, 1));
+    // Those who join a piece go round their own circle in other steps, so that the same two bands do not meet again and again.
+    const uint64_t place = (pieceSeed & kDeals) * (joins ? 3 : 1) + (pieceSeed >> kRoundAt) + (joins ? 5 : 0);
+    return combine(home, round->of[place & kRound]);
+}
+
+// The choices of a score go round like cards: nothing comes again before everything has been played, and the first card of
+// a new deal is not the last one of the deal before.
+int Composer::card(int n, uint64_t salt) const {
+    constexpr int most = 16;
+    if (n < 2) return 0;
+    const uint64_t place = pieceSeed & kDeals, pack = combine(pieceSeed >> kPackAt & kPack, salt);
+    if (n > most) return Rng(combine(pack, combine(pieceSeed, 2))).i(n);
+    auto deal = [&](uint64_t round) {
+        std::array<int, most> cards{};
+        for (int i = 0; i < n; ++i) cards[(size_t)i] = i;
+        Rng r(combine(pack, round));
+        for (int i = n; i > 1; --i) std::swap(cards[(size_t)i - 1], cards[(size_t)r.i(i)]);
+        return cards;
+    };
+    const uint64_t round = place / (uint64_t)n;
+    auto cards = deal(round);
+    if (n > 2 && round && deal(round - 1)[(size_t)n - 1] == cards[0]) std::swap(cards[0], cards[1]);
+    return cards[place % (uint64_t)n];
+}
+
+Session Session::of(uint64_t seed, bool bold) {
     Rng r(combine(seed, hashStr("session")));
     // Two dice make a hill: small departures are common, large ones rare, none leaves the genre.
-    const auto off = [&](float most) { return kSession * most * (r.f() + r.f() - 1); };
+    const float wide = kSession * (bold ? 1.5f : 1.f);
+    const auto off = [&](float most) { return wide * most * (r.f() + r.f() - 1); };
     // Some records are darker than others, and a few are brighter. A lot brighter is only sharp, and loud speakers show it.
     const auto calm = [](float db) { return db > 0 ? .5f * db : db; };
     Session s;
     s.seed = seed;
-    s.low = off(3.2f), s.presence = off(2.6f), s.air = calm(off(4.2f)), s.spread = off(.4f);
+    s.low = off(3.2f);
+    if (bold && s.low < 0) s.low *= .5f;                       // a thin record is only a poor one
+    s.presence = off(2.6f), s.air = calm(off(4.2f)), s.spread = off(.4f);
     s.room = off(.13f), s.glue = off(.2f), off(1);             // a die that decides nothing any more, the others must fall as before
     const float kit = off(2.2f), band = off(2), shine = calm(off(4.4f)), weight = off(3.4f), top = calm(off(4));
     const float shell = off(2.6f), brass = off(1.6f);
     for (int c = 0; c < ChanCount; ++c) {
         const bool drums = c <= CPerc || (c >= CRiser && c != CVoice), tune = c == CLead || c == CCounter || c == CVoice;
-        s.fader[c] = c == CVoice ? off(1.2f) : drums ? .6f * kit + off(2.4f) : c == CBass ? off(2.6f) : tune ? off(2.2f) : band + off(3);
+        s.fader[c] = c == CVoice ? off(1.2f) : drums ? .6f * kit + off(2.4f) : c == CBass ? off(2.6f) : tune ? off(2.2f) : band + off(bold ? 4.5f : 3.f);
         s.shine[c] = drums ? shine : c == CBass ? 0 : tune ? .6f * top : top;
         s.weight[c] = drums ? weight : 0;
         s.tune[c] = c == CKick ? .6f * shell + off(.8f) : c == CSnare ? shell + off(1) : c == CHats || c == CCym ? brass : c == CPerc ? off(1.2f) : 0;
@@ -617,12 +667,12 @@ static const float kLevel[ChanCount] = {-3.0f, -4.5f, -12.5f, -12.0f, -12.0f, -7
 
 void Composer::pickInstruments(BarOut& o, bool all) {
     (void)all;
-    if (const uint64_t day = generation >= SceneGeneration ? pieceSeed | 1 : 0; session.seed != day) session = day ? Session::of(day) : Session{};
+    if (const uint64_t day = generation >= SceneGeneration ? lineUp(spec.lead) | 1 : 0; session.seed != day) session = day ? Session::of(day, spec.bold) : Session{};
     auto& P = patches();
     auto kitFor = [&](Role r, const char* salt) {
         if (spec.src[r] < 0) return std::string();
         if (spec.pianoPop && !spec.locked[BandDrums]) return std::string("kit_rock");
-        return chooseKit(have, ensemblePart(book()[spec.src[r]], spec.produced && spec.blend), pieceSeed, salt, spec.scenes && !spec.blend);
+        return chooseKit(have, ensemblePart(book()[spec.src[r]], spec.produced && spec.blend), lineUp(spec.src[r]), salt, spec.scenes && !spec.blend, spec.bold);
     };
     int drumsPatch = patchIndex("drums"), percPatch = patchIndex("perc");
     std::string k = kitFor(RKick, "kit"), sn = kitFor(RSnare, spec.src[RSnare] == spec.src[RKick] ? "kit" : "snare"), h = kitFor(RHats, spec.src[RHats] == spec.src[RKick] ? "kit" : "hats");
@@ -640,7 +690,7 @@ void Composer::pickInstruments(BarOut& o, bool all) {
     int comp = -1;
     static const std::pair<Role, int> map[] = {{RBass, CBass}, {RComp, CComp}, {RComp2, CComp2}, {RPad, CPad}, {RArp, CArp}, {RLead, CLead}, {RStab, CStab}};
     for (auto [r, ch] : map) {
-        int p = r == RLead ? soloist(pieceSeed, comp, &b) : choosePatch(have, spec, r, pieceSeed, comp, &b);
+        int p = r == RLead ? soloist(lineUp(spec.src[r]), comp, &b) : choosePatch(have, spec, r, lineUp(spec.src[r]), comp, &b);
         if (r == RComp) comp = p;
         float g = kLevel[ch];
         if (r == RBass) g += 20 * std::log10(spec.mix[MBass]);
@@ -659,7 +709,7 @@ void Composer::pickInstruments(BarOut& o, bool all) {
         if (style.scene) {
             // Two trumpets, two guitars or a pair of accordions share a
             // tune. The second one is chosen for the piece like the first.
-            Lottery lot(combine(pieceSeed, 1000 + CCounter));
+            Lottery lot(combine(lineUp(spec.lead), 1000 + CCounter));
             for (auto& x : style.reply) lot.add(hashStr(P[(size_t)x.patch].id), x.w);
             if (lot.winner >= 0) {
                 p = style.reply[(size_t)lot.winner].patch;
@@ -669,7 +719,7 @@ void Composer::pickInstruments(BarOut& o, bool all) {
         else if (style.family != "electronic" && style.family != "rock" && style.family != "pop" &&
             style.id != "trap" && style.id != "hiphop" && style.kind != LeadKind::Riff &&
             style.part[RLead].patches.size() > 1) {
-            p = choosePatch(have, spec, RLead, combine(pieceSeed, 555), slots[CLead].patch, &b);
+            p = choosePatch(have, spec, RLead, combine(lineUp(spec.lead), 555), slots[CLead].patch, &b);
             if (p == slots[CLead].patch || p == slots[CPad].patch || p == slots[CComp].patch) p = -1;
         }
         setSlot(o, CCounter, p, p < 0 ? "" : b, kLevel[CCounter]);
@@ -737,7 +787,7 @@ std::vector<std::string> Composer::banks(const Settings& s, uint64_t pieceSeed, 
         if (c.cast.leader != now.leader) c.cast.guest = c.cast.leader, c.cast.leader = now.leader, c.now.assign(c.now.size(), 0.f), c.now[(size_t)now.leader] = 1;
         if (invited(now.guest)) c.cast.guest = now.guest;
     }
-    c.spec = resolve(s, c.now, pieceSeed, generation);
+    c.spec = resolve(s, c.now, c.lineUp(c.now), generation);
     if (now.key >= 0) c.key = now.key, c.mats['a'].mode = now.minor ? Aeolian : Ionian;
     c.castSingers(now.bpm, now.key >= 0);
     BarOut o;

@@ -405,7 +405,7 @@ static void variety() {
             if (b.info.voiced && !b.info.pieceBar) for (int ch = 0; ch <= CStab; ++ch) t.push_back(-1 - b.info.patch[ch]);
             if (t.size() < 200) for (auto& n : b.notes) if (n.ch / 2 == CVoice) t.push_back(-1000 - (int)n.key * 100 - (int)n.from);
             // Melody, or the chords and the bass where there is none, as steps from the key.
-            for (int ch : {(int)CLead, (int)CArp, (int)CComp, (int)CBass, (int)CPad}) for (auto& n : b.notes) if (n.ch / 2 == ch && t.size() < (b.info.voiced ? 900 : 200)) t.push_back(mod((int)n.key - b.info.key, 12) * 100 + (int)(n.beat * 8) % 100);
+            for (int ch : {(int)CLead, (int)CArp, (int)CComp, (int)CComp2, (int)CBass, (int)CPad}) for (auto& n : b.notes) if (n.ch / 2 == ch && t.size() < 900) t.push_back(mod((int)n.key - b.info.key, 12) * 100 + (int)(n.beat * 8) % 100);
         }
         std::set<std::vector<int>> all;
         for (auto& [k, t] : tune) CHECK(all.insert(t).second, "%s: skladba %d se zopakovala", styles()[(size_t)i].id.c_str(), k);
@@ -477,7 +477,7 @@ static void bandParts() {
             kick |= ch == CKick;
             bass |= ch == CBass && info.patch[ch] == patchIndex("bass_upright");
             backing |= ch == CComp && info.patch[ch] == patchIndex("chip_arp");
-            lead |= ch == CLead && info.patch[ch] == patchIndex("piano");
+            lead |= ch == CLead && std::string_view(patches()[(size_t)info.patch[ch]].id).starts_with("piano");
             CHECK(ch != CComp2 && ch != CPad && ch != CStab && ch != CTimp, "cizí nástroj v zamčeném partu %d", ch);
         }
     }
@@ -524,6 +524,7 @@ static void bandParts() {
 #include "mix.h"
 #include "arrangement.h"
 #include "duet.h"
+#include "lineups.h"
 
 static void blends() {
     bandParts();
@@ -699,15 +700,20 @@ static void morphs() {
     std::vector<std::thread> t;
     for (auto& m : v) t.emplace_back([&m] {
         Engine e(reader(), 48000, 9, 2);
-        std::vector<double> bpm; std::vector<int> pieces;
-        e.onBar = [&](const BarOut& b, int64_t) { bpm.push_back(b.bpm); pieces.push_back(b.info.piece); };
+        std::vector<double> bpm; std::vector<int> pieces, voice;
+        e.onBar = [&](const BarOut& b, int64_t) {
+            bpm.push_back(b.bpm); pieces.push_back(b.info.piece);
+            const auto sung = std::find_if(b.notes.begin(), b.notes.end(), [](auto& n) { return n.ch / 2 == CVoice; });
+            voice.push_back(sung == b.notes.end() ? -1 : (int)sung->singer);
+        };
         e.set(m.a);
         std::vector<float> x(48000 * 2 * 70);
         e.render(x.data(), 48000 * 25);
         size_t before = bpm.size();
         e.set(m.b);
         e.render(&x[48000 * 2 * 25], 48000 * 45);
-        for (size_t i = std::max<size_t>(1, before); i < bpm.size(); i++) if (pieces[i] == pieces[i - 1]) {
+        // Where another singer starts, the band is in the tempo of the song at once.
+        for (size_t i = std::max<size_t>(1, before); i < bpm.size(); i++) if (pieces[i] == pieces[i - 1] && (voice[i] < 0 || voice[i] == voice[i - 1])) {
             double r = bpm[i] / bpm[i - 1];
             for (double k : {2.0, 0.5}) if (std::fabs(std::log(r * k)) < std::fabs(std::log(r))) r *= k;      // twice as many beats is the same speed
             CHECK(std::fabs(std::log(r)) < 0.16, "%s: tempo skočilo %.0f -> %.0f", m.name, bpm[i - 1], bpm[i]);
@@ -1025,7 +1031,7 @@ static void little() {
 int main(int argc, char** argv) {
     gBank = argc > 1 ? argv[1] : "app/src/main/assets/bank";
     std::string only = argc > 2 ? argv[2] : "";
-    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"duets", duets}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testSwitches}, {"live", live}, {"little", little}, {"scenes", testScenes}, {"vocals", testVocals}};
+    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"duets", duets}, {"lineups", testLineUps}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testSwitches}, {"live", live}, {"little", little}, {"scenes", testScenes}, {"vocals", testVocals}};
     bool ran = false;
     for (auto& [name, f] : all) {
         if (!only.empty() && only != name) continue;

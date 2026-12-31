@@ -246,7 +246,7 @@ void blackmetal(Stage& s) {
     const char l = s.l;
     const bool storm = s.peak || (l == 'a' && s.bar >= 8), march = l == 'k', far = l == 'c' || l == 'i';
     // Whole chords picked as fast as the wrist goes. The tune hides inside the noise.
-    const std::string wave = s.vary(2, 2) ? tremolo(s, 1 + s.turn % 2) : s.any({"1 1 1 1 3 3 3 3 5 5 5 5 3 3 3 3|1 1 1 1 3 3 3 3 6 6 6 6 5 5 5 5", "5 5 5 5 6 6 6 6 5 5 5 5 3 3 3 3|5 5 5 5 6 6 6 6 1' 1' 1' 1' 7 7 7 7", "3 3 3 3 2 2 2 2 1 1 1 1 2 2 2 2|3 3 3 3 5 5 5 5 2 2 2 2 1 1 1 1", "1' 1' 1' 1' 7 7 7 7 6 6 6 6 5 5 5 5|1' 1' 1' 1' 2' 2' 2' 2' 3' 3' 3' 3' 2' 2' 2' 2'"}, 1 + s.turn % 2);
+    const std::string wave = s.dealt() || s.vary(2, 2) ? tremolo(s, 1 + s.turn % 2) : s.any({"1 1 1 1 3 3 3 3 5 5 5 5 3 3 3 3|1 1 1 1 3 3 3 3 6 6 6 6 5 5 5 5", "5 5 5 5 6 6 6 6 5 5 5 5 3 3 3 3|5 5 5 5 6 6 6 6 1' 1' 1' 1' 7 7 7 7", "3 3 3 3 2 2 2 2 1 1 1 1 2 2 2 2|3 3 3 3 5 5 5 5 2 2 2 2 1 1 1 1", "1' 1' 1' 1' 7 7 7 7 6 6 6 6 5 5 5 5|1' 1' 1' 1' 2' 2' 2' 2' 3' 3' 3' 3' 2' 2' 2' 2'"}, 1 + s.turn % 2);
     if (far) {
         // A clean guitar picks through the chord, a lonely line rings out, or the wind blows alone.
         const int cold = s.vary(4, 3);

@@ -18,7 +18,7 @@ static void testMotif(int generation) {
         return count >= 3 && std::equal(x.begin(), x.begin() + count, y.begin());
     };
     auto play = [&](int seed, const Settings& s, int gen, char* firstPeak = nullptr) {
-        Composer c(seed);
+        Composer c((uint64_t)seed, AccordGeneration);          // old songs keep the numbers that they had
         c.set(s);
         c.replay(c.seedOf(0), -1, FirstPiece, 0, gen);
         Parts parts;

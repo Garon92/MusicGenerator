@@ -14,6 +14,13 @@ static void testAtomicSkip() {
         size_t bytes = 0;
     };
     constexpr int frames = 48000 * 6;
+    // The numbers of the piece that plays and of the one that comes after the choice.
+    auto numbers = [](uint64_t root, const Settings& target) {
+        Composer c(root);
+        c.set(mixOf({{"chiptune", 1}}));
+        const uint64_t playing = c.next().info.seed;
+        return std::pair{playing, c.seedOf(1, target)};
+    };
     auto run = [&](uint64_t root, const Settings& target, bool combined) {
         Trace trace;
         // Only one loader writes files. Read the log after store.idle().
@@ -48,7 +55,7 @@ static void testAtomicSkip() {
         }
         e.store.idle();
         Mark m;
-        CHECK(e.at(e.position()-1, &m, nullptr) && m.info.piece == 1 && m.info.seed == Composer(root).seedOf(1) &&
+        CHECK(e.at(e.position()-1, &m, nullptr) && m.info.piece == 1 && m.info.seed == numbers(root, target).second &&
               m.info.startMode == SkippedIntro && m.revision == 3 && m.cue == 0 &&
               m.timeline && m.timeline->size() == 1 && m.timeline->front().settings.styles == target.styles &&
               !e.busy() && !e.store.failures(), "chybné přeskočení na vybraný žánr");
@@ -69,8 +76,8 @@ static void testAtomicSkip() {
               "%s: rozdílný nebo prázdný zvuk", style);
         // The reads include the transition and the next six
         // seconds. A synthesised kit occupies cache but does not open a file.
-        const auto oldPick = Composer::banks(target, Composer(root).seedOf(0));
-        const auto newPick = Composer::banks(target, Composer(root).seedOf(1));
+        const auto [playing, coming] = numbers(root, target);
+        const auto oldPick = Composer::banks(target, playing), newPick = Composer::banks(target, coming);
         for (const auto& file : single.files)
             CHECK(std::count(single.files.begin(), single.files.end(), file) <=
                   std::count(split.files.begin(), split.files.end(), file), "%s: nový požadavek navíc %s", style, file.c_str());
