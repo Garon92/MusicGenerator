@@ -863,6 +863,9 @@ void Composer::unite(BarOut& o) {
     mix.spread = between([](auto& x) { return x.spread; }), mix.around = between([](auto& x) { return x.around; });
     mix.tape = between([](auto& x) { return x.tape; }), mix.old = between([](auto& x) { return x.old; }), mix.loop = between([](auto& x) { return x.loop; });
     for (int b = 0; b < 3; ++b) mix.press[b] = between([b](auto& x) { return x.press[b]; });
+    mix.loud = .5f + between([](auto& x) { return x.loud; });
+    mix.ring = between([](auto& x) { return x.ring; });
+    for (int k = 0; k < 2; ++k) mix.sides[k] = between([k](auto& x) { return x.sides[k]; });
 
     // What stands in front has to be heard through all of them, and nobody's characteristic part may drown.
     auto ahead = [&](int ch, float db) { mix.ahead |= uint64_t(1) << (ch * 2 + sideNow(ch)), mix.clear = std::max(mix.clear, db); };

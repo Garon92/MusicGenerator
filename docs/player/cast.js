@@ -1,4 +1,4 @@
-import {songs} from './songs.js?v=1350';
+import {songs} from './songs.js?v=1360';
 
 // Which genres play the next song together. The engine draws them from the seed and the shares, so the draw is repeated
 // here bit by bit (castOf in engine/src/duet.cpp) and a seed is looked for that gives the right ones.

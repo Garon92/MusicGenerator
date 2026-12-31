@@ -141,6 +141,13 @@ struct Desk { const char* id; float fader[ChanCount], shelf[4], tone[6], room[4]
 constexpr Desk desks[] = {
 #include "scenes_desk.inc"
 };
+// The last stage, where a song becomes a record: how much louder than the common level it leaves, how wide the middle and
+// the top of it are and how much of a room there is around the top. All fitted to released recordings. Loud genres stay
+// two or three decibels under them on purpose, so that the limiter never has to do what an ear would notice.
+struct Record { const char* id; float loud, middle, top, ring; };
+constexpr Record records[] = {
+#include "scenes_record.inc"
+};
 // A voice has a strip of its own: its level, the lows, the top, and how loud an s may be next to the vowels. Fitted to the
 // voices of released recordings of the genre.
 struct Strip { const char* id; float level, low, high, silk; };
@@ -264,6 +271,10 @@ void sceneBook(std::vector<Style>& book) {
         s.around = d.finish[0], s.old = std::max(s.old, d.finish[1]), s.level = d.finish[2];
         const MixPar room[] = {MRev, MDly, MGlue, MDrive};
         for (int k = 0; k < 4; ++k) s.mix[room[k]] = std::max(0.f, s.mix[room[k]] + d.room[k]);
+    }
+    for (auto& r : records) if (const int i = styleIndex(r.id); i >= 0) {
+        Style& s = book[(size_t)i];
+        s.loud = r.loud, s.sides[0] = r.middle, s.sides[1] = r.top, s.ring = r.ring;
     }
     for (auto& v : voiceStrips) if (const int i = styleIndex(v.id); i >= 0) {
         Style& s = book[(size_t)i];

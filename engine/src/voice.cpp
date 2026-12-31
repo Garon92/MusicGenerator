@@ -5,6 +5,8 @@ namespace mg {
 
 namespace {
 constexpr int kStep = 16;  // frames between updates of envelopes, filters and pitch
+constexpr float kDrift = .009f, kLate = .030f, kAcross = .006f;   // a performance: how far from the beat it looks for a way back, when it has to take one, and how far beyond the beat that leads, in seconds
+constexpr float kSpeaks = 1.6f, kSings = .08f;            // semitones by which it may run faster or slower instead
 
 inline float blep(float t, float dt) {
     if (t < dt) { t /= dt; return t + t - t * t - 1.f; }
@@ -163,7 +165,8 @@ void Voice::start(const Note& n, const Patch& patch, std::shared_ptr<Bank> b, ui
         goal = amp;
         cross = 1;
         calm = 0;
-        base = n.bend;
+        base = n.bend, spoken = n.spoken;
+        lean = ease();
         block = n.block, minor = n.minor, parts = n.parts, along = n.choir;
         for (auto& x : mates) x = Mate();
     } else {
@@ -320,6 +323,7 @@ bool Voice::goesOn(const Note& n, int delay) const {
 void Voice::follow(const Note& n, int delay) {
     beat = n.tape - delay * n.pace;
     pace = n.pace;
+    spoken = n.spoken;
     crowd = n.crowd;
     block = n.block, minor = n.minor, parts = n.parts, along = n.choir;
     goal = dbToGain(n.loud - (1.f - clamp01(n.vel)) * p->dyn);
@@ -327,48 +331,79 @@ void Voice::follow(const Note& n, int delay) {
     gate0 = std::max(gate0, gate);
 }
 
+// Whoever speaks has no tune to keep. With a faster band he runs a little faster and higher, as on a record that somebody
+// speeds up, and nothing has to be cut out of his words. A singer can only do so by less than anybody hears.
+float Voice::ease() const {
+    const float most = spoken ? kSpeaks : kSings;
+    return clampf(12.f * std::log2((float)(pace * sr / bank->sr)) - base, -most, most);
+}
+
 // Around another place in the recording the frame from which it goes on just like it does here.
 int Voice::alike(int from, int goal, int reach, float& likeness) const {
     const int width = (int)(.012f * (float)bank->sr), size = (int)(bank->pcm.size() / (size_t)bank->channels) - 8;
     likeness = 1;
-    if (from < 0 || from + width >= size || goal - reach < 0 || goal + reach + width >= size) return goal;
+    if (from < 1 || from + width >= size || goal - reach < 3 || goal + reach + width >= size) return goal;
     const int16_t* d = bank->pcm.data();
+    auto wave = [d](int i) { return (float)d[i] - .7f * (float)d[i - 1]; };        // the vowel counts as much as the tone under it
     auto same = [&](int at, int step) {
         float both = 0, power = 0;
-        for (int i = 0; i < width; i += step) { const float x = d[at + i]; both += (float)d[from + i] * x; power += x * x; }
+        for (int i = 0; i < width; i += step) { const float x = wave(at + i); both += wave(from + i) * x; power += x * x; }
         return both / std::sqrt(power + 1e4f);
     };
     float power = 0;
-    for (int i = 0; i < width; i += 3) power += (float)d[from + i] * d[from + i];
-    if (power <= 1.6e4f * (float)width / 3) return goal;       // in a pause there is nothing to match
+    for (int i = 0; i < width; i += 3) { const float x = wave(from + i); power += x * x; }
+    if (power <= 2.5e3f * (float)width / 3) return goal;       // in a pause there is nothing to match
     const float whole = 1 / std::sqrt(power + 1e4f);
     float best = -9;
     int to = goal;
     for (int k = -reach; k <= reach; k += 3) {
-        const float x = same(goal + k, 3) * whole - .12f * std::fabs((float)k) / (float)reach;
-        if (x > best) best = x, to = goal + k;
+        const float x = same(goal + k, 3) * whole, y = x - .12f * std::fabs((float)k) / (float)reach;
+        if (y > best) best = y, likeness = x, to = goal + k;
     }
-    likeness = best;
     const int middle = to;
     best = -1e30f;
     for (int k = middle - 2; k <= middle + 2; ++k) if (const float x = same(k, 1); x > best) best = x, to = k;
     return to;
 }
 
-// It plays at its own speed. Whenever the beat of the band has moved away by more than one can hear, it goes on from the
-// nearest place where the wave looks the same, one or two periods of the voice further, so nobody notices.
+// On the way from one place to another what does not look the same loses power. So much louder it has to be there.
+inline float across(float x, float kin) { return 1.f / std::sqrt(1.f - 2.f * x * (1.f - x) * (1.f - kin)); }
+
+// Whether a consonant strikes between two places. Whoever jumps over it swallows it, whoever goes back says it twice.
+// It is brighter than anything in the period of the voice before it.
+bool Voice::strikes(int from, int to) const {
+    constexpr int kPast = 8;
+    const int part = bank->sr / 650, size = (int)(bank->pcm.size() / (size_t)bank->channels) - 8, first = std::min(from, to) - kPast * part, last = std::max(from, to) + part;
+    if (first < 1 || last + part >= size) return false;
+    const int16_t* d = bank->pcm.data();
+    float past[kPast]{};
+    for (int at = first, k = 0; at < last; at += part, ++k) {
+        float power = 40.f * (float)part;
+        for (int i = 0; i < part; ++i) { const float x = (float)(d[at + i] - d[at + i - 1]); power += x * x; }
+        float loudest = 0;
+        for (int i = 2; i <= kPast; ++i) loudest = std::max(loudest, past[(k + kPast - i) % kPast]);
+        if (k >= kPast && power > 1600.f * (float)part && power > 5.f * loudest) return true;
+        past[k % kPast] = power;
+    }
+    return false;
+}
+
+// It plays at its own speed. Once the beat of the band has moved away from it, it goes on from a place on the other side of
+// the beat where the wave looks the same, a few periods of the voice further, so nobody notices. It waits for a vowel or
+// a breath to do so: the later it gets, the less it can choose.
 void Voice::keepUp() {
     const double off = head - beat;
-    const float rate = (float)bank->sr;
-    if (cross < 1 || std::fabs(off) < .008f * rate) return;
+    const float rate = (float)bank->sr, late = (float)std::fabs(off) / rate;
+    if (cross < 1 || late < kDrift) return;
     if (calm > 0) { --calm; return; }
     float likeness;
-    const int from = (int)head, to = alike(from, (int)beat, (int)(.0075f * rate), likeness);
-    // A consonant is no place for a jump unless the words would fall off the beat.
-    if (likeness < .55f && std::fabs(off) < .021f * rate) { calm = 5; return; }
+    const int from = (int)head, to = alike(from, (int)(beat - std::copysign(kAcross * rate, off)), (int)(.009f * rate), likeness);
+    const float time = (late - kDrift) / (kLate - kDrift);
+    if (time < 1 && (likeness < .97f - .4f * time * time || strikes(from, to))) { calm = 6; return; }
     before = head;
     head = to + (head - from);
     cross = 0;
+    kin = std::max(0.f, likeness);
 }
 
 inline float Voice::tape(double at) const {
@@ -400,8 +435,9 @@ void Voice::singAlong(float* L, float* R, int n, double lead, double step, float
         if (x.cross >= 1 && std::fabs(off) > far && --x.calm < 0) {
             float likeness;
             const int from = (int)x.head, to = alike(from, (int)(place - std::copysign(far, off) * (x.ratio == 1 ? 0 : 1)), (int)(.0075f * rate), likeness);
-            if (likeness < .5f && std::fabs(off) < 2.6 * far) x.calm = 5;
-            else x.before = x.head, x.head = to + (x.head - from), x.cross = 0, x.calm = 0;
+            const float time = (float)(std::fabs(off) / far - 1) / 2.4f;
+            if (time < 1 && (likeness < .97f - .4f * time * time || strikes(from, to))) x.calm = 5;
+            else x.before = x.head, x.head = to + (x.head - from), x.cross = 0, x.calm = 0, x.kin = std::max(0.f, likeness);
         }
         const double pace = step * x.ratio;
         const float g0 = x.gain;
@@ -412,7 +448,7 @@ void Voice::singAlong(float* L, float* R, int n, double lead, double step, float
             float y;
             if (x.cross < 1) {
                 const float w = .5f - .5f * kSin(.25f + .5f * x.cross);
-                y = lerp(tape(x.before), tape(x.head), w);
+                y = lerp(tape(x.before), tape(x.head), w) * across(w, x.kin);
                 x.before += pace, x.cross += fade;
             } else y = tape(x.head);
             x.dull += dull * (y * loud * (g0 + (x.gain - g0) * (float)i / (float)n) - x.dull);
@@ -424,7 +460,8 @@ void Voice::singAlong(float* L, float* R, int n, double lead, double step, float
 
 void Voice::perform(float* L, float* R, int n) {
     keepUp();
-    const double step = bank->sr / (double)sr * std::exp2((double)base / 12);
+    lean += (ease() - lean) * (float)n / (.15f * sr);
+    const double step = bank->sr / (double)sr * std::exp2((double)(base + lean) / 12);
     const float fade = 1.f / (.010f * sr), left = .0132f * (float)bank->sr, right = .0207f * (float)bank->sr;
     const float e0 = n1 > 0 ? n1 : env, e1 = envelope(n);
     n1 = std::max(e1, 1e-9f);
@@ -434,7 +471,8 @@ void Voice::perform(float* L, float* R, int n) {
     if (parts || mates[0].gain > 0 || mates[1].gain > 0) singAlong(L, R, n, head, step, gain, ramp);
     for (int i = 0; i < n; ++i) {
         const float x = cross < 1 ? .5f - .5f * kSin(.25f + .5f * cross) : 1.f;
-        auto heard = [&](float late) { return cross < 1 ? lerp(tape(before - late), tape(head - late), x) : tape(head - late); };
+        const float even = cross < 1 ? across(x, kin) : 1.f;
+        auto heard = [&](float late) { return cross < 1 ? even * lerp(tape(before - late), tape(head - late), x) : tape(head - late); };
         const float centre = heard(0) * gain;
         L[i] += centre, R[i] += centre;
         if (crowd > 0) L[i] += crowd * gain * heard(left), R[i] += crowd * gain * heard(right);

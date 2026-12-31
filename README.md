@@ -17,6 +17,13 @@ Nástroje si prohlížeč stáhne podle vybraných žánrů. Hudbu skládá a hr
 Oblíbené skladby a historie zůstávají v tomto prohlížeči. Aplikace pro Android má všechny
 nástroje zabalené v APK a hraje i bez internetu.
 
+**Verze 1.36** zní **plněji a hlasitěji**, hlavně v mixech, které si namícháš. Když se potkaly dva žánry, mizely z jejich zvuku
+celé pruhy basů a středů. Teď zůstávají a hlasitost, barva i šířka zvuku každého žánru vycházejí ze skutečných nahrávek,
+takže mix hraje podobně nahlas jako jiná hudba, a přitom čistě. Hluboké **basy** mají k sobě vyšší tóny, které zahraje i malý reproduktor.
+Rapper se tempu kapely přizpůsobí plynule. Dřív se kvůli tomu jeho hlas stříhal na kousky a bylo to slyšet jako chrastění.
+Když za hry žánr přidáš nebo ubereš, nová skladba začne hned naplno. Webový přehrávač začíná na plné hlasitosti.
+Uložené skladby mají stejné noty, jen znějí plněji.
+
 **Verze 1.35** má v každém žánru **pestřejší písničky**. Každou další skladbu hraje jiná kapela. Podle toho, co žánr snese,
 se liší nástroji, bicími, tempem i tím, jak je nahrávka smíchaná. Pro každý žánr je takových kapel vybraných až šestnáct.
 Vybraly je rozpoznávače žánrů, které se učily na skutečných nahrávkách, takže k žánru patří, a jdou po sobě tak, aby se sousední
@@ -306,14 +313,14 @@ Oficiální vydání mají stejný podpisový certifikát s tímto otiskem SHA-2
 | [`docs/`](docs) | Web aplikace, poslechové ukázky a poznámky. |
 | [`tools/`](tools) | Příprava zvuků, měření a tvorba ukázek na počítači. |
 
-**Verze 1.35.0** používá pro nové skladby [21. generaci skladatele](engine/src/compose.h).
+**Verze 1.36.0** používá pro nové skladby [21. generaci skladatele](engine/src/compose.h).
 Která kapela v žánru zahraje příště, je v [seznamu sestav](engine/src/lineups.inc). Program `mgen` umí jednu z nich pustit přepínačem `--lineup` a jednu skladbu podle jejího čísla přepínačem `--song`.
 Kdo ve skladbě rapuje nebo zpívá, kdy a jak mu kapela udělá místo, určuje [vocals.cpp](engine/src/vocals.cpp).
 Co mu mezi verši odpoví, píše [replies.cpp](engine/src/replies.cpp).
 Kapelu z několika žánrů skládá [together.cpp](engine/src/together.cpp) a jak se její hráči navzájem poslouchají, je v [accord.cpp](engine/src/accord.cpp). Hlasitost hráčů v ní vychází z [měření](tools/balance/README.md).
 Souhru dvou žánrů ve skladbách uložených od verze 1.26 řídí dál [duet.cpp](engine/src/duet.cpp) a [storyboard.cpp](engine/src/storyboard.cpp).
 Ve skladateli má 92 žánrů [vlastní partituru](engine/src/scenes.cpp) s rytmem, basou, doprovodem i melodií. Je v ní také
-seznam [občasných nástrojů](engine/src/scenes_guests.inc) a [vyvážení zvuku](engine/src/scenes_desk.inc) podle nahrávek žánru.
+seznam [občasných nástrojů](engine/src/scenes_guests.inc) a [vyvážení zvuku](engine/src/scenes_desk.inc) podle nahrávek žánru. Jak hlasité a široké ty nahrávky jsou, je v [dalším seznamu](engine/src/scenes_record.inc).
 K [původním stylům](engine/data/styles.inc) přibyly [elektronika, soul a hip-hop](engine/data/beats.inc),
 [rock, folk a jazz](engine/data/bands.inc), [regionální styly](engine/data/world.inc)
 a [pop a orchestrální hudba](engine/data/songs.inc). Soubory s příponou `-idioms.inc` obsahují
@@ -516,6 +523,13 @@ With everything off, the music falls silent and waits. Changes are heard from th
 Since version 1.24, 92 genres play from scores written for them, and guest instruments
 make the pieces differ more from one another. Version 1.25.1 reworks phonk, big beat, folk rock and folk,
 the four genres that used to measure furthest from released recordings.
+
+Version 1.36 sounds **fuller and louder**, above all in the mixes you put together yourself. Where two genres met, whole bands of
+bass and middle used to vanish from their sound. Now they stay, and the loudness, the colour and the width of every genre follow real recordings,
+so a mix is about as loud as other music and still clean. Deep **basses** come with higher tones that a small speaker can play, too.
+A rapper follows the tempo of the band smoothly. Before, the voice was cut into pieces for that, and one could hear it as a rattle.
+When you add or remove a genre while it plays, the new piece starts at full level. The web player starts at full volume.
+Saved pieces keep their notes and only sound fuller.
 
 Version 1.35 brings **more varied songs** to every genre. Another band plays each next piece. As far as the genre allows,
 the instruments, the drums, the tempo and the mix differ. There are up to sixteen such bands for every genre. Genre recognisers taught on real

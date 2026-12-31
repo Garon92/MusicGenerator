@@ -34,8 +34,10 @@ void Engine::setUp() {
     float s = (float)sr;
     hall.init(s, 1.35f, 2.2f, 5200, 22);
     room.init(s, 0.42f, 0.7f, 6800, 6);
+    ring.init(s, 0.40f, 1.15f, 15000, 4);
     walls.init(s);
     spread.init(s);
+    chest.init(s);
     tape.init(s);
     press.init(s);
     sampler.init(s);
@@ -48,6 +50,7 @@ void Engine::setUp() {
     kLow.highpass(s, 60, 0.6f);
     kHigh.shelf(s, 1500, 4, true);
     hallCut.highpass(s, 148);
+    ringCut.highpass(s, 5000, 0.707f);
     roomCut.highpass(s, 95);
     echoCut.highpass(s, 165);
     backingEq.peak(s, 1850, -2.2f, 0.69f);
@@ -67,12 +70,12 @@ void Engine::startOver() {
     mixes.clear();
     tempi.clear();
     for (auto& c : ch) c = {};
-    hall = {}; room = {}; walls = {}; spread = {}; tape = {}; press = {}; sampler = {}; echo = {}; limiter = {};
-    for (auto* f : {&tiltLow, &tiltHigh, &busBody, &kLow, &kHigh, &tiltSub, &tiltTop, &rumble, &centre, &hallCut, &roomCut, &echoCut, &backingEq, &ageTop, &ageLow, &pocketBand, &pocketKit, &earLow, &earHigh}) f->rest();
+    hall = {}; room = {}; ring = {}; walls = {}; spread = {}; chest = {}; tape = {}; press = {}; sampler = {}; echo = {}; limiter = {};
+    for (auto* f : {&tiltLow, &tiltHigh, &busBody, &kLow, &kHigh, &tiltSub, &tiltTop, &rumble, &centre, &wideMid, &wideTop, &ringCut, &hallCut, &roomCut, &echoCut, &backingEq, &ageTop, &ageLow, &pocketBand, &pocketKit, &earLow, &earHigh}) f->rest();
     setUp();
     releaseAt = -1;
     std::fill_n(&leanDb[0][0], 12, 0.f);
-    duck = 1; duckT = 10; decayNow = -1; leadFocus = making = aheadNow = coverNow = stageNow = stageEase = 0; stageOn = false; stageWho = 0;
+    duck = 1; duckT = 10; decayNow = -1; leadFocus = making = aheadNow = coverNow = stageNow = stageEase = 0; stageOn = false; stageWho = songWho = 0;
     have = used = 0;
     nextBar = barStart = (double)pos;
     composed = false;
@@ -529,7 +532,7 @@ void Engine::compose(bool early) {
             v.pace = block->beat * n.stride / bf;
             v.tape = block->start + n.from * block->beat + (double)(v.start - f) * v.pace;
             v.bend = n.shift, v.crowd = n.crowd, v.loud = n.loud, v.front = n.front;
-            v.block = block, v.minor = who->minor, v.parts = n.parts, v.choir = n.choir;
+            v.block = block, v.minor = who->minor, v.spoken = !who->sings(), v.parts = n.parts, v.choir = n.choir;
         }
         // Alternate the takes of each string, key or drum independently.
         // A four-note chord must not use the same four recordings forever.
@@ -679,7 +682,13 @@ void Engine::block() {
     loopNow += follow * (mix.loop - loopNow);
     // A new genre comes in as loud as the last one was, from its very first beat.
     levelNow += (decayNow < 0 ? 1.f : 1 - std::exp(-(float)kBlock / (0.03f * f))) * (mix.level - levelNow);
-    if (decayNow < 0 && mix.levelled) agcMeasured = -14.5f;
+    loudNow += follow * (mix.loud - loudNow);
+    ringNow += follow * (mix.ring - ringNow);
+    for (int k = 0; k < 2; k++) sidesNow[k] += follow * (mix.sides[k] - sidesNow[k]);
+    // Every song is levelled before it plays. What the matcher had to do about the last one says nothing about the next one,
+    // which would begin far too quiet after a loud one.
+    if (mix.levelled && (decayNow < 0 || mix.song != songWho)) agcMeasured = -14.5f, agcDb = 0, agcPower = 0;
+    songWho = mix.song;
     if (mix.stage && mix.stage != stageWho) stageWho = mix.stage, stageDb = 0;
     if ((mix.stage != 0) != stageOn) {
         // After a quiet passage the other band comes in a little softer and grows.
@@ -706,8 +715,15 @@ void Engine::block() {
         // same rate as the sends, without spending another pass over PCM.
         Biquad* const filters[] = {&tiltLow, &busBody, &tiltHigh, &tiltSub, &tiltTop};
         for (int k = 0; k < 5; ++k) shadeWith(*filters[k], k, f, desk.db[k]);
+        // Only the sides pass here. The middle of the record stays as it is.
+        if (std::fabs(sidesNow[0]) > .05f || wideMid.on) wideMid.peak(f, 620, sidesNow[0], .42f);
+        if (std::fabs(sidesNow[1]) > .05f || wideTop.on) wideTop.shelf(f, 3400, sidesNow[1], true);
         if (oldNow > 1e-4f) { ageTop.lowpass(f, lerp(16500, 4700, oldNow), 0.72f); ageLow.highpass(f, lerp(20, 130, oldNow), 0.62f); }
-        glue.set(f, -15.f - 4.f * mixNow[MGlue], 1.4f + 1.2f * mixNow[MGlue], 22, 190, 0.8f + 1.4f * mixNow[MGlue]);
+        // It works on the band as loud as it is going to be, whatever the level of the desk. Otherwise one mix would be
+        // flattened by eight decibels and the next one not held together at all. The deep tones do not count, or every kick
+        // would push the rest of the band down.
+        glue.sieve = 1 - std::exp(-2 * kPi * 110.f / f);
+        glue.set(f, -14.5f - 3.f * mixNow[MGlue] - levelNow - agcNow, 1.1f + 1.3f * mixNow[MGlue], 22, 190, 1.5f * mixNow[MGlue]);
     }
 
     alignas(16) float drum[2][kBlock]{}, body[2][kBlock]{}, bassB[2][kBlock]{}, solo[2][kBlock]{}, front[2][kBlock]{}, mouth[2][kBlock]{}, hallIn[2][kBlock]{}, roomIn[2][kBlock]{}, dlyIn[2][kBlock]{}, wet[2][kBlock]{}, wetD[2][kBlock]{};
@@ -918,6 +934,7 @@ void Engine::block() {
         }
     }
 
+    chest.run(bassB[0], bassB[1], kBlock);
     // The kick makes room for itself.
     float depth = clamp01(mixNow[MSide]) * clamp01(faders[BandDrums].v);
     float d0 = duck;
@@ -976,10 +993,20 @@ void Engine::block() {
         float side[kBlock];
         for (int k = 0; k < kBlock; ++k) { const float m = 0.5f * (buf[0][k] + buf[1][k]); side[k] = 0.5f * (buf[0][k] - buf[1][k]); buf[0][k] = m; }
         centre.run(side, kBlock, 0);
+        wideMid.run(side, kBlock, 0); wideTop.run(side, kBlock, 0);
         for (int k = 0; k < kBlock; ++k) { const float m = buf[0][k]; buf[0][k] = m + side[k]; buf[1][k] = m - side[k]; }
     }
     tiltLow.run(buf[0], buf[1], kBlock); busBody.run(buf[0], buf[1], kBlock); tiltHigh.run(buf[0], buf[1], kBlock);
     tiltSub.run(buf[0], buf[1], kBlock); tiltTop.run(buf[0], buf[1], kBlock);
+    if (ringNow > 1e-3f) {
+        // On a record something always rings on between two strokes of a cymbal, and it comes from everywhere. Without it they
+        // stand alone in the middle of complete silence: a rattle rather than a band.
+        alignas(16) float in[2][kBlock], tail[2][kBlock]{};
+        for (int c = 0; c < 2; ++c) for (int k = 0; k < kBlock; ++k) in[c][k] = buf[c][k] + 0.5f * mouth[c][k];
+        ringCut.run(in[0], in[1], kBlock);
+        ring.run(in[0], in[1], tail[0], tail[1], kBlock);
+        for (int c = 0; c < 2; ++c) for (int k = 0; k < kBlock; ++k) buf[c][k] += 1.6f * ringNow * tail[c][k];
+    }
     // The words have a tone of their own. What makes the band dark or bright is not meant for them.
     for (int c = 0; c < 2; ++c) for (int k = 0; k < kBlock; ++k) buf[c][k] += mouth[c][k];
     if (oldNow > 1e-4f) {
@@ -1043,11 +1070,14 @@ void Engine::block() {
     // The measure above speaks up every 400 ms. What it wants arrives smoothly, or each word of it would tick in the bass.
     agcNow = first ? agcDb : agcNow + (1 - std::exp(-(float)kBlock / (0.06f * f))) * (agcDb - agcNow);
     const float g = dbToGain(agcNow + expressionDb + levelNow + stageNow), g0 = first ? g : outNow, push = 1 + 0.9f * drive, back = 1.f / (1 + 0.6f * drive);
-    outNow = g;
+    const float whole = dbToGain(loudNow), whole0 = first ? whole : wholeNow;
+    outNow = g, wholeNow = whole;
     glue.run(buf[0], buf[1], kBlock);
     for (auto& side : buf) for (int k = 0; k < kBlock; ++k) side[k] *= lerp(g0, g, (float)(k + 1) / kBlock);
     // Only music that wants to be rough goes through a bent curve. A piano or a choir leaves the desk as it was played.
     if (drive > 1e-3f) for (auto& side : buf) for (float& y : side) y = lerp(y, 1.12f * fastTanh(y * push) * back, 0.55f * drive);
+    // A record leaves louder than the desk worked, a loud genre louder than a quiet one.
+    for (auto& side : buf) for (int k = 0; k < kBlock; ++k) side[k] *= lerp(whole0, whole, (float)(k + 1) / kBlock);
     limiter.run(buf[0], buf[1], kBlock);
     for (int k = 0; k < kBlock; k++) { out[2 * k] = buf[0][k]; out[2 * k + 1] = buf[1][k]; }
 

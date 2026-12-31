@@ -97,7 +97,7 @@ bool completeDirections() {
 }
 
 void Composer::balance(MixState& mix) const {
-    mix.levelled = generation >= SceneGeneration;
+    mix.levelled = generation >= SceneGeneration, mix.song = 1u | (uint32_t)(pieceSeed ^ pieceSeed >> 32);
     if (session.seed) {
         mix.lowDb += session.low, mix.presenceDb += session.presence, mix.airDb += session.air, mix.spread += session.spread;
         mix.v[MRev] = std::max(0.f, mix.v[MRev] * (1 + 2 * session.room) + .4f * session.room);
@@ -122,6 +122,9 @@ void Composer::balance(MixState& mix) const {
         mix.around += now[i]*style.around;
         mix.loop += now[i]*style.loop;
         mix.level += now[i]*style.level;
+        mix.loud += now[i]*style.loud;
+        mix.ring += now[i]*style.ring;
+        for (int k=0; k<2; ++k) mix.sides[k] += now[i]*style.sides[k];
         mix.drumAttack += now[i]*(r.attack - 12);
         mix.drumRelease += now[i]*(r.release - .25f);
         mix.duckBeats += now[i]*(r.duck - .72f);

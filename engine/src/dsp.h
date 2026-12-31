@@ -158,11 +158,18 @@ struct Smooth {  // a gain that glides
 struct Compressor {
     float env = 0, att = 0, rel = 0, thr = 1, ratio = 1, makeup = 1;
     float reduction = 1;
+    float sieve = 0, low[2]{};                               // above 0 it does not listen to the deep tones
     void set(float sr, float thrDb, float r, float attMs, float relMs, float makeDb) { thr = dbToGain(thrDb); ratio = r; att = 1 - std::exp(-1.f / (sr * attMs * 0.001f)); rel = 1 - std::exp(-1.f / (sr * relMs * 0.001f)); makeup = dbToGain(makeDb); }
     void run(float* l, float* r, int n) {
         float g0 = reduction;
         float e = env;
-        for (int i = 0; i < n; i++) { float x = std::max(std::fabs(l[i]), std::fabs(r[i])); e += (x > e ? att : rel) * (x - e); }
+        if (sieve > 0) for (int i = 0; i < n; i++) {
+            low[0] += sieve * (l[i] - low[0]);
+            low[1] += sieve * (r[i] - low[1]);
+            float x = std::max(std::fabs(l[i] - low[0]), std::fabs(r[i] - low[1]));
+            e += (x > e ? att : rel) * (x - e);
+        }
+        else for (int i = 0; i < n; i++) { float x = std::max(std::fabs(l[i]), std::fabs(r[i])); e += (x > e ? att : rel) * (x - e); }
         env = e;
         float g1 = e > thr ? std::pow(e / thr, 1.f / ratio - 1.f) : 1.f;
         float d = (g1 - g0) / (float)n, g = g0;
@@ -306,6 +313,39 @@ struct Spread {
     }
 };
 
+// What a small speaker plays of a deep bass are its overtones, and a bare sine down there has none: on a laptop the band
+// would be left without a bass. The second and the third are added wherever a bass lacks them, so quietly that on big
+// speakers the same tone only gets fuller.
+struct Chest {
+    Biquad under, own[3], cut;
+    float loud = 0, has = 0, add = 0, up = 0, down = 0, ease = 0;
+    void init(float sr) {
+        under.lowpass(sr, 72, .6f);
+        own[0].highpass(sr, 104, .54f), own[1].highpass(sr, 104, 1.31f), own[2].lowpass(sr, 240, .707f);
+        cut.highpass(sr, 72, .707f);
+        up = 1 - std::exp(-1 / (.004f * sr)), down = 1 - std::exp(-1 / (.05f * sr)), ease = 1 - std::exp(-1 / (.012f * sr));
+    }
+    void run(float* l, float* r, int n) {
+        float deep[kBlock], body[kBlock], more[kBlock], most = 0;
+        for (int i = 0; i < n; ++i) deep[i] = body[i] = .5f * (l[i] + r[i]);
+        under.run(deep, n, 0);
+        for (auto& q : own) q.run(body, n, 0);
+        for (int i = 0; i < n; ++i) {
+            const float x = std::fabs(deep[i]), y = std::fabs(body[i]);
+            loud += (x > loud ? up : down) * (x - loud);
+            has += (y > has ? up : down) * (y - has);
+            add += ease * (std::max(0.f, .7f * loud - has) - add);
+            const float u = loud > 1e-5f ? clampf(deep[i] / loud, -1.1f, 1.1f) : 0.f;
+            more[i] = add * (2 * u * u - 1 + .6f * u * (4 * u * u - 3));
+            most = std::max(most, add);
+        }
+        if (loud < 1e-9f) loud = has = add = 0;
+        if (most < 1e-6f && cut.atRest()) return;
+        cut.run(more, n, 0);
+        for (int i = 0; i < n; ++i) l[i] += more[i], r[i] += more[i];
+    }
+};
+
 // A worn tape. The capstan drags and catches up twice in four seconds, the reels tremble a little faster.
 // The pitch bends with them, by a third of a semitone at the most.
 struct Tape {
@@ -358,9 +398,11 @@ struct Press {
     void run(float* left, float* right, int n, const float* want) {
         float most = 0;
         for (int b = 0; b < Bands; ++b) most = std::max(most, std::fabs(want[b]));
-        const float to = std::min(1.f, 6 * most);
-        if (to <= 1e-3f && blend <= 1e-3f) {
-            if (blend > 0) { const float rate = sr; *this = {}; init(rate); }
+        // Splitting turns the phase. Half of the split sound over half of the untouched one cancels both edges of the bands,
+        // the body and the presence of the whole record. So it is one or the other, and the way between them is short.
+        const float to = most > 1e-3f ? 1.f : 0.f;
+        if (to <= 0 && blend <= 0) {
+            if (age > 0) { const float rate = sr; *this = {}; init(rate); }
             return;
         }
         alignas(16) float part[2][Bands][kBlock];
@@ -381,7 +423,7 @@ struct Press {
         if (age > 0 || power[0] + power[1] + power[2] > 1e-6f * (float)n) age += t;
         const float young = age > 0 ? t / age : 1.f, rush = 1 - std::exp(-t / .1f);
         const float soon = std::max(young, 1 - std::exp(-t / .7f)), later = std::max(young, 1 - std::exp(-t / 3.5f));
-        const float step = (to - blend) / (float)n;
+        const float path = t / .04f, step = clampf(to - blend, -path, path) / (float)n;
         for (int b = 0; b < Bands; ++b) {
             const float p = power[b] / (float)(2 * n) + 1e-12f;
             quick[b] += (p > quick[b] ? up : down) * (p - quick[b]);
@@ -403,7 +445,7 @@ struct Press {
             left[i] = lerp(left[i], part[0][0][i] + part[0][1][i] + part[0][2][i], blend);
             right[i] = lerp(right[i], part[1][0][i] + part[1][1][i] + part[1][2][i], blend);
         }
-        blend = to;
+        if (std::fabs(to - blend) < 1e-4f) blend = to;
     }
 };
 

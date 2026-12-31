@@ -81,6 +81,9 @@ struct Style {
     float around = 0;                 // how much of one shared room is heard, 0 to 1
     float loop = 0;                   // how much the band sounds like a loop cut from an old record, 0 to 1
     float level = 0;                  // dB, measured: what brings the full band to the loudness of all the others
+    float loud = 0;                   // dB on top of that: records of this genre are that loud
+    float sides[2]{};                 // dB on the sides of the middle and of the top, so that the record is as wide as others of its kind
+    float ring = 0;                   // how loud a bright room around the top rings on, 1 = as loud as the top itself
     float body = .6f, lively = 0;     // how strongly the left hand fills the octave above the bass, and how often a chord is regrouped or a voice inside it moves
     float silk = -9;                  // dB, how near to the loudness of a voice its s may come
     float drop = 0, under = 0;        // how much deeper the kick is tuned (semitones), and how loud an octave below a high bass is

@@ -926,10 +926,11 @@ void Composer::join(BarOut& o) {
         visit.rings = 0;
         for (auto& x : sounds) visit.rings = std::max(visit.rings, x.second - beats);
         if (own) {
-            const float level_ = o.mix.level;
+            const float level_ = o.mix.level, loud_ = o.mix.loud;
+            const uint32_t song_ = o.mix.song;
             const bool levelled = o.mix.levelled;
             o.mix = part.mix;
-            o.mix.level = level_, o.mix.levelled = levelled, o.mix.stage = 1u | (uint32_t)combine(pieceSeed, (uint64_t)cast.guest);
+            o.mix.level = level_, o.mix.loud = loud_, o.mix.song = song_, o.mix.levelled = levelled, o.mix.stage = 1u | (uint32_t)combine(pieceSeed, (uint64_t)cast.guest);
             std::fill_n(o.mix.echoSend, ChanCount, 0.f);
         }
         // The band stops on the first beat and its drummer counts it back in. Over its beat the others just lay out.

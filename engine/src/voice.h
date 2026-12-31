@@ -30,6 +30,7 @@ struct Note {
     float crowd = 0;                 // how much of it is heard a second time from the sides
     float loud = 0, front = 0;       // dB, how far in front of this band the performer stands, and what his strip adds to that after it has evened him out
     const Block* block = nullptr;    // what is performed
+    bool spoken = false;             // by somebody who has no tune to keep
     bool minor = false;
     int parts = 0;                   // who sings along above (1) and below (2) the tune
     float choir = 0;                 // and how loud
@@ -68,6 +69,8 @@ private:
     void keepUp();
     float tape(double at) const;
     int alike(int from, int goal, int reach, float& likeness) const;          // the frame around a place that looks most like another one
+    bool strikes(int from, int to) const;
+    float ease() const;
     void deepen(const float* l, const float* r, float* L, float* R, int n);
     void singAlong(float* L, float* R, int n, double lead, double step, float gain, float ramp);
     float envelope(int n);                                  // amplitude n frames later
@@ -91,13 +94,14 @@ private:
     float palmLoss = 0, palmCut = 0;
     float layer = 0, layerTravel = 0;
     double head = 0, before = 0, beat = 0, pace = 0;        // where a performance is read, where it was read before it jumped, and where the beat of the band is
-    float cross = 1, crowd = 0, goal = 1;
+    float cross = 1, kin = 1, crowd = 0, goal = 1;           // how far it has gone from there to here, and how much the two look alike
     int calm = 0;
     // The same person once more at another pitch. The recording runs faster or slower and keeps jumping back to where the tune is.
-    struct Mate { double head = 0, before = 0; float cross = 1, ratio = 1, want = 1, gain = 0, dull = 0; int calm = 0, place = -1000; };
+    struct Mate { double head = 0, before = 0; float cross = 1, kin = 1, ratio = 1, want = 1, gain = 0, dull = 0; int calm = 0, place = -1000; };
     Mate mates[2];
     const Block* block = nullptr;
-    bool minor = false;
+    bool minor = false, spoken = false;
+    float lean = 0;                                         // semitones it runs higher to stay with the beat
     int parts = 0;
     float along = 0;
     bool damping = false, sieved = false;

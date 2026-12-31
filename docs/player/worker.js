@@ -1,8 +1,8 @@
-import createGenerator from './generator.js?v=1350';
+import createGenerator from './generator.js?v=1360';
 
 // No shared memory, server-side render, or dependence on foreground tab timers.
 // A small queue in the worklet provides backpressure, even in a hidden tab.
-const wasm = new URL('generator.wasm?v=1350', import.meta.url);
+const wasm = new URL('generator.wasm?v=1360', import.meta.url);
 const code = WebAssembly.compileStreaming(fetch(wasm))
   .catch(async () => WebAssembly.compile(await (await fetch(wasm)).arrayBuffer()));
 const engine = code.then(module => createGenerator({
@@ -59,7 +59,7 @@ async function hire() {
   const count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 3) - 2));
   const module = await code;
   for (let i = helpers.length; i < count; i++) {
-    const worker = new Worker(new URL('helper.js?v=1350', import.meta.url), {type: 'module'});
+    const worker = new Worker(new URL('helper.js?v=1360', import.meta.url), {type: 'module'});
     const helper = {worker, task: null, name: null};
     worker.postMessage({module});
     worker.onmessage = ({data}) => {

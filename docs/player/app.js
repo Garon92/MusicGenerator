@@ -1,12 +1,12 @@
-import {player} from './audio.js?v=1350';
-import {chance, dice} from './dice.js?v=1350';
-import {castOf, claimed, overtaken, rotation} from './cast.js?v=1350';
-import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=1350';
-import {orbit, strokes, apart} from './orbit.js?v=1350';
-import {picker} from './picker.js?v=1350';
-import {read, write} from './store.js?v=1350';
-import {tube} from './tube.js?v=1350';
-import {wave} from './wave.js?v=1350';
+import {player} from './audio.js?v=1360';
+import {chance, dice} from './dice.js?v=1360';
+import {castOf, claimed, overtaken, rotation} from './cast.js?v=1360';
+import {byId, families, lights, moods, most, sameMix, sign, spread, validMix} from './genres.js?v=1360';
+import {orbit, strokes, apart} from './orbit.js?v=1360';
+import {picker} from './picker.js?v=1360';
+import {read, write} from './store.js?v=1360';
+import {tube} from './tube.js?v=1360';
+import {wave} from './wave.js?v=1360';
 
 const $ = id => document.getElementById(id);
 const sections = {i:'Úvod', a:'Sloka', p:'Stupňování', b:'Refrén', c:'Mezihra', s:'Sólo',
@@ -461,17 +461,19 @@ if ('mediaSession' in navigator) {
   }
 }
 
-let beforeMute = 80;
+let beforeMute = 100;
 function volume(value) {
   if (value) beforeMute = value;
   range('volume',value);
   button('mute', value ? 'Ztlumit' : 'Zapnout zvuk',value ? 'speaker' : 'mute');
   audio.level(value / 100);
-  write('volume', value);
+  write('loudness', value);
 }
 $('volume').oninput = () => volume(+$('volume').value);
 $('mute').onclick = () => volume(+$('volume').value ? 0 : beforeMute);
-volume(Math.max(0, Math.min(100, Number(read('volume',80)) || 0)));
+// The slider used to begin at 80 and remembered it for everybody. Whoever never touched it hears the music in full now.
+const kept = read('loudness', read('volume', 80) === 80 ? 100 : read('volume', 100));
+volume(Math.max(0, Math.min(100, Number(kept) || 0)));
 
 const liked = song => !!song.seed && likes.some(t => same(t,song));
 function saveButton() {

@@ -80,6 +80,10 @@ struct MixState {
     float loop = 0;              // the band cut from an old record, the drums and the bass on top
     float level = 0;             // dB from this genre's own level to full loudness, known before its first note
     bool levelled = false;       // the matcher only has to finish what the level above began
+    uint32_t song = 0;           // a number for each piece
+    float loud = 0;              // how much louder than the matcher's level the record leaves, dB
+    float sides[2]{};            // how much wider or closer the middle and the top of it stand, dB on the sides
+    float ring = 0;              // how loud a bright room rings on around the top
     float drumAttack = 12, drumRelease = .25f, duckBeats = .72f;
     float drumColour = 0, drumRoom = 1;
     float echoSend[ChanCount]{}; // additive throws on individual instruments, scoped to this bar

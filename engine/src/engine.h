@@ -207,18 +207,20 @@ private:
     std::atomic<int> playingNow{0};
 
     float duck = 1, duckT = 10, duckLen = 0.3f;
-    Reverb hall, room;
+    Reverb hall, room, ring;
     EarlyReflections walls;
     Spread spread;
+    Chest chest;
     Tape tape;
     Press press;
     Sampler sampler;
     Biquad ageTop, ageLow;   // the upper and lower end of an old recording
-    float tapeNow = 0, oldNow = 0, pressNow[3]{}, aroundNow = 0, loopNow = 0, levelNow = 0;
+    float tapeNow = 0, oldNow = 0, pressNow[3]{}, aroundNow = 0, loopNow = 0, levelNow = 0, loudNow = 0, sidesNow[2]{}, ringNow = 0;
     EchoDelay echo;
     Biquad tiltLow, tiltHigh, busBody, kLow, kHigh;
     Biquad tiltSub, tiltTop;
     Biquad rumble, centre;                                     // what only moves the cones, and the bass that leaves the middle
+    Biquad wideMid, wideTop, ringCut;                          // how far the record reaches to both sides, and what the air around it hears
     Biquad hallCut, roomCut, echoCut, backingEq;
     float leadFocus = 0;
     Biquad pocketBand, pocketKit, earLow, earHigh;             // the band steps back for whoever has to be heard through it
@@ -228,9 +230,10 @@ private:
     Limiter limiter;
     double kSum = 0, beforeFaders = 0, afterFaders = 0;
     int kCount = 0;
-    float agcDb = 0, agcNow = 0, outNow = 0, agcMeasured = -20, agcShort = -30, agcPower = 0, expressionDb = 0;
+    float agcDb = 0, agcNow = 0, outNow = 0, wholeNow = 1, agcMeasured = -20, agcShort = -30, agcPower = 0, expressionDb = 0;
     float stageDb = 0, stageNow = 0, stageEase = 0;            // what brings a visiting band to the loudness of the one before it
     bool stageOn = false;
+    uint32_t songWho = 0;                                      // the song the matcher works on
     uint32_t stageWho = 0;                                     // the band it was measured on
     int guestNow = -1, nextGuest = -1;                         // whose instruments were asked for
     float buf[2][kBlock]{};

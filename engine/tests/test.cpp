@@ -632,14 +632,12 @@ static Sound listen(const std::vector<float>& x, int sr, size_t from = 0) {
 #include "mixer.h"
 #include "charts.h"
 #include "clean.h"
+#include "dense.h"
 
 static void sound() {
     testClean();
     // Every style as sound: level, no clicks, no holes, no overload.
-    std::vector<std::string> out(styles().size());
-    std::atomic<int> next{0};
-    std::vector<std::thread> t;
-    for (int k = 0; k < 5; k++) t.emplace_back([&] { for (int i; (i = next++) < (int)styles().size();) {
+    spread((int)styles().size(), [&](int i) {
         Engine e(reader(), 48000, 3, 2);
         Settings s; s.styles = {{i, 1.f}};
         e.set(s);
@@ -649,12 +647,11 @@ static void sound() {
         const char* id = styles()[(size_t)i].id.c_str();
         CHECK(q.finite, "%s: neplatné vzorky", id);
         CHECK(q.peak <= 0.895, "%s: špička %.3f", id, q.peak);
-        CHECK(q.lufs > -23 && q.lufs < -10.5, "%s: hlasitost %.1f", id, q.lufs);
+        CHECK(q.lufs > -23 && q.lufs < -8.5, "%s: hlasitost %.1f", id, q.lufs);
         CHECK(q.quiet < 1.0, "%s: ticho %.2f s", id, q.quiet);
         CHECK(q.dc < 0.01, "%s: posun nuly %.4f", id, q.dc);
         CHECK(e.store.failures() == 0, "%s: %d zvuků se nenačetlo", id, e.store.failures());
-    } });
-    for (auto& x : t) x.join();
+    });
 
     // Let the automatic level matcher settle across a whole song. A larger
     // velocity in the score alone used to disappear in the final mix.
@@ -697,8 +694,8 @@ static void morphs() {
         {mixOf({{"reggae", 1}}), mixOf({{"baroque", 1}}), "reggae -> baroko"},
         {mixOf({{"trap", 1}, {"film", 1}}), mixOf({{"salsa", 1}, {"house", 1}}), "trap+film -> salsa+house"},
     };
-    std::vector<std::thread> t;
-    for (auto& m : v) t.emplace_back([&m] {
+    spread((int)v.size(), [&](int k) {
+        const M& m = v[(size_t)k];
         Engine e(reader(), 48000, 9, 2);
         std::vector<double> bpm; std::vector<int> pieces, voice;
         e.onBar = [&](const BarOut& b, int64_t) {
@@ -724,7 +721,6 @@ static void morphs() {
         std::lock_guard l(gPrint);
         printf("  %-32s tempo %.0f -> %.0f, nejdelší ticho %.2f s\n", m.name, bpm[before - 1], bpm.back(), q.quiet);
     });
-    for (auto& x : t) x.join();
 }
 
 static bool sameMusic(const BarOut& a, const BarOut& b) {
@@ -1031,7 +1027,7 @@ static void little() {
 int main(int argc, char** argv) {
     gBank = argc > 1 ? argv[1] : "app/src/main/assets/bank";
     std::string only = argc > 2 ? argv[2] : "";
-    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"duets", duets}, {"lineups", testLineUps}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testSwitches}, {"live", live}, {"little", little}, {"scenes", testScenes}, {"vocals", testVocals}};
+    std::pair<const char*, void (*)()> all[] = {{"data", data}, {"repeatable", repeatable}, {"theory", theory}, {"variety", variety}, {"blends", blends}, {"duets", duets}, {"lineups", testLineUps}, {"dense", testDense}, {"settings", anySettings}, {"sound", sound}, {"mixer", testMixer}, {"charts", testCharts}, {"morphs", morphs}, {"again", again}, {"atomicSkip", testSwitches}, {"live", live}, {"little", little}, {"scenes", testScenes}, {"vocals", testVocals}};
     bool ran = false;
     for (auto& [name, f] : all) {
         if (!only.empty() && only != name) continue;
